@@ -4,10 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>kisi – SI/PI checks for KiCad</title>
-<meta name="description" content="Quick signal and power integrity checks for KiCad boards in the browser: impedance with a 2D field solver, channels, vias, crosstalk, IR drop and PDN impedance. No installation, nothing uploaded.">
+<meta name="description" content="Signal and power integrity checks of a whole KiCad board in the browser: impedance with a 2D field solver, channels against interface profiles, vias, crosstalk, IR drop, PDN impedance, and 2D and 3D field views. One HTML file, nothing installed, nothing uploaded.">
+<meta name="color-scheme" content="light dark">
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
-/* Landing page of the GitHub Pages site (copied there by .github/workflows/release.yml). Same palette as the viewer. */
+/* Landing page of the GitHub Pages site (copied there by .github/workflows/release.yml, next to kisi.html,
+   kisi-examples.html, kisi-advanced.html, kisi.mjs, kisi-docs.pdf, fonts/ and img/ = docs/img/*.png).
+   Same palette as the viewer. */
 :root {
   --bg: #e9ede9; --panel: #f7f9f7; --panel-2: #eef2ef; --fg: #17201b; --muted: #59665f; --line: #d2d9d4;
   --accent: #a9561f; --accent-fg: #ffffff; --accent-soft: #f1e2d6;
@@ -26,21 +29,26 @@
   --accent: #e08f52; --accent-fg: #17110c; --accent-soft: #3a2a1e; color-scheme: dark;
 }
 * { box-sizing: border-box }
+html { scroll-padding-top: 16px }
 body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.55 var(--font-body) }
 a { color: var(--accent) }
+code { font: .92em var(--font-mono); overflow-wrap: anywhere }
 .wrap { max-width: 1080px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)) }
 header { background: var(--panel); border-bottom: 1px solid var(--line); padding-top: env(safe-area-inset-top, 0px) }
-header .wrap { display: flex; align-items: center; gap: 16px; padding-block: 12px }
+header .wrap { display: flex; align-items: center; gap: 16px; padding-block: 12px; flex-wrap: wrap }
 .brand { font: 700 22px/1 var(--font-display); letter-spacing: .01em }
 .brand span { color: var(--muted); font-weight: 500; font-size: 16px; margin-left: 10px }
-header nav { margin-left: auto; display: flex; gap: 16px; font-size: 15px }
+header nav { margin-left: auto; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 15px }
 h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0 }
-h1 { font-size: clamp(28px, 4.2vw, 44px); line-height: 1.1; font-weight: 700; max-width: 22ch }
-h2 { font-size: 24px; font-weight: 600 }
+h1 { font-size: clamp(30px, 4.6vw, 48px); line-height: 1.08; font-weight: 700; max-width: 24ch }
+h2 { font-size: 26px; font-weight: 600 }
 h3 { font-size: 18px; font-weight: 600 }
+.lead { margin: 8px 0 0; max-width: 68ch; color: var(--muted) }
 .hero { padding-block: 40px 24px; display: grid; gap: 18px }
-.hero p { margin: 0; max-width: 64ch; color: var(--muted); font-size: 18px }
-.actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px }
+.hero > p { margin: 0; max-width: 62ch; color: var(--muted); font-size: 18px }
+.facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none }
+.facts li { padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); font-size: 14px; color: var(--muted) }
+.actions { display: flex; flex-wrap: wrap; gap: 10px }
 .btn { display: inline-flex; align-items: center; min-height: 44px; padding: 10px 18px; border-radius: 6px; border: 1px solid var(--line);
   background: var(--panel); color: var(--fg); text-decoration: none; font: 600 16px/1.2 var(--font-display) }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg) }
@@ -49,25 +57,41 @@ h3 { font-size: 18px; font-weight: 600 }
 .shot img { display: block; width: 100%; height: auto }
 section { padding-block: 28px }
 .cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 16px }
+.cols.two { grid-template-columns: repeat(2, minmax(0, 1fr)) }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px; min-width: 0 }
 .card p, .card ul { margin: 8px 0 0; color: var(--muted); font-size: 15px }
 .card ul { padding-left: 18px }
+.card pre { font-size: 13px }
 .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 16px }
 .pair figure { margin: 0; min-width: 0 }
 .pair img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px }
 .pair figcaption { font-size: 14px; color: var(--muted); margin-top: 6px }
 pre { margin: 12px 0 0; padding: 12px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px;
   overflow-x: auto; font: 14px/1.5 var(--font-mono) }
-.status { background: var(--accent-soft); border-radius: 8px; padding: 16px 18px; margin-top: 16px }
-.status p { margin: 0; max-width: 72ch }
-.status p + p { margin-top: 8px }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 16px }
+.stat { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; min-width: 0 }
+.stat b { display: block; font: 700 30px/1.1 var(--font-display); color: var(--accent) }
+.stat span { display: block; margin-top: 4px; font-size: 14px; color: var(--muted) }
+.table { margin-top: 16px; overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--panel) }
+table { border-collapse: collapse; width: 100%; font-size: 15px }
+th, td { text-align: left; vertical-align: top; padding: 8px 12px; border-bottom: 1px solid var(--line) }
+th { font: 600 15px/1.3 var(--font-display); background: var(--panel-2) }
+tr:last-child td { border-bottom: 0 }
+.note { margin: 12px 0 0; font-size: 14px; color: var(--muted); max-width: 90ch }
+.limits { background: var(--accent-soft); border-radius: 8px; padding: 14px 18px 14px 34px; margin: 16px 0 0; max-width: 90ch }
+.limits li + li { margin-top: 4px }
 footer { border-top: 1px solid var(--line); margin-top: 24px; padding-bottom: env(safe-area-inset-bottom, 0px) }
 footer .wrap { padding-block: 20px 28px; font-size: 14px; color: var(--muted); display: grid; gap: 6px }
 footer p { margin: 0; max-width: 90ch }
+@media (max-width: 900px) {
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+}
 @media (max-width: 760px) {
-  .cols, .pair { grid-template-columns: minmax(0, 1fr) }
-  header nav { gap: 12px; font-size: 14px }
+  .cols, .pair, .cols.two { grid-template-columns: minmax(0, 1fr) }
+  header nav { gap: 6px 12px; font-size: 14px; margin-left: 0 }
   .brand span { display: none }
+  table { font-size: 14px }
+  th, td { padding: 6px 8px }
 }
 </style>
 </head>
@@ -75,67 +99,147 @@ footer p { margin: 0; max-width: 90ch }
 <header>
   <div class="wrap">
     <div class="brand">kisi<span>SI/PI checks for KiCad</span></div>
-    <nav aria-label="Links">
+    <nav aria-label="Sections and links">
+      <a href="#checks">Checks</a>
+      <a href="#fields">Field views</a>
+      <a href="#validation">Validation</a>
+      <a href="#start">Start</a>
       <a href="#docs">Docs</a>
       <a href="https://github.com/riehlies/kisi">GitHub</a>
-      <a href="https://github.com/riehlies/kisi/releases/latest">Download</a>
     </nav>
   </div>
 </header>
 
 <main>
   <div class="wrap hero">
-    <h1>Check impedance, channels and power of a KiCad board – in the browser</h1>
-    <p>Drop a <code>.kicad_pcb</code> and get target impedance per track, loss, TDR, vias, crosstalk and interface
-      checks, the power tree, voltage drop and PDN impedance – and the fields of a segment or a via in 2D and 3D.
-      Nothing to install, no setup; the board is processed
-      on your computer and never uploaded.</p>
+    <h1>Signal and power integrity of a whole KiCad board, in your browser</h1>
+    <p>Drop a <code>.kicad_pcb</code> and kisi checks the impedance of every track, every high-speed lane against its
+      interface, the vias, crosstalk, the power tree, IR drop and the PDN impedance seen from each IC – and shows the
+      fields of a segment or a via in 2D and 3D. Impedance formulas for the whole board in under a second, a lane in about 0.15&nbsp;s, every result with its accuracy.</p>
+    <ul class="facts" aria-label="Facts">
+      <li>One HTML file, nothing to install</li><li>Rust engine in WebAssembly</li><li>The board never leaves your computer</li><li>KiCad 6 to 10</li><li>GPL-3.0</li>
+    </ul>
     <div class="actions">
-      <a class="btn primary" href="kisi-examples.html">Open with example boards</a>
+      <a class="btn primary" href="kisi-examples.html">Open the demo with example boards</a>
       <a class="btn" href="kisi.html">Open your own board</a>
+      <a class="btn" href="https://github.com/riehlies/kisi/releases/latest">Download</a>
     </div>
     <figure class="shot"><img src="img/impedance.png" width="1600" height="1000" alt="kisi viewer: the ThunderScope board with every track coloured by its deviation from the target impedance, the analysis steps in the side panel"></figure>
   </div>
 
   <section>
     <div class="wrap">
+      <h2>Why kisi</h2>
+      <div class="cols">
+        <div class="card"><h3>Fast, whole board</h3>
+          <p>From the board file alone, every net with a target and every lane at once. A lane takes about 0.15&nbsp;s; the
+            ThunderScope's 71 lanes about 11&nbsp;s on one thread (<a href="https://github.com/riehlies/kisi/blob/main/docs/models.md#why-kisi-is-small-and-fast">why it is fast</a>).</p></div>
+        <div class="card"><h3>Accuracy on every result</h3>
+          <p>Each impedance and via result says which model it used – field solver, formula, estimate – and how far that
+            model typically is from the 2D and 3D references. Assumed values are marked as estimates.</p></div>
+        <div class="card"><h3>For reviews and teaching</h3>
+          <p>A quick first pass in a design review, with the reasons on screen: TDR along the path, the eye of a lane, the
+            power flowing through the regulators, the fields around one segment or via.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="checks">
+    <div class="wrap">
       <h2>What it checks</h2>
       <div class="cols">
-        <div class="card"><h3>Impedance</h3>
-          <ul><li>Targets from net class names (<code>50Z</code>, <code>90Z_Diff</code>)</li><li>Formulas in a second, the 2D field solver on demand</li><li>Impedance along the path, loss, TDR, vias, crosstalk</li><li>Each result with its accuracy level and typical deviation (± %)</li><li>Field views: a segment's cross-section (2D, full-wave) and a via in 3D, from "Fields…"</li><li>Optional: fab stackup templates as a what-if for all views, the impedance band for manufacturing tolerances</li></ul></div>
-        <div class="card"><h3>Channel</h3>
-          <ul><li>Buses and lanes through series parts and AC caps, per assembly variant</li><li>Profiles: PCIe, USB, DDR, LVDS, Ethernet, HDMI, MIPI …</li><li>Loss, return loss, skew and a linear eye, also at connectors with the channel behind them</li><li>Differential pairs as 4-ports, multi-drop lines at every receiver</li><li>Export of a lane or a whole bus: SPICE subcircuits with test benches, Touchstone, a KiCad project</li></ul></div>
-        <div class="card"><h3>Power</h3>
-          <ul><li>Regulator chain, budget and power flow with losses</li><li>DC voltage drop and current density per rail and layer, also in the ground return</li><li>PDN impedance seen from every IC: capacitors ranked by loop inductance, anti-resonances, target and recommendations</li><li>Temperature estimate: board map per layer, junction and case temperature of every part, heat through the vias</li></ul></div>
+        <div class="card"><h3>Signal integrity</h3>
+          <ul><li>Every track against its target from the net class name (<code>50Z</code>, <code>90Z_Diff</code>)</li><li>Formulas for the whole board in a second, the 2D field solver per cross-section on demand</li><li>Per net: impedance along the path, loss, TDR, skew of pairs, crosstalk from the neighbours</li><li>Vias as physics-based ladder models: planes, return vias, antipads, stubs, back-drill</li><li>Optional fab stackup templates as a what-if, the impedance band for manufacturing tolerances</li></ul></div>
+        <div class="card"><h3>Channels</h3>
+          <ul><li>Buses and lanes through series parts and AC caps, per assembly variant</li><li>Profiles: PCIe, USB, DDR3/4/5, LVDS, Ethernet, SGMII, RGMII, HDMI, MIPI, …</li><li>Loss, return loss, skew and a linear eye, also at connectors with the channel behind them</li><li>Pairs as 4-ports, multi-drop lines at every receiver</li><li>Export of a lane or a bus: SPICE subcircuits with ngspice, Xyce and LTspice benches, Touchstone, a KiCad project</li></ul></div>
+        <div class="card"><h3>Power integrity</h3>
+          <ul><li>Regulator chain, budget and power flow with losses</li><li>DC voltage drop and current density per rail and layer, also in the ground return</li><li>Via currents against their capacity (an estimate)</li><li>PDN impedance seen from every IC: capacitors ranked by loop inductance, anti-resonances, target, recommendations</li><li>Temperature estimate: board per layer, junction and case temperature of every part</li></ul></div>
       </div>
       <div class="pair">
-        <figure><img src="img/net.png" width="1600" height="1000" alt="Net detail with the TDR of a differential pair"><figcaption><b>Net detail:</b> impedance along the path, loss, TDR with physics-based via models, skew and crosstalk for every net with a target</figcaption></figure>
-        <figure><img src="img/channel.png" width="1600" height="1000" alt="Channel view: interfaces of the board with their verdicts"><figcaption><b>Channel check:</b> lanes from IC to IC or to a connector through series parts, judged against interface profiles on loss, return loss, skew and a linear eye</figcaption></figure>
-        <figure><img src="img/fields-2d.png" width="1600" height="1000" alt="Field page: the electric field and its field lines in a differential pair's cross-section"><figcaption><b>Field views, 2D:</b> "Fields…" on a segment opens its cross-section in the <a href="kisi-advanced.html">field page</a> – potential, fields, current density, power flow and losses at the lane's Nyquist frequency</figcaption></figure>
-        <figure><img src="img/fields-3d.png" width="1600" height="1000" alt="Field page: a via of the board in 3D with a cut plane of the electric field"><figcaption><b>Field views, 3D:</b> "Fields…" on a via cuts it out of the board and runs it in 3D in the browser – cut planes of the fields, power flow and losses, the power balance, S-parameters and TDR (the page alone offers built-in examples)</figcaption></figure>
-        <figure><img src="img/flow.png" width="1600" height="1000" alt="Power flow from the inputs through the regulators to the loads"><figcaption><b>Power flow:</b> from the supply inputs through every regulator to the loads, with regulator, shunt and copper losses</figcaption></figure>
-        <figure><img src="img/power.png" width="1600" height="1000" alt="Voltage drop of a rail and its impedance seen from an IC"><figcaption><b>Voltage drop and PDN:</b> DC drop on every layer of a rail, and its impedance seen from an IC with the decoupling capacitors ranked by loop inductance</figcaption></figure>
-        <figure><img src="img/temperature.png" width="1600" height="1000" alt="Temperature estimate of the board with the hottest parts"><figcaption><b>Temperature (estimate):</b> the board's temperature per layer from the losses, the hottest parts with their junction temperature and the heat through the vias</figcaption></figure>
-        <figure><img src="img/prepare.png" width="1600" height="1000" alt="Prepare PCB page: a checklist of what the board lacks per category, with forms for the values"><figcaption><b>Prepare PCB:</b> a checklist of what the board file lacks per category – fill in a step, Apply, check mark – with a live check and the board's kisi.json</figcaption></figure>
-        <figure><img src="img/parts.png" width="1600" height="1000" alt="Components with junction and case temperature and the source of their thermal data"><figcaption><b>Parts at temperature:</b> junction and case temperature against Tj max, with the thermal resistances used and where they come from</figcaption></figure>
-        <figure><img src="img/stackup.png" width="1600" height="1000" alt="Stackup view: the impedance per net class and layer with the board's stackup and with a fab template"><figcaption><b>Fab stackups (option):</b> the impedance per net class and layer with the board's stackup next to fab templates or edited copies, one of them as a what-if for all views, and the band for manufacturing tolerances</figcaption></figure>
+        <figure><img src="img/net.png" width="1600" height="1000" loading="lazy" alt="Net detail with the TDR of a differential pair"><figcaption><b>Net detail:</b> impedance along the path, loss, TDR with physics-based via models, skew and crosstalk for every net with a target</figcaption></figure>
+        <figure><img src="img/channel.png" width="1600" height="1000" loading="lazy" alt="Channel view: interfaces of the board with their verdicts"><figcaption><b>Channel check:</b> lanes from IC to IC or to a connector through series parts, judged against interface profiles on loss, return loss, skew and a linear eye</figcaption></figure>
+        <figure><img src="img/flow.png" width="1600" height="1000" loading="lazy" alt="Power flow from the inputs through the regulators to the loads"><figcaption><b>Power flow:</b> from the supply inputs through every regulator to the loads, with regulator, shunt and copper losses</figcaption></figure>
+        <figure><img src="img/power.png" width="1600" height="1000" loading="lazy" alt="Voltage drop of a rail and its impedance seen from an IC"><figcaption><b>Voltage drop and PDN:</b> DC drop on every layer of a rail, and its impedance seen from an IC with the decoupling capacitors ranked by loop inductance</figcaption></figure>
+        <figure><img src="img/temperature.png" width="1600" height="1000" loading="lazy" alt="Temperature estimate of the board with the hottest parts"><figcaption><b>Temperature (estimate):</b> the board's temperature per layer from the losses, the hottest parts with their junction temperature and the heat through the vias</figcaption></figure>
+        <figure><img src="img/parts.png" width="1600" height="1000" loading="lazy" alt="Components with junction and case temperature and the source of their thermal data"><figcaption><b>Parts at temperature:</b> junction and case temperature against Tj max, with the thermal resistances used and where they come from</figcaption></figure>
+        <figure><img src="img/prepare.png" width="1600" height="1000" loading="lazy" alt="Prepare PCB page: a checklist of what the board lacks per category, with forms for the values"><figcaption><b>Prepare PCB:</b> a checklist of what the board file lacks per category – fill in a step, Apply – with a live check and the board's kisi.json</figcaption></figure>
+        <figure><img src="img/stackup.png" width="1600" height="1000" loading="lazy" alt="Stackup view: the impedance per net class and layer with the board's stackup and with a fab template"><figcaption><b>Fab stackups (option):</b> the impedance per net class and layer with the board's stackup next to fab templates, one of them as a what-if for all views</figcaption></figure>
       </div>
     </div>
   </section>
 
-  <section>
+  <section id="fields">
     <div class="wrap">
-      <h2>In KiCad</h2>
-      <p style="margin:8px 0 0;color:var(--muted);max-width:68ch">The KiCad plugin (KiCad 10) opens the board of the PCB editor in kisi's viewer with one click, together with its kisi.json, and saves the kisi.json from the viewer directly next to the board. Install <code>kisi-kicad-&lt;version&gt;.zip</code> from the <a href="https://github.com/riehlies/kisi/releases/latest">latest release</a> with KiCad's Plugin and Content Manager → <i>Install from File…</i> (<a href="https://github.com/riehlies/kisi/blob/main/docs/getting-started.md#from-kicad-the-plugin">how it works</a>).</p>
+      <h2>Field views: 2D full-wave and 3D FDTD in the browser</h2>
+      <p class="lead">"Fields…" on a track segment or a via opens the <a href="kisi-advanced.html">field page</a> with the case
+        loaded from the board – geometry, layers, frequency and mesh. Opened on its own, the page offers built-in 3D
+        examples. It needs a recent Chromium or Firefox.</p>
+      <div class="pair">
+        <figure><img src="img/fields-2d.png" width="1600" height="1000" loading="lazy" alt="Field page: the electric field and its field lines in a differential pair's cross-section"><figcaption><b>2D cross-section, full-wave:</b> potential, |E|, |H| with field lines, current density, power flow and losses split into signal conductor, ground and dielectric, at the lane's Nyquist frequency with kisi's mesh</figcaption></figure>
+        <figure><img src="img/fields-3d.png" width="1600" height="1000" loading="lazy" alt="Field page: a via of the board in 3D with a cut plane of the electric field"><figcaption><b>3D via, kisi-fdtd:</b> the via cut out of the board and run in Web Workers – cut planes of |E|, |H|, power flow and loss density, the power balance, and its S-parameters and TDR next to kisi's via model</figcaption></figure>
+      </div>
     </div>
   </section>
 
-  <section>
+  <section id="validation">
     <div class="wrap">
-      <h2>Command line</h2>
-      <p style="margin:8px 0 0;color:var(--muted);max-width:68ch">The same engine and field solver as one file for scripts, CI and agents (Node.js ≥ 18). Every command prints JSON.</p>
-      <pre>curl -fsSLO https://github.com/riehlies/kisi/releases/latest/download/kisi.mjs
-node kisi.mjs check board.kicad_pcb</pre>
+      <h2>Validation</h2>
+      <p class="lead">Each model is checked against independent solvers; the cases and their results are in the
+        repository and every comparison reruns from it.</p>
+      <div class="stats">
+        <div class="stat"><b>620</b><span>cross-sections against CST Studio Suite</span></div>
+        <div class="stat"><b>0.18&nbsp;%</b><span>median impedance error of kisi's field solver (p90 0.47&nbsp;%, max 1.03&nbsp;%)</span></div>
+        <div class="stat"><b>106</b><span>3D cases in kisi-fdtd, each also run in openEMS and CST</span></div>
+        <div class="stat"><b>32 + ~200</b><span>open-source boards run weekly and monthly for robustness</span></div>
+      </div>
+      <div class="table">
+        <table>
+          <thead><tr><th>What</th><th>Reference</th><th>Agreement</th></tr></thead>
+          <tbody>
+            <tr><td>Impedance, 2D field solver</td><td>CST, 620 cross-sections</td><td>median 0.18&nbsp;%, p90 0.47&nbsp;%, max 1.03&nbsp;%; pairs' Zdiff 0.48 / 0.80&nbsp;%</td></tr>
+            <tr><td>Impedance, formulas</td><td>the same cases (stripline also in 3D)</td><td>microstrip 2&nbsp;%, with coplanar copper 2&nbsp;%, pairs 8&nbsp;%, stripline 11&nbsp;% – typical, shown beside every result</td></tr>
+            <tr><td>Vias</td><td>106 3D cases (kisi-fdtd, openEMS, CST)</td><td>TDR impedance 2.43 / 5.13&nbsp;% (29 single vias), Zdiff 4.02 / 5.65&nbsp;% (12 pairs), median / p90</td></tr>
+            <tr><td>Plane cavity</td><td>the same 3D references</td><td>resonances up to 4.5&nbsp;GHz within 0.8&nbsp;%</td></tr>
+            <tr><td>3D field view</td><td>native kisi-fdtd runs, 79 checks</td><td>power balance closed within 0.8&nbsp;% of the incident power on the examples</td></tr>
+            <tr><td>Line loss</td><td>full-wave FEM</td><td>kisi's R about 2&nbsp;% low, α 1&nbsp;%</td></tr>
+            <tr><td>DC IR drop</td><td>analytic cases; a refined raster on 21 rails of 7 boards</td><td>analytic within 1.5&nbsp;%; largest drop median 1.0&nbsp;%, max 10&nbsp;%</td></tr>
+            <tr><td>Channel export</td><td>ngspice on the exported circuits</td><td>within 0.03–0.34&nbsp;dB up to 1.5 × Nyquist</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">Details: <a href="https://github.com/riehlies/kisi/blob/main/validation/README.md">validation overview</a>,
+        <a href="https://github.com/riehlies/kisi/blob/main/validation/cross-sections.md">cross-sections</a>,
+        <a href="https://github.com/riehlies/kisi/blob/main/validation/vias.md">vias</a>,
+        <a href="https://github.com/riehlies/kisi/blob/main/validation/corpus/README.md">corpus</a>,
+        <a href="https://github.com/riehlies/kisi/blob/main/docs/models.md#validation">summary in Models and limits</a>.
+        Every case as a page: <code>kisi-references-2d.html</code> and <code>kisi-references-3d.html</code> on the
+        <a href="https://github.com/riehlies/kisi/releases/tag/v0.3.4">v0.3.4 release</a>.</p>
+    </div>
+  </section>
+
+  <section id="start">
+    <div class="wrap">
+      <h2>Get started</h2>
+      <div class="cols two">
+        <div class="card"><h3>Browser</h3>
+          <p>The <a href="kisi-examples.html">demo</a> or the <a href="kisi.html">empty viewer</a> here, or <code>kisi.html</code>
+            from the <a href="https://github.com/riehlies/kisi/releases/latest">latest release</a>, offline (with
+            <code>kisi-advanced.html</code> next to it for the field views). Drop the <code>.kicad_pcb</code> with the
+            <code>.kicad_pro</code>.</p></div>
+        <div class="card"><h3>KiCad</h3>
+          <p>Install <code>kisi-kicad-&lt;version&gt;.zip</code> from the release with the Plugin and Content Manager →
+            <i>Install from File…</i>. A button in the PCB editor (KiCad 10) opens the board in kisi and saves its
+            kisi.json next to it (<a href="https://github.com/riehlies/kisi/blob/main/docs/getting-started.md#from-kicad-the-plugin">how it works</a>).</p></div>
+        <div class="card"><h3>Command line</h3>
+          <p>The same engine and field solver for scripts and CI (Node.js ≥ 18); every command prints JSON.</p>
+          <pre>curl -fsSLO https://github.com/riehlies/kisi/releases/latest/download/kisi.mjs
+node kisi.mjs check board.kicad_pcb</pre></div>
+        <div class="card"><h3>Claude and other assistants</h3>
+          <p>In Claude Code: <code>/plugin marketplace add riehlies/kisi</code>, then <code>/plugin install kisi@kisi</code>. The
+            skills prepare a board (missing data from datasheets, with sources) and review it; any other assistant
+            follows the <a href="https://github.com/riehlies/kisi/blob/main/kicad-plugin/agent/KISI-AGENT-GUIDE.md">agent guide</a>
+            (<a href="https://github.com/riehlies/kisi/blob/main/docs/agents.md">details</a>).</p></div>
+      </div>
     </div>
   </section>
 
@@ -144,39 +248,38 @@ node kisi.mjs check board.kicad_pcb</pre>
       <h2>Documentation</h2>
       <div class="cols">
         <div class="card"><h3>Start</h3>
-          <ul><li><a href="https://github.com/riehlies/kisi/blob/main/docs/getting-started.md">Getting started</a> – the viewer's views, the first commands</li><li><a href="https://github.com/riehlies/kisi/blob/main/docs/preparing-a-board.md">Preparing a board</a> – what kisi misses and how to fill it in, with a worked example</li></ul></div>
+          <ul><li><a href="https://github.com/riehlies/kisi/blob/main/docs/getting-started.md">Getting started</a> – the viewer's views, the KiCad plugin, the first commands</li><li><a href="https://github.com/riehlies/kisi/blob/main/docs/preparing-a-board.md">Preparing a board</a> – what kisi misses and how to fill it in, with a worked example</li></ul></div>
         <div class="card"><h3>Reference</h3>
-          <ul><li><a href="https://github.com/riehlies/kisi/blob/main/docs/reference.md">Fields and kisi.json</a></li><li><a href="https://github.com/riehlies/kisi/blob/main/docs/cli.md">Command line</a></li><li><a href="https://github.com/riehlies/kisi/blob/main/docs/agents.md">Using kisi with agents</a></li></ul></div>
+          <ul><li><a href="https://github.com/riehlies/kisi/blob/main/docs/reference.md">Fields and kisi.json</a>, including the <a href="https://github.com/riehlies/kisi/blob/main/docs/reference.md#field-views">field views</a></li><li><a href="https://github.com/riehlies/kisi/blob/main/docs/cli.md">Command line</a></li><li><a href="https://github.com/riehlies/kisi/blob/main/docs/agents.md">Using kisi with agents</a></li></ul></div>
         <div class="card"><h3>Background</h3>
-          <ul><li><a href="https://github.com/riehlies/kisi/blob/main/docs/models.md">Models and limits</a> – accuracy, validation, estimates</li><li><a href="https://github.com/riehlies/kisi/blob/main/docs/models.md#validation">Reference cases</a> – the 3D via and plane cases and the 2D cross-sections, as pages on the releases (<code>kisi-references-3d.html</code>, <code>kisi-references-2d.html</code>)</li><li><a href="kisi-docs.pdf">All of it as one PDF</a></li></ul></div>
+          <ul><li><a href="https://github.com/riehlies/kisi/blob/main/docs/models.md">Models and limits</a> – how kisi computes, accuracy, estimates</li><li><a href="https://github.com/riehlies/kisi/blob/main/validation/README.md">Validation</a> – references, results, how to rerun them</li><li><a href="kisi-docs.pdf">All of it as one PDF</a></li></ul></div>
       </div>
     </div>
   </section>
 
   <section>
     <div class="wrap">
-      <h2>Status</h2>
-      <div class="status">
-        <p><b>A quick project, meant to be helpful.</b> kisi is a fast check of a board without long setup times.
-          Its results are estimates for design checks, without any warranty of correctness – not a replacement for
-          sign-off simulation or measurement.</p>
-        <p>The field solver and the formulas were compared with CST on 620 cross-sections and with HFSS cases, the
-          via and plane models with 3D FDTD references that openEMS and CST cross-check; validation against
-          measurements is still open. kisi stays a fast linear checker:
-          for a sign-off with IBIS buffers and equalisers, export the channel to PyBERT or a circuit simulator. The
-          single tools are useful on their own already.</p>
-      </div>
+      <h2>Limits</h2>
+      <ul class="limits">
+        <li>A linear checker: linear transmitter and receiver from the interface profile; no IBIS-AMI, equalisers, jitter or noise. For sign-off, export the channel to PyBERT or a circuit simulator.</li>
+        <li>2D cross-sections and reduced via and plane models, not a full-board 3D solution; validated against solvers, not yet against measurements.</li>
+        <li>Values the board file lacks default to estimates, marked as such in the viewer and the CLI output.</li>
+        <li>The field views are local cross-checks of one cut-out with its feeds and lumped ports, not de-embedded.</li>
+        <li>GPL-3.0: provided without warranty.</li>
+      </ul>
     </div>
   </section>
 </main>
 
 <footer>
   <div class="wrap">
-    <p>kisi is a side project by David Riehl. It started as a visualisation tool for the course <i>Advanced PCB Design</i>
-      at TU Darmstadt and was written with an AI coding assistant. GPL-3.0 · <a href="https://github.com/riehlies/kisi">source</a></p>
-    <p>2D field solver: <a href="https://github.com/Ttl/js_2d_fields">js_2d_fields</a> by Henrik Forstén. Example boards:
-      <a href="https://github.com/EEVengers/ThunderScope">ThunderScope</a> (CERN-OHL-P-2.0) and
-      <a href="https://github.com/jankae/LibreVNA">LibreVNA</a> (GPL-3.0).</p>
+    <p>kisi started as a visualisation tool for the course <i>Advanced PCB Design</i> at TU Darmstadt. © 2026 David
+      Riehl and kisi contributors · GPL-3.0 · <a href="https://github.com/riehlies/kisi">source</a></p>
+    <p>2D field solver: <a href="https://github.com/Ttl/js_2d_fields">js_2d_fields</a> by Henrik Forstén (GPL-3.0); the
+      field views use the fork <a href="https://github.com/riehlies/js_2d_fields">riehlies/js_2d_fields</a>. Example
+      boards: <a href="https://github.com/EEVengers/ThunderScope">ThunderScope</a> Rev5.3 (EEVengers, CERN-OHL-P-2.0) and
+      <a href="https://github.com/jankae/LibreVNA">LibreVNA</a> (Jan Käberich, GPL-3.0). Fonts: Barlow, Barlow Semi
+      Condensed and JetBrains Mono (SIL Open Font License 1.1).</p>
   </div>
 </footer>
 </body>

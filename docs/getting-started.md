@@ -24,8 +24,8 @@ Every [release](https://github.com/riehlies/kisi/releases/latest) carries:
 | `kisi-advanced.html` | the field page of the viewer's "Fields…" (about 9.5 MB): a cross-section's potential, \|E\|, \|H\|, current density, power flow and losses (2D, full-wave), and a via of the board in 3D (kisi-fdtd in the browser: cut planes of \|E\|, \|H\|, power flow and losses); put it next to `kisi.html` ([Field views](reference.md#field-views)) |
 | `kisi-advanced.build-info.json` | what the field page was built from (versions, commits, SHA-256) |
 | `kisi-kicad-<version>.zip` | the KiCad plugin: a button in KiCad's PCB editor that opens the board in the viewer ([below](#from-kicad-the-plugin)), with `kisi-advanced.html` |
-| `kisi-references-3d.html` | 3D reference cases for vias, stubs, pairs, lines and plane cavities with field plots, and kisi's fast models against them (attached to the releases in which the cases changed; up to v0.3.1 named `kisi-references.html`, currently [v0.3.2](https://github.com/riehlies/kisi/releases/tag/v0.3.2)) |
-| `kisi-references-2d.html` | 620 cross-sections solved by CST, a full-wave FEM solver, kisi's field solver and kisi's formulas: impedance, εeff and loss per case and per line type (attached to the releases in which the cases changed, currently [v0.3.2](https://github.com/riehlies/kisi/releases/tag/v0.3.2)) |
+| `kisi-references-3d.html` | 3D reference cases for vias, stubs, pairs, lines and plane cavities with field plots, and kisi's fast models against them (attached to the releases in which the cases changed; up to v0.3.1 named `kisi-references.html`, currently [v0.3.4](https://github.com/riehlies/kisi/releases/tag/v0.3.4)) |
+| `kisi-references-2d.html` | 620 cross-sections solved by CST, a full-wave FEM solver, kisi's field solver and kisi's formulas: impedance, εeff and loss per case and per line type (attached to the releases in which the cases changed, currently [v0.3.4](https://github.com/riehlies/kisi/releases/tag/v0.3.4)) |
 
 The [live version](https://riehlies.github.io/kisi/) serves the viewer, the example viewer and the field page from GitHub
 Pages.

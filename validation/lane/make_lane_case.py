@@ -8,7 +8,7 @@ each a lumped port from the pad to the nearest plane (J8 on B.Cu: In4.Cu; U18 on
 reference impedance, and the AC-coupling capacitors C43 (P) and C42 (N) as lumped series R-L-C between their two pads,
 with the parasitics kisi uses for an 0402 part (data/components.json: ESL 0.35 nH, ESR 0.03 ohm) and 220 nF.
 
-usage: python3 make_lane_case.py exported.json out.json --z0 42.5
+usage: python3 make_lane_case.py exported.json out.json --z0 42.5 [--cap-ports]
 """
 import json, sys
 
@@ -59,6 +59,14 @@ for ref, (p1, p2) in CAPS.items():
                    "y0": round(ya + PAD / 2, 6), "y1": round(yb - PAD / 2, 6), "z": Z["F.Cu"],
                    "r": 0.03, "l": 0.35e-9, "c": 220e-9})
 
+if "--cap-ports" in sys.argv:
+    # the capacitors as ports 5 (C43, P) and 6 (C42, N) across the gap between their pads; the part is inserted
+    # afterwards by terminating these ports (openEMS's series R-L-C lumped element made the case unstable)
+    for e in lumped:
+        ports.append({"r": z0, "dir": "y", "x0": e["x0"], "x1": e["x1"], "y0": e["y0"], "y1": e["y1"], "z": e["z"]})
+        port_meta.append({"pad": e["ref"] + " gap", "layer": "F.Cu", "to": "across the pads", "r": z0,
+                          "part": {k: e[k] for k in ("r", "l", "c")}})
+    lumped = []
 case["ports"] = ports
 case["lumped_h"] = lumped
 case["fmax"] = 20e9

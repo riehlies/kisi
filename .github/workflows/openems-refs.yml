@@ -46,17 +46,19 @@ jobs:
   lane:
     needs: prepare
     runs-on: ubuntu-24.04
-    timeout-minutes: 300
+    timeout-minutes: 355
     strategy:
       fail-fast: false
       matrix:
-        # stability diagnosis, round 2: every variant of round 1 grew from about time step 40000 on (also with PEC
-        # copper and without the 220 nF). Base: PEC copper, caps as R + L (fast); one change each.
+        # full run: the capacitors C43/C42 as ports 5/6 across their pads (inserted afterwards; openEMS's lumped
+        # R-L-C element made the case unstable), lossy copper (conducting sheets), one job per excited port
         include:
-          - {variant: e-nolumped, ex: 0, flags: "--pec-copper --no-lumped"}
-          - {variant: f-mur, ex: 0, flags: "--pec-copper --cap-no-c --mur"}
-          - {variant: g-lossless, ex: 0, flags: "--pec-copper --cap-no-c --lossless-diel"}
-          - {variant: h-all, ex: 0, flags: "--pec-copper --no-lumped --mur --lossless-diel"}
+          - {variant: full, ex: 0, flags: ""}
+          - {variant: full, ex: 1, flags: ""}
+          - {variant: full, ex: 2, flags: ""}
+          - {variant: full, ex: 3, flags: ""}
+          - {variant: full, ex: 4, flags: ""}
+          - {variant: full, ex: 5, flags: ""}
     steps:
       - uses: actions/checkout@v5
       - name: Runtime libraries
@@ -77,9 +79,9 @@ jobs:
           lscpu | head -20; free -g
           mkdir -p out
           cd validation/lane
-          timeout 285m "$OEMS/venv/bin/python" openems_lane.py lane_M2_PER0.json lane_M2_PER0.mesh.json \
+          timeout 340m "$OEMS/venv/bin/python" openems_lane.py lane_M2_PER0_capports.json lane_M2_PER0.mesh.json \
             ../../out/lane_${{ matrix.variant }}_ex${{ matrix.ex }}.json --ex ${{ matrix.ex }} --threads 4 \
-            --max-steps 60000 --sim-dir ../../out/sim ${{ matrix.flags }} 2>&1 | tee ../../out/log_${{ matrix.variant }}.txt \
+            --max-steps 110000 --sim-dir ../../out/sim ${{ matrix.flags }} 2>&1 | tee ../../out/log_${{ matrix.variant }}.txt \
             || echo "run ended with status $?"
           grep -i -E "conductingsheet|error|timestep method|Timestep \(s\)" ../../out/log_${{ matrix.variant }}.txt | head -20 || true
       - name: Results into the log (artifact storage is not reachable from every client)
@@ -90,6 +92,6 @@ jobs:
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: lane-${{ matrix.variant }}
+          name: lane-${{ matrix.variant }}-ex${{ matrix.ex }}
           path: out
           retention-days: 14

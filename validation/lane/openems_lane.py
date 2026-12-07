@@ -12,6 +12,9 @@ usage: python3 openems_lane.py case.json mesh.json out.json --ex J [--threads N]
   --no-lumped   the series parts as PEC bridges (no lumped elements)
   --mur         MUR absorbing boundary instead of the PML
   --lossless-diel  dielectrics without loss (kappa 0)
+Ports with "dir": "y" are horizontal lumped ports across the gap of a series part (case from make_lane_case.py
+--cap-ports): the part is then inserted afterwards by terminating these ports (no lumped element in openEMS, whose
+series R-L-C element made this case unstable).
 
 The original description follows.
 
@@ -256,6 +259,11 @@ def run(ex):
         el.AddBox([near(e["x0"], 0), near(e["y0"], 1), z], [near(e["x1"], 0), near(e["y1"], 1), z], priority=40)
     ports = []
     for n, p in enumerate(case["ports"]):
+        if p.get("dir") == "y":  # horizontal port across the gap between two pads (a part's place), along y
+            z = near(p["z"], 2)
+            box = [near(p["x0"], 0), near(p["y0"], 1), z], [near(p["x1"], 0), near(p["y1"], 1), z]
+            ports.append(fdtd.AddLumpedPort(n + 1, p.get("r", 50.0), *box, "y", excite=1.0 if n == ex else 0, priority=40))
+            continue
         ports.append(fdtd.AddLumpedPort(n + 1, p.get("r", 50.0), *span(p), "z", excite=1.0 if n == ex else 0, priority=5))
 
     if SIM_DIR:

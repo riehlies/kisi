@@ -27,3 +27,6 @@ Round 1 (run 47835983207): all four variants grew from about time step 40000 on,
 PML, g) lossless dielectrics, h) all three; results are also printed into the job log (base64 tar.gz).
 Round 2 (run 47868020972): e) without lumped elements stays stable (energy falls to -26 dB at 60000 steps), as does
 h); f) MUR alone still grows. Cause: openEMS's series lumped R-L(-C) element over 180 cells.
+Full run: `lane_M2_PER0_capports.json` (`make_lane_case.py --cap-ports`): C43/C42 as horizontal lumped ports 5/6 across
+the gap between their pads; the 6-port result is reduced to the lane's 4-port by terminating ports 5/6 with the
+capacitor (kisi's 0402 model, or any other) afterwards. Lossy copper, Rennings_2, up to 110000 time steps.

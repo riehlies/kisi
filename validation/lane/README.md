@@ -1,0 +1,22 @@
+# Whole-lane check in openEMS (paper study, not part of kisi)
+
+A study branch for the SPI 2027 paper: one complete lane of the ThunderScope Rev5.3 (variant TS-USB4) in openEMS
+against kisi's channel model. Not meant to be merged; nothing here changes kisi.
+
+* Lane: `/TS-USB4 Components/M2_PER0_P/N` with `/FPGA/MGT_TX3_P/N`, from the M.2 socket pads J8.44/J8.42 (B.Cu)
+  to the FPGA balls U18.B2/B1 (F.Cu), through the AC-coupling capacitors C43/C42 (220 nF, 0402); C41/C40 (sheet
+  TS-PCIe) not fitted, their pads stay as copper. Ports in the order of kisi's Touchstone export:
+  1 J8.44, 2 J8.42, 3 U18.B2, 4 U18.B1, each 42.5 Ω.
+* `lane_M2_PER0.json`: the 3D case, made by `kisi-validate via-case` with the lane mode of `viacase-lane.patch`
+  (window 158.5,121.7–187.5,137.3 mm, all copper on all layers, the lane's tracks, pads and vias), then
+  `make_lane_case.py` (ports from pad to the nearest plane, C43/C42 as lumped series R–L–C with kisi's 0402
+  parasitics from `data/components.json`). `lane_M2_PER0.mesh.json`: kisi-fdtd's mesher (`--mesh-only`),
+  10.96 M cells, smallest cell 25 µm.
+* `openems_lane.py`: `validation/fdtd/openems_case.py` with lossy copper (conducting sheets, 5.8e7 S/m, the
+  stackup's copper thickness), the dielectrics from kisi's Djordjevic–Sarkar model at 8 GHz, horizontal lumped parts,
+  one excited port per run.
+* `kisi_M2_PER0_smooth.s4p` / `_default.s4p`: `kisi export --lane "/TS-USB4 Components/M2_PER0_P" --variant
+  TS-USB4 --format touchstone --fmax 20 --fmin 0.05` with `--roughness smooth` (as openEMS) and with the default.
+
+Run: the workflow `openems-refs` on this branch (its file is replaced here by the lane run), one job per excited
+port; the results are artifacts.

@@ -1,0 +1,149 @@
+diff --git a/crates/kisi-cli/src/viacase.rs b/crates/kisi-cli/src/viacase.rs
+index cdbb85d..1419417 100644
+--- a/crates/kisi-cli/src/viacase.rs
++++ b/crates/kisi-cli/src/viacase.rs
+@@ -108,6 +108,12 @@ fn parse(args: &[String]) -> Opt {
+             "--fmax" => o.v.fmax = num(&val()),
+             "--dfine" => o.v.dfine = num(&val()),
+             "--name" => o.v.name = Some(val()),
++            // a whole lane: the window (board coordinates x0,y0,x1,y1 in mm) and the nets of the lane (';'-separated)
++            "--lane-window" => {
++                let v: Vec<f64> = val().split(',').map(num).collect();
++                o.v.lane = Some([v[0], v[1], v[2], v[3]]);
++            }
++            "--lane-nets" => o.v.lane_nets = val().split(';').map(String::from).collect(),
+             "--out" => o.out = Some(val().into()),
+             _ if o.pcb.as_os_str().is_empty() && !a.starts_with("--") => {
+                 o.pcb = a.into();
+diff --git a/crates/kisi-core/src/viacase.rs b/crates/kisi-core/src/viacase.rs
+index 7679d9f..6e2d6fb 100644
+--- a/crates/kisi-core/src/viacase.rs
++++ b/crates/kisi-core/src/viacase.rs
+@@ -99,6 +99,11 @@ pub struct Opts {
+     /// diagnostics: the real copper of every layer in the whole window (own tracks included,
+     /// no extensions); the case is not meant to be run
+     pub preview: bool,
++    /// a whole lane instead of one via (paper study): the window in board coordinates (x0, y0, x1, y1, mm); all copper
++    /// in it on every layer, the lane's own tracks, pads and vias included, no feeds, no ports, no 2×thru
++    pub lane: Option<[f64; 4]>,
++    /// the nets of the lane (besides `net` and its partner): their vias are signal vias
++    pub lane_nets: Vec<String>,
+ }
+ 
+ impl Default for Opts {
+@@ -120,6 +125,8 @@ impl Default for Opts {
+             dfine: 0.035,
+             name: None,
+             preview: false,
++            lane: None,
++            lane_nets: Vec::new(),
+         }
+     }
+ }
+@@ -602,7 +609,8 @@ pub fn export(b: &Board, an: &Analysis, o: &Opts) -> Result<Output, CutError> {
+     let c0: P = if let Some(w) = pv { geom::scale(geom::add(v.at, w.at), 0.5) } else { v.at };
+     // case frame before the rotation: origin c0, y up
+     let tc0 = |q: P| -> P { [q[0] - c0[0], -(q[1] - c0[1])] };
+-    let own = |n: u32| n == net || Some(n) == partner;
++    let lane_ids: Vec<u32> = o.lane_nets.iter().filter_map(|s| crate::pi::find_net(b, s)).collect();
++    let own = |n: u32| n == net || Some(n) == partner || lane_ids.contains(&n);
+ 
+     // connected layers and feed sides
+     let conn: Vec<u16> = (v.from..=v.to).filter(|&l| chain(b, net, v.at, v.size / 2.0 + 1e-3, l).is_some()).collect();
+@@ -909,11 +917,15 @@ pub fn export(b: &Board, an: &Analysis, o: &Opts) -> Result<Output, CutError> {
+             }
+         }
+     }
+-    let (keep, (rho, sides)) = got.ok_or_else(|| first.clone().unwrap())?;
+-    if let Some(e) = &first {
++    let (keep, (rho, sides)) = if o.lane.is_some() {
++        (o.keep, (0.0, Vec::new()))
++    } else {
++        got.ok_or_else(|| first.clone().unwrap())?
++    };
++    if let (Some(e), None) = (&first, o.lane) {
+         note(format!("as asked, {}; cut out with a keep box of ±{keep} mm, rotated {rho}°", e.msg));
+     }
+-    let o = &Opts { keep, ..o.clone() };
++    let o = &Opts { keep, preview: o.preview || o.lane.is_some(), ..o.clone() };
+     let (sr, cr) = rho.to_radians().sin_cos();
+     let tc = |q: P| -> P {
+         let a = tc0(q);
+@@ -940,6 +952,10 @@ pub fn export(b: &Board, an: &Analysis, o: &Opts) -> Result<Output, CutError> {
+         let k = if s.sign > 0.0 { s.axis + 2 } else { s.axis };
+         win[k] = s.sign * (o.feed + 1.5);
+     }
++    if let Some(w) = o.lane {
++        let (a, c) = (tc([w[0], w[1]]), tc([w[2], w[3]]));
++        win = [a[0].min(c[0]), a[1].min(c[1]), a[0].max(c[0]), a[1].max(c[1])];
++    }
+     let win = win.map(r6);
+     let region = [win[0] - 1.0, win[1] - 1.0, win[2] + 1.0, win[3] + 1.0];
+     // a layer with an extension: only its keep box from the board (a pad port side keeps the board's copper)
+@@ -1003,7 +1019,7 @@ pub fn export(b: &Board, an: &Analysis, o: &Opts) -> Result<Output, CutError> {
+     // pads of other nets (plated holes as barrels)
+     let mut extra_vias: Vec<Value> = Vec::new();
+     for pd in &b.pads {
+-        if own(pd.net) || pd.layers.is_empty() {
++        if (own(pd.net) && o.lane.is_none()) || pd.layers.is_empty() {
+             continue;
+         }
+         let poly: Vec<P> = pad_polygon(pd).into_iter().map(tc).collect();
+@@ -1044,6 +1060,19 @@ pub fn export(b: &Board, an: &Analysis, o: &Opts) -> Result<Output, CutError> {
+         }
+         let cap = capsule(a, c, t.width);
+         sheets.push(sheet(r6(z[t.layer as usize]), bbox(&cap), Some(&cap), b.net_name(t.net)));
++        if o.lane.is_some() && own(t.net) {
++            let w2 = t.width / 2.0;
++            if (a[0] - c[0]).abs() < 1e-6 || (a[1] - c[1]).abs() < 1e-6 {
++                let r = if (a[0] - c[0]).abs() < 1e-6 {
++                    [a[0] - w2, a[1].min(c[1]), a[0] + w2, a[1].max(c[1])]
++                } else {
++                    [a[0].min(c[0]), a[1] - w2, a[0].max(c[0]), a[1] + w2]
++                };
++                sheets.push(sheet(r6(z[t.layer as usize]), r.map(r6), None, b.net_name(t.net)));
++            }
++            let bb = bbox(&cap);
++            refine.push([bb[0] - 0.25, bb[1] - 0.25, bb[2] + 0.25, bb[3] + 0.25, o.keep_cell].map(r6));
++        }
+     }
+     // the feeds: routed pieces inside the keep box and the straight extensions
+     let mut ports: Vec<Value> = Vec::new();
+@@ -1215,7 +1244,12 @@ pub fn export(b: &Board, an: &Analysis, o: &Opts) -> Result<Output, CutError> {
+ 
+     // vias: signal (and partner), then every other via in the window
+     let mut vias_out: Vec<Value> = Vec::new();
+-    for &(w, n) in &sig {
++    let lane_sig: Vec<(&Via, u32)> = if o.lane.is_some() {
++        b.vias.iter().filter(|w| own(w.net) && in_win(tc(w.at))).map(|w| (w, w.net)).collect()
++    } else {
++        sig.clone()
++    };
++    for &(w, n) in &lane_sig {
+         let (top, bot) = barrel(w);
+         let conn_w: Vec<usize> = (w.from..=w.to)
+             .filter(|&l| chain(b, n, w.at, w.size / 2.0 + 1e-3, l).is_some())
+@@ -1386,9 +1420,11 @@ pub fn export(b: &Board, an: &Analysis, o: &Opts) -> Result<Output, CutError> {
+     let kthick =
+         (top..bot).max_by(|&a, &c| su.dielectrics[a].thickness.total_cmp(&su.dielectrics[c].thickness)).unwrap_or(0);
+     let zmon = r6(0.5 * (z[kthick] + z[kthick + 1]));
+-    let s0 = &sides[0];
+-    let mons = json!([{"axis": "z", "pos": zmon, "freqs": [10e9, 20e9, 30e9], "comps": [2]},
+-                      {"axis": if s0.axis == 0 { "y" } else { "x" }, "pos": r6(s0.kept[0].2), "freqs": [10e9, 20e9, 30e9], "comps": [s0.axis, 2]}]);
++    let mons = match sides.first() {
++        Some(s0) => json!([{"axis": "z", "pos": zmon, "freqs": [10e9, 20e9, 30e9], "comps": [2]},
++                      {"axis": if s0.axis == 0 { "y" } else { "x" }, "pos": r6(s0.kept[0].2), "freqs": [10e9, 20e9, 30e9], "comps": [s0.axis, 2]}]),
++        None => json!([{"axis": "z", "pos": zmon, "freqs": [10e9, 20e9, 30e9], "comps": [2]}]),
++    };
+ 
+     let stem = o.board_file.rsplit_once('.').map(|x| x.0).unwrap_or(&o.board_file).to_string();
+     let name = o.name.clone().unwrap_or_else(|| {
+@@ -1485,7 +1521,7 @@ pub fn export(b: &Board, an: &Analysis, o: &Opts) -> Result<Output, CutError> {
+         case["meta"]["excite"] = json!([0, 1, 2, 3]);
+     }
+     let feeds_mm = [0, 1].map(|si| {
+-        let s = &sides[si];
++        let Some(s) = sides.get(si) else { return 0.0 };
+         let routed: f64 = s.kept[0].0.iter().map(|q| geom::len(geom::sub(q.1, q.0))).sum();
+         r6(routed + if s.pads.is_empty() { o.feed - o.keep } else { 0.0 })
+     });

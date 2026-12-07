@@ -1,35 +1,23 @@
-# openEMS for every 3D reference case (validation/fdtd/openems_refs.py, validation/vias.md): the shards of
-# validation/fdtd/openems_plan.json in parallel (at most 15 at a time), each on a 4-vCPU runner. The raw results
-# (one JSON per case, mesh and excited port, with the runner's CPU) are committed to the branch the workflow runs on,
-# under validation/fdtd/openems_raw/; tasks whose result is already there are skipped, so a second run completes
-# what a first one left. `openems_refs.py merge` turns them into validation/via_ref/<case>/openems*.sNp locally;
-# the raw folder is then removed again.
-#
-# Long (hours on 15 runners) and it commits: manual only (Actions → openems-refs → Run workflow, or
-# `gh workflow run openems-refs --ref <branch>`), never on main. Make the plan first (`openems_refs.py plan`).
+# Branch paper/lane-openems only: this file replaces the 3D reference run by the whole-lane study of
+# validation/lane/README.md (one complete lane of the ThunderScope in openEMS, one job per excited port).
+# Manual only: gh workflow run openems-refs --ref paper/lane-openems. Results are artifacts; nothing is committed.
 name: openems-refs
 on:
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: openems-refs-${{ github.ref }}
+  group: openems-lane-${{ github.ref }}
   cancel-in-progress: false
 env:
   OPENEMS_TAG: v0.37.0
   OEMS: /home/runner/openEMS
 jobs:
   prepare:
-    if: github.ref != 'refs/heads/main'
+    if: github.ref == 'refs/heads/paper/lane-openems'
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    outputs:
-      shards: ${{ steps.p.outputs.shards }}
+    timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v5
-      - id: p
-        name: Shards of the plan
-        run: echo "shards=$(python3 -c 'import json; print(json.dumps(list(range(len(json.load(open("validation/fdtd/openems_plan.json"))["shards"])))))')" >> "$GITHUB_OUTPUT"
       - name: Build dependencies
         run: |
           sudo apt-get update -q
@@ -54,25 +42,15 @@ jobs:
           "$OEMS/venv/bin/pip" install -q --no-build-isolation /tmp/oe/openEMS/python
       - name: Check openEMS
         run: cd /tmp && "$OEMS/venv/bin/python" -c "import CSXCAD, openEMS; print(openEMS.__version__)"
-      - name: Rust toolchain
-        run: TC=$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml) && rustup toolchain install "$TC" --profile minimal  # rust-toolchain.toml
-      - name: kisi-fdtd (its mesher makes the meshes)
-        run: cargo build --release -p kisi-fdtd
-      - uses: actions/upload-artifact@v6
-        with:
-          name: kisi-fdtd
-          path: target/release/kisi-fdtd
-          retention-days: 3
 
-  shard:
+  lane:
     needs: prepare
     runs-on: ubuntu-24.04
     timeout-minutes: 355
     strategy:
       fail-fast: false
-      max-parallel: 15  # leaves runners for the CI of other branches
       matrix:
-        shard: ${{ fromJSON(needs.prepare.outputs.shards) }}
+        ex: [0, 1, 2, 3]
     steps:
       - uses: actions/checkout@v5
       - name: Runtime libraries
@@ -84,44 +62,22 @@ jobs:
           path: /home/runner/openEMS
           key: openems-${{ env.OPENEMS_TAG }}-ubuntu-24.04-v1
           fail-on-cache-miss: true
-      - name: shapely (polygon copper in openems_case.py)
+      - name: shapely
         run: $OEMS/venv/bin/pip install -q shapely==2.2.0
-      - uses: actions/download-artifact@v7
-        with:
-          name: kisi-fdtd
-          path: bin
-      - name: Run the shard (stops starting new work after 5 h 30 min)
+      - name: Run port ${{ matrix.ex }} (openEMS, 4 threads)
+        env:
+          OEMS_VERBOSE: "1"
         run: |
-          chmod +x bin/kisi-fdtd
-          lscpu; free -g  # the runner (also stored with the results: openems_raw/_logs/shard<K>_host.json, "host" per result)
-          timeout 330m "$OEMS/venv/bin/python" validation/fdtd/openems_refs.py run --shard ${{ matrix.shard }} \
-            --exe bin/kisi-fdtd --out validation/fdtd/openems_raw || echo "shard ended with status $?"
+          lscpu | head -20; free -g
+          mkdir -p out
+          cd validation/lane
+          timeout 345m "$OEMS/venv/bin/python" openems_lane.py lane_M2_PER0.json lane_M2_PER0.mesh.json \
+            ../../out/lane_ex${{ matrix.ex }}.json --ex ${{ matrix.ex }} --threads 4 2>&1 | tee ../../out/log_ex${{ matrix.ex }}.txt \
+            || echo "run ended with status $?"
+          grep -i -E "conductingsheet|error|warning" ../../out/log_ex${{ matrix.ex }}.txt | head -20 || true
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: openems-raw-${{ matrix.shard }}
-          path: validation/fdtd/openems_raw
-          if-no-files-found: ignore
-          retention-days: 3
-
-  collect:
-    needs: [prepare, shard]
-    if: always() && needs.prepare.result == 'success' && github.ref != 'refs/heads/main'
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v7
-        with:
-          pattern: openems-raw-*
-          path: validation/fdtd/openems_raw
-          merge-multiple: true
-      - name: Commit the raw results to the branch
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add validation/fdtd/openems_raw
-          git diff --cached --quiet && exit 0
-          git commit -q -m "openEMS raw results (run ${{ github.run_id }})"
-          for i in 1 2 3 4 5; do git pull -q --rebase origin "$GITHUB_REF_NAME" && git push -q origin "HEAD:$GITHUB_REF_NAME" && break; sleep 10; done
+          name: lane-ex${{ matrix.ex }}
+          path: out
+          retention-days: 14

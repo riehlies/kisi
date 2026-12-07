@@ -9,6 +9,9 @@ usage: python3 openems_lane.py case.json mesh.json out.json --ex J [--threads N]
   --cap-no-c    the series parts as R + L only (220 nF is a short above some MHz)
   --max-steps   cap on the number of time steps
   --sim-dir     keep openEMS's files (port voltages and currents over time) in DIR
+  --no-lumped   the series parts as PEC bridges (no lumped elements)
+  --mur         MUR absorbing boundary instead of the PML
+  --lossless-diel  dielectrics without loss (kappa 0)
 
 The original description follows.
 
@@ -42,6 +45,9 @@ out = os.path.abspath(sys.argv[3])  # openEMS changes the working directory
 threads = int(sys.argv[sys.argv.index("--threads") + 1]) if "--threads" in sys.argv else 1
 EX = int(sys.argv[sys.argv.index("--ex") + 1]) if "--ex" in sys.argv else None
 TS_CFL = "--ts-cfl" in sys.argv
+NO_LUMPED = "--no-lumped" in sys.argv
+MUR = "--mur" in sys.argv
+LOSSLESS_DIEL = "--lossless-diel" in sys.argv
 PEC_CU = "--pec-copper" in sys.argv
 CAP_NO_C = "--cap-no-c" in sys.argv
 MAX_STEPS = int(sys.argv[sys.argv.index("--max-steps") + 1]) if "--max-steps" in sys.argv else None
@@ -126,7 +132,7 @@ def run(ex):
     kw = {"TimeStepMethod": 1} if TS_CFL else {}
     fdtd = openEMS(NrTS=MAX_STEPS or case.get("max_steps", 400000), EndCriteria=10 ** (case.get("end_db", -50) / 10), **kw)
     fdtd.SetGaussExcite(fmax / 2, fmax / 2)
-    bnd = case.get("boundary", "pml")
+    bnd = "mur" if MUR else case.get("boundary", "pml")
     npml = case.get("pml_cells", 8)
     fdtd.SetBoundaryCond([f"PML_{npml}" if bnd == "pml" else "MUR" if bnd == "mur" else "PEC"] * 6)
     csx = ContinuousStructure()
@@ -155,7 +161,7 @@ def run(ex):
     b = ext_rect(case["board"])
     for n, l in enumerate(case["layers"]):
         e = ds_eps(l["er"], l.get("tand", 0.0), F_EPS)  # e' - j e''
-        kappa = 2 * math.pi * F_EPS * EPS0 * (-e.imag)
+        kappa = 0.0 if LOSSLESS_DIEL else 2 * math.pi * F_EPS * EPS0 * (-e.imag)
         m = csx.AddMaterial(f"layer{n}", epsilon=float(e.real), kappa=kappa)
         m.AddBox([b[0], b[1], l["z0"]], [b[2], b[3], l["z1"]], priority=1)
     pec = csx.AddMetal("pec")
@@ -245,7 +251,7 @@ def run(ex):
         # horizontal series R-L-C between two pads on one layer, along x or y
         kw = {k.upper(): e[k] for k in ("r", "l", "c") if e.get(k, 0.0) > 0.0 and not (CAP_NO_C and k == "c")}
         ny = {"x": 0, "y": 1}[e["dir"]]
-        el = csx.AddLumpedElement(f"part{n}", ny=ny, caps=True, LEtype=1, **kw)
+        el = pec if NO_LUMPED else csx.AddLumpedElement(f"part{n}", ny=ny, caps=True, LEtype=1, **kw)
         z = near(e["z"], 2)
         el.AddBox([near(e["x0"], 0), near(e["y0"], 1), z], [near(e["x1"], 0), near(e["y1"], 1), z], priority=40)
     ports = []
@@ -291,6 +297,6 @@ def run(ex):
 excite = [EX] if EX is not None else (case.get("excite") or list(range(len(case["ports"]))))
 runs = [run(ex) for ex in excite]
 cells = len(mesh["x"]) * len(mesh["y"]) * len(mesh["z"])
-json.dump({"name": case["name"], "tool": "openEMS", "threads": threads, "f_eps": F_EPS, "sigma_cu": SIGMA_CU, "options": {"ts_cfl": TS_CFL, "pec_copper": PEC_CU, "cap_no_c": CAP_NO_C, "max_steps": MAX_STEPS}, "cells": cells, "freq": runs[0]["freq"], "runs": runs,
+json.dump({"name": case["name"], "tool": "openEMS", "threads": threads, "f_eps": F_EPS, "sigma_cu": SIGMA_CU, "options": {"no_lumped": NO_LUMPED, "mur": MUR, "lossless_diel": LOSSLESS_DIEL, "ts_cfl": TS_CFL, "pec_copper": PEC_CU, "cap_no_c": CAP_NO_C, "max_steps": MAX_STEPS}, "cells": cells, "freq": runs[0]["freq"], "runs": runs,
            "seconds": sum(r["seconds"] for r in runs), "excited": runs[0]["excited"], "s": runs[0]["s"]}, open(out, "w"))
 print(f"{case['name']}: {sum(r['seconds'] for r in runs):.1f} s, {cells} cells, {len(runs)} excitation(s)")

@@ -50,13 +50,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # stability diagnosis of the first full run (energy grew from about time step 40000 on):
-        # one excitation (port 1), at most 60000 time steps, four variants
+        # stability diagnosis, round 2: every variant of round 1 grew from about time step 40000 on (also with PEC
+        # copper and without the 220 nF). Base: PEC copper, caps as R + L (fast); one change each.
         include:
-          - {variant: a-cfl, ex: 0, flags: "--ts-cfl"}
-          - {variant: b-pec, ex: 0, flags: "--pec-copper"}
-          - {variant: c-noc, ex: 0, flags: "--cap-no-c"}
-          - {variant: d-pec-noc, ex: 0, flags: "--pec-copper --cap-no-c"}
+          - {variant: e-nolumped, ex: 0, flags: "--pec-copper --no-lumped"}
+          - {variant: f-mur, ex: 0, flags: "--pec-copper --cap-no-c --mur"}
+          - {variant: g-lossless, ex: 0, flags: "--pec-copper --cap-no-c --lossless-diel"}
+          - {variant: h-all, ex: 0, flags: "--pec-copper --no-lumped --mur --lossless-diel"}
     steps:
       - uses: actions/checkout@v5
       - name: Runtime libraries
@@ -82,6 +82,11 @@ jobs:
             --max-steps 60000 --sim-dir ../../out/sim ${{ matrix.flags }} 2>&1 | tee ../../out/log_${{ matrix.variant }}.txt \
             || echo "run ended with status $?"
           grep -i -E "conductingsheet|error|timestep method|Timestep \(s\)" ../../out/log_${{ matrix.variant }}.txt | head -20 || true
+      - name: Results into the log (artifact storage is not reachable from every client)
+        if: always()
+        run: |
+          cd out && tar czf /tmp/res.tgz --exclude='*.h5' --exclude='*.vtr' *.json sim/ex*/port_* 2>/dev/null || true
+          echo "=====BEGIN RESULTS $(wc -c < /tmp/res.tgz)====="; base64 -w 0 /tmp/res.tgz; echo; echo "=====END RESULTS====="
       - uses: actions/upload-artifact@v6
         if: always()
         with:

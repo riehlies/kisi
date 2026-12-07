@@ -22,3 +22,6 @@ Run: the workflow `openems-refs` on this branch (its file is replaced here by th
 First full run (4 ports, Rennings_2 time step, conducting sheets, series R-L-C caps): energy grew exponentially from
 about time step 40000 on (unstable), no result. Now a diagnosis: port 1 only, 60000 steps, variants a) CFL time step,
 b) PEC copper, c) caps without C, d) b+c; the port probes (`--sim-dir`) go into the artifacts.
+Round 1 (run 47835983207): all four variants grew from about time step 40000 on, also PEC copper without the 220 nF
+(b, d identical); the CFL time step grew earlier. Round 2: on PEC copper, e) no lumped elements, f) MUR instead of
+PML, g) lossless dielectrics, h) all three; results are also printed into the job log (base64 tar.gz).

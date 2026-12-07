@@ -46,11 +46,17 @@ jobs:
   lane:
     needs: prepare
     runs-on: ubuntu-24.04
-    timeout-minutes: 355
+    timeout-minutes: 300
     strategy:
       fail-fast: false
       matrix:
-        ex: [0, 1, 2, 3]
+        # stability diagnosis of the first full run (energy grew from about time step 40000 on):
+        # one excitation (port 1), at most 60000 time steps, four variants
+        include:
+          - {variant: a-cfl, ex: 0, flags: "--ts-cfl"}
+          - {variant: b-pec, ex: 0, flags: "--pec-copper"}
+          - {variant: c-noc, ex: 0, flags: "--cap-no-c"}
+          - {variant: d-pec-noc, ex: 0, flags: "--pec-copper --cap-no-c"}
     steps:
       - uses: actions/checkout@v5
       - name: Runtime libraries
@@ -64,20 +70,21 @@ jobs:
           fail-on-cache-miss: true
       - name: shapely
         run: $OEMS/venv/bin/pip install -q shapely==2.2.0
-      - name: Run port ${{ matrix.ex }} (openEMS, 4 threads)
+      - name: Run ${{ matrix.variant }}, port ${{ matrix.ex }} (openEMS, 4 threads)
         env:
           OEMS_VERBOSE: "1"
         run: |
           lscpu | head -20; free -g
           mkdir -p out
           cd validation/lane
-          timeout 345m "$OEMS/venv/bin/python" openems_lane.py lane_M2_PER0.json lane_M2_PER0.mesh.json \
-            ../../out/lane_ex${{ matrix.ex }}.json --ex ${{ matrix.ex }} --threads 4 2>&1 | tee ../../out/log_ex${{ matrix.ex }}.txt \
+          timeout 285m "$OEMS/venv/bin/python" openems_lane.py lane_M2_PER0.json lane_M2_PER0.mesh.json \
+            ../../out/lane_${{ matrix.variant }}_ex${{ matrix.ex }}.json --ex ${{ matrix.ex }} --threads 4 \
+            --max-steps 60000 --sim-dir ../../out/sim ${{ matrix.flags }} 2>&1 | tee ../../out/log_${{ matrix.variant }}.txt \
             || echo "run ended with status $?"
-          grep -i -E "conductingsheet|error|warning" ../../out/log_ex${{ matrix.ex }}.txt | head -20 || true
+          grep -i -E "conductingsheet|error|timestep method|Timestep \(s\)" ../../out/log_${{ matrix.variant }}.txt | head -20 || true
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: lane-ex${{ matrix.ex }}
+          name: lane-${{ matrix.variant }}
           path: out
           retention-days: 14

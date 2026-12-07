@@ -3,6 +3,12 @@
 at f_eps (default 8 GHz), horizontal lumped series R-L-C parts ("lumped_h"), one excited port per run (--ex J).
 
 usage: python3 openems_lane.py case.json mesh.json out.json --ex J [--threads N] [--f-eps 8e9]
+       [--ts-cfl] [--pec-copper] [--cap-no-c] [--max-steps N] [--sim-dir DIR]
+  --ts-cfl      time step by the CFL criterion (openEMS TimeStepMethod 1) instead of Rennings_2
+  --pec-copper  copper as PEC sheets (no conducting-sheet model)
+  --cap-no-c    the series parts as R + L only (220 nF is a short above some MHz)
+  --max-steps   cap on the number of time steps
+  --sim-dir     keep openEMS's files (port voltages and currents over time) in DIR
 
 The original description follows.
 
@@ -35,6 +41,11 @@ mesh = json.load(open(sys.argv[2]))
 out = os.path.abspath(sys.argv[3])  # openEMS changes the working directory
 threads = int(sys.argv[sys.argv.index("--threads") + 1]) if "--threads" in sys.argv else 1
 EX = int(sys.argv[sys.argv.index("--ex") + 1]) if "--ex" in sys.argv else None
+TS_CFL = "--ts-cfl" in sys.argv
+PEC_CU = "--pec-copper" in sys.argv
+CAP_NO_C = "--cap-no-c" in sys.argv
+MAX_STEPS = int(sys.argv[sys.argv.index("--max-steps") + 1]) if "--max-steps" in sys.argv else None
+SIM_DIR = os.path.abspath(sys.argv[sys.argv.index("--sim-dir") + 1]) if "--sim-dir" in sys.argv else None
 F_EPS = float(sys.argv[sys.argv.index("--f-eps") + 1]) if "--f-eps" in sys.argv else 8e9
 SIGMA_CU = 5.8e7  # S/m, as kisi's line model
 # copper thickness per layer height (m), from the board's stackup (kisi overview: F/B 43.2 um, inner 17.5 um)
@@ -112,7 +123,8 @@ def sheet_union(sheets, dom):
 def run(ex):
     fmax = case["fmax"]
     f_loss = case.get("f_loss") or fmax / 2
-    fdtd = openEMS(NrTS=case.get("max_steps", 400000), EndCriteria=10 ** (case.get("end_db", -50) / 10))
+    kw = {"TimeStepMethod": 1} if TS_CFL else {}
+    fdtd = openEMS(NrTS=MAX_STEPS or case.get("max_steps", 400000), EndCriteria=10 ** (case.get("end_db", -50) / 10), **kw)
     fdtd.SetGaussExcite(fmax / 2, fmax / 2)
     bnd = case.get("boundary", "pml")
     npml = case.get("pml_cells", 8)
@@ -151,6 +163,8 @@ def run(ex):
 
     def sheet_prop(z):
         """the conducting sheet of the copper layer at height z (kisi's copper heights)"""
+        if PEC_CU:
+            return pec
         k = min(CU_T, key=lambda q: abs(q - z))
         assert abs(k - z) < 1e-4, z
         if k not in cu:
@@ -222,14 +236,14 @@ def run(ex):
 
     for n, e in enumerate(case.get("lumped", [])):
         # series R–L–C; kisi-fdtd's zeros mean "absent" (l = 0: no inductance, c = 0: shorted capacitor)
-        kw = {k.upper(): e[k] for k in ("r", "l", "c") if e.get(k, 0.0) > 0.0}
+        kw = {k.upper(): e[k] for k in ("r", "l", "c") if e.get(k, 0.0) > 0.0 and not (CAP_NO_C and k == "c")}
         if not kw:
             kw = {"R": 1e-6}
         el = csx.AddLumpedElement(f"lumped{n}", ny=2, caps=CAPS, LEtype=1, **kw)
         el.AddBox(*span(e), priority=5)
     for n, e in enumerate(case.get("lumped_h", [])):
         # horizontal series R-L-C between two pads on one layer, along x or y
-        kw = {k.upper(): e[k] for k in ("r", "l", "c") if e.get(k, 0.0) > 0.0}
+        kw = {k.upper(): e[k] for k in ("r", "l", "c") if e.get(k, 0.0) > 0.0 and not (CAP_NO_C and k == "c")}
         ny = {"x": 0, "y": 1}[e["dir"]]
         el = csx.AddLumpedElement(f"part{n}", ny=ny, caps=True, LEtype=1, **kw)
         z = near(e["z"], 2)
@@ -238,7 +252,11 @@ def run(ex):
     for n, p in enumerate(case["ports"]):
         ports.append(fdtd.AddLumpedPort(n + 1, p.get("r", 50.0), *span(p), "z", excite=1.0 if n == ex else 0, priority=5))
 
-    sim = tempfile.mkdtemp(prefix="oems_")
+    if SIM_DIR:
+        sim = os.path.join(SIM_DIR, f"ex{ex}")
+        os.makedirs(sim, exist_ok=True)
+    else:
+        sim = tempfile.mkdtemp(prefix="oems_")
     t0 = time.time()
     fdtd.Run(sim, cleanup=True, verbose=int(os.environ.get("OEMS_VERBOSE", "0")), numThreads=threads, debug_pec=bool(os.environ.get("OEMS_DEBUG_PEC")))
     if os.environ.get("OEMS_KEEP"):  # keep the probe files for inspection
@@ -273,6 +291,6 @@ def run(ex):
 excite = [EX] if EX is not None else (case.get("excite") or list(range(len(case["ports"]))))
 runs = [run(ex) for ex in excite]
 cells = len(mesh["x"]) * len(mesh["y"]) * len(mesh["z"])
-json.dump({"name": case["name"], "tool": "openEMS", "threads": threads, "f_eps": F_EPS, "sigma_cu": SIGMA_CU, "cells": cells, "freq": runs[0]["freq"], "runs": runs,
+json.dump({"name": case["name"], "tool": "openEMS", "threads": threads, "f_eps": F_EPS, "sigma_cu": SIGMA_CU, "options": {"ts_cfl": TS_CFL, "pec_copper": PEC_CU, "cap_no_c": CAP_NO_C, "max_steps": MAX_STEPS}, "cells": cells, "freq": runs[0]["freq"], "runs": runs,
            "seconds": sum(r["seconds"] for r in runs), "excited": runs[0]["excited"], "s": runs[0]["s"]}, open(out, "w"))
 print(f"{case['name']}: {sum(r['seconds'] for r in runs):.1f} s, {cells} cells, {len(runs)} excitation(s)")

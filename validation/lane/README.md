@@ -18,5 +18,7 @@ against kisi's channel model. Not meant to be merged; nothing here changes kisi.
 * `kisi_M2_PER0_smooth.s4p` / `_default.s4p`: `kisi export --lane "/TS-USB4 Components/M2_PER0_P" --variant
   TS-USB4 --format touchstone --fmax 20 --fmin 0.05` with `--roughness smooth` (as openEMS) and with the default.
 
-Run: the workflow `openems-refs` on this branch (its file is replaced here by the lane run), one job per excited
-port; the results are artifacts.
+Run: the workflow `openems-refs` on this branch (its file is replaced here by the lane run); results are artifacts.
+First full run (4 ports, Rennings_2 time step, conducting sheets, series R-L-C caps): energy grew exponentially from
+about time step 40000 on (unstable), no result. Now a diagnosis: port 1 only, 60000 steps, variants a) CFL time step,
+b) PEC copper, c) caps without C, d) b+c; the port probes (`--sim-dir`) go into the artifacts.

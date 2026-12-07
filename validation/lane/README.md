@@ -25,3 +25,5 @@ b) PEC copper, c) caps without C, d) b+c; the port probes (`--sim-dir`) go into 
 Round 1 (run 47835983207): all four variants grew from about time step 40000 on, also PEC copper without the 220 nF
 (b, d identical); the CFL time step grew earlier. Round 2: on PEC copper, e) no lumped elements, f) MUR instead of
 PML, g) lossless dielectrics, h) all three; results are also printed into the job log (base64 tar.gz).
+Round 2 (run 47868020972): e) without lumped elements stays stable (energy falls to -26 dB at 60000 steps), as does
+h); f) MUR alone still grows. Cause: openEMS's series lumped R-L(-C) element over 180 cells.

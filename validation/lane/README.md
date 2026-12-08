@@ -30,3 +30,11 @@ h); f) MUR alone still grows. Cause: openEMS's series lumped R-L(-C) element ove
 Full run: `lane_M2_PER0_capports.json` (`make_lane_case.py --cap-ports`): C43/C42 as horizontal lumped ports 5/6 across
 the gap between their pads; the 6-port result is reduced to the lane's 4-port by terminating ports 5/6 with the
 capacitor (kisi's 0402 model, or any other) afterwards. Lossy copper, Rennings_2, up to 110000 time steps.
+Full run (run 47893891052, 6 ports, lossy copper, 110000 steps, 3.6-4.6 h per job): energy falls to about -32 dB near
+step 88000 (4.9 ns), then grows again (slower than before; cause not isolated). `probes_to_s.py` integrates the probes
+to 4.7 ns with a 0.3 ns taper (changes S by at most 0.008 against the full integration); reciprocity within 0.014,
+largest singular value 0.986. `compare_lane.py` inserts C43/C42 (kisi's 0402 model) into ports 5/6.
+Result against kisi (smooth copper), mixed mode: Sdd21 at 4/8/12 GHz -1.7/-6.8/-22.1 dB (kisi -1.0/-3.0/-11.4);
+Sdd11 at 8 GHz -2.2 dB (kisi -10.6); delay 310 ps (kisi 270 ps); differential TDR along the In3 stripline about
+103 ohm (kisi about 108 ohm). About half of the lane (21 of 41 mm) runs at 45 degrees and is staircased in openEMS,
+which lengthens the path; not separated yet.

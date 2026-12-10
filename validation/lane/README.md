@@ -38,3 +38,7 @@ Result against kisi (smooth copper), mixed mode: Sdd21 at 4/8/12 GHz -1.7/-6.8/-
 Sdd11 at 8 GHz -2.2 dB (kisi -10.6); delay 310 ps (kisi 270 ps); differential TDR along the In3 stripline about
 103 ohm (kisi about 108 ohm). About half of the lane (21 of 41 mm) runs at 45 degrees and is staircased in openEMS,
 which lengthens the path; not separated yet.
+Staircase check (kisi-fdtd): `fdtd_conformal.json` / `fdtd_staircase.json` (`make_fdtd_case.py`): the same window and
+mesh in kisi-fdtd with conformal (Dey-Mittra) or staircased metal; copper PEC, C43/C42 as flat copper bridges (kisi-fdtd's
+lumped parts stand only along z), dielectrics as in openEMS (Djordjevic-Sarkar at 8 GHz), 4 ports, up to 95000 steps
+(about 4.7-4.9 ns). Measured on 2 cores here: about 0.18 s per step for either variant, setup 5 min conformal.

@@ -1,6 +1,7 @@
 # Branch paper/lane-openems only: this file replaces the 3D reference run by the whole-lane study of
-# validation/lane/README.md (one complete lane of the ThunderScope in openEMS, one job per excited port).
-# Manual only: gh workflow run openems-refs --ref paper/lane-openems. Results are artifacts; nothing is committed.
+# validation/lane/README.md. Current step: the same lane in kisi-fdtd, conformal against staircased metal, to see how
+# much of the openEMS-kisi difference comes from staircasing the 45-degree tracks. One job per variant and port.
+# Manual only: gh workflow run openems-refs --ref paper/lane-openems. Results go into the job log; nothing is committed.
 name: openems-refs
 on:
   workflow_dispatch:
@@ -9,89 +10,52 @@ permissions:
 concurrency:
   group: openems-lane-${{ github.ref }}
   cancel-in-progress: false
-env:
-  OPENEMS_TAG: v0.37.0
-  OEMS: /home/runner/openEMS
 jobs:
-  prepare:
+  build:
     if: github.ref == 'refs/heads/paper/lane-openems'
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 30
     steps:
-      - name: Build dependencies
-        run: |
-          sudo apt-get update -q
-          sudo apt-get install -y -q --no-install-recommends build-essential cmake libhdf5-dev libvtk9-dev libboost-all-dev \
-            libcgal-dev libtinyxml-dev python3-dev python3-venv
-      - id: cache
-        uses: actions/cache@v5
+      - uses: actions/checkout@v5
+      - name: Rust toolchain
+        run: TC=$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml) && rustup toolchain install "$TC" --profile minimal  # rust-toolchain.toml
+      - name: Build kisi-fdtd
+        run: cargo build --release -p kisi-fdtd
+      - uses: actions/upload-artifact@v6
         with:
-          path: /home/runner/openEMS
-          key: openems-${{ env.OPENEMS_TAG }}-ubuntu-24.04-v1
-      - name: Build openEMS and its Python bindings
-        if: steps.cache.outputs.cache-hit != 'true'
-        run: |
-          git clone -q --recursive --branch "$OPENEMS_TAG" https://github.com/thliebig/openEMS-Project.git /tmp/oe
-          mkdir /tmp/oe/build && cd /tmp/oe/build
-          cmake .. -DCMAKE_INSTALL_PREFIX="$OEMS" -DBUILD_APPCSXCAD=NO -DCMAKE_BUILD_TYPE=Release > /dev/null
-          make -j4 > /dev/null
-          python3 -m venv "$OEMS/venv"
-          "$OEMS/venv/bin/pip" install -q --upgrade pip setuptools cython numpy shapely==2.2.0
-          export CSXCAD_INSTALL_PATH="$OEMS" OPENEMS_INSTALL_PATH="$OEMS" CSXCAD_NOSCM=1 OPENEMS_NOSCM=1
-          "$OEMS/venv/bin/pip" install -q --no-build-isolation /tmp/oe/CSXCAD/python
-          "$OEMS/venv/bin/pip" install -q --no-build-isolation /tmp/oe/openEMS/python
-      - name: Check openEMS
-        run: cd /tmp && "$OEMS/venv/bin/python" -c "import CSXCAD, openEMS; print(openEMS.__version__)"
+          name: kisi-fdtd
+          path: target/release/kisi-fdtd
+          retention-days: 3
 
   lane:
-    needs: prepare
+    needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 355
     strategy:
       fail-fast: false
       matrix:
-        # full run: the capacitors C43/C42 as ports 5/6 across their pads (inserted afterwards; openEMS's lumped
-        # R-L-C element made the case unstable), lossy copper (conducting sheets), one job per excited port
-        include:
-          - {variant: full, ex: 0, flags: ""}
-          - {variant: full, ex: 1, flags: ""}
-          - {variant: full, ex: 2, flags: ""}
-          - {variant: full, ex: 3, flags: ""}
-          - {variant: full, ex: 4, flags: ""}
-          - {variant: full, ex: 5, flags: ""}
+        variant: [conformal, staircase]
+        ex: [0, 1, 2, 3]
     steps:
       - uses: actions/checkout@v5
-      - name: Runtime libraries
-        run: |
-          sudo apt-get update -q
-          sudo apt-get install -y -q --no-install-recommends libhdf5-dev libvtk9-dev libboost-all-dev libcgal-dev libtinyxml-dev python3-venv
-      - uses: actions/cache/restore@v5
+      - uses: actions/download-artifact@v7
         with:
-          path: /home/runner/openEMS
-          key: openems-${{ env.OPENEMS_TAG }}-ubuntu-24.04-v1
-          fail-on-cache-miss: true
-      - name: shapely
-        run: $OEMS/venv/bin/pip install -q shapely==2.2.0
-      - name: Run ${{ matrix.variant }}, port ${{ matrix.ex }} (openEMS, 4 threads)
-        env:
-          OEMS_VERBOSE: "1"
+          name: kisi-fdtd
+          path: bin
+      - name: Run ${{ matrix.variant }}, port ${{ matrix.ex }} (kisi-fdtd, 4 threads)
         run: |
-          lscpu | head -20; free -g
+          lscpu | head -16; free -g
+          chmod +x bin/kisi-fdtd
           mkdir -p out
-          cd validation/lane
-          timeout 340m "$OEMS/venv/bin/python" openems_lane.py lane_M2_PER0_capports.json lane_M2_PER0.mesh.json \
-            ../../out/lane_${{ matrix.variant }}_ex${{ matrix.ex }}.json --ex ${{ matrix.ex }} --threads 4 \
-            --max-steps 110000 --sim-dir ../../out/sim ${{ matrix.flags }} 2>&1 | tee ../../out/log_${{ matrix.variant }}.txt \
-            || echo "run ended with status $?"
-          grep -i -E "conductingsheet|error|timestep method|Timestep \(s\)" ../../out/log_${{ matrix.variant }}.txt | head -20 || true
+          python3 -c "import json; c=json.load(open('validation/lane/fdtd_${{ matrix.variant }}.json')); c['excite']=[${{ matrix.ex }}]; json.dump(c, open('case.json','w'))"
+          start=$(date +%s)
+          timeout 340m bin/kisi-fdtd case.json --mesh validation/lane/lane_M2_PER0.mesh.json \
+            > out/fdtd_${{ matrix.variant }}_ex${{ matrix.ex }}.json 2> >(tr '\r' '\n' > out/progress.txt) || echo "run ended with status $?"
+          echo "wall time $(( $(date +%s) - start )) s"
+          grep -E "step [0-9]*0000 " out/progress.txt | tail -20 || true
+          tail -3 out/progress.txt
       - name: Results into the log (artifact storage is not reachable from every client)
         if: always()
         run: |
-          cd out && tar czf /tmp/res.tgz --exclude='*.h5' --exclude='*.vtr' *.json sim/ex*/port_* 2>/dev/null || true
+          cd out && tar czf /tmp/res.tgz *.json progress.txt 2>/dev/null || true
           echo "=====BEGIN RESULTS $(wc -c < /tmp/res.tgz)====="; base64 -w 0 /tmp/res.tgz; echo; echo "=====END RESULTS====="
-      - uses: actions/upload-artifact@v6
-        if: always()
-        with:
-          name: lane-${{ matrix.variant }}-ex${{ matrix.ex }}
-          path: out
-          retention-days: 14

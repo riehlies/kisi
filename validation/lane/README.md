@@ -61,3 +61,4 @@ So the two staircased solvers agree (1 ps, 0.4 dB at 8 GHz, the copper loss); st
 numbers need a run that stays stable.
 kisi-fdtd diagnosis round 2 (port 1): conformal only on round metal (polygons staircased), MUR or PEC boundary,
 and a window 4 mm larger on the J8 side (`fdtd_big_*.json`, `lane_M2_PER0_big.mesh.json`, 11.6 M cells).
+Stub test: `fdtd_staircase_nostub.json` (MGT_TX3 vias to B.Cu and MGT copper on B.Cu removed), ports 3 and 4.

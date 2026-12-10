@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: openems-lane-diag-${{ github.ref }}
+  group: openems-lane-stub-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   build:
@@ -34,16 +34,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # diagnosis round 2 of the late growth in kisi-fdtd (port 1 = J8.44 excited). Round 1: neither Courant 0.6 nor
-        # lossless dielectrics help. Now: conformal only on round metal, MUR or PEC boundary, window 4 mm larger at J8.
+        # stub test: the C41/C40 stub (MGT_TX3 vias to B.Cu and the unfitted pads) removed, staircase, excited at U18
+        # (ports 3, 4: stable in run 48513739152, where the same case with the stub ran)
         include:
-          - {tag: conf-polystair, case: fdtd_conformal.json, mesh: lane_M2_PER0.mesh.json, ex: 0, edit: "c['conformal_polys']=False; c['max_steps']=75000"}
-          - {tag: conf-mur, case: fdtd_conformal.json, mesh: lane_M2_PER0.mesh.json, ex: 0, edit: "c['boundary']='mur'; c['max_steps']=75000"}
-          - {tag: conf-pec, case: fdtd_conformal.json, mesh: lane_M2_PER0.mesh.json, ex: 0, edit: "c['boundary']='pec'; c['max_steps']=75000"}
-          - {tag: conf-big, case: fdtd_big_conformal.json, mesh: lane_M2_PER0_big.mesh.json, ex: 0, edit: "c['max_steps']=75000"}
-          - {tag: stair-mur, case: fdtd_staircase.json, mesh: lane_M2_PER0.mesh.json, ex: 0, edit: "c['boundary']='mur'"}
-          - {tag: stair-pec, case: fdtd_staircase.json, mesh: lane_M2_PER0.mesh.json, ex: 0, edit: "c['boundary']='pec'"}
-          - {tag: stair-big, case: fdtd_big_staircase.json, mesh: lane_M2_PER0_big.mesh.json, ex: 0, edit: "pass"}
+          - {tag: stair-nostub, case: fdtd_staircase_nostub.json, mesh: lane_M2_PER0.mesh.json, ex: 2, edit: "pass"}
+          - {tag: stair-nostub, case: fdtd_staircase_nostub.json, mesh: lane_M2_PER0.mesh.json, ex: 3, edit: "pass"}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v7

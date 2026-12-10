@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: openems-lane-${{ github.ref }}
+  group: openems-lane-diag-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   build:
@@ -34,23 +34,28 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [conformal, staircase]
-        ex: [0, 1, 2, 3]
+        # diagnosis of the late growth in kisi-fdtd (conformal from about step 50000, staircase from about 70000):
+        # port 1 only; a smaller time step (0.6 of the Courant limit, more steps for the same time) or lossless dielectrics
+        include:
+          - {variant: conformal, tag: conf-c06, ex: 0, edit: "c['courant']=0.6; c['max_steps']=160000"}
+          - {variant: staircase, tag: stair-c06, ex: 0, edit: "c['courant']=0.6; c['max_steps']=160000"}
+          - {variant: conformal, tag: conf-lossless, ex: 0, edit: "[l.update(tand=0.0) for l in c['layers']]"}
+          - {variant: staircase, tag: stair-lossless, ex: 0, edit: "[l.update(tand=0.0) for l in c['layers']]"}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v7
         with:
           name: kisi-fdtd
           path: bin
-      - name: Run ${{ matrix.variant }}, port ${{ matrix.ex }} (kisi-fdtd, 4 threads)
+      - name: Run ${{ matrix.tag }}, port ${{ matrix.ex }} (kisi-fdtd, 4 threads)
         run: |
           lscpu | head -16; free -g
           chmod +x bin/kisi-fdtd
           mkdir -p out
-          python3 -c "import json; c=json.load(open('validation/lane/fdtd_${{ matrix.variant }}.json')); c['excite']=[${{ matrix.ex }}]; json.dump(c, open('case.json','w'))"
+          python3 -c "import json; c=json.load(open('validation/lane/fdtd_${{ matrix.variant }}.json')); c['excite']=[${{ matrix.ex }}]; ${{ matrix.edit }}; json.dump(c, open('case.json','w'))"
           start=$(date +%s)
           timeout 340m bin/kisi-fdtd case.json --mesh validation/lane/lane_M2_PER0.mesh.json \
-            > out/fdtd_${{ matrix.variant }}_ex${{ matrix.ex }}.json 2> >(tr '\r' '\n' > out/progress.txt) || echo "run ended with status $?"
+            > out/fdtd_${{ matrix.tag }}_ex${{ matrix.ex }}.json 2> >(tr '\r' '\n' > out/progress.txt) || echo "run ended with status $?"
           echo "wall time $(( $(date +%s) - start )) s"
           grep -E "step [0-9]*0000 " out/progress.txt | tail -20 || true
           tail -3 out/progress.txt

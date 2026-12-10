@@ -42,3 +42,6 @@ Staircase check (kisi-fdtd): `fdtd_conformal.json` / `fdtd_staircase.json` (`mak
 mesh in kisi-fdtd with conformal (Dey-Mittra) or staircased metal; copper PEC, C43/C42 as flat copper bridges (kisi-fdtd's
 lumped parts stand only along z), dielectrics as in openEMS (Djordjevic-Sarkar at 8 GHz), 4 ports, up to 95000 steps
 (about 4.7-4.9 ns). Measured on 2 cores here: about 0.18 s per step for either variant, setup 5 min conformal.
+kisi-fdtd run 48513739152: the energy grows again late, conformal from about step 50000 (back to -4 dB at 90000),
+staircase slowly from about 70000 (-30 -> -26 dB). Diagnosis on port 1: Courant 0.6 (160000 steps) or lossless
+dielectrics, each conformal and staircase.

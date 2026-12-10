@@ -45,3 +45,17 @@ lumped parts stand only along z), dielectrics as in openEMS (Djordjevic-Sarkar a
 kisi-fdtd run 48513739152: the energy grows again late, conformal from about step 50000 (back to -4 dB at 90000),
 staircase slowly from about 70000 (-30 -> -26 dB). Diagnosis on port 1: Courant 0.6 (160000 steps) or lossless
 dielectrics, each conformal and staircase.
+Results (2026-12-10). kisi-fdtd diagnosis (run 48530777610, port 1): the late growth stays with Courant 0.6
+(staircase: minimum -25.7 dB near step 90000, then up to -6 dB) and with lossless dielectrics (conformal back to
+-1.9 dB, staircase -23.6 -> -19 dB); neither time step nor dielectric loss is the cause. In run 48513739152 the
+staircase runs excited at U18 (ports 3, 4) stay stable to the end (-31 dB); those excited at J8 grow slowly
+(-30 -> -26 dB); all conformal runs grow from about step 50000-60000 (to -4...-13 dB).
+Mixed mode (kisi-fdtd PEC copper, openEMS lossy copper; C43/C42 shorted in the 3D runs):
+  delay (phase slope 0.5-8 GHz): kisi-fdtd staircase 302 ps, openEMS 303 ps, kisi-fdtd conformal 288 ps (growing
+  run, indicative), kisi 269 ps (with its 0402 model; openEMS with that model 310 ps)
+  Sdd21 4/8/12 GHz: staircase -1.68/-5.80/-19.58, openEMS -2.04/-6.24/-20.14, conformal -1.94/-4.35/-12.73,
+  kisi -1.01/-2.95/-11.38 dB; Sdd11 8 GHz: -2.1, -2.4, -4.0, -10.6 dB
+  TDR from J8: stripline mean 101.9 / 103.7 / 103.1 / 108.6 ohm; deepest dip 508 / 510 / 488 / 464 ps.
+So the two staircased solvers agree (1 ps, 0.4 dB at 8 GHz, the copper loss); staircasing accounts for roughly
+10-15 ps of the 34 ps and for part of the extra loss, the rest stays between kisi and the 3D runs. The conformal
+numbers need a run that stays stable.

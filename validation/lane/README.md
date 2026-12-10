@@ -62,3 +62,6 @@ numbers need a run that stays stable.
 kisi-fdtd diagnosis round 2 (port 1): conformal only on round metal (polygons staircased), MUR or PEC boundary,
 and a window 4 mm larger on the J8 side (`fdtd_big_*.json`, `lane_M2_PER0_big.mesh.json`, 11.6 M cells).
 Stub test: `fdtd_staircase_nostub.json` (MGT_TX3 vias to B.Cu and MGT copper on B.Cu removed), ports 3 and 4.
+kisi with the field solver for every cross-section (`kisi.mjs export ... --field-all`, `kisi_M2_PER0_smooth_field.s4p`,
+15 min): stripline 106.3 ohm (formula 108.6), delay 270 ps (269), Sdd21 at 8 GHz -2.81 dB (-2.95), Sdd11 -11.2 dB
+(-10.6); the cross-section model is not the main cause of the difference to the 3D runs.

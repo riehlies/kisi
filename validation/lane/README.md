@@ -59,3 +59,5 @@ Mixed mode (kisi-fdtd PEC copper, openEMS lossy copper; C43/C42 shorted in the 3
 So the two staircased solvers agree (1 ps, 0.4 dB at 8 GHz, the copper loss); staircasing accounts for roughly
 10-15 ps of the 34 ps and for part of the extra loss, the rest stays between kisi and the 3D runs. The conformal
 numbers need a run that stays stable.
+kisi-fdtd diagnosis round 2 (port 1): conformal only on round metal (polygons staircased), MUR or PEC boundary,
+and a window 4 mm larger on the J8 side (`fdtd_big_*.json`, `lane_M2_PER0_big.mesh.json`, 11.6 M cells).

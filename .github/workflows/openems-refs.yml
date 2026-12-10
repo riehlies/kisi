@@ -34,13 +34,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # diagnosis of the late growth in kisi-fdtd (conformal from about step 50000, staircase from about 70000):
-        # port 1 only; a smaller time step (0.6 of the Courant limit, more steps for the same time) or lossless dielectrics
+        # diagnosis round 2 of the late growth in kisi-fdtd (port 1 = J8.44 excited). Round 1: neither Courant 0.6 nor
+        # lossless dielectrics help. Now: conformal only on round metal, MUR or PEC boundary, window 4 mm larger at J8.
         include:
-          - {variant: conformal, tag: conf-c06, ex: 0, edit: "c['courant']=0.6; c['max_steps']=160000"}
-          - {variant: staircase, tag: stair-c06, ex: 0, edit: "c['courant']=0.6; c['max_steps']=160000"}
-          - {variant: conformal, tag: conf-lossless, ex: 0, edit: "[l.update(tand=0.0) for l in c['layers']]"}
-          - {variant: staircase, tag: stair-lossless, ex: 0, edit: "[l.update(tand=0.0) for l in c['layers']]"}
+          - {tag: conf-polystair, case: fdtd_conformal.json, mesh: lane_M2_PER0.mesh.json, ex: 0, edit: "c['conformal_polys']=False; c['max_steps']=75000"}
+          - {tag: conf-mur, case: fdtd_conformal.json, mesh: lane_M2_PER0.mesh.json, ex: 0, edit: "c['boundary']='mur'; c['max_steps']=75000"}
+          - {tag: conf-pec, case: fdtd_conformal.json, mesh: lane_M2_PER0.mesh.json, ex: 0, edit: "c['boundary']='pec'; c['max_steps']=75000"}
+          - {tag: conf-big, case: fdtd_big_conformal.json, mesh: lane_M2_PER0_big.mesh.json, ex: 0, edit: "c['max_steps']=75000"}
+          - {tag: stair-mur, case: fdtd_staircase.json, mesh: lane_M2_PER0.mesh.json, ex: 0, edit: "c['boundary']='mur'"}
+          - {tag: stair-pec, case: fdtd_staircase.json, mesh: lane_M2_PER0.mesh.json, ex: 0, edit: "c['boundary']='pec'"}
+          - {tag: stair-big, case: fdtd_big_staircase.json, mesh: lane_M2_PER0_big.mesh.json, ex: 0, edit: "pass"}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v7
@@ -52,9 +55,9 @@ jobs:
           lscpu | head -16; free -g
           chmod +x bin/kisi-fdtd
           mkdir -p out
-          python3 -c "import json; c=json.load(open('validation/lane/fdtd_${{ matrix.variant }}.json')); c['excite']=[${{ matrix.ex }}]; ${{ matrix.edit }}; json.dump(c, open('case.json','w'))"
+          python3 -c "import json; c=json.load(open('validation/lane/${{ matrix.case }}')); c['excite']=[${{ matrix.ex }}]; ${{ matrix.edit }}; json.dump(c, open('case.json','w'))"
           start=$(date +%s)
-          timeout 340m bin/kisi-fdtd case.json --mesh validation/lane/lane_M2_PER0.mesh.json \
+          timeout 340m bin/kisi-fdtd case.json --mesh validation/lane/${{ matrix.mesh }} \
             > out/fdtd_${{ matrix.tag }}_ex${{ matrix.ex }}.json 2> >(tr '\r' '\n' > out/progress.txt) || echo "run ended with status $?"
           echo "wall time $(( $(date +%s) - start )) s"
           grep -E "step [0-9]*0000 " out/progress.txt | tail -20 || true

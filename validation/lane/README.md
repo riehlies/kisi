@@ -128,3 +128,23 @@ openEMS against kisi-fdtd staircase about 0.4 dB - accounts for a part); with th
 the two partly cancel in the full lane. Delay: tanδ 0 in kisi changes the delay by 1.8 ps (271.3 against 269.5 ps);
 the 3D's εr at 8 GHz is below Djordjevic-Sarkar's εr at lower frequencies, so it shortens the 3D delay - the
 dielectric model does not explain the 14-19 ps.
+Delay difference (2026-12-12; kisi 260.5 ps against 3D conformal 274.8 ps without the stub, 14.3 ps; with the stub 19 ps).
+Matched TDR features (peaks and dips of the same ripple in both): from J8 the first features sit 11 ps (round trip)
+later in 3D and the offset grows to about 17 ps along the In3 stripline (fit t_3D = 10.7 ps + 1.0178 t_kisi without,
+11.1 ps + 1.0146 t_kisi with the stub, rms 2.3 ps); from U18 the stripline ripple starts 12 ps later, and the
+capacitive dip of the In3-F.Cu via sits at 127 (kisi) / 139 ps (3D). One way: J8 end about 5.5 ps, stripline 0-3.5 ps
+(peaks and dips disagree), U18 end up to the In3-F.Cu via about 6 ps.
+* J8 end: the 3D port sits at the pad centre (`make_lane_case.py`), kisi's lane starts at the pad's edge - removing
+  the 0.62 mm of track inside J8.44/42 from the board leaves kisi's export unchanged (39.979 mm, 260.79 ps). The pad
+  half (0.775 mm, odd mode from a 2D Laplace solve: eps_eff 2.38 with the 3D's thin copper, 2.33 with kisi's) is 4.0 ps.
+  A reference-plane difference, not a model error; the U18 ball pad half adds about 0.9 ps in the same way.
+* Not the cause: the dielectric (tanδ 0 in kisi: 1.8 ps; the 3D's εr at 8 GHz shortens), the drawn In3 length (29.70 mm
+  drawn, 29.27 mm in kisi's sections; the rest is in the via models, centre to centre), 45-degree traces with conformal
+  metal (a 45-degree microstrip in kisi-fdtd against a straight one of the same length: no extra delay; staircased
+  +0.75 ps on 5.7 mm), the F.Cu pair's velocity (2D: 5.14 ps/mm for kisi's geometry with mask - kisi's lane gives
+  5.12 -, 5.00 ps/mm for the 3D's zero-thickness copper at the copper mid-plane without mask: the 3D is faster there).
+* Open: about 10 ps (without the stub) between the stripline and the U18 end - candidates the BGA breakout over the
+  perforated In1 plane (3D 103 against 87 ohm), C43/C42 (3D: flat copper bridges, kisi: 0402 model with 0.35 nH) and
+  the In3-F.Cu via. By the 2D solve the 3D's F.Cu pair has Zdiff 117 ohm (zero-thickness copper at the mid-plane,
+  141 um above In1, no mask) against 86 ohm in kisi's geometry: the 3D case's copper approximation changes the
+  microstrip parts noticeably.

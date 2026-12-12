@@ -109,5 +109,5 @@ Conformal metal removes 13 ps of the staircase delay and most of the staircase l
 the stub's notch within 1 %, its dip from U18 within 0.4 ohm. Left between kisi and 3D: the line impedance (103 against
 109 ohm, about 5 %), the BGA breakout at U18 (about 103 against 88 ohm) and Sdd11 at 8 GHz. The 3D runs show -1.0 dB
 Sdd21 already at 50 MHz (power sum of column 1: 0.79): the dielectric loss is a conductivity fitted at 8 GHz, which
-gives a loss independent of frequency - too high below 8 GHz, too low above; 3D Sdd21 at 4 GHz therefore reads about
-0.5-1 dB too low.
+gives a loss independent of frequency - too high below 8 GHz, too low above; with about 1 dB at 8 GHz, 3D Sdd21 at
+4 GHz reads roughly 0.5 dB too low (estimate, not computed).

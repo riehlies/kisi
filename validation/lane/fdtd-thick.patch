@@ -1,0 +1,191 @@
+diff --git a/crates/kisi-fdtd/src/lib.rs b/crates/kisi-fdtd/src/lib.rs
+index cd61cc0..06b4267 100644
+--- a/crates/kisi-fdtd/src/lib.rs
++++ b/crates/kisi-fdtd/src/lib.rs
+@@ -47,12 +47,32 @@ pub struct Layer {
+ pub struct Sheet {
+     pub z: f64,
+     pub rect: [f64; 4],
++    /// thickness (mm): copper over z ± t/2 (lane study patch); 0: a zero-thickness sheet
++    #[serde(default)]
++    pub t: f64,
+     #[serde(default)]
+     pub holes: Vec<Vec<f64>>,
+     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+     pub polys: Vec<Vec<[f64; 2]>>,
+ }
+ 
++/// A dielectric block (lane study patch): εr and tanδ between z0 and z1 inside the polygons
++/// (even-odd), within `rect` (bounding box); it takes the place of the layers there.
++#[derive(Debug, Clone, Serialize, Deserialize)]
++pub struct Block {
++    pub z0: f64,
++    pub z1: f64,
++    pub er: f64,
++    #[serde(default)]
++    pub tand: f64,
++    pub rect: [f64; 4],
++    #[serde(default)]
++    pub polys: Vec<Vec<[f64; 2]>>,
++    /// mesh cell at its two faces in z (mm); 0: the smaller of dfine and its height
++    #[serde(default)]
++    pub cell: f64,
++}
++
+ /// segment and radius of a hole
+ fn hole_seg(h: &[f64]) -> (f64, f64, f64, f64, f64) {
+     if h.len() >= 5 {
+@@ -280,6 +300,9 @@ pub struct Case {
+     pub sheets: Vec<Sheet>,
+     #[serde(default)]
+     pub vias: Vec<Via>,
++    /// dielectric blocks over the layers (lane study patch): z0..z1 inside the even-odd polygons
++    #[serde(default)]
++    pub blocks: Vec<Block>,
+     pub ports: Vec<Port>,
+     #[serde(default)]
+     pub lumped: Vec<Lumped>,
+@@ -488,8 +511,19 @@ pub fn make_mesh(c: &Case) -> Mesh {
+         fz.push((l.z1, fine, false));
+     }
+     let on_board_edge = |v: f64, lo: f64, hi: f64| (v - lo).abs() < 1e-9 || (v - hi).abs() < 1e-9;
++    for b in &c.blocks {
++        let cell = if b.cell > 0.0 { b.cell } else { fine.min(b.z1 - b.z0) };
++        fz.push((b.z0, cell, false));
++        fz.push((b.z1, cell, false));
++    }
+     for s in &c.sheets {
+-        fz.push((s.z, fine, false));
++        if s.t > 0.0 {
++            // thick copper: lines on its two faces (cell no larger than the thickness, so they stay apart)
++            fz.push((s.z - s.t / 2.0, fine.min(s.t), false));
++            fz.push((s.z + s.t / 2.0, fine.min(s.t), false));
++        } else {
++            fz.push((s.z, fine, false));
++        }
+         // polygon copper adds no lines of its own (its rect is only a bounding box)
+         let along_y = s.rect[3] - s.rect[1] > s.rect[2] - s.rect[0]
+             && !on_board_edge(s.rect[0], c.board[0], c.board[2])
+@@ -787,10 +821,12 @@ impl PolyIdx {
+ struct Geo<'a> {
+     c: &'a Case,
+     circles: Vec<Circle>,
+-    /// sheets grouped by height: (z, sheet indices)
+-    zgroups: Vec<(f64, Vec<usize>)>,
++    /// sheets grouped by height: (z, sheet indices, largest thickness)
++    zgroups: Vec<(f64, Vec<usize>, f64)>,
+     /// polygon index per sheet (None: a plain rectangle)
+     polys: Vec<Option<PolyIdx>>,
++    /// polygon index per dielectric block (None: the whole rect)
++    bpolys: Vec<Option<PolyIdx>>,
+ }
+ 
+ impl<'a> Geo<'a> {
+@@ -799,26 +835,36 @@ impl<'a> Geo<'a> {
+         for s in &c.sheets {
+             for h in &s.holes {
+                 let (x0, y0, x1, y1, r) = hole_seg(h);
+-                circles.push((x0, y0, x1, y1, r, s.z, s.z));
++                circles.push((x0, y0, x1, y1, r, s.z - s.t / 2.0, s.z + s.t / 2.0));
++            }
++        }
++        let mut zgroups: Vec<(f64, Vec<usize>, f64)> = Vec::new();
++        for (i, s) in c.sheets.iter().enumerate() {
++            match zgroups.iter_mut().find(|g| (g.0 - s.z).abs() < 1e-9) {
++                Some(g) => {
++                    g.1.push(i);
++                    g.2 = g.2.max(s.t);
++                }
++                None => zgroups.push((s.z, vec![i], s.t)),
+             }
+         }
++        let pad_t = |pz: f64| zgroups.iter().find(|g| (g.0 - pz).abs() < 1e-9).map(|g| g.2).unwrap_or(0.0);
+         for v in &c.vias {
+             circles.push((v.x, v.y, v.x, v.y, v.r, v.z0, v.z1));
+             if !v.outer {
+                 for &pz in &v.pads {
+-                    circles.push((v.x, v.y, v.x, v.y, v.pad_r, pz, pz));
++                    let t = pad_t(pz);
++                    circles.push((v.x, v.y, v.x, v.y, v.pad_r, pz - t / 2.0, pz + t / 2.0));
+                 }
+             }
+         }
+-        let mut zgroups: Vec<(f64, Vec<usize>)> = Vec::new();
+-        for (i, s) in c.sheets.iter().enumerate() {
+-            match zgroups.iter_mut().find(|g| (g.0 - s.z).abs() < 1e-9) {
+-                Some(g) => g.1.push(i),
+-                None => zgroups.push((s.z, vec![i])),
+-            }
+-        }
+         let polys = c.sheets.iter().map(|s| (!s.polys.is_empty()).then(|| PolyIdx::new(&s.polys))).collect();
+-        Geo { c, circles, zgroups, polys }
++        let bpolys = c.blocks.iter().map(|b| (!b.polys.is_empty()).then(|| PolyIdx::new(&b.polys))).collect();
++        Geo { c, circles, zgroups, polys, bpolys }
++    }
++    /// thickness of the copper at height z of a sheet group (0: none or zero thickness)
++    fn group_t(&self, z: f64) -> f64 {
++        self.zgroups.iter().find(|g| (g.0 - z).abs() < 1e-9).map(|g| g.2).unwrap_or(0.0)
+     }
+     fn clamp(&self, x: f64, y: f64, z: f64) -> (f64, f64, f64) {
+         let d = &self.c.domain;
+@@ -827,10 +873,11 @@ impl<'a> Geo<'a> {
+     fn metal(&self, x: f64, y: f64, z: f64) -> bool {
+         let (x, y, z) = self.clamp(x, y, z);
+         let c = self.c;
+-        let sheet = self.zgroups.iter().find(|g| (g.0 - z).abs() < 1e-9).is_some_and(|g| {
++        let sheet = self.zgroups.iter().filter(|g| (g.0 - z).abs() <= g.2 / 2.0 + 1e-9).any(|g| {
+             g.1.iter().any(|&i| {
+                 let s = &c.sheets[i];
+-                x >= s.rect[0] - 1e-9
++                (s.z - z).abs() <= s.t / 2.0 + 1e-9
++                    && x >= s.rect[0] - 1e-9
+                     && x <= s.rect[2] + 1e-9
+                     && y >= s.rect[1] - 1e-9
+                     && y <= s.rect[3] + 1e-9
+@@ -852,7 +899,8 @@ impl<'a> Geo<'a> {
+                     let rm = v.r.max(v.pad_r) + 1e-9;
+                     d2 <= rm * rm
+                         && ((inz && d2.sqrt() <= v.r + 1e-9)
+-                            || (v.pads.iter().any(|&pz| (pz - z).abs() < 1e-9) && d2.sqrt() <= v.pad_r + 1e-9))
++                            || (v.pads.iter().any(|&pz| (pz - z).abs() <= self.group_t(pz) / 2.0 + 1e-9)
++                                && d2.sqrt() <= v.pad_r + 1e-9))
+                 }
+             })
+     }
+@@ -860,6 +908,18 @@ impl<'a> Geo<'a> {
+     fn mat(&self, x: f64, y: f64, z: f64, f_loss: f64) -> (f64, f64) {
+         let (x, y, z) = self.clamp(x, y, z);
+         let c = self.c;
++        for (b, p) in c.blocks.iter().zip(&self.bpolys) {
++            if z >= b.z0
++                && z <= b.z1
++                && x >= b.rect[0]
++                && x <= b.rect[2]
++                && y >= b.rect[1]
++                && y <= b.rect[3]
++                && p.as_ref().is_none_or(|p| p.inside(x, y))
++            {
++                return (b.er, 2.0 * std::f64::consts::PI * f_loss * EPS0 * b.er * b.tand);
++            }
++        }
+         if x >= c.board[0] && x <= c.board[2] && y >= c.board[1] && y <= c.board[3] {
+             for l in &c.layers {
+                 if z >= l.z0 && z <= l.z1 {
+@@ -880,11 +940,12 @@ impl<'a> Geo<'a> {
+             zok && (seg_dist(x, y, x0, y0, x1, y1) - r).abs() < reach
+         }) || (self.c.conformal_polys
+             && (z1 - z0) < 1e-9
+-            && self
+-                .zgroups
+-                .iter()
+-                .find(|g| (g.0 - z0).abs() < 1e-9)
+-                .is_some_and(|g| g.1.iter().any(|&i| self.polys[i].as_ref().is_some_and(|p| p.near(x, y, reach)))))
++            && self.zgroups.iter().filter(|g| (g.0 - z0).abs() <= g.2 / 2.0 + 1e-9).any(|g| {
++                g.1.iter().any(|&i| {
++                    (self.c.sheets[i].z - z0).abs() <= self.c.sheets[i].t / 2.0 + 1e-9
++                        && self.polys[i].as_ref().is_some_and(|p| p.near(x, y, reach))
++                })
++            }))
+     }
+     /// free (non-metal) fraction of the segment p0 → p1
+     fn free_len(&self, p0: [f64; 3], p1: [f64; 3]) -> f64 {

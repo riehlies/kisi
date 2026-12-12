@@ -1,6 +1,6 @@
 # Branch paper/lane-openems only: this file replaces the 3D reference run by the whole-lane study of
-# validation/lane/README.md. Current step: the same lane in kisi-fdtd with conformal metal and MUR walls, a stable conformal
-# reference of the whole lane, with and without the C41/C40 stub. One job per variant and port.
+# validation/lane/README.md. Current step: the lane with copper thickness, solder mask and the capacitor bodies (kisi-fdtd with
+# validation/lane/fdtd-thick.patch), conformal metal, MUR walls, with and without the C41/C40 stub. One job per variant and port.
 # Manual only: gh workflow run openems-refs --ref paper/lane-openems. Results go into the job log; nothing is committed.
 name: openems-refs
 on:
@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: openems-lane-confmur-${{ github.ref }}
+  group: openems-lane-thick-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   build:
@@ -19,8 +19,8 @@ jobs:
       - uses: actions/checkout@v5
       - name: Rust toolchain
         run: TC=$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml) && rustup toolchain install "$TC" --profile minimal  # rust-toolchain.toml
-      - name: Build kisi-fdtd
-        run: cargo build --release -p kisi-fdtd
+      - name: Build kisi-fdtd (with the study's patch for thick copper and dielectric blocks)
+        run: git apply validation/lane/fdtd-thick.patch && cargo build --release -p kisi-fdtd
       - uses: actions/upload-artifact@v6
         with:
           name: kisi-fdtd
@@ -34,17 +34,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # stable conformal reference: conformal metal with MUR walls (the CPML grows late, run 48588621709), all four
-        # ports, with the C41/C40 stub and without it (the staircase no-stub case with conformal metal switched on)
+        # copper and solder mask as built (make_thick_case.py, fdtd-thick.patch): thick copper, conformal mask,
+        # C43/C42 as metal 0402 bodies, J8 ports at the pad edge; conformal metal, MUR walls; with and without the stub
         include:
-          - {tag: conf-mur, case: fdtd_conformal.json, mesh: lane_M2_PER0.mesh.json, ex: 0, edit: "c['boundary']='mur'"}
-          - {tag: conf-mur, case: fdtd_conformal.json, mesh: lane_M2_PER0.mesh.json, ex: 1, edit: "c['boundary']='mur'"}
-          - {tag: conf-mur, case: fdtd_conformal.json, mesh: lane_M2_PER0.mesh.json, ex: 2, edit: "c['boundary']='mur'"}
-          - {tag: conf-mur, case: fdtd_conformal.json, mesh: lane_M2_PER0.mesh.json, ex: 3, edit: "c['boundary']='mur'"}
-          - {tag: conf-mur-nostub, case: fdtd_staircase_nostub.json, mesh: lane_M2_PER0.mesh.json, ex: 0, edit: "c['conformal']=True; c['conformal_polys']=True; c['name']='lane_M2_PER0 no stub (kisi-fdtd, conformal)'; c['boundary']='mur'"}
-          - {tag: conf-mur-nostub, case: fdtd_staircase_nostub.json, mesh: lane_M2_PER0.mesh.json, ex: 1, edit: "c['conformal']=True; c['conformal_polys']=True; c['name']='lane_M2_PER0 no stub (kisi-fdtd, conformal)'; c['boundary']='mur'"}
-          - {tag: conf-mur-nostub, case: fdtd_staircase_nostub.json, mesh: lane_M2_PER0.mesh.json, ex: 2, edit: "c['conformal']=True; c['conformal_polys']=True; c['name']='lane_M2_PER0 no stub (kisi-fdtd, conformal)'; c['boundary']='mur'"}
-          - {tag: conf-mur-nostub, case: fdtd_staircase_nostub.json, mesh: lane_M2_PER0.mesh.json, ex: 3, edit: "c['conformal']=True; c['conformal_polys']=True; c['name']='lane_M2_PER0 no stub (kisi-fdtd, conformal)'; c['boundary']='mur'"}
+          - {tag: thick, case: fdtd_thick.json, mesh: fdtd_thick.mesh.json, ex: 0, edit: "c['max_steps']=180000"}
+          - {tag: thick, case: fdtd_thick.json, mesh: fdtd_thick.mesh.json, ex: 1, edit: "c['max_steps']=180000"}
+          - {tag: thick, case: fdtd_thick.json, mesh: fdtd_thick.mesh.json, ex: 2, edit: "c['max_steps']=180000"}
+          - {tag: thick, case: fdtd_thick.json, mesh: fdtd_thick.mesh.json, ex: 3, edit: "c['max_steps']=180000"}
+          - {tag: thick-nostub, case: fdtd_thick_nostub.json, mesh: fdtd_thick_nostub.mesh.json, ex: 0, edit: "c['max_steps']=180000"}
+          - {tag: thick-nostub, case: fdtd_thick_nostub.json, mesh: fdtd_thick_nostub.mesh.json, ex: 1, edit: "c['max_steps']=180000"}
+          - {tag: thick-nostub, case: fdtd_thick_nostub.json, mesh: fdtd_thick_nostub.mesh.json, ex: 2, edit: "c['max_steps']=180000"}
+          - {tag: thick-nostub, case: fdtd_thick_nostub.json, mesh: fdtd_thick_nostub.mesh.json, ex: 3, edit: "c['max_steps']=180000"}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v7

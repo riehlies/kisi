@@ -148,3 +148,13 @@ capacitive dip of the In3-F.Cu via sits at 127 (kisi) / 139 ps (3D). One way: J8
   the In3-F.Cu via. By the 2D solve the 3D's F.Cu pair has Zdiff 117 ohm (zero-thickness copper at the mid-plane,
   141 um above In1, no mask) against 86 ohm in kisi's geometry: the 3D case's copper approximation changes the
   microstrip parts noticeably.
+Copper and solder mask as built (2026-12-12): `make_thick_case.py` makes `fdtd_thick.json` / `fdtd_thick_nostub.json`
+from the conformal and the stub-free case: copper with its thickness (F/B 43.2 um, inner 17.5 um) around kisi's
+mid-plane heights, via barrels to the outer copper faces, dielectrics between the copper faces (inner copper in the
+prepreg), solder mask 15.2 um / er 3.3 / tanδ 0.025 as a film plus a 15.2 um coat around the outer copper with the
+pad openings (`boardpads.py`), C43/C42 as metal 0402 bodies (1.0 x 0.5 x 0.5 mm), J8 ports at the pad edge where the
+track enters (0.05 mm inside), U18 ports at the ball pad centre; conformal metal, MUR walls, copper PEC (lossless).
+kisi-fdtd needs `fdtd-thick.patch` for this (sheet thickness `t`, dielectric `blocks` with even-odd polygons and their
+own z cell); the workflow applies it before the build, kisi itself stays unchanged. Mesh 586 x 321 x 73 = 13.7 M cells,
+smallest 24.8 / 24.9 / 11.7 um; the conformal time-step guard gives x0.824, so 180000 steps are about 4.6 ns. Local
+smoke run (400 steps): setup 17 min on one core, then about 0.15 s per step on 2 cores.

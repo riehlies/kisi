@@ -87,3 +87,27 @@ shallower in kisi (80.8 against 62.9 ohm); not explained yet. Without the stub, 
 are gone.
 Conformal reference with MUR walls (2026-12-12): `fdtd_conformal.json` and `fdtd_staircase_nostub.json` with conformal
 metal switched on, both with `boundary: mur`, all four ports, 95000 steps (8 jobs).
+Results (2026-12-12, run 48974522360, 8 jobs, 74-116 min each): all conformal MUR runs decay to the end (-33 to -41 dB
+at step 90000); reciprocity within 1e-4, largest singular value 1.0001. The conformal run with the CPML (48513739152)
+gives the same mixed-mode numbers to 0.01 dB / 0.1 ps, so its growth came after the part that sets S.
+kisi without the stub: `nostub_board.py` (C41/C40, MGT_TX3 copper on B.Cu and the two vias removed; each via is
+replaced by a short F.Cu track, since the via also joins the F.Cu trace from C43/C42 to the one to U18 - without it
+kisi's lane ends open after C43), then the same `kisi export` -> `kisi_M2_PER0_smooth_nostub.s4p` (39.98 mm, path
+without branches; with the stub 39.58 mm and one modelled branch of 0.74 mm to C41.2).
+Mixed mode, with stub / without stub:
+  delay (0.5-8 GHz): 3D conformal 288.4 / 274.8 ps, kisi 269.5 / 260.5 ps, staircase 301.8 ps, openEMS 302.5 ps
+  Sdd21 4/8/12/16 GHz: 3D -1.94/-4.35/-12.73/-4.31 and -1.12/-1.43/-2.16/-5.83 dB,
+    kisi -1.01/-2.95/-11.38/-12.71 and -0.75/-2.21/-4.60/-8.92 dB; notch 13.75 GHz (3D) and 13.60 GHz (kisi)
+  Sdd11 4/8 GHz: 3D -8.0/-4.0 and -17.2/-13.8 dB, kisi -12.2/-10.6 and -25.9/-9.0 dB
+  Sdd22 4/8 GHz: 3D -9.0/-2.9 and -22.6/-16.0 dB, kisi -12.4/-7.4 and -25.4/-13.1 dB
+  TDR from J8: line mean (150-350 ps) 103.1 ohm in 3D, 108.6 ohm in kisi (both cases); dip 66.7 ohm at 488 ps /
+    91.3 ohm at 425 ps (3D), 80.8 ohm at 464 ps / 105.0 ohm at 400 ps (kisi)
+  TDR from U18: first 50 ps up to 102.5 / 103.7 ohm (3D), 87.1 / 88.4 ohm (kisi); dip 50.3 ohm at 90 ps / 78.2 ohm at
+    139 ps (3D), 49.9 ohm at 83 ps / 77.2 ohm at 127 ps (kisi)
+Conformal metal removes 13 ps of the staircase delay and most of the staircase loss at 12 GHz (-12.7 against
+-19.6 dB). Against kisi: delay +19 ps with the stub, +14 ps without; Sdd21 with the stub 0.9-1.4 dB lower at 4-12 GHz;
+the stub's notch within 1 %, its dip from U18 within 0.4 ohm. Left between kisi and 3D: the line impedance (103 against
+109 ohm, about 5 %), the BGA breakout at U18 (about 103 against 88 ohm) and Sdd11 at 8 GHz. The 3D runs show -1.0 dB
+Sdd21 already at 50 MHz (power sum of column 1: 0.79): the dielectric loss is a conductivity fitted at 8 GHz, which
+gives a loss independent of frequency - too high below 8 GHz, too low above; 3D Sdd21 at 4 GHz therefore reads about
+0.5-1 dB too low.

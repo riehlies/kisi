@@ -65,3 +65,23 @@ Stub test: `fdtd_staircase_nostub.json` (MGT_TX3 vias to B.Cu and MGT copper on 
 kisi with the field solver for every cross-section (`kisi.mjs export ... --field-all`, `kisi_M2_PER0_smooth_field.s4p`,
 15 min): stripline 106.3 ohm (formula 108.6), delay 270 ps (269), Sdd21 at 8 GHz -2.81 dB (-2.95), Sdd11 -11.2 dB
 (-10.6); the cross-section model is not the main cause of the difference to the 3D runs.
+Results (2026-12-12). Round 2 (run 48588621709, port 1, energy at the last steps): conformal with MUR -31.3 dB at
+70000 and still falling, staircase with MUR -34.3 dB at 90000, conformal/staircase with PEC walls -24.5/-25.8 dB and
+falling slowly (closed box); conformal only on round metal -26.1 -> -22.8 dB (grows from about 55000), the larger
+window conformal -24.9 -> -16.8 dB, staircase -28.3 -> -24.0 dB (both grow). The late growth comes from the CPML:
+with MUR or PEC walls it is gone for both metal models; neither the polygon conformal edges nor the window size is
+the cause. MUR changes S of port 1 against the CPML runs by at most 0.009 (staircase) and 0.025 (conformal, whose
+CPML run already grew); conformal with MUR: S31 delay 293.8 ps (CPML run 293.9), staircase 305.8 ps.
+Stub test (run 48590315671, staircase, excited at U18, Sdd21 from S[0:2,2:4] by reciprocity; energy -32 / -34 dB at
+the end): with the C41/C40 stub, without it, kisi formula, kisi field solver:
+  Sdd21 4/8/12/16 GHz: -1.68/-5.80/-19.58/-11.96, -0.77/-0.84/-2.62/-4.20, -1.01/-2.95/-11.38/-12.71,
+  -1.06/-2.81/-12.43/-13.45 dB; deepest Sdd21 notch 13.2 GHz (3D) and 13.6 GHz (kisi)
+  Sdd22 4/8/12 GHz: -6.8/-1.8/-0.4, -14.3/-17.8/-5.9, -12.4/-7.4/-1.9, -12.0/-7.8/-1.9 dB
+  delay (0.5-8 GHz): 302, 286, 269, 270 ps
+  differential TDR from U18 (35 ps edge): first 50 ps 98-103 ohm in both 3D runs, 79-87 ohm in kisi; dip 46.5 ohm at
+  95 ps, 74 ohm at 144 ps, 49.9 ohm at 83 ps, 49.6 ohm at 83 ps; 250-400 ps mean 82.3, 82.9, 81.8, 81.8 ohm.
+The stub causes the deep dip and nearly all of the reflection and loss above 5 GHz in the 3D runs; kisi models it
+(dip depth from U18 within 3.4 ohm, notch within 3 %), but sees it 12 ps earlier and behind a lower-impedance BGA
+breakout, and reflects less above 5 GHz (Sdd22 at 8 GHz -7.4 against -1.8 dB). Seen from J8 the same dip stays
+shallower in kisi (80.8 against 62.9 ohm); not explained yet. Without the stub, 16 ps of the 33 ps delay difference
+are gone.

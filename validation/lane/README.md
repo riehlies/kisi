@@ -111,3 +111,20 @@ the stub's notch within 1 %, its dip from U18 within 0.4 ohm. Left between kisi 
 Sdd21 already at 50 MHz (power sum of column 1: 0.79): the dielectric loss is a conductivity fitted at 8 GHz, which
 gives a loss independent of frequency - too high below 8 GHz, too low above; with about 1 dB at 8 GHz, 3D Sdd21 at
 4 GHz reads roughly 0.5 dB too low (estimate, not computed).
+Dielectric loss check (2026-12-12, no new 3D runs): kisi's dielectric loss of the lane, Sdd21 with the config's tanδ
+minus Sdd21 with tanδ 0 (`kisi export ... --config` with every `loss_tangent` 0), is 0.13/0.25/0.53/1.92/2.13 dB at
+2/4/8/12/16 GHz with the stub and 0.13/0.25/0.48/0.60/1.03 dB without. The 3D runs hold the loss of 8 GHz at every
+frequency; their Sdd21 below 0.3 GHz: staircase 0.52 / 0.49 dB, openEMS 0.67 dB (with copper) - the same as kisi's
+0.53 / 0.48 dB at 8 GHz, so the 3D dielectrics match kisi's. The conformal runs show 1.04 / 1.01 dB: about 0.5 dB more
+than the dielectric explains. The conformal run with lossless dielectric (round-1 diagnosis, port 1) keeps only 0.80
+of the power at 50 MHz (staircase lossless: 1.00); only round metal conformal (round 2): 0.90, as the staircase with
+loss. Two small kisi-fdtd tests (a 45-degree microstrip, lossless and lossy, rectangular and rounded polygon pads,
+conformal against staircase) conserve power to 0.001 - the conformal loss in the lane is not reproduced there; open.
+Each 3D Sdd21 with its flat low-frequency loss replaced by kisi's dielectric loss, minus kisi (dB, 2/4/8/12 GHz):
+  with stub: openEMS -0.03/-0.61/-3.14/-10.01, staircase +0.05/-0.40/-2.86/-9.60, conformal +0.13/-0.14/-0.89/-2.23
+  without stub: staircase +0.14/+0.21/+1.38/+1.87, conformal +0.20/+0.38/+1.31/+2.85 (3D with PEC copper)
+Without the stub the 3D lane loses less than kisi from 8 GHz on (about 1.3 dB at 8 GHz, of which the copper loss -
+openEMS against kisi-fdtd staircase about 0.4 dB - accounts for a part); with the stub the 3D stub costs more, so
+the two partly cancel in the full lane. Delay: tanδ 0 in kisi changes the delay by 1.8 ps (271.3 against 269.5 ps);
+the 3D's εr at 8 GHz is below Djordjevic-Sarkar's εr at lower frequencies, so it shortens the 3D delay - the
+dielectric model does not explain the 14-19 ps.

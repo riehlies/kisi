@@ -1,6 +1,6 @@
 # Branch paper/lane-openems only: this file replaces the 3D reference run by the whole-lane study of
-# validation/lane/README.md. Current step: the same lane in kisi-fdtd, conformal against staircased metal, to see how
-# much of the openEMS-kisi difference comes from staircasing the 45-degree tracks. One job per variant and port.
+# validation/lane/README.md. Current step: the same lane in kisi-fdtd with conformal metal and MUR walls, a stable conformal
+# reference of the whole lane, with and without the C41/C40 stub. One job per variant and port.
 # Manual only: gh workflow run openems-refs --ref paper/lane-openems. Results go into the job log; nothing is committed.
 name: openems-refs
 on:
@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: openems-lane-stub-${{ github.ref }}
+  group: openems-lane-confmur-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   build:
@@ -34,11 +34,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # stub test: the C41/C40 stub (MGT_TX3 vias to B.Cu and the unfitted pads) removed, staircase, excited at U18
-        # (ports 3, 4: stable in run 48513739152, where the same case with the stub ran)
+        # stable conformal reference: conformal metal with MUR walls (the CPML grows late, run 48588621709), all four
+        # ports, with the C41/C40 stub and without it (the staircase no-stub case with conformal metal switched on)
         include:
-          - {tag: stair-nostub, case: fdtd_staircase_nostub.json, mesh: lane_M2_PER0.mesh.json, ex: 2, edit: "pass"}
-          - {tag: stair-nostub, case: fdtd_staircase_nostub.json, mesh: lane_M2_PER0.mesh.json, ex: 3, edit: "pass"}
+          - {tag: conf-mur, case: fdtd_conformal.json, mesh: lane_M2_PER0.mesh.json, ex: 0, edit: "c['boundary']='mur'"}
+          - {tag: conf-mur, case: fdtd_conformal.json, mesh: lane_M2_PER0.mesh.json, ex: 1, edit: "c['boundary']='mur'"}
+          - {tag: conf-mur, case: fdtd_conformal.json, mesh: lane_M2_PER0.mesh.json, ex: 2, edit: "c['boundary']='mur'"}
+          - {tag: conf-mur, case: fdtd_conformal.json, mesh: lane_M2_PER0.mesh.json, ex: 3, edit: "c['boundary']='mur'"}
+          - {tag: conf-mur-nostub, case: fdtd_staircase_nostub.json, mesh: lane_M2_PER0.mesh.json, ex: 0, edit: "c['conformal']=True; c['conformal_polys']=True; c['name']='lane_M2_PER0 no stub (kisi-fdtd, conformal)'; c['boundary']='mur'"}
+          - {tag: conf-mur-nostub, case: fdtd_staircase_nostub.json, mesh: lane_M2_PER0.mesh.json, ex: 1, edit: "c['conformal']=True; c['conformal_polys']=True; c['name']='lane_M2_PER0 no stub (kisi-fdtd, conformal)'; c['boundary']='mur'"}
+          - {tag: conf-mur-nostub, case: fdtd_staircase_nostub.json, mesh: lane_M2_PER0.mesh.json, ex: 2, edit: "c['conformal']=True; c['conformal_polys']=True; c['name']='lane_M2_PER0 no stub (kisi-fdtd, conformal)'; c['boundary']='mur'"}
+          - {tag: conf-mur-nostub, case: fdtd_staircase_nostub.json, mesh: lane_M2_PER0.mesh.json, ex: 3, edit: "c['conformal']=True; c['conformal_polys']=True; c['name']='lane_M2_PER0 no stub (kisi-fdtd, conformal)'; c['boundary']='mur'"}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v7

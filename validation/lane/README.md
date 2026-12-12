@@ -85,3 +85,5 @@ The stub causes the deep dip and nearly all of the reflection and loss above 5 G
 breakout, and reflects less above 5 GHz (Sdd22 at 8 GHz -7.4 against -1.8 dB). Seen from J8 the same dip stays
 shallower in kisi (80.8 against 62.9 ohm); not explained yet. Without the stub, 16 ps of the 33 ps delay difference
 are gone.
+Conformal reference with MUR walls (2026-12-12): `fdtd_conformal.json` and `fdtd_staircase_nostub.json` with conformal
+metal switched on, both with `boundary: mur`, all four ports, 95000 steps (8 jobs).

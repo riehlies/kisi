@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: openems-lane-thick-${{ github.ref }}
+  group: openems-lane-thickdiag-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   build:
@@ -34,17 +34,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # copper and solder mask as built (make_thick_case.py, fdtd-thick.patch): thick copper, conformal mask,
-        # C43/C42 as metal 0402 bodies, J8 ports at the pad edge; conformal metal, MUR walls; with and without the stub
+        # diagnosis: the thick-copper case grew from about step 12000 in all 8 jobs (run 49008342363); port 1 only,
+        # 40000 steps: smaller Courant numbers, no mask blocks, round-only conformal metal, staircased metal
         include:
-          - {tag: thick, case: fdtd_thick.json, mesh: fdtd_thick.mesh.json, ex: 0, edit: "c['max_steps']=180000"}
-          - {tag: thick, case: fdtd_thick.json, mesh: fdtd_thick.mesh.json, ex: 1, edit: "c['max_steps']=180000"}
-          - {tag: thick, case: fdtd_thick.json, mesh: fdtd_thick.mesh.json, ex: 2, edit: "c['max_steps']=180000"}
-          - {tag: thick, case: fdtd_thick.json, mesh: fdtd_thick.mesh.json, ex: 3, edit: "c['max_steps']=180000"}
-          - {tag: thick-nostub, case: fdtd_thick_nostub.json, mesh: fdtd_thick_nostub.mesh.json, ex: 0, edit: "c['max_steps']=180000"}
-          - {tag: thick-nostub, case: fdtd_thick_nostub.json, mesh: fdtd_thick_nostub.mesh.json, ex: 1, edit: "c['max_steps']=180000"}
-          - {tag: thick-nostub, case: fdtd_thick_nostub.json, mesh: fdtd_thick_nostub.mesh.json, ex: 2, edit: "c['max_steps']=180000"}
-          - {tag: thick-nostub, case: fdtd_thick_nostub.json, mesh: fdtd_thick_nostub.mesh.json, ex: 3, edit: "c['max_steps']=180000"}
+          - {tag: thick-c050, case: fdtd_thick.json, mesh: fdtd_thick.mesh.json, ex: 0, edit: "c['max_steps']=40000; c['courant']=0.5"}
+          - {tag: thick-c070, case: fdtd_thick.json, mesh: fdtd_thick.mesh.json, ex: 0, edit: "c['max_steps']=40000; c['courant']=0.7"}
+          - {tag: thick-nomask, case: fdtd_thick.json, mesh: fdtd_thick.mesh.json, ex: 0, edit: "c['max_steps']=40000; c['blocks']=[]"}
+          - {tag: thick-polystair, case: fdtd_thick.json, mesh: fdtd_thick.mesh.json, ex: 0, edit: "c['max_steps']=40000; c['conformal_polys']=False"}
+          - {tag: thick-stair, case: fdtd_thick.json, mesh: fdtd_thick.mesh.json, ex: 0, edit: "c['max_steps']=40000; c['conformal']=False; c['conformal_polys']=False"}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v7

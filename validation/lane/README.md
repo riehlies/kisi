@@ -158,3 +158,7 @@ kisi-fdtd needs `fdtd-thick.patch` for this (sheet thickness `t`, dielectric `bl
 own z cell); the workflow applies it before the build, kisi itself stays unchanged. Mesh 586 x 321 x 73 = 13.7 M cells,
 smallest 24.8 / 24.9 / 11.7 um; the conformal time-step guard gives x0.824, so 180000 steps are about 4.6 ns. Local
 smoke run (400 steps): setup 17 min on one core, then about 0.15 s per step on 2 cores.
+Results of run 49008342363 (2026-12-12): all 8 jobs unstable - the energy falls to -1 to -5 dB by step 10000-12000
+and is back at its maximum (0 dB) from about step 14000; kisi-fdtd stopped them at 34000-37000 steps (45-70 min).
+The S-parameters are unusable. Diagnosis run (port 1, 40000 steps): Courant 0.5 and 0.7, no mask blocks, conformal
+only on round metal, staircased metal.

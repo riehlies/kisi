@@ -74,7 +74,7 @@ jobs:
         run: |
           cd out/${{ matrix.tag }}
           export OPENBLAS_NUM_THREADS=1
-          /usr/bin/time -v timeout 330m ~/palace-install/bin/palace -np 4 palace.json > palace.log 2> palace.err || echo "palace exit $?"
+          /usr/bin/time -v timeout 330m ~/palace-install/bin/palace -np 4 -launcher-args "--use-hwthread-cpus" palace.json > palace.log 2> palace.err || echo "palace exit $?"
           tail -40 palace.log; tail -30 palace.err
           ls postpro || true
       - name: Results into the log

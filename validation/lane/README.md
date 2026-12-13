@@ -188,3 +188,9 @@ Results of run 49094864186 (2026-12-13): stable to about step 40000 (energy at s
 jobs grow and sit at their maximum from step 60000 to the end (144000) - the late CPML growth with metal running into
 the PML. S unusable. A kisi-fdtd branch (feature/fdtd-thick-copper) is being prepared that addresses the CPML and the
 Mur wall at their causes; the lane will be rerun with it.
+kisi-fdtd fix (2026-12-13): branch feature/fdtd-thick-copper, commit 6ba130b, draft PR #2 - thick copper and blocks as
+a documented feature; CPML growth from metal continuing through the PML (backward waveguide modes far above fmax)
+damped by `pml_loss` (default 0.1, no change in band); Mur replaced by a matched resistive-sheet first-order boundary
+(key `"mur"` kept); conformal faces on a domain face fixed. `fdtd-thick-v2.patch` is its source diff, applied by the
+workflow instead of `fdtd-thick.patch`. Run: `fdtd_thick*.json` conformal with CPML (pml_loss default), all four
+ports, 150000 steps (about 4.6 ns).

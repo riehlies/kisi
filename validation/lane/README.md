@@ -223,3 +223,5 @@ Palace results (2026-12-13, GitHub ubuntu-24.04, 4 vCPU, 16 GB; Palace 913745a, 
   via's wall crosses them inside the plane (isolated: one wall is enough; tiling the plane moves the fault to one tile).
 Conclusion so far: Palace agrees with the other solvers where the model meshes (the trace case), but even the small
 via cases are at the limit of a GitHub runner; the whole lane (four ports, about 50 mm) is beyond it.
+Status (2026-12-13): Palace put on hold. For the paper the existing 3D comparisons and the Palace trace case are
+enough; Palace is to move later to a machine with 128 GB RAM (open first: the plane embedding of BV_ts_m2_per0).

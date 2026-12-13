@@ -207,3 +207,19 @@ lumped ports from z0 to z1; first-order absorbing outer faces). The workflow now
 913745a, SuperLU_DIST, cached) and runs A_s4_d200_ap600 (direct and AMS), T_ts6_sl_10 and BV_ts_m2_per0 up to 20 GHz,
 to compare with the stored CST, kisi-fdtd and openEMS results in validation/via_ref. The lane workflow of the earlier
 steps is kept as `openems-refs.lane.yml`.
+Palace results (2026-12-13, GitHub ubuntu-24.04, 4 vCPU, 16 GB; Palace 913745a, order 2, adaptive fast sweep
+0.1-20 GHz, AdaptiveTol 1e-3). Build: about 24 min once (cached), `palace-x86_64.bin` 41,021,408 bytes (static).
+* T_ts6_sl_10 (run 49162551186, 208,374 tets, 1.40 M unknowns at p = 2): 1155 s wall, 11 greedy samples. S21
+  -0.77/-0.76/-0.80/-0.81/-0.88 dB at 2/5/10/15/20 GHz, delay 67.1 ps; cst_fine -0.70/-0.75/-0.78/-0.82/-0.84 dB,
+  67.0 ps. Max/mean |dS| against Palace: kisi 0.021/0.010, openEMS 0.020/0.010, cst_fine 0.126/0.044, cst 0.199/0.071
+  (`palace_compare.py`).
+* A_s4_d200_ap600, first converter (barrels cut out as solids, run 49162551186, 124,083 tets, 0.81 M unknowns):
+  1078 s, coarse-solve memory high-water mark 6.8 GB in total. S21 -62 dB at 2 GHz, S11 about 0 dB: the via came out
+  open - a converter fault, not a solver result.
+* Converter changed (this commit): via barrels as PEC wall faces, all faces fragmented among themselves before they
+  are fragmented into the volumes. A_s4_d200_ap600 then has 363,060 tets; both jobs of run 49166000399 (direct and AMS)
+  were shut down by the runner (after 3.5 and 23 min, no Palace output) - most likely out of memory.
+* BV_ts_m2_per0 does not mesh yet: OpenCASCADE's fragment leaves the In1/In4 planes unembedded as soon as a stitching
+  via's wall crosses them inside the plane (isolated: one wall is enough; tiling the plane moves the fault to one tile).
+Conclusion so far: Palace agrees with the other solvers where the model meshes (the trace case), but even the small
+via cases are at the limit of a GitHub runner; the whole lane (four ports, about 50 mm) is beyond it.

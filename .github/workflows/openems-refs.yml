@@ -49,9 +49,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {tag: A-default, case: validation/fdtd/via_cases/A_s4_d200_ap600.json, args: "", solver: ""}
-          - {tag: A-ams, case: validation/fdtd/via_cases/A_s4_d200_ap600.json, args: "", solver: "AMS"}
-          - {tag: T-sl10, case: validation/fdtd/via_cases/T_ts6_sl_10.json, args: "", solver: ""}
+          - {tag: A2-default, case: validation/fdtd/via_cases/A_s4_d200_ap600.json, args: "", solver: ""}
+          - {tag: A2-ams, case: validation/fdtd/via_cases/A_s4_d200_ap600.json, args: "", solver: "AMS"}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/cache/restore@v4

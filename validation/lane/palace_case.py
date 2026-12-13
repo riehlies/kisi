@@ -74,10 +74,12 @@ for v in c["vias"]:
         for pz in v.get("pads", []):
             thin.setdefault(zkey(pz), []).append(Point(v["x"], v["y"]).buffer(v["pad_r"], quad_segs=SEG))
 domain_poly = box(dom[0], dom[1], dom[3], dom[4])
-# the via holes are not cut out of the sheets here: OpenCASCADE's fragment cuts them at the barrels (polygonal holes
-# against round barrels made the fragment fail silently); the pieces inside a barrel are dropped below
+# via barrels: the side walls of 32-sided prisms as PEC faces (the barrel's inside stays dielectric, closed off by
+# the walls and the pads, which run through it). Only surfaces are fragmented into the volumes: cutting the barrels
+# out as solids before or after embedding the sheets left large planes unembedded or broke the solids.
+barrel_poly = [Point(v["x"], v["y"]).buffer(v["r"], quad_segs=SEG) for v in barrels]
 for z in list(thin):
-    thin[z] = unary_union(thin[z]).intersection(domain_poly).simplify(1e-4, preserve_topology=True)
+    thin[z] = [unary_union(thin[z]).intersection(domain_poly)]
 
 # ---- OpenCASCADE geometry
 gmsh.initialize()
@@ -106,27 +108,23 @@ air = occ.addBox(dom[0], dom[1], dom[2], dom[3] - dom[0], dom[4] - dom[1], dom[5
 layer_vols = []
 for L in c["layers"]:
     layer_vols.append(occ.addBox(brd[0], brd[1], L["z0"], brd[2] - brd[0], brd[3] - brd[1], L["z1"] - L["z0"]))
-cut_tools = []
-for v in barrels:
-    cut_tools.append((3, occ.addCylinder(v["x"], v["y"], v["z0"], 0, 0, v["z1"] - v["z0"], v["r"])))
-for (z, t), gs in thick.items():
-    for p in polys(unary_union(gs).intersection(domain_poly)):
-        s = surf_from_poly(p, z - t / 2)
-        ext = occ.extrude([(2, s)], 0, 0, t)
-        cut_tools += [e for e in ext if e[0] == 3]
+walls = []
+for v, bp in zip(barrels, barrel_poly):
+    cs = list(bp.exterior.coords)[:-1]
+    pts = [occ.addPoint(x, y, v["z0"]) for x, y in cs]
+    ln = [occ.addLine(pts[k], pts[(k + 1) % len(pts)]) for k in range(len(pts))]
+    ext = occ.extrude([(1, t) for t in ln], 0, 0, v["z1"] - v["z0"])
+    walls += [e for e in ext if e[0] == 2]
+if thick:
+    sys.exit("thick copper is not handled by this converter")
 occ.synchronize()
 vols = [(3, air)] + [(3, v) for v in layer_vols]
-# layers overlap the air box: fragment first, then cut metal out
-frag, _ = occ.fragment(vols, [])
-occ.synchronize()
-if cut_tools:
-    frag, _ = occ.cut(frag, cut_tools, removeObject=True, removeTool=True)
-    occ.synchronize()
-# zero-thickness metal and port faces, embedded by fragmenting with the volumes
+# zero-thickness metal and port faces
 metal_in, port_in = [], []
-for z, g in thin.items():
-    for p in polys(g):
-        metal_in.append((2, surf_from_poly(p, z)))
+for z, gl in thin.items():
+    for g in gl:
+        for p in polys(g):
+            metal_in.append((2, surf_from_poly(p, z)))
 for i, p in enumerate(c["ports"]):
     zlo, zhi = sorted((p["z0"], p["z1"]))
     if p.get("x1") is None:
@@ -138,19 +136,21 @@ for i, p in enumerate(c["ports"]):
     ln = [occ.addLine(pts[k], pts[(k + 1) % 4]) for k in range(4)]
     port_in.append((2, occ.addPlaneSurface([occ.addCurveLoop(ln)])))
 occ.synchronize()
-nv = len(frag)
-out, out_map = occ.fragment(frag, metal_in + port_in)
+nv, nm, nw = len(vols), len(metal_in), len(walls)
+# two stages: the faces among themselves first (sheets crossing the barrel walls), then into the volumes
+surf_in = metal_in + walls + port_in
+sf, sf_map = occ.fragment(surf_in, [])
+occ.synchronize()
+is_metal = {e[1] for m in sf_map[:nm + nw] for e in m if e[0] == 2}
+port_of = {e[1]: i for i, m in enumerate(sf_map[nm + nw:]) for e in m if e[0] == 2}
+s_list = sorted({e for m in sf_map for e in m if e[0] == 2})
+out, out_map = occ.fragment(vols, s_list)
 occ.synchronize()
 vol_out = [e for m in out_map[:nv] for e in m if e[0] == 3]
-
-
-def in_barrel(tag):
-    x, y, z = occ.getCenterOfMass(2, tag)
-    return any(math.hypot(x - v["x"], y - v["y"]) < v["r"] - 1e-6 and v["z0"] + 1e-6 < z < v["z1"] - 1e-6 for v in barrels)
-
-
-metal_out = sorted({e[1] for m in out_map[nv:nv + len(metal_in)] for e in m if e[0] == 2 and not in_barrel(e[1])})
-port_out = [[e[1] for e in m if e[0] == 2] for m in out_map[nv + len(metal_in):]]
+metal_out = sorted({e[1] for k, m in enumerate(out_map[nv:]) if s_list[k][1] in is_metal for e in m if e[0] == 2})
+port_out = [sorted({e[1] for k, m in enumerate(out_map[nv:]) if port_of.get(s_list[k][1]) == i for e in m if e[0] == 2})
+            for i in range(len(port_in))]
+assert all(port_out), f"port faces not found: {[len(p) for p in port_out]}"
 
 # classify volumes by their centre
 vol_groups = {}

@@ -1,70 +1,84 @@
-# Branch paper/lane-openems only: this file replaces the 3D reference run by the whole-lane study of
-# validation/lane/README.md. Current step: the lane with copper thickness, solder mask and the capacitor bodies (kisi-fdtd with
-# validation/lane/fdtd-thick.patch), conformal metal, MUR walls, with and without the C41/C40 stub. One job per variant and port.
-# Manual only: gh workflow run openems-refs --ref paper/lane-openems. Results go into the job log; nothing is committed.
+# Paper study (branch paper/lane-openems only): Palace FEM test. Builds Palace (awslabs/palace, pinned commit,
+# CMake with SuperLU_DIST, no eigensolvers; install cached), meshes kisi-fdtd reference cases with
+# validation/lane/palace_case.py (gmsh) and runs Palace's driven solver. Results are printed into the job log as
+# a base64 tar.gz between "=====BEGIN RESULTS" and "=====END RESULTS" (artifacts are not reachable from the
+# study's workspace). The lane runs of earlier steps are in the branch history (and /tmp copy).
 name: openems-refs
 on:
   workflow_dispatch:
-permissions:
-  contents: read
 concurrency:
-  group: openems-lane-thickv2-${{ github.ref }}
+  group: palace-test-${{ github.ref }}
   cancel-in-progress: false
+env:
+  PALACE_SHA: 913745acd575bc7af72f2883e52e8fe3b3a5c057
 jobs:
   build:
-    if: github.ref == 'refs/heads/paper/lane-openems'
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 300
     steps:
-      - uses: actions/checkout@v5
-      - name: Rust toolchain
-        run: TC=$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml) && rustup toolchain install "$TC" --profile minimal  # rust-toolchain.toml
-      - name: Build kisi-fdtd (with feature/fdtd-thick-copper 6ba130b, PR #2: thick copper, blocks, pml_loss, new first-order boundary)
-        run: git apply validation/lane/fdtd-thick-v2.patch && cargo build --release -p kisi-fdtd
-      - uses: actions/upload-artifact@v6
+      - uses: actions/cache@v4
+        id: cache
         with:
-          name: kisi-fdtd
-          path: target/release/kisi-fdtd
-          retention-days: 3
-
-  lane:
+          path: ~/palace-install
+          key: palace-${{ env.PALACE_SHA }}-u2404-superlu-v1
+      - name: Dependencies
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: sudo apt-get update && sudo apt-get install -y build-essential gfortran cmake pkg-config git openmpi-bin libopenmpi-dev libopenblas-dev liblapack-dev
+      - name: Build Palace
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          set -e
+          mkdir -p ~/src && cd ~/src
+          git init -q palace && cd palace
+          git remote add origin https://github.com/awslabs/palace.git
+          git fetch -q --depth 1 origin $PALACE_SHA && git checkout -q FETCH_HEAD
+          mkdir build && cd build
+          cmake .. -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=$HOME/palace-install \
+            -DBUILD_SHARED_LIBS=OFF -DPALACE_WITH_SUPERLU=ON -DPALACE_WITH_MUMPS=OFF -DPALACE_WITH_STRUMPACK=OFF \
+            -DPALACE_WITH_SLEPC=OFF -DPALACE_WITH_ARPACK=OFF -DPALACE_WITH_OPENMP=OFF > ../configure.log 2>&1 || (tail -60 ../configure.log; exit 1)
+          /usr/bin/time -v make -j4 > ../build.log 2>&1 || (tail -80 ../build.log; exit 1)
+          tail -5 ../build.log
+          ls -la $HOME/palace-install/bin
+      - name: Check
+        run: ls -la ~/palace-install/bin && ~/palace-install/bin/palace --version || true
+  run:
     needs: build
     runs-on: ubuntu-24.04
-    timeout-minutes: 355
+    timeout-minutes: 340
     strategy:
       fail-fast: false
       matrix:
-        # copper and mask as built, conformal metal, CPML walls with pml_loss (default 0.1) from feature/fdtd-thick-copper;
-        # 150000 steps, about 4.6 ns
         include:
-          - {tag: thick-v2, case: fdtd_thick.json, mesh: fdtd_thick.mesh.json, ex: 0, edit: "c['max_steps']=150000; c['boundary']='pml'"}
-          - {tag: thick-v2, case: fdtd_thick.json, mesh: fdtd_thick.mesh.json, ex: 1, edit: "c['max_steps']=150000; c['boundary']='pml'"}
-          - {tag: thick-v2, case: fdtd_thick.json, mesh: fdtd_thick.mesh.json, ex: 2, edit: "c['max_steps']=150000; c['boundary']='pml'"}
-          - {tag: thick-v2, case: fdtd_thick.json, mesh: fdtd_thick.mesh.json, ex: 3, edit: "c['max_steps']=150000; c['boundary']='pml'"}
-          - {tag: thick-v2-nostub, case: fdtd_thick_nostub.json, mesh: fdtd_thick_nostub.mesh.json, ex: 0, edit: "c['max_steps']=150000; c['boundary']='pml'"}
-          - {tag: thick-v2-nostub, case: fdtd_thick_nostub.json, mesh: fdtd_thick_nostub.mesh.json, ex: 1, edit: "c['max_steps']=150000; c['boundary']='pml'"}
-          - {tag: thick-v2-nostub, case: fdtd_thick_nostub.json, mesh: fdtd_thick_nostub.mesh.json, ex: 2, edit: "c['max_steps']=150000; c['boundary']='pml'"}
-          - {tag: thick-v2-nostub, case: fdtd_thick_nostub.json, mesh: fdtd_thick_nostub.mesh.json, ex: 3, edit: "c['max_steps']=150000; c['boundary']='pml'"}
+          - {tag: A-default, case: validation/fdtd/via_cases/A_s4_d200_ap600.json, args: "", solver: ""}
+          - {tag: A-ams, case: validation/fdtd/via_cases/A_s4_d200_ap600.json, args: "", solver: "AMS"}
+          - {tag: T-sl10, case: validation/fdtd/via_cases/T_ts6_sl_10.json, args: "", solver: ""}
+          - {tag: BV-m2, case: validation/fdtd/board_cases/BV_ts_m2_per0.json, args: "", solver: ""}
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v7
+      - uses: actions/cache/restore@v4
         with:
-          name: kisi-fdtd
-          path: bin
-      - name: Run ${{ matrix.tag }}, port ${{ matrix.ex }} (kisi-fdtd, 4 threads)
+          path: ~/palace-install
+          key: palace-${{ env.PALACE_SHA }}-u2404-superlu-v1
+          fail-on-cache-miss: true
+      - name: Runtime
         run: |
-          lscpu | head -16; free -g
-          chmod +x bin/kisi-fdtd
-          mkdir -p out
-          python3 -c "import json; c=json.load(open('validation/lane/${{ matrix.case }}')); c['excite']=[${{ matrix.ex }}]; ${{ matrix.edit }}; json.dump(c, open('case.json','w'))"
-          start=$(date +%s)
-          timeout 340m bin/kisi-fdtd case.json --mesh validation/lane/${{ matrix.mesh }} \
-            > out/fdtd_${{ matrix.tag }}_ex${{ matrix.ex }}.json 2> >(tr '\r' '\n' > out/progress.txt) || echo "run ended with status $?"
-          echo "wall time $(( $(date +%s) - start )) s"
-          grep -E "step [0-9]*0000 " out/progress.txt | tail -20 || true
-          tail -3 out/progress.txt
-      - name: Results into the log (artifact storage is not reachable from every client)
+          sudo apt-get update && sudo apt-get install -y openmpi-bin libopenmpi-dev libopenblas0 libgfortran5 libglu1-mesa libxft2 libxinerama1 libxcursor1
+          pip install gmsh shapely
+      - name: Mesh
+        run: |
+          mkdir -p out/${{ matrix.tag }}
+          /usr/bin/time -v python3 validation/lane/palace_case.py ${{ matrix.case }} out/${{ matrix.tag }} ${{ matrix.args }} 2> >(grep -v '^Info' > out/${{ matrix.tag }}/mesh.err) | tail -3 | tee out/${{ matrix.tag }}/mesh.txt
+          tail -25 out/${{ matrix.tag }}/mesh.err
+          if [ -n "${{ matrix.solver }}" ]; then python3 -c "import json;p='out/${{ matrix.tag }}/palace.json';c=json.load(open(p));c['Solver']['Linear']['Type']='${{ matrix.solver }}';json.dump(c,open(p,'w'),indent=1)"; fi
+      - name: Palace
+        run: |
+          cd out/${{ matrix.tag }}
+          export OPENBLAS_NUM_THREADS=1
+          /usr/bin/time -v timeout 330m ~/palace-install/bin/palace -np 4 palace.json > palace.log 2> palace.err || echo "palace exit $?"
+          tail -40 palace.log; tail -30 palace.err
+          ls postpro || true
+      - name: Results into the log
         if: always()
         run: |
-          cd out && tar czf /tmp/res.tgz *.json progress.txt 2>/dev/null || true
-          echo "=====BEGIN RESULTS $(wc -c < /tmp/res.tgz)====="; base64 -w 0 /tmp/res.tgz; echo; echo "=====END RESULTS====="
+          tar czf res.tgz out/${{ matrix.tag }}/mesh.txt out/${{ matrix.tag }}/mesh.err out/${{ matrix.tag }}/palace.json out/${{ matrix.tag }}/palace.log out/${{ matrix.tag }}/palace.err $(ls out/${{ matrix.tag }}/postpro/*.csv 2>/dev/null) 2>/dev/null || true
+          echo "=====BEGIN RESULTS ${{ matrix.tag }}====="; base64 -w0 res.tgz; echo; echo "=====END RESULTS====="

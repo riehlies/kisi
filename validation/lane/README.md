@@ -201,3 +201,9 @@ Status (2026-12-13): the stabilisation of kisi-fdtd with thick copper is put on 
 (feature/fdtd-thick-copper, 6ba130b) stays open as the starting point; the whole lane with thick copper is not
 stable with it yet. The study's usable 3D results remain the zero-thickness runs (conformal with MUR, staircased,
 openEMS) and the comparisons recorded above.
+Palace FEM test (2026-12-13): `palace_case.py` turns a kisi-fdtd case into a gmsh mesh and a Palace driven config
+(the same model as kisi-fdtd/openEMS/CST: constant-sigma dielectric loss at f_loss, PEC sheets and via barrels,
+lumped ports from z0 to z1; first-order absorbing outer faces). The workflow now builds Palace (awslabs/palace
+913745a, SuperLU_DIST, cached) and runs A_s4_d200_ap600 (direct and AMS), T_ts6_sl_10 and BV_ts_m2_per0 up to 20 GHz,
+to compare with the stored CST, kisi-fdtd and openEMS results in validation/via_ref. The lane workflow of the earlier
+steps is kept as `openems-refs.lane.yml`.

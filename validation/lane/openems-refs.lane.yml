@@ -1,0 +1,70 @@
+# Branch paper/lane-openems only: this file replaces the 3D reference run by the whole-lane study of
+# validation/lane/README.md. Current step: the lane with copper thickness, solder mask and the capacitor bodies (kisi-fdtd with
+# validation/lane/fdtd-thick.patch), conformal metal, MUR walls, with and without the C41/C40 stub. One job per variant and port.
+# Manual only: gh workflow run openems-refs --ref paper/lane-openems. Results go into the job log; nothing is committed.
+name: openems-refs
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: openems-lane-thickv2-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.ref == 'refs/heads/paper/lane-openems'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Rust toolchain
+        run: TC=$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml) && rustup toolchain install "$TC" --profile minimal  # rust-toolchain.toml
+      - name: Build kisi-fdtd (with feature/fdtd-thick-copper 6ba130b, PR #2: thick copper, blocks, pml_loss, new first-order boundary)
+        run: git apply validation/lane/fdtd-thick-v2.patch && cargo build --release -p kisi-fdtd
+      - uses: actions/upload-artifact@v6
+        with:
+          name: kisi-fdtd
+          path: target/release/kisi-fdtd
+          retention-days: 3
+
+  lane:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        # copper and mask as built, conformal metal, CPML walls with pml_loss (default 0.1) from feature/fdtd-thick-copper;
+        # 150000 steps, about 4.6 ns
+        include:
+          - {tag: thick-v2, case: fdtd_thick.json, mesh: fdtd_thick.mesh.json, ex: 0, edit: "c['max_steps']=150000; c['boundary']='pml'"}
+          - {tag: thick-v2, case: fdtd_thick.json, mesh: fdtd_thick.mesh.json, ex: 1, edit: "c['max_steps']=150000; c['boundary']='pml'"}
+          - {tag: thick-v2, case: fdtd_thick.json, mesh: fdtd_thick.mesh.json, ex: 2, edit: "c['max_steps']=150000; c['boundary']='pml'"}
+          - {tag: thick-v2, case: fdtd_thick.json, mesh: fdtd_thick.mesh.json, ex: 3, edit: "c['max_steps']=150000; c['boundary']='pml'"}
+          - {tag: thick-v2-nostub, case: fdtd_thick_nostub.json, mesh: fdtd_thick_nostub.mesh.json, ex: 0, edit: "c['max_steps']=150000; c['boundary']='pml'"}
+          - {tag: thick-v2-nostub, case: fdtd_thick_nostub.json, mesh: fdtd_thick_nostub.mesh.json, ex: 1, edit: "c['max_steps']=150000; c['boundary']='pml'"}
+          - {tag: thick-v2-nostub, case: fdtd_thick_nostub.json, mesh: fdtd_thick_nostub.mesh.json, ex: 2, edit: "c['max_steps']=150000; c['boundary']='pml'"}
+          - {tag: thick-v2-nostub, case: fdtd_thick_nostub.json, mesh: fdtd_thick_nostub.mesh.json, ex: 3, edit: "c['max_steps']=150000; c['boundary']='pml'"}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v7
+        with:
+          name: kisi-fdtd
+          path: bin
+      - name: Run ${{ matrix.tag }}, port ${{ matrix.ex }} (kisi-fdtd, 4 threads)
+        run: |
+          lscpu | head -16; free -g
+          chmod +x bin/kisi-fdtd
+          mkdir -p out
+          python3 -c "import json; c=json.load(open('validation/lane/${{ matrix.case }}')); c['excite']=[${{ matrix.ex }}]; ${{ matrix.edit }}; json.dump(c, open('case.json','w'))"
+          start=$(date +%s)
+          timeout 340m bin/kisi-fdtd case.json --mesh validation/lane/${{ matrix.mesh }} \
+            > out/fdtd_${{ matrix.tag }}_ex${{ matrix.ex }}.json 2> >(tr '\r' '\n' > out/progress.txt) || echo "run ended with status $?"
+          echo "wall time $(( $(date +%s) - start )) s"
+          grep -E "step [0-9]*0000 " out/progress.txt | tail -20 || true
+          tail -3 out/progress.txt
+      - name: Results into the log (artifact storage is not reachable from every client)
+        if: always()
+        run: |
+          cd out && tar czf /tmp/res.tgz *.json progress.txt 2>/dev/null || true
+          echo "=====BEGIN RESULTS $(wc -c < /tmp/res.tgz)====="; base64 -w 0 /tmp/res.tgz; echo; echo "=====END RESULTS====="

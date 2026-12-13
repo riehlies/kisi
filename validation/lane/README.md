@@ -174,3 +174,9 @@ Results of run 49048585035 (2026-12-13): with CPML walls all 16 jobs grew as wel
 step 6000-12000, stopped at step 22000) - the CPML only delays it. So the thick-copper case itself is unstable in
 kisi-fdtd with this patch, not only the Mur wall. Diagnosis 2 (port 1, 40000 steps, CPML): staircased metal, no part
 bodies, no mask, round-only conformal.
+Diagnosis 2 (run 49063820002, CPML, port 1, energy every 4000 steps): staircased metal -1.4 -2.2 -4.5 -5.9 -9.0 -9.9
+-11.1 -12.2 dB up to step 36000, still falling - stable; round-only conformal grows from step 20000; no part bodies
+and no mask grow as well (12000-22000). So the instability comes from the conformal update together with the thick
+copper (circles alone are enough), and, independently, from the Mur wall (the staircased run grew with Mur).
+A stable route with the patch as it is: staircased metal with CPML walls - and the thickness effect taken as the
+difference to the zero-thickness staircased run (same metal treatment), added to the conformal zero-thickness result.

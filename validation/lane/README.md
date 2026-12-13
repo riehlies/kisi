@@ -180,3 +180,7 @@ and no mask grow as well (12000-22000). So the instability comes from the confor
 copper (circles alone are enough), and, independently, from the Mur wall (the staircased run grew with Mur).
 A stable route with the patch as it is: staircased metal with CPML walls - and the thickness effect taken as the
 difference to the zero-thickness staircased run (same metal treatment), added to the conformal zero-thickness result.
+Run (2026-12-13): `fdtd_thick.json` / `fdtd_thick_nostub.json` staircased with CPML walls, all four ports, 145000 steps
+(about 4.6 ns at the staircase time step). Compared with the zero-thickness staircased runs (with the stub:
+res/log_1490386767xx; without: r2 stair-nostub, columns 3 and 4) to get the effect of copper thickness, mask, part
+bodies and the J8 port position with the same metal treatment.

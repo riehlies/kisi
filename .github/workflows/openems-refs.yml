@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: openems-lane-thickdiag2-${{ github.ref }}
+  group: openems-lane-thickstair-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   build:
@@ -34,13 +34,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # diagnosis 2: with CPML walls the thick-copper runs grew too (run 49048585035, all 16 by step 22000);
-        # port 1, 40000 steps, CPML: staircased metal, no part bodies, no mask, round-only conformal
+        # copper and mask as built, staircased metal with CPML walls (the stable combination, diagnosis 2); the thickness
+        # effect is taken against the zero-thickness staircased runs (same metal treatment); 145000 steps, about 4.6 ns
         include:
-          - {tag: thickpml-stair, case: fdtd_thick.json, mesh: fdtd_thick.mesh.json, ex: 0, edit: "c['max_steps']=40000; c['boundary']='pml'; c['conformal']=False; c['conformal_polys']=False"}
-          - {tag: thickpml-nobody, case: fdtd_thick.json, mesh: fdtd_thick.mesh.json, ex: 0, edit: "c['max_steps']=40000; c['boundary']='pml'; c['sheets']=[s for s in c['sheets'] if not s.get('net','').endswith(' body')]"}
-          - {tag: thickpml-nomask, case: fdtd_thick.json, mesh: fdtd_thick.mesh.json, ex: 0, edit: "c['max_steps']=40000; c['boundary']='pml'; c['blocks']=[]"}
-          - {tag: thickpml-polystair, case: fdtd_thick.json, mesh: fdtd_thick.mesh.json, ex: 0, edit: "c['max_steps']=40000; c['boundary']='pml'; c['conformal_polys']=False"}
+          - {tag: thick-stair, case: fdtd_thick.json, mesh: fdtd_thick.mesh.json, ex: 0, edit: "c['max_steps']=145000; c['boundary']='pml'; c['conformal']=False; c['conformal_polys']=False"}
+          - {tag: thick-stair, case: fdtd_thick.json, mesh: fdtd_thick.mesh.json, ex: 1, edit: "c['max_steps']=145000; c['boundary']='pml'; c['conformal']=False; c['conformal_polys']=False"}
+          - {tag: thick-stair, case: fdtd_thick.json, mesh: fdtd_thick.mesh.json, ex: 2, edit: "c['max_steps']=145000; c['boundary']='pml'; c['conformal']=False; c['conformal_polys']=False"}
+          - {tag: thick-stair, case: fdtd_thick.json, mesh: fdtd_thick.mesh.json, ex: 3, edit: "c['max_steps']=145000; c['boundary']='pml'; c['conformal']=False; c['conformal_polys']=False"}
+          - {tag: thick-stair-nostub, case: fdtd_thick_nostub.json, mesh: fdtd_thick_nostub.mesh.json, ex: 0, edit: "c['max_steps']=145000; c['boundary']='pml'; c['conformal']=False; c['conformal_polys']=False"}
+          - {tag: thick-stair-nostub, case: fdtd_thick_nostub.json, mesh: fdtd_thick_nostub.mesh.json, ex: 1, edit: "c['max_steps']=145000; c['boundary']='pml'; c['conformal']=False; c['conformal_polys']=False"}
+          - {tag: thick-stair-nostub, case: fdtd_thick_nostub.json, mesh: fdtd_thick_nostub.mesh.json, ex: 2, edit: "c['max_steps']=145000; c['boundary']='pml'; c['conformal']=False; c['conformal_polys']=False"}
+          - {tag: thick-stair-nostub, case: fdtd_thick_nostub.json, mesh: fdtd_thick_nostub.mesh.json, ex: 3, edit: "c['max_steps']=145000; c['boundary']='pml'; c['conformal']=False; c['conformal_polys']=False"}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v7

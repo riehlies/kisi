@@ -46,10 +46,15 @@ The case files: `via_cases.py` writes `via_cases/`, `board_vias.py export` write
 conformally (Dey–Mittra with a stable effective face area, so it runs at 0.95 of the Courant limit); convolutional
 PML of 8 cells; lumped ports and series R–L–C elements, implicit and unconditionally stable; dielectric loss as a
 conductivity fixed at `f_loss` (tanδ exact there). Gaussian pulse, one run per excited port, stop at −50 dB energy.
+The stored results were computed with the plain CPML; kisi-fdtd now adds a matched loss in the PML (`pml_loss` 0.1,
+[kisi-fdtd cases](../docs/reference.md#kisi-fdtd-cases)) that keeps it stable where metal continues through it, which
+moves S by about 0.001 (A_s4_d200_ap600: |S21| by at most 0.012 dB, |S11| by 0.06 dB where it is above −40 dB). It
+also takes copper with its thickness and dielectric blocks (solder mask); the reference cases use neither.
 Mesh: fixed lines at layer boundaries, sheet edges, vias and ports with the spacing `dfine` there (thirds rule at
 trace edges), growing by 1.4 up to λ/20 at f max; `dfine` 0.035 mm (G 0.1, H 0.07 mm). The unit tests
 (`cargo test -p kisi-fdtd`) check a cylindrical cavity against its analytic resonance, a microstrip, the stability of
-conformal pads and the lumped R–L–C.
+conformal pads and the lumped R–L–C, thick copper (against zero thickness, and a via between thick layers under every
+boundary), two cut-outs of a ThunderScope lane that made the plain CPML grow, and the symmetry of the update.
 
 The transitions that end on an inner layer, the ThunderScope through via B_ts6_L1L6, RG_ts6 and the board vias with
 an inner exit are computed with the cell at metal halved (`meta.ref_refine: 2`): on 0.035 mm their delay was

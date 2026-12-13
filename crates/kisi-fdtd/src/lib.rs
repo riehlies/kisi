@@ -1,21 +1,33 @@
 //! 3D FDTD (Yee scheme) for via transitions and small cut-outs of a PCB.
 //!
-//! A case (`Case`, JSON) describes a box: dielectric layers of the board, zero-thickness copper
-//! sheets (traces, planes with round or slot-shaped antipads, pads, polygon copper such as zone
-//! fills cut out of a board), vias as solid cylinders and lumped ports. The mesh is rectilinear
-//! and non-uniform (`make_mesh`). Dielectric loss is a conductivity fixed at `f_loss`.
+//! A case (`Case`, JSON) describes a box: dielectric layers of the board, dielectric blocks (solder
+//! mask, part bodies), copper sheets (traces, planes with round or slot-shaped antipads, pads,
+//! polygon copper such as zone fills cut out of a board) of zero thickness or with their
+//! thickness `t`, vias as solid cylinders and lumped ports. The mesh is rectilinear and
+//! non-uniform (`make_mesh`). Dielectric loss is a conductivity fixed at `f_loss`.
 //!
 //! * Metal: conformal (Dey–Mittra) on round boundaries – the H update of every face that touches a
-//!   partially free edge uses the free edge lengths and an effective face area that keeps the
-//!   time step stable – or staircased (`"conformal": false`, as openEMS).
+//!   partially free edge uses the free edge lengths and an effective face area – or staircased
+//!   (`"conformal": false`, as openEMS). Thick copper is metal between its two faces; its side
+//!   walls are treated like any other boundary (conformal on round and polygon edges).
+//! * Time step: a fraction (`courant`) of the Courant limit of the smallest cells. With conformal
+//!   faces a Gershgorin bound and then the largest eigenvalue of the update (power iteration)
+//!   lower it where the shrunken faces need it.
 //! * Boundary: convolutional PML (Roden & Gedney, CFS) in `pml_cells` cells outside the domain;
-//!   whatever touches the domain boundary continues through it (infinite planes). Mur's first
-//!   order condition and PEC are options.
+//!   whatever touches the domain boundary continues through it (infinite planes). A matched loss
+//!   in the PML (`pml_loss`) keeps it stable where metal continues through it. Options: a first-order
+//!   absorbing boundary on the domain faces (`"mur"`, a matched resistive sheet) and PEC.
 //! * Every port is excited in turn with a Gaussian pulse up to `fmax`; voltages and currents at
 //!   the ports give the S-parameters.
 //!
-//! Validation: `validation/vias.md` (every reference case also in openEMS and CST; the analytic cavity
-//! and the lumped R–L–C in the unit tests below).
+//! Before a run, `Case::validate` checks a case (the command line and the WebAssembly interface
+//! call it). Environment variables for debugging: `KISI_FDTD_DEBUG` prints the time-step guard and
+//! the stability number, `KISI_FDTD_MAXLOC=N` the largest |E| and |H| per component and where they
+//! are every N steps (where a run that grows starts to grow).
+//!
+//! Validation: `validation/vias.md` (every reference case also in openEMS and CST; the analytic cavity,
+//! the lumped R–L–C, thick copper, the boundaries' stability and the operator's symmetry in the unit
+//! tests below).
 
 use serde::{Deserialize, Serialize};
 
@@ -35,22 +47,54 @@ pub struct Layer {
     pub tand: f64,
 }
 
-/// Zero-thickness copper at height z: a rectangle with holes (antipads). A hole is a circle
-/// [cx, cy, r] or a slot [x0, y0, x1, y1, r] (all points within r of the segment).
+/// Copper at height z: a rectangle with holes (antipads). A hole is a circle [cx, cy, r] or a slot
+/// [x0, y0, x1, y1, r] (all points within r of the segment).
 ///
 /// `polys` (optional): polygon copper, e.g. a zone fill taken from a board. The rings
 /// [[x, y], …] combine by the even-odd rule (outlines and their holes, or one fractured
 /// outline as KiCad stores fills); the sheet is metal inside `rect` where the rings say so,
 /// minus `holes`. Polygon edges are treated conformally like the round boundaries, and add no
 /// mesh lines of their own (`MeshSpec::refine` can ask for fine cells).
+///
+/// `t` (optional, mm): the copper's thickness; the sheet is metal from z − t/2 to z + t/2, its
+/// holes cut through all of it, and via pads at this height (`Via::pads`) take the largest
+/// thickness of the sheets there. The mesh puts lines on both faces, with cells no larger than
+/// t between them (a thin `t` makes thin cells and a short time step). Ports and lumped elements
+/// end on the faces, not inside the copper (`Case::validate`), and the dielectric beside the
+/// copper between its faces is whatever layer or block covers that height. 0 (default): a sheet
+/// of zero thickness.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct Sheet {
     pub z: f64,
     pub rect: [f64; 4],
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub t: f64,
     #[serde(default)]
     pub holes: Vec<Vec<f64>>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub polys: Vec<Vec<[f64; 2]>>,
+}
+fn is_zero(x: &f64) -> bool {
+    *x == 0.0
+}
+
+/// A dielectric block (solder mask, a part body, a resin-filled gap): εr and tanδ from z0 to z1
+/// (mm) inside `rect` [x0, y0, x1, y1] and, with `polys`, inside the even-odd rings as for
+/// `Sheet::polys`. A block takes the place of the layers there, also outside `Case::board`; where
+/// blocks overlap, the first in the list counts. The mesh puts lines on its two faces in z with the
+/// cell `cell` (mm) there; 0: the smaller of `dfine` and its height. Its outline adds no lines.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Block {
+    pub z0: f64,
+    pub z1: f64,
+    pub er: f64,
+    #[serde(default)]
+    pub tand: f64,
+    pub rect: [f64; 4],
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub polys: Vec<Vec<[f64; 2]>>,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub cell: f64,
 }
 
 /// segment and radius of a hole
@@ -280,6 +324,9 @@ pub struct Case {
     pub sheets: Vec<Sheet>,
     #[serde(default)]
     pub vias: Vec<Via>,
+    /// dielectric blocks over the layers (`Block`)
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub blocks: Vec<Block>,
     pub ports: Vec<Port>,
     #[serde(default)]
     pub lumped: Vec<Lumped>,
@@ -305,12 +352,18 @@ pub struct Case {
     /// threads for the field updates (native; 1 in the browser)
     #[serde(default = "one")]
     pub threads: usize,
-    /// outer boundary: "pml" (convolutional PML in `pml_cells` cells outside the domain),
-    /// "mur" (first order, on the domain faces) or "pec"
+    /// outer boundary: "pml" (convolutional PML in `pml_cells` cells outside the domain), "mur"
+    /// (a first-order absorbing boundary on the domain faces: each face a resistive sheet matched
+    /// to the medium there, E_t = η·H_t × n; the name is kept from Mur's condition it replaced) or
+    /// "pec"
     #[serde(default = "pml")]
     pub boundary: String,
     #[serde(default = "pml_cells")]
     pub pml_cells: usize,
+    /// loss in the PML that keeps it stable where metal continues through it (`PmlLoss`): its σ as a
+    /// fraction of the stretching's σ; 0: none (the plain CPML)
+    #[serde(default = "pml_loss")]
+    pub pml_loss: f64,
     /// conformal metal (Dey–Mittra) on round vias, pads and antipads; false: staircase
     #[serde(default = "yes")]
     pub conformal: bool,
@@ -333,6 +386,9 @@ fn pml() -> String {
 fn pml_cells() -> usize {
     8
 }
+fn pml_loss() -> f64 {
+    0.1
+}
 fn end_db() -> f64 {
     -50.0
 }
@@ -341,6 +397,91 @@ fn max_steps() -> usize {
 }
 fn nf() -> usize {
     201
+}
+
+impl Case {
+    /// Checks of the input before a run: sizes and materials in range, a known boundary, and ports
+    /// and lumped elements that do not end inside thick copper (they belong on its faces).
+    pub fn validate(&self) -> std::result::Result<(), String> {
+        let d = &self.domain;
+        if !(d[0] < d[3] && d[1] < d[4] && d[2] < d[5]) {
+            return Err(format!("domain {d:?}: x0 < x1, y0 < y1, z0 < z1 needed"));
+        }
+        if !(self.mesh.dfine > 0.0 && self.fmax > 0.0) {
+            return Err("mesh.dfine and fmax must be positive".into());
+        }
+        if !["pml", "mur", "pec"].contains(&self.boundary.as_str()) {
+            return Err(format!("boundary \"{}\": \"pml\", \"mur\" or \"pec\"", self.boundary));
+        }
+        if !(self.pml_loss.is_finite() && (0.0..=1.0).contains(&self.pml_loss)) {
+            return Err(format!("pml_loss {}: between 0 and 1", self.pml_loss));
+        }
+        let rect_ok = |r: &[f64; 4]| r.iter().all(|v| v.is_finite()) && r[0] <= r[2] && r[1] <= r[3];
+        let rings_ok = |p: &[Vec<[f64; 2]>]| {
+            p.iter().all(|r| r.len() >= 3 && r.iter().all(|q| q[0].is_finite() && q[1].is_finite()))
+        };
+        for (i, sh) in self.sheets.iter().enumerate() {
+            if !(sh.t.is_finite() && sh.t >= 0.0 && sh.t < d[5] - d[2]) {
+                return Err(format!(
+                    "sheet {i}: thickness t {} (mm) must be 0 or positive and below the domain height",
+                    sh.t
+                ));
+            }
+            if !rect_ok(&sh.rect) || !rings_ok(&sh.polys) {
+                return Err(format!(
+                    "sheet {i}: rect [x0, y0, x1, y1] with x0 <= x1, y0 <= y1 and rings of 3 or more points"
+                ));
+            }
+        }
+        for (i, b) in self.blocks.iter().enumerate() {
+            if !(b.z0.is_finite() && b.z1.is_finite() && b.z0 < b.z1) {
+                return Err(format!("block {i}: z0 {} < z1 {} needed", b.z0, b.z1));
+            }
+            if !(b.er.is_finite() && b.er >= 1.0 && b.tand.is_finite() && b.tand >= 0.0) {
+                return Err(format!("block {i}: er {} (>= 1) and tand {} (>= 0)", b.er, b.tand));
+            }
+            if !(b.cell.is_finite() && b.cell >= 0.0) || !rect_ok(&b.rect) || !rings_ok(&b.polys) {
+                return Err(format!("block {i}: cell >= 0, rect [x0, y0, x1, y1] and rings of 3 or more points"));
+            }
+        }
+        if self.ports.is_empty() {
+            return Err("no ports".into());
+        }
+        if self.sheets.iter().any(|s| s.t > 0.0) {
+            // ports and lumped elements run along z between two conductors: no point strictly
+            // between their ends may lie in copper
+            let geo = Geo::new(self);
+            let mut cols: Vec<(String, f64, f64, f64, f64)> = Vec::new();
+            for (i, p) in self.ports.iter().enumerate() {
+                let (xa, xb, ya, yb) = match p.x1 {
+                    None => (p.x, p.x, p.y0, p.y1),
+                    Some(x1) => (p.x.min(x1), p.x.max(x1), p.y0, p.y0),
+                };
+                for k in 0..5 {
+                    let f = k as f64 / 4.0;
+                    cols.push((format!("port {i}"), xa + f * (xb - xa), ya + f * (yb - ya), p.z0, p.z1));
+                }
+            }
+            for (i, l) in self.lumped.iter().enumerate() {
+                for k in 0..5 {
+                    let f = k as f64 / 4.0;
+                    cols.push((format!("lumped element {i}"), l.x, l.y0 + f * (l.y1 - l.y0), l.z0, l.z1));
+                }
+            }
+            for (what, x, y, za, zb) in cols {
+                let (z0, z1) = (za.min(zb), za.max(zb));
+                for k in 1..32 {
+                    let z = z0 + (z1 - z0) * k as f64 / 32.0;
+                    if geo.metal(x, y, z) {
+                        return Err(format!(
+                            "{what} at ({x}, {y}) runs through copper at z = {z:.4} mm: with thick copper its ends z0, z1 go on the copper faces (z ± t/2)"
+                        ));
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
 }
 
 // --- mesh --------------------------------------------------------------------------------
@@ -488,8 +629,19 @@ pub fn make_mesh(c: &Case) -> Mesh {
         fz.push((l.z1, fine, false));
     }
     let on_board_edge = |v: f64, lo: f64, hi: f64| (v - lo).abs() < 1e-9 || (v - hi).abs() < 1e-9;
+    for b in &c.blocks {
+        let cell = if b.cell > 0.0 { b.cell } else { fine.min(b.z1 - b.z0) };
+        fz.push((b.z0, cell, false));
+        fz.push((b.z1, cell, false));
+    }
     for s in &c.sheets {
-        fz.push((s.z, fine, false));
+        if s.t > 0.0 {
+            // thick copper: lines on its two faces (cell no larger than the thickness, so they stay apart)
+            fz.push((s.z - s.t / 2.0, fine.min(s.t), false));
+            fz.push((s.z + s.t / 2.0, fine.min(s.t), false));
+        } else {
+            fz.push((s.z, fine, false));
+        }
         // polygon copper adds no lines of its own (its rect is only a bounding box)
         let along_y = s.rect[3] - s.rect[1] > s.rect[2] - s.rect[0]
             && !on_board_edge(s.rect[0], c.board[0], c.board[2])
@@ -782,15 +934,76 @@ impl PolyIdx {
     }
 }
 
+/// Uniform grid over the boxes [x0, y0, x1, y1] of some items (circles, sheets, vias): the
+/// candidates near a point, a superset of the items whose box (grown by the reach) contains it.
+struct BoxIdx {
+    x0: f64,
+    y0: f64,
+    cell: f64,
+    nx: usize,
+    ny: usize,
+    cells: Vec<Vec<u32>>,
+}
+
+impl BoxIdx {
+    fn new(boxes: &[[f64; 4]]) -> Self {
+        let (mut x0, mut y0, mut x1, mut y1) = (f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY);
+        for b in boxes {
+            x0 = x0.min(b[0]);
+            y0 = y0.min(b[1]);
+            x1 = x1.max(b[2]);
+            y1 = y1.max(b[3]);
+        }
+        if boxes.is_empty() {
+            (x0, y0, x1, y1) = (0.0, 0.0, 1.0, 1.0);
+        }
+        // about 64 k cells, none smaller than 0.05 mm
+        let cell = (((x1 - x0) * (y1 - y0)) / 65536.0).sqrt().max(0.05);
+        let nx = ((x1 - x0) / cell).floor() as usize + 1;
+        let ny = ((y1 - y0) / cell).floor() as usize + 1;
+        let mut idx = BoxIdx { x0, y0, cell, nx, ny, cells: vec![Vec::new(); nx * ny] };
+        for (i, b) in boxes.iter().enumerate() {
+            let (cx0, cx1, cy0, cy1) = idx.span(b[0], b[2], b[1], b[3]);
+            for cy in cy0..=cy1 {
+                for cx in cx0..=cx1 {
+                    idx.cells[cy * nx + cx].push(i as u32);
+                }
+            }
+        }
+        idx
+    }
+    fn span(&self, xa: f64, xb: f64, ya: f64, yb: f64) -> (usize, usize, usize, usize) {
+        let c = |v: f64, o: f64, n: usize| (((v - o) / self.cell).floor().max(0.0) as usize).min(n - 1);
+        (c(xa, self.x0, self.nx), c(xb, self.x0, self.nx), c(ya, self.y0, self.ny), c(yb, self.y0, self.ny))
+    }
+    /// items whose box, grown by `reach`, may contain (x, y) (an item can appear more than once)
+    fn near(&self, x: f64, y: f64, reach: f64) -> impl Iterator<Item = usize> + '_ {
+        let (cx0, cx1, cy0, cy1) = self.span(x - reach, x + reach, y - reach, y + reach);
+        (cy0..=cy1).flat_map(move |cy| {
+            (cx0..=cx1).flat_map(move |cx| self.cells[cy * self.nx + cx].iter().map(|&i| i as usize))
+        })
+    }
+}
+
 /// Geometry tests of a case. Points outside the domain (in the PML) are clamped to it, so
 /// whatever touches the domain boundary continues straight through the PML.
 struct Geo<'a> {
     c: &'a Case,
     circles: Vec<Circle>,
-    /// sheets grouped by height: (z, sheet indices)
-    zgroups: Vec<(f64, Vec<usize>)>,
+    /// sheets grouped by height: (z, sheet indices, largest thickness)
+    zgroups: Vec<(f64, Vec<usize>, f64)>,
     /// polygon index per sheet (None: a plain rectangle)
     polys: Vec<Option<PolyIdx>>,
+    /// polygon index per dielectric block (None: the whole rect)
+    bpolys: Vec<Option<PolyIdx>>,
+    /// search grids: circles, the sheets of each group (indices into the group), the vias other
+    /// than `outer` ones (indices into `solid`)
+    cidx: BoxIdx,
+    gidx: Vec<BoxIdx>,
+    vidx: BoxIdx,
+    solid: Vec<usize>,
+    /// vias with `outer` (metal outside the radius): always tested
+    outer: Vec<usize>,
 }
 
 impl<'a> Geo<'a> {
@@ -799,26 +1012,50 @@ impl<'a> Geo<'a> {
         for s in &c.sheets {
             for h in &s.holes {
                 let (x0, y0, x1, y1, r) = hole_seg(h);
-                circles.push((x0, y0, x1, y1, r, s.z, s.z));
+                circles.push((x0, y0, x1, y1, r, s.z - s.t / 2.0, s.z + s.t / 2.0));
             }
         }
+        let mut zgroups: Vec<(f64, Vec<usize>, f64)> = Vec::new();
+        for (i, s) in c.sheets.iter().enumerate() {
+            match zgroups.iter_mut().find(|g| (g.0 - s.z).abs() < 1e-9) {
+                Some(g) => {
+                    g.1.push(i);
+                    g.2 = g.2.max(s.t);
+                }
+                None => zgroups.push((s.z, vec![i], s.t)),
+            }
+        }
+        let pad_t = |pz: f64| zgroups.iter().find(|g| (g.0 - pz).abs() < 1e-9).map(|g| g.2).unwrap_or(0.0);
         for v in &c.vias {
             circles.push((v.x, v.y, v.x, v.y, v.r, v.z0, v.z1));
             if !v.outer {
                 for &pz in &v.pads {
-                    circles.push((v.x, v.y, v.x, v.y, v.pad_r, pz, pz));
+                    let t = pad_t(pz);
+                    circles.push((v.x, v.y, v.x, v.y, v.pad_r, pz - t / 2.0, pz + t / 2.0));
                 }
             }
         }
-        let mut zgroups: Vec<(f64, Vec<usize>)> = Vec::new();
-        for (i, s) in c.sheets.iter().enumerate() {
-            match zgroups.iter_mut().find(|g| (g.0 - s.z).abs() < 1e-9) {
-                Some(g) => g.1.push(i),
-                None => zgroups.push((s.z, vec![i])),
-            }
-        }
         let polys = c.sheets.iter().map(|s| (!s.polys.is_empty()).then(|| PolyIdx::new(&s.polys))).collect();
-        Geo { c, circles, zgroups, polys }
+        let bpolys = c.blocks.iter().map(|b| (!b.polys.is_empty()).then(|| PolyIdx::new(&b.polys))).collect();
+        let cidx = BoxIdx::new(
+            &circles
+                .iter()
+                .map(|&(x0, y0, x1, y1, r, ..)| [x0.min(x1) - r, y0.min(y1) - r, x0.max(x1) + r, y0.max(y1) + r])
+                .collect::<Vec<_>>(),
+        );
+        let gidx =
+            zgroups.iter().map(|g| BoxIdx::new(&g.1.iter().map(|&i| c.sheets[i].rect).collect::<Vec<_>>())).collect();
+        let (outer, solid): (Vec<usize>, Vec<usize>) = (0..c.vias.len()).partition(|&i| c.vias[i].outer);
+        let vb = |v: &Via| {
+            let r = v.r.max(v.pad_r);
+            [v.x - r, v.y - r, v.x + r, v.y + r]
+        };
+        let vidx = BoxIdx::new(&solid.iter().map(|&i| vb(&c.vias[i])).collect::<Vec<_>>());
+        Geo { c, circles, zgroups, polys, bpolys, cidx, gidx, vidx, solid, outer }
+    }
+    /// thickness of the copper at height z of a sheet group (0: none or zero thickness)
+    fn group_t(&self, z: f64) -> f64 {
+        self.zgroups.iter().find(|g| (g.0 - z).abs() < 1e-9).map(|g| g.2).unwrap_or(0.0)
     }
     fn clamp(&self, x: f64, y: f64, z: f64) -> (f64, f64, f64) {
         let d = &self.c.domain;
@@ -827,22 +1064,26 @@ impl<'a> Geo<'a> {
     fn metal(&self, x: f64, y: f64, z: f64) -> bool {
         let (x, y, z) = self.clamp(x, y, z);
         let c = self.c;
-        let sheet = self.zgroups.iter().find(|g| (g.0 - z).abs() < 1e-9).is_some_and(|g| {
-            g.1.iter().any(|&i| {
-                let s = &c.sheets[i];
-                x >= s.rect[0] - 1e-9
-                    && x <= s.rect[2] + 1e-9
-                    && y >= s.rect[1] - 1e-9
-                    && y <= s.rect[3] + 1e-9
-                    && self.polys[i].as_ref().is_none_or(|p| p.inside(x, y))
-                    && !s.holes.iter().any(|h| {
-                        let (x0, y0, x1, y1, r) = hole_seg(h);
-                        seg_dist(x, y, x0, y0, x1, y1) < r - 1e-9
-                    })
-            })
-        });
+        let sheet =
+            self.zgroups.iter().zip(&self.gidx).filter(|(g, _)| (g.0 - z).abs() <= g.2 / 2.0 + 1e-9).any(|(g, gi)| {
+                gi.near(x, y, 1e-9).any(|q| {
+                    let i = g.1[q];
+                    let s = &c.sheets[i];
+                    (s.z - z).abs() <= s.t / 2.0 + 1e-9
+                        && x >= s.rect[0] - 1e-9
+                        && x <= s.rect[2] + 1e-9
+                        && y >= s.rect[1] - 1e-9
+                        && y <= s.rect[3] + 1e-9
+                        && self.polys[i].as_ref().is_none_or(|p| p.inside(x, y))
+                        && !s.holes.iter().any(|h| {
+                            let (x0, y0, x1, y1, r) = hole_seg(h);
+                            seg_dist(x, y, x0, y0, x1, y1) < r - 1e-9
+                        })
+                })
+            });
         sheet
-            || c.vias.iter().any(|v| {
+            || self.vidx.near(x, y, 1e-9).map(|q| self.solid[q]).chain(self.outer.iter().copied()).any(|vi| {
+                let v = &c.vias[vi];
                 let (dx, dy) = (x - v.x, y - v.y);
                 let d2 = dx * dx + dy * dy;
                 let inz = z >= v.z0 - 1e-9 && z <= v.z1 + 1e-9;
@@ -852,7 +1093,8 @@ impl<'a> Geo<'a> {
                     let rm = v.r.max(v.pad_r) + 1e-9;
                     d2 <= rm * rm
                         && ((inz && d2.sqrt() <= v.r + 1e-9)
-                            || (v.pads.iter().any(|&pz| (pz - z).abs() < 1e-9) && d2.sqrt() <= v.pad_r + 1e-9))
+                            || (v.pads.iter().any(|&pz| (pz - z).abs() <= self.group_t(pz) / 2.0 + 1e-9)
+                                && d2.sqrt() <= v.pad_r + 1e-9))
                 }
             })
     }
@@ -860,6 +1102,18 @@ impl<'a> Geo<'a> {
     fn mat(&self, x: f64, y: f64, z: f64, f_loss: f64) -> (f64, f64) {
         let (x, y, z) = self.clamp(x, y, z);
         let c = self.c;
+        for (b, p) in c.blocks.iter().zip(&self.bpolys) {
+            if z >= b.z0
+                && z <= b.z1
+                && x >= b.rect[0]
+                && x <= b.rect[2]
+                && y >= b.rect[1]
+                && y <= b.rect[3]
+                && p.as_ref().is_none_or(|p| p.inside(x, y))
+            {
+                return (b.er, 2.0 * std::f64::consts::PI * f_loss * EPS0 * b.er * b.tand);
+            }
+        }
         if x >= c.board[0] && x <= c.board[2] && y >= c.board[1] && y <= c.board[3] {
             for l in &c.layers {
                 if z >= l.z0 && z <= l.z1 {
@@ -871,7 +1125,8 @@ impl<'a> Geo<'a> {
     }
     /// does a circle boundary pass within `reach` of (x, y) at height z (z range for faces)?
     fn near_circle(&self, x: f64, y: f64, z0: f64, z1: f64, reach: f64) -> bool {
-        self.circles.iter().any(|&(x0, y0, x1, y1, r, a, b)| {
+        self.cidx.near(x, y, reach).any(|ci| {
+            let (x0, y0, x1, y1, r, a, b) = self.circles[ci];
             let zok = if a == b {
                 z0 <= a + 1e-9 && z1 >= a - 1e-9 && (z1 - z0) < 1e-9
             } else {
@@ -880,11 +1135,12 @@ impl<'a> Geo<'a> {
             zok && (seg_dist(x, y, x0, y0, x1, y1) - r).abs() < reach
         }) || (self.c.conformal_polys
             && (z1 - z0) < 1e-9
-            && self
-                .zgroups
-                .iter()
-                .find(|g| (g.0 - z0).abs() < 1e-9)
-                .is_some_and(|g| g.1.iter().any(|&i| self.polys[i].as_ref().is_some_and(|p| p.near(x, y, reach)))))
+            && self.zgroups.iter().filter(|g| (g.0 - z0).abs() <= g.2 / 2.0 + 1e-9).any(|g| {
+                g.1.iter().any(|&i| {
+                    (self.c.sheets[i].z - z0).abs() <= self.c.sheets[i].t / 2.0 + 1e-9
+                        && self.polys[i].as_ref().is_some_and(|p| p.near(x, y, reach))
+                })
+            }))
     }
     /// free (non-metal) fraction of the segment p0 → p1
     fn free_len(&self, p0: [f64; 3], p1: [f64; 3]) -> f64 {
@@ -924,6 +1180,9 @@ struct Cpml {
     /// ψ of E[comp] / H[comp] for the derivative along axis a: [comp][slot] with slot 0/1
     pe: [[Vec<f32>; 2]; 3],
     ph: [[Vec<f32>; 2]; 3],
+    /// σ of the stretching per axis at the nodes and at the cell centres (S/m, 0 outside the PML)
+    sn: [Vec<f64>; 3],
+    sc: [Vec<f64>; 3],
 }
 
 /// (derivative axis, source component, sign) of the curl terms of component c:
@@ -967,6 +1226,8 @@ impl Cpml {
         // κ at the nodes and the cell centres (scales the inverse spacings of the main update)
         let mut ke: [Vec<f64>; 3] = Default::default();
         let mut kh: [Vec<f64>; 3] = Default::default();
+        let mut sn: [Vec<f64>; 3] = Default::default();
+        let mut sc: [Vec<f64>; 3] = Default::default();
         let eta0 = (MU0 / EPS0).sqrt();
         let alpha_max = 2.0 * std::f64::consts::PI * EPS0 * fmax / 20.0;
         for a in 0..3 {
@@ -976,7 +1237,7 @@ impl Cpml {
             let (dlo, dhi) = (lo - v[0], v[n - 1] - hi);
             let sig_lo = 0.8 * (order + 1.0) / (eta0 * dlo / ncell as f64 * 1e-3);
             let sig_hi = 0.8 * (order + 1.0) / (eta0 * dhi / ncell as f64 * 1e-3);
-            let coef = |x: f64| -> Option<(f64, f32, f32)> {
+            let coef = |x: f64| -> Option<(f64, f32, f32, f64)> {
                 let (rho, smax) = if x < lo - 1e-12 {
                     ((lo - x) / dlo, sig_lo)
                 } else if x > hi + 1e-12 {
@@ -989,18 +1250,20 @@ impl Cpml {
                 let alp = alpha_max * (1.0 - rho);
                 let b = (-(sig / kap + alp) * dt / EPS0).exp();
                 let c = sig * (b - 1.0) / (sig * kap + kap * kap * alp);
-                Some((kap, b as f32, c as f32))
+                Some((kap, b as f32, c as f32, sig))
             };
             ke[a] = vec![1.0; n];
             kh[a] = vec![1.0; n - 1];
+            sn[a] = (0..n).map(|i| coef(v[i]).map_or(0.0, |x| x.3)).collect();
+            sc[a] = (0..n - 1).map(|i| coef(0.5 * (v[i] + v[i + 1])).map_or(0.0, |x| x.3)).collect();
             for i in 1..n - 1 {
-                if let Some((k, b, c)) = coef(v[i]) {
+                if let Some((k, b, c, _)) = coef(v[i]) {
                     ke[a][i] = k;
                     e[a].push((i, b, c));
                 }
             }
             for i in 0..n - 1 {
-                if let Some((k, b, c)) = coef(0.5 * (v[i] + v[i + 1])) {
+                if let Some((k, b, c, _)) = coef(0.5 * (v[i] + v[i + 1])) {
                     kh[a][i] = k;
                     h[a].push((i, b, c));
                 }
@@ -1026,7 +1289,7 @@ impl Cpml {
                 ph[c][s] = vec![0.0; size(c, a, false, &h[a])];
             }
         }
-        (Cpml { e, h, pe, ph }, ke, kh)
+        (Cpml { e, h, pe, ph, sn, sc }, ke, kh)
     }
 }
 
@@ -1104,15 +1367,23 @@ fn cpml_pass(
     }
 }
 
-/// One run with port `ex` excited; returns V(t), I(t) for all ports.
-fn run(
-    c: &Case,
-    m: &Mesh,
-    ex: usize,
-    record: bool,
-    vol: Option<&VolumeSpec>,
-    on_progress: &mut dyn FnMut(usize, f64),
-) -> (f64, usize, Vec<Vec<f64>>, Vec<Vec<f64>>, Vec<f64>, Vec<FieldPlane>, Option<VolumeField>) {
+/// The coefficients of a run: grid, time step, per E edge ca/cb (E ← ca·E + cb·curl H, 0 at metal),
+/// relative permittivity, free fraction and conductivity, the conformal face corrections and the
+/// absorbing-boundary edges.
+struct Setup {
+    g: Grid,
+    dt: f64,
+    ca: [Vec<f32>; 3],
+    cb: [Vec<f32>; 3],
+    epsr: [Vec<f32>; 3],
+    free: [Vec<f32>; 3],
+    sig: [Vec<f32>; 3],
+    /// conformal faces: (normal, index, terms (E component, index, weight 1/m) added to H/hc)
+    conf: Vec<(usize, usize, [(usize, usize, f32); 4])>,
+    bedges: Vec<BEdge>,
+}
+
+fn setup(c: &Case, m: &Mesh, threads: usize) -> Setup {
     let g = Grid::new(m);
     let (nx, ny, nz) = (g.nx, g.ny, g.nz);
     let n = nx * ny * nz;
@@ -1262,6 +1533,80 @@ fn run(
             }
         }
     }
+    // boundary "mur": a first-order absorbing boundary on the domain faces. Every tangential E edge
+    // on a face is updated with its part of the dual cell inside the domain (the missing H outside
+    // is 0) and a conductance 1/(η·Δdual) per face it lies on: the face is a matched resistive sheet
+    // (E_t = η·H_t × n, Silver–Müller). The update stays a lossy Yee scheme, so it cannot add energy
+    // (Mur's condition on E, used before, can: it pumps energy into evanescent fields at the wall).
+    // These edges are metal or free by their midpoint, and conformal faces on a domain face use that.
+    let mut bedges: Vec<BEdge> = Vec::new();
+    if c.boundary == "mur" {
+        let n3 = [nx, ny, nz];
+        let dual = [&g.dxd, &g.dyd, &g.dzd];
+        let prim = [&g.dx, &g.dy, &g.dz];
+        let st = [ny * nz, nz, 1];
+        for comp in 0..3 {
+            let (u, v) = match comp {
+                0 => (1, 2),
+                1 => (0, 2),
+                _ => (0, 1),
+            };
+            for i in 0..nx {
+                for j in 0..ny {
+                    for k in 0..nz {
+                        let idx = [i, j, k];
+                        let on = |a: usize| idx[a] == 0 || idx[a] + 1 == n3[a];
+                        if idx[comp] + 1 >= n3[comp] || (!on(u) && !on(v)) {
+                            continue;
+                        }
+                        let id = g.id(i, j, k);
+                        let mut mid = [m.x[i], m.y[j], m.z[k]];
+                        mid[comp] = 0.5 * (lines[comp][idx[comp]] + lines[comp][idx[comp] + 1]);
+                        if geo.metal(mid[0], mid[1], mid[2]) {
+                            continue;
+                        }
+                        free[comp][id] = 1.0;
+                        // material: the cells around the edge inside the domain, by area
+                        let (mut e_, mut s_, mut w_) = (0.0, 0.0, 0.0);
+                        for du in [-1i64, 0] {
+                            for dv in [-1i64, 0] {
+                                let (iu, iv) = (idx[u] as i64 + du, idx[v] as i64 + dv);
+                                if iu < 0 || iv < 0 || iu as usize + 1 >= n3[u] || iv as usize + 1 >= n3[v] {
+                                    continue;
+                                }
+                                let (iu, iv) = (iu as usize, iv as usize);
+                                let mut q = mid;
+                                q[u] = 0.5 * (lines[u][iu] + lines[u][iu + 1]);
+                                q[v] = 0.5 * (lines[v][iv] + lines[v][iv + 1]);
+                                let a = prim[u][iu] * prim[v][iv];
+                                let (er, sg) = geo.mat(q[0], q[1], q[2], f_loss);
+                                e_ += er * a;
+                                s_ += sg * a;
+                                w_ += a;
+                            }
+                        }
+                        let (er, sg) = (e_ / w_, s_ / w_);
+                        let eta = (MU0 / (EPS0 * er)).sqrt();
+                        let sb: f64 = [u, v].iter().filter(|&&a| on(a)).map(|&a| 1.0 / (eta * dual[a][idx[a]])).sum();
+                        // curl terms: H on the faces at ±½ along each in-plane axis (0 outside)
+                        let mut hs = [(0u8, 0usize, 0f32); 4];
+                        for (t, &(a, src, sign)) in CURL[comp].iter().enumerate() {
+                            let w = sign as f64 / dual[a][idx[a]];
+                            if idx[a] + 1 < n3[a] {
+                                hs[2 * t] = (src as u8, id, w as f32);
+                            }
+                            if idx[a] > 0 {
+                                hs[2 * t + 1] = (src as u8, id - st[a], -w as f32);
+                            }
+                        }
+                        epsr[comp][id] = er as f32;
+                        sig[comp][id] = sg as f32;
+                        bedges.push(BEdge { comp: comp as u8, id, sigma: sg + sb, ca: 0.0, cb: 0.0, h: hs });
+                    }
+                }
+            }
+        }
+    }
     // conformal faces (Dey–Mittra): H −= Δt/μ · Σ ±E·l_free / A_eff on every face that has a
     // partially free edge or is cut by a round boundary. The regular update has run with the full
     // lengths; the correction adds the difference. Every face touching a partial edge must use its
@@ -1404,7 +1749,8 @@ fn run(
         if !conf_sum.is_empty() {
             for a in 0..3 {
                 for id in 0..n {
-                    if free[a][id] <= 0.0 {
+                    // rows of the edges of the regular update (not the absorbing boundary's)
+                    if cb[a][id] <= 0.0 {
                         continue;
                     }
                     let idx = [id / sx, (id / sy) % ny, id % nz];
@@ -1443,7 +1789,7 @@ fn run(
             let dt = dt0 * scale;
             for a in 0..3 {
                 for id in 0..n {
-                    if free[a][id] > 0.0 {
+                    if cb[a][id] > 0.0 {
                         let (x, y) = coef_dt(epsr[a][id] as f64, sig[a][id] as f64, dt);
                         ca[a][id] = x;
                         cb[a][id] = y;
@@ -1455,6 +1801,59 @@ fn run(
             dt0
         }
     };
+    // The guard above compares Gershgorin bounds, which is not a proof: the largest eigenvalue of
+    // the actual update (power iteration) sets the time step if it asks for a smaller one.
+    let dt = if conf.is_empty() {
+        dt
+    } else {
+        let (nu, at) = stability_number(&g, threads, &cb, &free, &conf, (dt / MU0) as f32);
+        let target = courant.min(0.97);
+        if std::env::var("KISI_FDTD_DEBUG").is_ok() {
+            let (i, j, k) = (at.1 / (ny * nz), (at.1 / nz) % ny, at.1 % nz);
+            eprintln!(
+                "stability number {nu:.4} (at most {target}); eigenvector largest at E{} ({:.4}, {:.4}, {:.4}) mm",
+                ["x", "y", "z"][at.0],
+                m.x[i],
+                m.y[j],
+                m.z[k]
+            );
+        }
+        if nu > target {
+            let dt1 = dt * target / nu;
+            for a in 0..3 {
+                for id in 0..n {
+                    if cb[a][id] > 0.0 {
+                        let (x, y) = coef_dt(epsr[a][id] as f64, sig[a][id] as f64, dt1);
+                        ca[a][id] = x;
+                        cb[a][id] = y;
+                    }
+                }
+            }
+            dt1
+        } else {
+            dt
+        }
+    };
+    for b in &mut bedges {
+        (b.ca, b.cb) = coef_dt(epsr[b.comp as usize][b.id] as f64, b.sigma, dt);
+    }
+    Setup { g, dt, ca, cb, epsr, free, sig, conf, bedges }
+}
+
+/// One run with port `ex` excited; returns V(t), I(t) for all ports.
+fn run(
+    c: &Case,
+    m: &Mesh,
+    ex: usize,
+    record: bool,
+    vol: Option<&VolumeSpec>,
+    on_progress: &mut dyn FnMut(usize, f64),
+) -> (f64, usize, Vec<Vec<f64>>, Vec<Vec<f64>>, Vec<f64>, Vec<FieldPlane>, Option<VolumeField>) {
+    let threads = if cfg!(target_arch = "wasm32") { 1 } else { c.threads.max(1) };
+    let Setup { g, dt, mut ca, mut cb, epsr, free, sig, conf, bedges } = setup(c, m, threads);
+    let (nx, ny, nz) = (g.nx, g.ny, g.nz);
+    let n = nx * ny * nz;
+    let lines = [&m.x, &m.y, &m.z];
     // volume output: the sampled nodes (domain only), the material there, empty accumulators
     let mut volume = vol.map(|v| {
         let p = if c.boundary == "pml" { c.pml_cells } else { 0 };
@@ -1576,6 +1975,7 @@ fn run(
     let mut kp = raw_p.clone();
     let mut kd = raw_d.clone();
     let mut cpml = None;
+    let mut ploss = None;
     if c.boundary == "pml" {
         let (p, ke, kh) = Cpml::new(&g, m, c.pml_cells, dt, c.fmax, 1.0);
         for a in 0..3 {
@@ -1585,6 +1985,9 @@ fn run(
             for (i, x) in kd[a].iter_mut().enumerate() {
                 *x /= ke[a][i] as f32;
             }
+        }
+        if c.pml_loss > 0.0 {
+            ploss = Some(PmlLoss::new(&g, &p, c.pml_loss, dt, c.fmax));
         }
         cpml = Some(p);
     }
@@ -1598,9 +2001,8 @@ fn run(
     let mut emax = 0.0f64;
     let mut steps = 0;
     let (sy, sx) = (nz, ny * nz);
-    let mut prev: Vec<f32> = Vec::new();
-    let threads = if cfg!(target_arch = "wasm32") { 1 } else { c.threads.max(1) };
-    let mur = c.boundary == "mur";
+    // KISI_FDTD_MAXLOC=N: print the largest |E| and |H| per component and where it is, every N steps
+    let dbg_every: usize = std::env::var("KISI_FDTD_MAXLOC").ok().and_then(|v| v.parse().ok()).unwrap_or(0);
     // field monitors: (plane index along the axis, axis, accumulators per (comp, freq))
     let mut mons: Vec<(usize, usize, Vec<FieldPlane>)> = Vec::new();
     if record {
@@ -1659,17 +2061,15 @@ fn run(
                 }
             }
         }
+        if let Some(pl) = ploss.as_mut() {
+            pl.apply_h(&g, &mut h);
+        }
         for (comp, id, terms) in &conf {
             let mut s = 0.0;
             for &(ec, eid, w) in terms {
                 s += w * e[ec][eid];
             }
             h[*comp][*id] += hc * s;
-        }
-        // --- save E next to the boundary for Mur
-        if mur {
-            prev.clear();
-            mur_save(&g, &e, &mut prev);
         }
         // --- E update (interior); the port edges keep their old value for their own update
         let saved: Vec<Vec<f32>> = ports.iter().map(|p| p.edges.iter().map(|x| e[2][x.0]).collect()).collect();
@@ -1694,6 +2094,9 @@ fn run(
                     );
                 }
             }
+        }
+        if let Some(pl) = ploss.as_mut() {
+            pl.apply_e(&g, &mut e);
         }
         // --- lumped ports
         let src = gauss(t + dt, f0, fc);
@@ -1736,9 +2139,14 @@ fn run(
             el.i = 2.0 * ib - el.i;
             el.q += dt * ib;
         }
-        // --- Mur boundaries
-        if mur {
-            mur_apply(&g, &mut e, &prev, &epsr, dt);
+        // --- absorbing boundary faces
+        for b in &bedges {
+            let mut cu = 0f32;
+            for &(src, hid, w) in &b.h {
+                cu += w * h[src as usize][hid];
+            }
+            let f = &mut e[b.comp as usize][b.id];
+            *f = b.ca * *f + b.cb * cu;
         }
         steps = step + 1;
         // --- field monitors (E at t = (step + 1)·Δt)
@@ -1784,6 +2192,21 @@ fn run(
                 }
             }
         }
+        if dbg_every > 0 && step % dbg_every == 0 {
+            for (comp, f) in e.iter().chain(h.iter()).enumerate() {
+                let (id, v) =
+                    f.iter().enumerate().fold((0, 0f32), |b, (q, x)| if x.abs() > b.1 { (q, x.abs()) } else { b });
+                let (i, j, k) = (id / sx, (id / sy) % ny, id % nz);
+                eprintln!(
+                    "step {step} {}{} max {v:.3e} at ({i}, {j}, {k}) = ({:.4}, {:.4}, {:.4}) mm",
+                    if comp < 3 { "E" } else { "H" },
+                    ["x", "y", "z"][comp % 3],
+                    m.x[i.min(nx - 1)],
+                    m.y[j.min(ny - 1)],
+                    m.z[k.min(nz - 1)]
+                );
+            }
+        }
         // --- energy check
         if step % 200 == 0 {
             // field energy ~ Σ ε E² + μ0 H² (without the cell volumes; only the decay matters)
@@ -1804,6 +2227,208 @@ fn run(
     }
     let fields: Vec<FieldPlane> = mons.into_iter().flat_map(|m| m.2).collect();
     (dt, steps, vs, is, exc, fields, volume.map(|v| v.1))
+}
+
+/// Largest eigenvalue of one leapfrog step's E-to-E operator, by power iteration: the field
+/// update is stable while ν = Δt·√λmax / 2 ≤ 1 (ν equals the Courant fraction on a regular grid).
+/// `cb` holds Δt/ε of the free edges (0: metal and the domain faces), `hc` = Δt/μ0. The norm is
+/// the electric energy (weights A*·L_free/cb), in which the operator is symmetric. Returns ν and
+/// where the eigenvector is largest (component, index).
+fn stability_number(
+    g: &Grid,
+    threads: usize,
+    cb: &[Vec<f32>; 3],
+    free: &[Vec<f32>; 3],
+    conf: &[(usize, usize, [(usize, usize, f32); 4])],
+    hc: f32,
+) -> (f64, (usize, usize)) {
+    let n = g.nx * g.ny * g.nz;
+    let inv = |v: &[f64]| v.iter().map(|x| (1.0 / x) as f32).collect::<Vec<f32>>();
+    let (ip, id) = ([inv(&g.dx), inv(&g.dy), inv(&g.dz)], [inv(&g.dxd), inv(&g.dyd), inv(&g.dzd)]);
+    // energy weights of the edges
+    let mut w = [vec![0f32; n], vec![0f32; n], vec![0f32; n]];
+    for i in 0..g.nx {
+        for j in 0..g.ny {
+            for k in 0..g.nz {
+                let q = g.id(i, j, k);
+                let (lx, ly, lz) = (
+                    g.dx.get(i).copied().unwrap_or(0.0),
+                    g.dy.get(j).copied().unwrap_or(0.0),
+                    g.dz.get(k).copied().unwrap_or(0.0),
+                );
+                let dims = [(lx, g.dyd[j] * g.dzd[k]), (ly, g.dxd[i] * g.dzd[k]), (lz, g.dxd[i] * g.dyd[j])];
+                for a in 0..3 {
+                    if cb[a][q] > 0.0 {
+                        w[a][q] = (dims[a].1 * dims[a].0 * free[a][q] as f64 / cb[a][q] as f64) as f32;
+                    }
+                }
+            }
+        }
+    }
+    let norm = |f: &[Vec<f32>; 3]| -> f64 {
+        let mut s = 0.0f64;
+        for a in 0..3 {
+            s += f[a].iter().zip(&w[a]).map(|(x, w)| (*w as f64) * (*x as f64) * (*x as f64)).sum::<f64>();
+        }
+        s.sqrt()
+    };
+    // a deterministic start vector on the free edges
+    let mut e = [vec![0f32; n], vec![0f32; n], vec![0f32; n]];
+    let mut h = [vec![0f32; n], vec![0f32; n], vec![0f32; n]];
+    let mut seed = 0x2545_f491_4f6c_dd1du64;
+    for a in 0..3 {
+        for q in 0..n {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            if w[a][q] > 0.0 {
+                e[a][q] = ((seed >> 40) as f32 / (1u64 << 24) as f32) - 0.5;
+            }
+        }
+    }
+    let s0 = norm(&e);
+    e.iter_mut().for_each(|v| v.iter_mut().for_each(|x| *x /= s0 as f32));
+    let (mut ratio, mut hist) = (0.0f64, Vec::new());
+    for it in 0..400 {
+        h.iter_mut().for_each(|v| v.fill(0.0));
+        par_update(g, threads, &mut h, |hs, i0, i1| update_h(g, hs, i0, i1, &e, hc, &ip[0], &ip[1], &ip[2]));
+        for (comp, q, terms) in conf {
+            let mut s = 0.0;
+            for &(ec, eid, wt) in terms {
+                s += wt * e[ec][eid];
+            }
+            h[*comp][*q] += hc * s;
+        }
+        // E ← cb·curl H on a zeroed E (so the ca argument does not matter); metal and the domain
+        // faces stay 0 (cb = 0 there)
+        e.iter_mut().for_each(|v| v.fill(0.0));
+        par_update(g, threads, &mut e, |es, i0, i1| update_e(g, es, i0, i1, &h, cb, cb, &id[0], &id[1], &id[2]));
+        let s = norm(&e);
+        ratio = s;
+        hist.push(s);
+        e.iter_mut().for_each(|v| v.iter_mut().for_each(|x| *x /= s as f32));
+        if it >= 40 && (hist[it] - hist[it - 20]).abs() < 1e-5 * hist[it] {
+            break;
+        }
+    }
+    let mut at = (0, 0);
+    let mut best = 0.0f64;
+    for a in 0..3 {
+        for q in 0..n {
+            let v = w[a][q] as f64 * (e[a][q] as f64).powi(2);
+            if v > best {
+                best = v;
+                at = (a, q);
+            }
+        }
+    }
+    (ratio.sqrt() / 2.0, at)
+}
+
+/// Loss in the PML that stabilises it (`Case::pml_loss`). A stretched-coordinate PML amplifies
+/// waves whose phase and group velocity point in opposite directions across it; the metal that
+/// continues through the PML (thick copper, cut vias and pads, a board edge) forms waveguides that
+/// can carry such modes, far above fmax, and a mode of that kind grew without bound in board
+/// cut-outs. Here E and H in the PML relax towards their low-passed values: J = σ·(E − Ē) and
+/// J* = σ*·(H − H̄), Ē and H̄ the fields through a first-order low-pass at 3·fmax, σ a fraction of
+/// the stretching's σ and σ*/μ0 = σ/ε (each E and H edge loses the same fraction per step). Above
+/// the cut-off this is a matched conductive loss that damps every mode; in the band it acts as an
+/// equal, nearly lossless increase of ε and μ, which changes neither the impedance nor, therefore,
+/// the reflection of the PML. A passive medium, so it adds no energy itself.
+struct PmlLoss {
+    /// per field (0..3 E, 3..6 H) and axis: the loss coefficient a = σΔt/(2ε) along that axis at
+    /// the component's positions (E_c and H_c: cell centres resp. nodes along axis c)
+    a: [[Vec<f32>; 3]; 6],
+    /// per field: the runs of z indices where the z profile is positive (rows outside the x/y shell)
+    kz: [Vec<(usize, usize)>; 6],
+    /// low-pass step 1 − exp(−2π f_c Δt)
+    r: f32,
+    /// the low-passed fields, in the order the loops visit the shell
+    bar: [Vec<f32>; 6],
+}
+
+impl PmlLoss {
+    fn new(g: &Grid, p: &Cpml, frac: f64, dt: f64, fmax: f64) -> Self {
+        let f = frac * dt / (2.0 * EPS0);
+        let n3 = [g.nx, g.ny, g.nz];
+        // at a node of axis b (len n) or a cell centre (len n − 1, padded with 0)
+        let node = |b: usize| -> Vec<f32> { p.sn[b].iter().map(|s| (s * f) as f32).collect() };
+        let cell = |b: usize| -> Vec<f32> {
+            let mut v: Vec<f32> = p.sc[b].iter().map(|s| (s * f) as f32).collect();
+            v.resize(n3[b], 0.0);
+            v
+        };
+        let a: [[Vec<f32>; 3]; 6] = std::array::from_fn(|q| {
+            let (c, is_e) = (q % 3, q < 3);
+            std::array::from_fn(|b| if (b == c) == is_e { cell(b) } else { node(b) })
+        });
+        let kz: [Vec<(usize, usize)>; 6] = std::array::from_fn(|q| {
+            let mut runs: Vec<(usize, usize)> = Vec::new();
+            for k in (0..g.nz).filter(|&k| a[q][2][k] > 0.0) {
+                match runs.last_mut() {
+                    Some(r) if r.1 == k => r.1 = k + 1,
+                    _ => runs.push((k, k + 1)),
+                }
+            }
+            runs
+        });
+        let r = (1.0 - (-dt * 2.0 * std::f64::consts::PI * 3.0 * fmax).exp()) as f32;
+        let mut pl = PmlLoss { a, kz, r, bar: Default::default() };
+        for q in 0..6 {
+            let mut count = 0;
+            pl.rows(g, q, |_, _, k0, k1| count += k1 - k0);
+            pl.bar[q] = vec![0.0; count];
+        }
+        pl
+    }
+    /// the rows of field q in the shell, in a fixed order: f(index of k = 0, a along x + y, k0, k1)
+    fn rows(&self, g: &Grid, q: usize, mut f: impl FnMut(usize, f32, usize, usize)) {
+        let a = &self.a[q];
+        for i in 0..g.nx {
+            for j in 0..g.ny {
+                let base = a[0][i] + a[1][j];
+                let b = g.id(i, j, 0);
+                if base > 0.0 {
+                    f(b, base, 0, g.nz);
+                } else {
+                    for &(k0, k1) in &self.kz[q] {
+                        f(b, base, k0, k1);
+                    }
+                }
+            }
+        }
+    }
+    /// F ← ((1 − a)·F + 2a·F̄)/(1 + a), F̄ ← F̄ + r·(F − F̄) on field q (a field that stays 0, as
+    /// at metal and the outer PEC, stays 0)
+    fn apply(&mut self, g: &Grid, q: usize, f: &mut [f32]) {
+        let r = self.r;
+        let mut bar = std::mem::take(&mut self.bar[q]);
+        let az = std::mem::take(&mut self.a[q][2]);
+        let mut p = 0;
+        self.rows(g, q, |b, base, k0, k1| {
+            let n = k1 - k0;
+            let (fr, br, ar) = (&mut f[b + k0..b + k1], &mut bar[p..p + n], &az[k0..k1]);
+            for k in 0..n {
+                let c = base + ar[k];
+                let v = ((1.0 - c) * fr[k] + 2.0 * c * br[k]) / (1.0 + c);
+                fr[k] = v;
+                br[k] += r * (v - br[k]);
+            }
+            p += n;
+        });
+        self.a[q][2] = az;
+        self.bar[q] = bar;
+    }
+    fn apply_e(&mut self, g: &Grid, e: &mut [Vec<f32>; 3]) {
+        for (c, f) in e.iter_mut().enumerate() {
+            self.apply(g, c, f);
+        }
+    }
+    fn apply_h(&mut self, g: &Grid, h: &mut [Vec<f32>; 3]) {
+        for (c, f) in h.iter_mut().enumerate() {
+            self.apply(g, 3 + c, f);
+        }
+    }
 }
 
 /// Split the three field arrays into slabs of whole i-planes and update them on `threads`
@@ -1967,95 +2592,15 @@ fn update_e(
     }
 }
 
-/// Neighbour values of the tangential E fields on the six faces (before the E update).
-fn mur_save(g: &Grid, e: &[Vec<f32>; 3], out: &mut Vec<f32>) {
-    let (nx, ny, nz) = (g.nx, g.ny, g.nz);
-    // x faces: Ey, Ez at i=0 (neighbour 1) and i=nx-1 (neighbour nx-2); store boundary and neighbour
-    for &(i, inn) in &[(0usize, 1usize), (nx - 1, nx - 2)] {
-        for j in 0..ny {
-            for k in 0..nz {
-                out.push(e[1][g.id(i, j, k)]);
-                out.push(e[1][g.id(inn, j, k)]);
-                out.push(e[2][g.id(i, j, k)]);
-                out.push(e[2][g.id(inn, j, k)]);
-            }
-        }
-    }
-    for &(j, inn) in &[(0usize, 1usize), (ny - 1, ny - 2)] {
-        for i in 0..nx {
-            for k in 0..nz {
-                out.push(e[0][g.id(i, j, k)]);
-                out.push(e[0][g.id(i, inn, k)]);
-                out.push(e[2][g.id(i, j, k)]);
-                out.push(e[2][g.id(i, inn, k)]);
-            }
-        }
-    }
-    for &(k, inn) in &[(0usize, 1usize), (nz - 1, nz - 2)] {
-        for i in 0..nx {
-            for j in 0..ny {
-                out.push(e[0][g.id(i, j, k)]);
-                out.push(e[0][g.id(i, j, inn)]);
-                out.push(e[1][g.id(i, j, k)]);
-                out.push(e[1][g.id(i, j, inn)]);
-            }
-        }
-    }
-}
-
-/// Mur's first-order condition: E0(n+1) = E1(n) + q (E1(n+1) − E0(n)), q = (vΔt − Δ)/(vΔt + Δ).
-fn mur_apply(g: &Grid, e: &mut [Vec<f32>; 3], prev: &[f32], epsr: &[Vec<f32>; 3], dt: f64) {
-    let (nx, ny, nz) = (g.nx, g.ny, g.nz);
-    let q = |d: f64, er: f32| -> f32 {
-        let v = C0 / (er.max(1.0) as f64).sqrt();
-        ((v * dt - d) / (v * dt + d)) as f32
-    };
-    let mut p = 0;
-    for &(i, inn, d) in &[(0usize, 1usize, g.dx[0]), (nx - 1, nx - 2, g.dx[nx - 2])] {
-        for j in 0..ny {
-            for k in 0..nz {
-                let (b, nb) = (g.id(i, j, k), g.id(inn, j, k));
-                for comp in [1usize, 2] {
-                    let (e0, e1) = (prev[p], prev[p + 1]);
-                    p += 2;
-                    let ok = if comp == 1 { j + 1 < ny } else { k + 1 < nz };
-                    if ok {
-                        e[comp][b] = e1 + q(d, epsr[comp][nb]) * (e[comp][nb] - e0);
-                    }
-                }
-            }
-        }
-    }
-    for &(j, inn, d) in &[(0usize, 1usize, g.dy[0]), (ny - 1, ny - 2, g.dy[ny - 2])] {
-        for i in 0..nx {
-            for k in 0..nz {
-                let (b, nb) = (g.id(i, j, k), g.id(i, inn, k));
-                for comp in [0usize, 2] {
-                    let (e0, e1) = (prev[p], prev[p + 1]);
-                    p += 2;
-                    let ok = if comp == 0 { i + 1 < nx } else { k + 1 < nz };
-                    if ok {
-                        e[comp][b] = e1 + q(d, epsr[comp][nb]) * (e[comp][nb] - e0);
-                    }
-                }
-            }
-        }
-    }
-    for &(k, inn, d) in &[(0usize, 1usize, g.dz[0]), (nz - 1, nz - 2, g.dz[nz - 2])] {
-        for i in 0..nx {
-            for j in 0..ny {
-                let (b, nb) = (g.id(i, j, k), g.id(i, j, inn));
-                for comp in [0usize, 1] {
-                    let (e0, e1) = (prev[p], prev[p + 1]);
-                    p += 2;
-                    let ok = if comp == 0 { i + 1 < nx } else { j + 1 < ny };
-                    if ok {
-                        e[comp][b] = e1 + q(d, epsr[comp][nb]) * (e[comp][nb] - e0);
-                    }
-                }
-            }
-        }
-    }
+/// A tangential E edge on a face of the domain (absorbing boundary): E ← ca·E + cb·Σ w·H.
+struct BEdge {
+    comp: u8,
+    id: usize,
+    /// conductivity of the dielectric and of the boundary sheet (S/m)
+    sigma: f64,
+    ca: f32,
+    cb: f32,
+    h: [(u8, usize, f32); 4],
 }
 
 fn dft(x: &[f64], dt: f64, f: f64, t_off: f64) -> (f64, f64) {
@@ -2210,6 +2755,7 @@ mod wasm {
         let res = (|| -> std::result::Result<String, String> {
             let v: serde_json::Value = serde_json::from_str(&txt).map_err(|e| e.to_string())?;
             let case: super::Case = serde_json::from_value(v["case"].clone()).map_err(|e| e.to_string())?;
+            case.validate()?;
             let mesh: Option<super::Mesh> = serde_json::from_value(v["mesh"].clone()).ok();
             let r = super::simulate(&case, mesh, &mut |_, _, _| {});
             Ok(serde_json::to_string(&r).unwrap())
@@ -2229,6 +2775,7 @@ mod wasm {
         let res = (|| -> std::result::Result<Vec<u8>, String> {
             let v: serde_json::Value = serde_json::from_str(&txt).map_err(|e| e.to_string())?;
             let case: super::Case = serde_json::from_value(v["case"].clone()).map_err(|e| e.to_string())?;
+            case.validate()?;
             let mesh: Option<super::Mesh> = serde_json::from_value(v["mesh"].clone()).ok();
             let spec: super::VolumeSpec = serde_json::from_value(v["volume"].clone()).map_err(|e| e.to_string())?;
             let port = v["port"].as_u64().unwrap_or(0) as usize;
@@ -2263,6 +2810,7 @@ mod wasm {
         let res = (|| -> std::result::Result<String, String> {
             let v: serde_json::Value = serde_json::from_str(&txt).map_err(|e| e.to_string())?;
             let case: super::Case = serde_json::from_value(v["case"].clone()).map_err(|e| e.to_string())?;
+            case.validate()?;
             Ok(serde_json::to_string(&super::make_mesh(&case)).unwrap())
         })();
         let (code, s) = match res {
@@ -2529,5 +3077,333 @@ mod tests {
             }
         }
         assert!((num / den).sqrt() < 1e-3, "sampled DFT off by {}", (num / den).sqrt());
+    }
+
+    /// Energy (dB below its maximum, every 200 steps) of a run of the first port: (step, dB).
+    fn energy_history(c: &Case, mesh: Option<Mesh>) -> (Result, Vec<(usize, f64)>) {
+        let mut hist = Vec::new();
+        let r = simulate(c, mesh, &mut |_, s, db| hist.push((s, db)));
+        (r, hist)
+    }
+
+    /// The largest energy over the last 40 % of a run and the last value (dB), the pulse long
+    /// over: a run that grows again shows it in both.
+    fn tail(hist: &[(usize, f64)]) -> (f64, f64) {
+        let from = hist.last().map_or(0, |x| x.0) * 3 / 5;
+        let late = hist.iter().filter(|x| x.0 >= from).map(|x| x.1).fold(f64::NEG_INFINITY, f64::max);
+        (late, hist.last().map_or(0.0, |x| x.1))
+    }
+
+    fn power(r: &Result, k: usize) -> f64 {
+        let s = &r.runs[0].s;
+        (0..s.len()).map(|i| s[i][k].0 * s[i][k].0 + s[i][k].1 * s[i][k].1).sum()
+    }
+
+    /// Thick copper against zero thickness on the microstrip of `short_microstrip` (35 µm on the
+    /// trace and the plane, the faces where the zero-thickness sheets were): the line's impedance
+    /// and effective permittivity, from S of the 6 mm line, both drop by a few percent
+    /// (Hammerstad–Jensen with Wheeler's thickness correction: −4.8 % and −3.8 % at these sizes;
+    /// the 50 µm mesh, one cell through the copper, gives about half). The lossless thick line
+    /// keeps |S11|² + |S21|² = 1.
+    #[test]
+    fn thick_microstrip_trend() {
+        let w = 0.35;
+        let line = |t: f64| -> (f64, f64, f64) {
+            let c: Case = serde_json::from_value(serde_json::json!({
+                "name": "t", "domain": [-4.0, -2.5, -1.0, 4.0, 2.5, 2.2], "board": [-3.5, -2.0, 3.5, 2.0],
+                "layers": [{"z0": 0.0, "z1": 0.2, "er": 4.3, "tand": 0.0}],
+                "sheets": [{"z": -t / 2.0, "t": t, "rect": [-3.5, -2.0, 3.5, 2.0]}, {"z": 0.2 + t / 2.0, "t": t, "rect": [-3.0, -w / 2.0, 3.0, w / 2.0]}],
+                "ports": [{"x": -3.0, "y0": -w / 2.0, "y1": w / 2.0, "z0": 0.0, "z1": 0.2}, {"x": 3.0, "y0": -w / 2.0, "y1": w / 2.0, "z0": 0.0, "z1": 0.2}],
+                "fmax": 10e9, "mesh": {"dfine": 0.05}, "end_db": -35, "max_steps": 20000, "excite": [0], "nf": 20, "threads": 2
+            }))
+            .unwrap();
+            c.validate().unwrap();
+            let r = simulate(&c, None, &mut |_, _, _| {});
+            // the line between the ports from S (ABCD of a uniform line): Zc and β at 5 GHz
+            let k = 9;
+            let (s11, s21) = (r.runs[0].s[0][k], r.runs[0].s[1][k]);
+            let cm = |a: (f64, f64), b: (f64, f64)| (a.0 * b.0 - a.1 * b.1, a.0 * b.1 + a.1 * b.0);
+            let cd = |a: (f64, f64), b: (f64, f64)| {
+                let d = b.0 * b.0 + b.1 * b.1;
+                ((a.0 * b.0 + a.1 * b.1) / d, (a.1 * b.0 - a.0 * b.1) / d)
+            };
+            let csqrt = |a: (f64, f64)| {
+                let (m, ph) = (a.0.hypot(a.1).sqrt(), a.1.atan2(a.0) / 2.0);
+                (m * ph.cos(), m * ph.sin())
+            };
+            let (p, q) =
+                (cm((1.0 + s11.0, s11.1), (1.0 + s11.0, s11.1)), cm((1.0 - s11.0, -s11.1), (1.0 - s11.0, -s11.1)));
+            let s2 = cm(s21, s21);
+            let z = csqrt(cd((p.0 - s2.0, p.1 - s2.1), (q.0 - s2.0, q.1 - s2.1)));
+            let s11sq = cm(s11, s11);
+            let ch = cd((1.0 - s11sq.0 + s2.0, -s11sq.1 + s2.1), (2.0 * s21.0, 2.0 * s21.1));
+            // βl = arccos of the real part (the line is short and nearly lossless)
+            let beta = ch.0.clamp(-1.0, 1.0).acos() / 6e-3;
+            let eeff = (beta * C0 / (2.0 * std::f64::consts::PI * r.freq[k])).powi(2);
+            (50.0 * z.0, eeff, power(&r, k))
+        };
+        let ((z0, e0, _), (z1, e1, p1)) = (line(0.0), line(0.035));
+        eprintln!("Zc {z0:.2} → {z1:.2} Ω, εeff {e0:.3} → {e1:.3}, |S11|² + |S21|² {p1:.4}");
+        assert!(z1 / z0 > 0.95 && z1 / z0 < 0.99, "Zc {z0} {z1}");
+        assert!(e1 / e0 > 0.95 && e1 / e0 < 0.99, "εeff {e0} {e1}");
+        assert!((p1 - 1.0).abs() < 2e-3, "{p1}");
+    }
+
+    /// A via between thick traces on two layers through a thick plane, with a solder-mask block
+    /// over the top copper, lossless.
+    fn thick_via(conformal: bool, boundary: &str, steps: usize) -> Case {
+        serde_json::from_value(serde_json::json!({
+            "name": "thick via", "domain": [-0.9, -0.9, -0.4, 0.9, 0.9, 0.8], "board": [-0.9, -0.9, 0.9, 0.9],
+            "layers": [{"z0": 0.0175, "z1": 0.2, "er": 3.6}, {"z0": 0.2, "z1": 0.3825, "er": 3.6}],
+            "blocks": [{"z0": 0.3825, "z1": 0.43, "er": 3.3, "rect": [-0.9, -0.9, 0.9, 0.9], "cell": 0.0125}],
+            "sheets": [{"z": 0.0, "t": 0.035, "rect": [-0.8, -0.08, 0.0, 0.08]},
+                       {"z": 0.2, "t": 0.018, "rect": [-0.9, -0.9, 0.9, 0.9], "holes": [[0.0, 0.0, 0.3]]},
+                       {"z": 0.4, "t": 0.035, "rect": [0.0, -0.08, 0.8, 0.08]}],
+            "vias": [{"x": 0.0, "y": 0.0, "r": 0.1, "z0": -0.0175, "z1": 0.4175, "pad_r": 0.2, "pads": [0.0, 0.4]}],
+            "ports": [{"x": -0.7, "y0": -0.08, "y1": 0.08, "z0": 0.191, "z1": 0.0175}, {"x": 0.7, "y0": -0.08, "y1": 0.08, "z0": 0.209, "z1": 0.3825}],
+            "fmax": 20e9, "mesh": {"dfine": 0.05}, "end_db": -300, "max_steps": steps, "excite": [0], "nf": 20,
+            "conformal": conformal, "conformal_polys": conformal, "boundary": boundary
+        }))
+        .unwrap()
+    }
+
+    /// The thick via in every combination of conformal or staircased metal and PML or the
+    /// absorbing boundary: the energy decays and does not come back, and the lossless transition
+    /// passes no more power than it gets (some leaves into the boundary).
+    fn thick_via_stable(conformal: bool, boundary: &str) {
+        let c = thick_via(conformal, boundary, 15001);
+        c.validate().unwrap();
+        let (r, hist) = energy_history(&c, None);
+        let (late, last) = tail(&hist);
+        let p: Vec<f64> = [1, 4, 9, 19].iter().map(|&k| power(&r, k)).collect();
+        eprintln!("conformal {conformal}, {boundary}: energy at most {late:.1} dB over the last 40 %, {last:.1} dB at the end; |S11|² + |S21|² {p:.3?}");
+        assert!(late < -40.0 && last < -50.0, "{late} {last}");
+        assert!(p.iter().all(|&x| x < 1.003 && x > 0.8), "{p:?}");
+    }
+    #[test]
+    fn thick_via_conformal_pml() {
+        thick_via_stable(true, "pml");
+    }
+    #[test]
+    fn thick_via_conformal_mur() {
+        thick_via_stable(true, "mur");
+    }
+    #[test]
+    fn thick_via_staircase_pml() {
+        thick_via_stable(false, "pml");
+    }
+    #[test]
+    fn thick_via_staircase_mur() {
+        thick_via_stable(false, "mur");
+    }
+
+    /// A board in air under the absorbing boundary (a plane, a pad and a trace on the bottom, the
+    /// board 0.2 mm short of the domain faces): Mur's first-order condition on E, used for "mur"
+    /// before, made this run grow from about step 12000 (it feeds evanescent fields at the faces);
+    /// the resistive sheet only absorbs.
+    #[test]
+    fn absorbing_boundary_board_in_air() {
+        let c: Case = serde_json::from_value(serde_json::json!({
+            "name": "board in air", "domain": [0.0, -3.0, -0.6, 3.0, 4.0, 0.8], "board": [0.2, -2.8, 2.8, 3.8],
+            "layers": [{"z0": 0.0, "z1": 0.1, "er": 3.2, "tand": 0.02}, {"z0": 0.1, "z1": 0.38, "er": 3.6, "tand": 0.02}],
+            "sheets": [{"z": 0.0, "rect": [1.35, -1.47, 1.65, 0.07]}, {"z": 0.0, "rect": [1.4, 0.02, 1.6, 3.5]},
+                       {"z": 0.1, "rect": [0.2, -2.8, 2.8, 3.8]}],
+            "ports": [{"x": 1.35, "x1": 1.65, "y0": 0.02, "y1": 0.02, "z0": 0.0, "z1": 0.1, "r": 42.5},
+                      {"x": 1.4, "x1": 1.6, "y0": 3.4, "y1": 3.4, "z0": 0.0, "z1": 0.1, "r": 42.5}],
+            "fmax": 20e9, "mesh": {"dfine": 0.025}, "end_db": -300, "max_steps": 18001, "excite": [0], "nf": 4,
+            "boundary": "mur", "conformal": false, "conformal_polys": false
+        }))
+        .unwrap();
+        let (_, hist) = energy_history(&c, None);
+        let (late, last) = tail(&hist);
+        eprintln!("energy at most {late:.1} dB over the last 40 %, {last:.1} dB at the end");
+        assert!(late < -40.0 && last < -65.0, "{late} {last}");
+    }
+
+    /// Regression cases cut from the ThunderScope lane (`tests/data`, a CERN-OHL-P-2.0 board): with
+    /// the plain CPML (`"pml_loss": 0`) both grow without bound from about step 8000 – a mode of
+    /// the metal that continues through the PML (a via cut by the domain face in the first, thick
+    /// inner-layer copper at the face in the second), which the stretching amplifies.
+    fn lane_case(name: &str, steps: usize) -> Case {
+        let text = match name {
+            "edge_via" => include_str!("../tests/data/lane_edge_via.json"),
+            _ => include_str!("../tests/data/lane_thick_edge.json"),
+        };
+        let mut c: Case = serde_json::from_str(text).unwrap();
+        (c.max_steps, c.end_db, c.nf, c.excite) = (steps, -300.0, 4, Some(vec![0]));
+        c
+    }
+    #[test]
+    fn lane_edge_via_pml() {
+        let c = lane_case("edge_via", 14001);
+        c.validate().unwrap();
+        let (_, hist) = energy_history(&c, None);
+        let (late, last) = tail(&hist);
+        eprintln!("energy at most {late:.1} dB over the last 40 %, {last:.1} dB at the end");
+        assert!(late < -40.0 && last < -60.0, "{late} {last}");
+    }
+    #[test]
+    fn lane_thick_edge_pml() {
+        let c = lane_case("thick_edge", 14001);
+        c.validate().unwrap();
+        let mesh: Mesh = serde_json::from_str(include_str!("../tests/data/lane_thick_edge.mesh.json")).unwrap();
+        let (_, hist) = energy_history(&c, Some(mesh));
+        let (late, last) = tail(&hist);
+        eprintln!("energy at most {late:.1} dB over the last 40 %, {last:.1} dB at the end");
+        assert!(late < -30.0 && last < -45.0, "{late} {last}");
+    }
+    /// The first lane case under the absorbing boundary (the via cut by the domain face puts
+    /// conformal faces on it, see `update_operator_symmetric`): it decays as well.
+    #[test]
+    fn lane_edge_via_mur() {
+        let mut c = lane_case("edge_via", 12001);
+        c.boundary = "mur".into();
+        let (_, hist) = energy_history(&c, None);
+        let (late, last) = tail(&hist);
+        eprintln!("energy at most {late:.1} dB over the last 40 %, {last:.1} dB at the end");
+        assert!(late < -40.0 && last < -55.0, "{late} {last}");
+    }
+
+    /// The update is a symmetric (energy-conserving) operator: for every H face f and its edges e,
+    /// W_e·C_ef = −V_f·D_fe with one V_f per face, C the E update's curl (interior edges and the
+    /// absorbing boundary's), D the H update's (regular and conformal), W_e = A*_e·L_e. Checked
+    /// through the actual update functions on unit vectors, on the faces whose edges all lie in
+    /// `xy` (x0, y0, x1, y1). Returns (faces checked, inconsistent ones).
+    fn check_symmetric(c: &Case, m: &Mesh, xy: [f64; 4]) -> (usize, usize) {
+        let su = setup(c, m, 1);
+        let g = &su.g;
+        let n = g.nx * g.ny * g.nz;
+        let bset: std::collections::HashSet<(usize, usize)> =
+            su.bedges.iter().map(|b| (b.comp as usize, b.id)).collect();
+        let live = |a: usize, q: usize| su.cb[a][q] > 0.0 || bset.contains(&(a, q));
+        let inside = |q: usize| {
+            let (x, y) = (m.x[q / (g.ny * g.nz)], m.y[(q / g.nz) % g.ny]);
+            x >= xy[0] && x <= xy[2] && y >= xy[1] && y <= xy[3]
+        };
+        let inv = |v: &[f64]| v.iter().map(|x| (1.0 / x) as f32).collect::<Vec<f32>>();
+        let (ip, id) = ([inv(&g.dx), inv(&g.dy), inv(&g.dz)], [inv(&g.dxd), inv(&g.dyd), inv(&g.dzd)]);
+        let unit: [Vec<f32>; 3] =
+            std::array::from_fn(|a| (0..n).map(|q| if su.cb[a][q] > 0.0 { 1.0 } else { 0.0 }).collect());
+        let zero3 = || [vec![0f32; n], vec![0f32; n], vec![0f32; n]];
+        type Pairs = std::collections::HashMap<((usize, usize), (usize, usize)), f64>;
+        // D: H from a unit E edge
+        let (mut d, mut cols): (Pairs, std::collections::HashSet<(usize, usize)>) = Default::default();
+        for a in 0..3 {
+            for q in (0..n).filter(|&q| live(a, q) && inside(q)) {
+                cols.insert((a, q));
+                let (mut e, mut h) = (zero3(), zero3());
+                e[a][q] = 1.0;
+                par_update(g, 1, &mut h, |hs, i0, i1| update_h(g, hs, i0, i1, &e, 1.0, &ip[0], &ip[1], &ip[2]));
+                for (comp, idf, terms) in &su.conf {
+                    h[*comp][*idf] += terms.iter().map(|&(ec, eid, w)| w * e[ec][eid]).sum::<f32>();
+                }
+                for b in 0..3 {
+                    for f in (0..n).filter(|&f| h[b][f] != 0.0) {
+                        d.insert(((b, f), (a, q)), -h[b][f] as f64);
+                    }
+                }
+            }
+        }
+        // C: the E update's curl from a unit H face
+        let faces: std::collections::HashSet<(usize, usize)> = d.keys().map(|k| k.0).collect();
+        let mut cm: Pairs = Default::default();
+        for &(b, f) in &faces {
+            let (mut e, mut h) = (zero3(), zero3());
+            h[b][f] = 1.0;
+            par_update(g, 1, &mut e, |es, i0, i1| update_e(g, es, i0, i1, &h, &unit, &unit, &id[0], &id[1], &id[2]));
+            for be in &su.bedges {
+                e[be.comp as usize][be.id] = be.h.iter().map(|&(src, hid, w)| w * h[src as usize][hid]).sum();
+            }
+            for a in 0..3 {
+                for q in (0..n).filter(|&q| e[a][q] != 0.0) {
+                    cm.insert(((a, q), (b, f)), e[a][q] as f64);
+                }
+            }
+        }
+        let w = |a: usize, q: usize| -> f64 {
+            let (i, j, k) = (q / (g.ny * g.nz), (q / g.nz) % g.ny, q % g.nz);
+            let l = [g.dx.get(i), g.dy.get(j), g.dz.get(k)][a].copied().unwrap_or(0.0);
+            let ad = [g.dyd[j] * g.dzd[k], g.dxd[i] * g.dzd[k], g.dxd[i] * g.dyd[j]][a];
+            ad * l * su.free[a][q] as f64
+        };
+        let (mut checked, mut bad) = (0, 0);
+        for &(b, f) in &faces {
+            let readers: Vec<(usize, usize)> = cm.keys().filter(|k| k.1 == (b, f)).map(|k| k.0).collect();
+            if readers.iter().any(|e| !cols.contains(e)) {
+                continue; // an edge of this face lies outside the box
+            }
+            checked += 1;
+            let mut v: Option<f64> = None;
+            for (&(_, (a, q)), &dv) in d.iter().filter(|x| (x.0).0 == (b, f)) {
+                let r = w(a, q) * cm.get(&((a, q), (b, f))).copied().unwrap_or(0.0) / dv;
+                match v {
+                    None => v = Some(r),
+                    Some(v0) if (r / v0 - 1.0).abs() > 1e-3 => bad += 1,
+                    _ => {}
+                }
+            }
+            // and no E edge reads a face whose update ignores it
+            bad += readers.iter().filter(|&&e| !d.contains_key(&((b, f), e))).count();
+        }
+        (checked, bad)
+    }
+    /// The symmetry on thick copper with conformal pads and antipads (the thick via, its centre,
+    /// PML) and on conformal faces that lie on a domain face of the absorbing boundary (the lane's
+    /// via cut by the domain face; taking the boundary's edges there for metal, as the update did,
+    /// broke it).
+    #[test]
+    fn update_operator_symmetric() {
+        let mut c = thick_via(true, "pml", 1);
+        c.mesh.dfine = 0.1;
+        let (checked, bad) = check_symmetric(&c, &make_mesh(&c), [-0.45, -0.45, 0.45, 0.45]);
+        eprintln!("thick via: {checked} faces checked, {bad} inconsistent");
+        assert!(checked > 1000 && bad == 0);
+        let mut c = lane_case("edge_via", 1);
+        c.boundary = "mur".into();
+        let su_conf = setup(&c, &make_mesh(&c), 1).conf.len();
+        let d = c.domain;
+        let (checked, bad) = check_symmetric(&c, &make_mesh(&c), [d[0], d[1], d[0] + 0.15, d[4]]);
+        eprintln!("lane via at the domain face: {checked} faces checked ({su_conf} conformal in the case), {bad} inconsistent");
+        assert!(checked > 1000 && bad == 0);
+    }
+
+    /// The stability number of an empty box of cubic cells is the Courant fraction (the power
+    /// iteration finds the grid's highest mode).
+    #[test]
+    fn stability_number_uniform_box() {
+        let c: Case = serde_json::from_value(serde_json::json!({
+            "name": "box", "domain": [0.0, 0.0, 0.0, 2.0, 2.0, 2.0], "board": [0.0, 0.0, 2.0, 2.0], "layers": [],
+            "ports": [{"x": 1.0, "y0": 1.0, "y1": 1.0, "z0": 0.5, "z1": 1.0}],
+            "fmax": 10e9, "mesh": {"dfine": 0.1, "dmax": 0.1}, "boundary": "pec", "conformal": false, "max_steps": 1, "nf": 2
+        }))
+        .unwrap();
+        let m = make_mesh(&c);
+        let su = setup(&c, &m, 1);
+        let (nu, _) = stability_number(&su.g, 1, &su.cb, &su.free, &su.conf, (su.dt / MU0) as f32);
+        eprintln!("stability number {nu:.4}");
+        assert!(nu > 0.97 && nu <= 0.99 + 1e-6, "{nu}");
+    }
+
+    /// Input checks: thickness and blocks in range, ports not through copper.
+    #[test]
+    fn validate_inputs() {
+        let ok = thick_via(true, "pml", 1);
+        assert!(ok.validate().is_ok());
+        let mut c = ok.clone();
+        c.sheets[1].t = -0.01;
+        assert!(c.validate().unwrap_err().contains("thickness"));
+        let mut c = ok.clone();
+        c.blocks[0].z1 = c.blocks[0].z0;
+        assert!(c.validate().unwrap_err().contains("block 0"));
+        let mut c = ok.clone();
+        c.boundary = "open".into();
+        assert!(c.validate().is_err());
+        // a port from the plane's mid-plane: its lower end lies inside the 18 µm copper
+        let mut c = ok.clone();
+        c.ports[1].z0 = 0.2;
+        assert!(c.validate().unwrap_err().contains("port 1"));
+        // the same with zero-thickness copper is fine
+        c.sheets.iter_mut().for_each(|s| s.t = 0.0);
+        assert!(c.validate().is_ok());
     }
 }

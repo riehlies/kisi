@@ -445,3 +445,21 @@ A run's fields can be saved as `.kvf` (f16, gzip) and loaded again; the case as 
 The page is GPL-3.0 with its third-party notices (Plotly, gmsh, OpenCASCADE, Eigen, Spectra, Emscripten; kisi-sparse
 and kisi-fdtd are kisi's) and the build's versions in its About tab and in `kisi-advanced.build-info.json`; the release
 notes name its corresponding source.
+
+### kisi-fdtd cases
+A kisi-fdtd case is one JSON object; `kisi-fdtd case.json` runs it and prints the S-parameters as JSON (`--mesh-only`
+prints the mesh, `--mesh mesh.json` takes one, `--volume out.bin` writes the 3D fields). The keys are documented on
+the structs `Case`, `Sheet`, `Block`, `Via`, `Port`, `Lumped`, `MeshSpec` in `crates/kisi-fdtd/src/lib.rs`; the cases
+of the field page and of `kisi-validate via-case` use zero-thickness copper, a PML and no blocks. Beyond those:
+
+| Key | Meaning |
+|---|---|
+| `sheets[].t` | copper thickness (mm): the sheet is metal from `z − t/2` to `z + t/2`, its holes cut through it, and via pads at that height take the thickness of the sheets there; mesh lines on both faces. Ports and lumped elements end on the faces – a case whose port runs through copper is rejected. The dielectric between the copper faces beside the copper is the layer or block at that height. Default 0 (zero thickness) |
+| `blocks` | dielectric blocks `{"z0", "z1", "er", "tand", "rect", "polys", "cell"}` (mm): εr and tanδ from `z0` to `z1` inside `rect` and, with `polys`, inside its even-odd rings (as `sheets[].polys`) – solder mask, part bodies, resin; a block replaces the layers there and also counts outside `board`, the first of overlapping blocks wins; mesh lines on its two faces in z with the cell `cell` there (0: the smaller of `mesh.dfine` and its height) |
+| `boundary` | `"pml"` (default: convolutional PML of `pml_cells` cells outside the domain; copper that touches the domain face continues through it), `"mur"` (a first-order absorbing boundary on the domain faces: each face a resistive sheet matched to the medium there, E_t = η·H_t × n – it replaced Mur's condition, which could feed energy into evanescent fields and let a run grow) or `"pec"` |
+| `pml_loss` | a loss in the PML that keeps it stable where copper continues through it (cut vias and pads, thick copper): the fields there relax towards their values low-passed at 3·`fmax`, with a σ of this fraction of the PML's (default 0.1; 0: the plain CPML). Matched on E and H, so the PML's reflection in the band stays as it was; it moves the S-parameters of a via reference by about 0.001 |
+
+`kisi-fdtd` checks a case before it runs (sizes, materials, the boundary, ports through thick copper) and stops with a
+message. With conformal metal the time step is also limited by the largest eigenvalue of the update (power iteration;
+`KISI_FDTD_DEBUG=1` prints it as the stability number, 1 is the limit); `KISI_FDTD_MAXLOC=N` prints where the largest
+fields are every N steps, which shows where a run that grows starts to grow.

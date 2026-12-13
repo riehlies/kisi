@@ -7,6 +7,10 @@ fn main() {
     let path = a.get(1).expect("case.json");
     let text = std::fs::read_to_string(path).unwrap();
     let case: kisi_fdtd::Case = serde_json::from_str(&text).unwrap();
+    if let Err(e) = case.validate() {
+        eprintln!("{path}: {e}");
+        std::process::exit(2);
+    }
     let mesh = a
         .iter()
         .position(|x| x == "--mesh")

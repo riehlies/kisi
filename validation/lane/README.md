@@ -194,3 +194,6 @@ damped by `pml_loss` (default 0.1, no change in band); Mur replaced by a matched
 (key `"mur"` kept); conformal faces on a domain face fixed. `fdtd-thick-v2.patch` is its source diff, applied by the
 workflow instead of `fdtd-thick.patch`. Run: `fdtd_thick*.json` conformal with CPML (pml_loss default), all four
 ports, 150000 steps (about 4.6 ns).
+Results of run 49128930748 (2026-12-13, kisi-fdtd 6ba130b, conformal, CPML with pml_loss 0.1): all 8 jobs grew again -
+energy -0.8 to -5 dB around step 10000-12000, back at 0 dB from step 14000, stopped (non-finite) at about step 40000.
+The fix held on a 2.4 M-cell window of the lane but not on the whole case; the work on feature/fdtd-thick-copper goes on.

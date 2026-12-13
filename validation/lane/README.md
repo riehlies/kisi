@@ -197,3 +197,7 @@ ports, 150000 steps (about 4.6 ns).
 Results of run 49128930748 (2026-12-13, kisi-fdtd 6ba130b, conformal, CPML with pml_loss 0.1): all 8 jobs grew again -
 energy -0.8 to -5 dB around step 10000-12000, back at 0 dB from step 14000, stopped (non-finite) at about step 40000.
 The fix held on a 2.4 M-cell window of the lane but not on the whole case; the work on feature/fdtd-thick-copper goes on.
+Status (2026-12-13): the stabilisation of kisi-fdtd with thick copper is put on hold. Draft PR #2
+(feature/fdtd-thick-copper, 6ba130b) stays open as the starting point; the whole lane with thick copper is not
+stable with it yet. The study's usable 3D results remain the zero-thickness runs (conformal with MUR, staircased,
+openEMS) and the comparisons recorded above.

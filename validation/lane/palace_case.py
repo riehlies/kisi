@@ -74,12 +74,10 @@ for v in c["vias"]:
         for pz in v.get("pads", []):
             thin.setdefault(zkey(pz), []).append(Point(v["x"], v["y"]).buffer(v["pad_r"], quad_segs=SEG))
 domain_poly = box(dom[0], dom[1], dom[3], dom[4])
-holes_all = unary_union([Point(v["x"], v["y"]).buffer(v["r"], quad_segs=SEG) for v in barrels]) if barrels else None
+# the via holes are not cut out of the sheets here: OpenCASCADE's fragment cuts them at the barrels (polygonal holes
+# against round barrels made the fragment fail silently); the pieces inside a barrel are dropped below
 for z in list(thin):
-    g = unary_union(thin[z]).intersection(domain_poly)
-    if holes_all is not None:
-        g = g.difference(holes_all)
-    thin[z] = g.simplify(1e-4, preserve_topology=True)
+    thin[z] = unary_union(thin[z]).intersection(domain_poly).simplify(1e-4, preserve_topology=True)
 
 # ---- OpenCASCADE geometry
 gmsh.initialize()
@@ -144,7 +142,14 @@ nv = len(frag)
 out, out_map = occ.fragment(frag, metal_in + port_in)
 occ.synchronize()
 vol_out = [e for m in out_map[:nv] for e in m if e[0] == 3]
-metal_out = sorted({e[1] for m in out_map[nv:nv + len(metal_in)] for e in m if e[0] == 2})
+
+
+def in_barrel(tag):
+    x, y, z = occ.getCenterOfMass(2, tag)
+    return any(math.hypot(x - v["x"], y - v["y"]) < v["r"] - 1e-6 and v["z0"] + 1e-6 < z < v["z1"] - 1e-6 for v in barrels)
+
+
+metal_out = sorted({e[1] for m in out_map[nv:nv + len(metal_in)] for e in m if e[0] == 2 and not in_barrel(e[1])})
 port_out = [[e[1] for e in m if e[0] == 2] for m in out_map[nv + len(metal_in):]]
 
 # classify volumes by their centre
@@ -205,6 +210,23 @@ gmsh.option.setNumber("Mesh.Algorithm3D", 10)
 gmsh.option.setNumber("Mesh.MshFileVersion", 2.2)
 gmsh.model.mesh.generate(3)
 ntet = sum(len(t) for t in gmsh.model.mesh.getElements(3)[1])
+# every boundary triangle must be a face of a tetrahedron (Palace/MFEM aborts otherwise)
+import numpy as np
+faces = set()
+for _, vt in gmsh.model.getEntities(3):
+    for nd in gmsh.model.mesh.getElements(3, vt)[2]:
+        nd = np.asarray(nd).reshape(-1, 4)
+        for i, j, k in ((0, 1, 2), (0, 1, 3), (0, 2, 3), (1, 2, 3)):
+            faces.update(map(tuple, np.sort(nd[:, [i, j, k]], axis=1)))
+bad = {}
+for dim, ptag in gmsh.model.getPhysicalGroups(2):
+    for e in gmsh.model.getEntitiesForPhysicalGroup(dim, ptag):
+        tri = np.sort(np.asarray(gmsh.model.mesh.getElements(2, e)[2][0]).reshape(-1, 3), axis=1)
+        nb = sum(tuple(t) not in faces for t in tri)
+        if nb:
+            bad[gmsh.model.getPhysicalName(dim, ptag)] = bad.get(gmsh.model.getPhysicalName(dim, ptag), 0) + nb
+if bad:
+    sys.exit(f"boundary triangles that are not tetrahedron faces: {bad}")
 gmsh.write(os.path.join(a.out, "mesh.msh"))
 gmsh.finalize()
 

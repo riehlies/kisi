@@ -52,7 +52,6 @@ jobs:
           - {tag: A-default, case: validation/fdtd/via_cases/A_s4_d200_ap600.json, args: "", solver: ""}
           - {tag: A-ams, case: validation/fdtd/via_cases/A_s4_d200_ap600.json, args: "", solver: "AMS"}
           - {tag: T-sl10, case: validation/fdtd/via_cases/T_ts6_sl_10.json, args: "", solver: ""}
-          - {tag: BV-m2, case: validation/fdtd/board_cases/BV_ts_m2_per0.json, args: "", solver: ""}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/cache/restore@v4

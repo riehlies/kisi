@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: openems-lane-thickdiag-${{ github.ref }}
+  group: openems-lane-thickpml-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   build:
@@ -34,14 +34,26 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # diagnosis: the thick-copper case grew from about step 12000 in all 8 jobs (run 49008342363); port 1 only,
-        # 40000 steps: smaller Courant numbers, no mask blocks, round-only conformal metal, staircased metal
+        # copper and solder mask as built, with CPML walls: Mur's condition is unstable with thick copper (all diagnosis
+        # variants grew, Courant 0.5 too; a local run with CPML stays bounded where Mur explodes). The CPML grew late
+        # (from about 2.4 ns) in the thin conformal runs, so a short set (90000 steps, about 2.3 ns) as well
         include:
-          - {tag: thick-c050, case: fdtd_thick.json, mesh: fdtd_thick.mesh.json, ex: 0, edit: "c['max_steps']=40000; c['courant']=0.5"}
-          - {tag: thick-c070, case: fdtd_thick.json, mesh: fdtd_thick.mesh.json, ex: 0, edit: "c['max_steps']=40000; c['courant']=0.7"}
-          - {tag: thick-nomask, case: fdtd_thick.json, mesh: fdtd_thick.mesh.json, ex: 0, edit: "c['max_steps']=40000; c['blocks']=[]"}
-          - {tag: thick-polystair, case: fdtd_thick.json, mesh: fdtd_thick.mesh.json, ex: 0, edit: "c['max_steps']=40000; c['conformal_polys']=False"}
-          - {tag: thick-stair, case: fdtd_thick.json, mesh: fdtd_thick.mesh.json, ex: 0, edit: "c['max_steps']=40000; c['conformal']=False; c['conformal_polys']=False"}
+          - {tag: thick-pml, case: fdtd_thick.json, mesh: fdtd_thick.mesh.json, ex: 0, edit: "c['max_steps']=180000; c['boundary']='pml'"}
+          - {tag: thick-pml, case: fdtd_thick.json, mesh: fdtd_thick.mesh.json, ex: 1, edit: "c['max_steps']=180000; c['boundary']='pml'"}
+          - {tag: thick-pml, case: fdtd_thick.json, mesh: fdtd_thick.mesh.json, ex: 2, edit: "c['max_steps']=180000; c['boundary']='pml'"}
+          - {tag: thick-pml, case: fdtd_thick.json, mesh: fdtd_thick.mesh.json, ex: 3, edit: "c['max_steps']=180000; c['boundary']='pml'"}
+          - {tag: thick-pml-short, case: fdtd_thick.json, mesh: fdtd_thick.mesh.json, ex: 0, edit: "c['max_steps']=90000; c['boundary']='pml'"}
+          - {tag: thick-pml-short, case: fdtd_thick.json, mesh: fdtd_thick.mesh.json, ex: 1, edit: "c['max_steps']=90000; c['boundary']='pml'"}
+          - {tag: thick-pml-short, case: fdtd_thick.json, mesh: fdtd_thick.mesh.json, ex: 2, edit: "c['max_steps']=90000; c['boundary']='pml'"}
+          - {tag: thick-pml-short, case: fdtd_thick.json, mesh: fdtd_thick.mesh.json, ex: 3, edit: "c['max_steps']=90000; c['boundary']='pml'"}
+          - {tag: thick-pml-nostub, case: fdtd_thick_nostub.json, mesh: fdtd_thick_nostub.mesh.json, ex: 0, edit: "c['max_steps']=180000; c['boundary']='pml'"}
+          - {tag: thick-pml-nostub, case: fdtd_thick_nostub.json, mesh: fdtd_thick_nostub.mesh.json, ex: 1, edit: "c['max_steps']=180000; c['boundary']='pml'"}
+          - {tag: thick-pml-nostub, case: fdtd_thick_nostub.json, mesh: fdtd_thick_nostub.mesh.json, ex: 2, edit: "c['max_steps']=180000; c['boundary']='pml'"}
+          - {tag: thick-pml-nostub, case: fdtd_thick_nostub.json, mesh: fdtd_thick_nostub.mesh.json, ex: 3, edit: "c['max_steps']=180000; c['boundary']='pml'"}
+          - {tag: thick-pml-nostub-short, case: fdtd_thick_nostub.json, mesh: fdtd_thick_nostub.mesh.json, ex: 0, edit: "c['max_steps']=90000; c['boundary']='pml'"}
+          - {tag: thick-pml-nostub-short, case: fdtd_thick_nostub.json, mesh: fdtd_thick_nostub.mesh.json, ex: 1, edit: "c['max_steps']=90000; c['boundary']='pml'"}
+          - {tag: thick-pml-nostub-short, case: fdtd_thick_nostub.json, mesh: fdtd_thick_nostub.mesh.json, ex: 2, edit: "c['max_steps']=90000; c['boundary']='pml'"}
+          - {tag: thick-pml-nostub-short, case: fdtd_thick_nostub.json, mesh: fdtd_thick_nostub.mesh.json, ex: 3, edit: "c['max_steps']=90000; c['boundary']='pml'"}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v7

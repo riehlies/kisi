@@ -162,3 +162,11 @@ Results of run 49008342363 (2026-12-12): all 8 jobs unstable - the energy falls 
 and is back at its maximum (0 dB) from about step 14000; kisi-fdtd stopped them at 34000-37000 steps (45-70 min).
 The S-parameters are unusable. Diagnosis run (port 1, 40000 steps): Courant 0.5 and 0.7, no mask blocks, conformal
 only on round metal, staircased metal.
+Diagnosis (run 49039206367, port 1): every variant grew - Courant 0.5 and 0.7, no mask, round-only conformal,
+staircased metal. A local staircased run that logs the largest field: the explosive growth (x10 per 200 steps from
+step 6000) starts at the x-min Mur wall (E_z next to the wall in the prepreg below In3); the same run with CPML walls
+stays bounded (energy 4.6 at step 7800, where the Mur run is at 1e12). A small case (a B.Cu pad under In4, board
+inside the domain) also grows with Mur walls, thin copper included, and is stable with CPML walls or with the board
+filling the domain. Mur's first-order condition in kisi-fdtd writes the boundary edges without regard to the
+geometry; with thick copper it is unstable here. Next run (8 + 8 jobs): CPML walls, 180000 steps (about 4.6 ns) and,
+since the CPML grew late in the thin conformal runs, 90000 steps (about 2.3 ns).

@@ -184,3 +184,7 @@ Run (2026-12-13): `fdtd_thick.json` / `fdtd_thick_nostub.json` staircased with C
 (about 4.6 ns at the staircase time step). Compared with the zero-thickness staircased runs (with the stub:
 res/log_1490386767xx; without: r2 stair-nostub, columns 3 and 4) to get the effect of copper thickness, mask, part
 bodies and the J8 port position with the same metal treatment.
+Results of run 49094864186 (2026-12-13): stable to about step 40000 (energy at step 40000: -14 to -25 dB), then all 8
+jobs grow and sit at their maximum from step 60000 to the end (144000) - the late CPML growth with metal running into
+the PML. S unusable. A kisi-fdtd branch (feature/fdtd-thick-copper) is being prepared that addresses the CPML and the
+Mur wall at their causes; the lane will be rerun with it.

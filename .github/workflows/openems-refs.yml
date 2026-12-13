@@ -1,5 +1,5 @@
 # Paper study (branch paper/lane-openems only): Palace FEM test. Builds Palace (awslabs/palace, pinned commit,
-# CMake with SuperLU_DIST, no eigensolvers; install cached), meshes kisi-fdtd reference cases with
+# CMake with SuperLU_DIST and ARPACK (the build requires an eigensolver); install cached), meshes kisi-fdtd reference cases with
 # validation/lane/palace_case.py (gmsh) and runs Palace's driven solver. Results are printed into the job log as
 # a base64 tar.gz between "=====BEGIN RESULTS" and "=====END RESULTS" (artifacts are not reachable from the
 # study's workspace). The lane runs of earlier steps are in the branch history (and /tmp copy).
@@ -20,7 +20,7 @@ jobs:
         id: cache
         with:
           path: ~/palace-install
-          key: palace-${{ env.PALACE_SHA }}-u2404-superlu-v1
+          key: palace-${{ env.PALACE_SHA }}-u2404-superlu-arpack-v1
       - name: Dependencies
         if: steps.cache.outputs.cache-hit != 'true'
         run: sudo apt-get update && sudo apt-get install -y build-essential gfortran cmake pkg-config git openmpi-bin libopenmpi-dev libopenblas-dev liblapack-dev
@@ -35,7 +35,7 @@ jobs:
           mkdir build && cd build
           cmake .. -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=$HOME/palace-install \
             -DBUILD_SHARED_LIBS=OFF -DPALACE_WITH_SUPERLU=ON -DPALACE_WITH_MUMPS=OFF -DPALACE_WITH_STRUMPACK=OFF \
-            -DPALACE_WITH_SLEPC=OFF -DPALACE_WITH_ARPACK=OFF -DPALACE_WITH_OPENMP=OFF > ../configure.log 2>&1 || (tail -60 ../configure.log; exit 1)
+            -DPALACE_WITH_SLEPC=OFF -DPALACE_WITH_ARPACK=ON -DPALACE_WITH_OPENMP=OFF > ../configure.log 2>&1 || (tail -60 ../configure.log; exit 1)
           /usr/bin/time -v make -j4 > ../build.log 2>&1 || (tail -80 ../build.log; exit 1)
           tail -5 ../build.log
           ls -la $HOME/palace-install/bin
@@ -58,7 +58,7 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: ~/palace-install
-          key: palace-${{ env.PALACE_SHA }}-u2404-superlu-v1
+          key: palace-${{ env.PALACE_SHA }}-u2404-superlu-arpack-v1
           fail-on-cache-miss: true
       - name: Runtime
         run: |

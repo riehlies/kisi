@@ -170,3 +170,7 @@ inside the domain) also grows with Mur walls, thin copper included, and is stabl
 filling the domain. Mur's first-order condition in kisi-fdtd writes the boundary edges without regard to the
 geometry; with thick copper it is unstable here. Next run (8 + 8 jobs): CPML walls, 180000 steps (about 4.6 ns) and,
 since the CPML grew late in the thin conformal runs, 90000 steps (about 2.3 ns).
+Results of run 49048585035 (2026-12-13): with CPML walls all 16 jobs grew as well (energy at its maximum from about
+step 6000-12000, stopped at step 22000) - the CPML only delays it. So the thick-copper case itself is unstable in
+kisi-fdtd with this patch, not only the Mur wall. Diagnosis 2 (port 1, 40000 steps, CPML): staircased metal, no part
+bodies, no mask, round-only conformal.

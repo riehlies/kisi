@@ -185,3 +185,20 @@ fn oriented_ports_ms_mqs_and_spice_export() {
     let bad = args(&["--bounds", "0,0,4,4", "--cell-mm", "0.25", "--stage", "ms", "--port", "P1.1,P1.5"]).unwrap();
     assert!(run(&bad, Some(&p), None).unwrap_err().contains("no galvanic path"));
 }
+
+#[test]
+fn ms_excludes_unexcited_islands_from_its_branch_budget() {
+    // The isolated plane would exceed the MS limit if its DC-zero branches were counted.
+    let pcb = format!(
+        "{} (zone (net 2) (net_name \"RETURN\") (layer \"B.Cu\")
+        (filled_polygon (layer \"B.Cu\") (pts (xy 0 0) (xy 20 0) (xy 20 20) (xy 0 20)))))",
+        TRACKS.strip_suffix(')').unwrap()
+    );
+    let p = project_from(&pcb);
+    let common = ["--bounds", "0,0,20,20", "--cell-mm", "0.25"];
+    let opts = ["--stage", "ms", "--port", "P1.1,P1.2"];
+    let isolated = solve(&p, &common, &opts);
+    let bare = solve(&project_from(TRACKS), &common, &opts);
+    assert_eq!(isolated["r_dc_ohm"], bare["r_dc_ohm"]);
+    assert_eq!(isolated["l_dc_h"], bare["l_dc_h"]);
+}

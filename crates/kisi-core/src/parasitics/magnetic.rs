@@ -96,18 +96,18 @@ fn filaments<'a>(mesh: &'a Mesh<'_>, layers: usize) -> impl Iterator<Item = Fila
 }
 
 /// Remove one voltage gauge per floating galvanic component. All components still carry currents.
-fn voltage_indices(mesh: &Mesh<'_>) -> (Vec<usize>, usize) {
+fn voltage_indices(mesh: &Mesh<'_>, active: Option<&[bool]>) -> (Vec<usize>, usize) {
     let mut seen = vec![false; mesh.islands];
     let mut next = 0;
     let ids = mesh
         .sites
         .iter()
         .map(|s| {
-            if std::mem::replace(&mut seen[s.island], true) {
+            if active.is_some_and(|a| !a[s.island]) || !std::mem::replace(&mut seen[s.island], true) {
+                NONE
+            } else {
                 next += 1;
                 next - 1
-            } else {
-                NONE
             }
         })
         .collect();
@@ -130,11 +130,23 @@ pub(super) struct Static {
 }
 
 pub(super) fn dc(mesh: &Mesh<'_>, ports: &[Port<'_>]) -> Result<Static, String> {
-    if mesh.edges.len() > MAX_MS_BRANCHES {
+    let mut active = vec![false; mesh.islands];
+    for p in ports {
+        active[mesh.sites[p.a].island] = true;
+    }
+    // At DC an unexcited galvanic island carries zero current. MQS keeps all islands for eddy currents.
+    let f: Vec<_> = mesh
+        .edges
+        .iter()
+        .copied()
+        .filter(|e| active[mesh.sites[e.a].island])
+        .take(MAX_MS_BRANCHES + 1)
+        .map(|e| Filament::new(mesh, e, 0, 1))
+        .collect();
+    if f.len() > MAX_MS_BRANCHES {
         return Err(format!("MS branch count exceeds {MAX_MS_BRANCHES}; increase --cell-mm or reduce --bounds"));
     }
-    let f: Vec<_> = filaments(mesh, 1).collect();
-    let (indices, n) = voltage_indices(mesh);
+    let (indices, n) = voltage_indices(mesh, Some(&active));
     let mut stamps = Vec::new();
     for b in &f {
         for (a, c) in [(indices[b.a], indices[b.b]), (indices[b.b], indices[b.a])] {
@@ -197,7 +209,7 @@ pub(super) fn sweep(
     if nf > MAX_MQS_FILAMENTS {
         return Err(format!("MQS needs more than {MAX_MQS_FILAMENTS} filaments; increase --cell-mm, reduce --bounds or use fewer --filaments"));
     }
-    let (indices, nv) = voltage_indices(mesh);
+    let (indices, nv) = voltage_indices(mesh, None);
     let n = nf + nv;
     let mut l = Vec::with_capacity(nf * nf / 2 + nf);
     let mut stamps = Vec::with_capacity(nf * nf + 4 * nf);

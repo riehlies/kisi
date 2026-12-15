@@ -136,7 +136,14 @@ pub(crate) fn prepare<'a>(
             let geometry = ZoneGeometry { layer: z.layer, net: z.net, points: Cow::Borrowed(&z.pts) };
             let mut candidate = bounds.candidate(i, z.bbox, 0.0, geometry)?;
             if candidate.extends_outside_window {
-                candidate.geometry.points = Cow::Owned(clip_ring(&z.pts, bounds.0));
+                let [xmin, ymin, xmax, ymax] = bounds.0;
+                let mut points = clip_ring(&z.pts, bounds.0);
+                // Interpolated intersections can round a few ulps past a window edge.
+                for [x, y] in &mut points {
+                    *x = x.clamp(xmin, xmax);
+                    *y = y.clamp(ymin, ymax);
+                }
+                candidate.geometry.points = Cow::Owned(points);
             }
             (candidate.geometry.points.len() >= 3).then_some(candidate)
         })

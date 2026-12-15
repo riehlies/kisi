@@ -69,6 +69,11 @@ fn region_preserves_physical_geometry_and_pad_instances() {
     assert_eq!(r["vias"][0]["geometry"]["drill"], json!(0.2));
     assert_eq!(r["zones"][0]["geometry"]["layer"], 1);
     assert_eq!(r["zones"][0]["extends_outside_window"], true);
+    let zone = r["zones"][0]["geometry"]["points"].as_array().unwrap();
+    assert_eq!(zone.len(), 4);
+    for point in zone {
+        assert!(point.as_array().unwrap().iter().all(|v| (0.0..=4.0).contains(&v.as_f64().unwrap())));
+    }
     assert!(!r["outline"].as_array().unwrap().is_empty());
 }
 

@@ -1,9 +1,10 @@
 //! PCB input for local parasitic extraction. Coordinates match the board model (mm, y down).
 
 use crate::board::{pad_polygons, Track, Via};
-use crate::geom::{BBox, P};
+use crate::geom::{clip_ring, BBox, P};
 use crate::Board;
 use serde::{Deserialize, Serialize};
+use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 use std::str::FromStr;
 
@@ -83,7 +84,7 @@ struct PadGeometry<'a> {
 struct ZoneGeometry<'a> {
     layer: u16,
     net: u32,
-    points: &'a [P],
+    points: Cow<'a, [P]>,
 }
 
 #[derive(Serialize)]
@@ -93,7 +94,7 @@ struct Terminal<'a> {
     pad_indices: Vec<usize>,
 }
 
-/// Unclipped board primitives whose bounding boxes intersect the extraction window.
+/// Local board geometry, with filled zones clipped to the extraction window.
 #[derive(Serialize)]
 pub(crate) struct Region<'a> {
     bounds: Window,
@@ -132,7 +133,12 @@ pub(crate) fn prepare<'a>(
         .iter()
         .enumerate()
         .filter_map(|(i, z)| {
-            bounds.candidate(i, z.bbox, 0.0, ZoneGeometry { layer: z.layer, net: z.net, points: &z.pts })
+            let geometry = ZoneGeometry { layer: z.layer, net: z.net, points: Cow::Borrowed(&z.pts) };
+            let mut candidate = bounds.candidate(i, z.bbox, 0.0, geometry)?;
+            if candidate.extends_outside_window {
+                candidate.geometry.points = Cow::Owned(clip_ring(&z.pts, bounds.0));
+            }
+            (candidate.geometry.points.len() >= 3).then_some(candidate)
         })
         .collect();
     let pads: Vec<_> = board

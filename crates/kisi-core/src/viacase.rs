@@ -31,7 +31,7 @@
 //! sheets on the layers that have copper at the port in the case.
 
 use crate::board::{pad_polygon, Board, Via};
-use crate::geom::{self, P};
+use crate::geom::{self, clip_ring, P};
 use crate::Analysis;
 use serde_json::{json, Value};
 use std::cell::RefCell;
@@ -210,46 +210,6 @@ fn copper_z(b: &Board) -> Vec<f64> {
 
 fn r6(x: f64) -> f64 {
     (x * 1e6).round() / 1e6
-}
-
-/// Sutherland–Hodgman clip of a ring (even-odd copper, also fractured outlines) to a rectangle.
-fn clip_ring(ring: &[P], r: [f64; 4]) -> Vec<P> {
-    let mut out = ring.to_vec();
-    for edge in 0..4 {
-        let inp = std::mem::take(&mut out);
-        if inp.is_empty() {
-            break;
-        }
-        let inside = |p: &P| match edge {
-            0 => p[0] >= r[0],
-            1 => p[0] <= r[2],
-            2 => p[1] >= r[1],
-            _ => p[1] <= r[3],
-        };
-        let isect = |a: P, b: P| -> P {
-            let t = match edge {
-                0 => (r[0] - a[0]) / (b[0] - a[0]),
-                1 => (r[2] - a[0]) / (b[0] - a[0]),
-                2 => (r[1] - a[1]) / (b[1] - a[1]),
-                _ => (r[3] - a[1]) / (b[1] - a[1]),
-            };
-            [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]
-        };
-        let n = inp.len();
-        for i in 0..n {
-            let (prev, cur) = (inp[(i + n - 1) % n], inp[i]);
-            match (inside(&prev), inside(&cur)) {
-                (true, true) => out.push(cur),
-                (true, false) => out.push(isect(prev, cur)),
-                (false, true) => {
-                    out.push(isect(prev, cur));
-                    out.push(cur);
-                }
-                _ => {}
-            }
-        }
-    }
-    out
 }
 
 fn area(ring: &[P]) -> f64 {

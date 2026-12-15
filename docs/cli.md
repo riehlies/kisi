@@ -240,10 +240,11 @@ kisi parasitics board.kicad_pcb --bounds 10,20,16,24 --pad U1.2 --pad R1.1 --ref
 
 The current `geometry` stage lists the board primitives for the rectangular window. `--bounds` uses the board's
 XY coordinates in mm, with Y increasing downwards. It selects track, via, pad and filled-zone candidates by
-bounding-box overlap, including adjacent and unconnected copper. `extends_outside_window` identifies candidates
-whose bounds extend beyond the window. Their geometry is returned in full for clipping downstream. The JSON
-also carries the board outline, net names and active stackup with its provenance. Conductor surfaces and
-parasitic values will be produced by later stages.
+bounding-box overlap, including adjacent and unconnected copper. `extends_outside_window` refers to each
+candidate's original bounds. Filled-zone rings are clipped to the window and use the even–odd fill rule for
+holes and disconnected pieces. Track, via and pad geometry is returned in full. The JSON also carries the
+board outline, net names and active stackup with its provenance. Conductor surfaces and parasitic values will
+be produced by later stages.
 
 Each `--pad REF.PAD` labels a terminal using a footprint reference and pad number. `--reference-pad` labels an
 optional physical reference using the same syntax. A label maps to the matching pad instances in the window

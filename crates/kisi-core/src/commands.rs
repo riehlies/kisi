@@ -25,6 +25,7 @@ pub const COMMANDS: &[&str] = &[
     "config-check",
     "config-template",
     "export",
+    "parasitics",
     "stackups",
     "help",
 ];
@@ -69,6 +70,8 @@ pub const HELP: &str = "kisi <command> <board.kicad_pcb> [options] – JSON on s
                    [--corners (also the tolerance corners: the lane at low and high impedance,
                    every fab tolerance at its limit, in folders zlo/ and zhi/; turns the option
                    fab stackups & tolerances on)] [--class CLASS=PROFILE]
+  parasitics       prepare a PCB region and pad terminals for parasitic extraction
+                   --bounds XMIN,YMIN,XMAX,YMAX (mm) [--pad REF.PAD]… [--reference-pad REF.PAD]
   gaps             what the analyses miss, where to find it, how to write it into <board>.kisi.json;
                    per category (impedance, channel, power) whether there is anything to check and
                    whether it is ready                           [--for impedance|channel|power]
@@ -178,6 +181,10 @@ pub struct Opts {
     pub model: Option<String>,
     pub fmin: Option<String>,
     pub fmax: Option<String>,
+    /// `parasitics`: the XY region in board coordinates, the terminals and the physical reference pad
+    pub bounds: Option<crate::parasitics::Window>,
+    pub pads: Vec<String>,
+    pub reference_pad: Option<String>,
     /// `gaps`: only the gaps of one category (impedance, channel, power)
     pub for_view: Option<String>,
 }
@@ -251,6 +258,9 @@ pub fn parse_args(args: &[String]) -> Result<Opts, String> {
             "--model" => o.model = Some(val(&mut i, a)?),
             "--fmin" => o.fmin = Some(val(&mut i, a)?),
             "--fmax" => o.fmax = Some(val(&mut i, a)?),
+            "--bounds" => o.bounds = Some(val(&mut i, a)?.parse()?),
+            "--pad" => o.pads.push(val(&mut i, a)?),
+            "--reference-pad" => o.reference_pad = Some(val(&mut i, a)?),
             "--for" => o.for_view = Some(val(&mut i, a)?),
             _ if a.starts_with("--") => return Err(format!("unknown option {a} (see `kisi help`)")),
             _ => o.pos.push(a.to_string()),
@@ -291,6 +301,16 @@ pub fn parse_args(args: &[String]) -> Result<Opts, String> {
         }
         formats(&o)?;
         crate::channel_export::FreqRange::parse(o.fmin.as_deref(), o.fmax.as_deref())?;
+    }
+    if o.cmd == "parasitics" {
+        if o.bounds.is_none() {
+            return Err("parasitics needs --bounds XMIN,YMIN,XMAX,YMAX (mm)".into());
+        }
+        if o.pos.len() != 1 {
+            return Err("parasitics expects one board file".into());
+        }
+    } else if o.bounds.is_some() || !o.pads.is_empty() || o.reference_pad.is_some() {
+        return Err("--bounds, --pad and --reference-pad are options of `kisi parasitics`".into());
     }
     if o.cmd == "net" && o.pos.len() < 2 {
         return Err("net name missing (kisi net <board> <NET>)".into());
@@ -658,6 +678,16 @@ pub fn run_with(
         }
         "config-template" => Ok(config_template(proj()?)),
         "stackups" => Ok(stackups(o, p)),
+        "parasitics" => {
+            let pr = proj()?;
+            let bounds = o.bounds.ok_or("parasitics needs --bounds XMIN,YMIN,XMAX,YMAX (mm)")?;
+            let region = crate::parasitics::prepare(&pr.board, bounds, &o.pads, o.reference_pad.as_deref())?;
+            Ok(json!({
+                "board": pr.name, "stage": "geometry", "units": "mm", "region": region,
+                "stackup": pr.board.stackup(), "stackup_used": service::stackup_used(pr),
+                "warnings": pr.board.warnings
+            }))
+        }
         "export" => {
             let (pr, rp) = (proj()?, rf_params(o)?);
             let f = formats(o)?;

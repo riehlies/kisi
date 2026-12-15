@@ -64,6 +64,8 @@ kisi <command> <board.kicad_pcb> [options] – JSON on stdout
                    [--corners (also the tolerance corners: the lane at low and high impedance,
                    every fab tolerance at its limit, in folders zlo/ and zhi/; turns the option
                    fab stackups & tolerances on)] [--class CLASS=PROFILE]
+  parasitics       prepare a PCB region and pad terminals for parasitic extraction
+                   --bounds XMIN,YMIN,XMAX,YMAX (mm) [--pad REF.PAD]… [--reference-pad REF.PAD]
   gaps             what the analyses miss, where to find it, how to write it into <board>.kisi.json;
                    per category (impedance, channel, power) whether there is anything to check and
                    whether it is ready                           [--for impedance|channel|power]
@@ -230,6 +232,24 @@ corners are analysed with the same field results as the board; with the Node CLI
 the corners' cross-sections along the exported lanes (`--formula` leaves both at the formula level). Without
 `--corners` an export writes the nominal files only.
 
+### `parasitics`
+
+```sh
+kisi parasitics board.kicad_pcb --bounds 10,20,16,24 --pad U1.2 --pad R1.1 --reference-pad C1.2
+```
+
+The current `geometry` stage lists the board primitives for the rectangular window. `--bounds` uses the board's
+XY coordinates in mm, with Y increasing downwards. It selects track, via, pad and filled-zone candidates by
+bounding-box overlap, including adjacent and unconnected copper. `extends_outside_window` identifies candidates
+whose bounds extend beyond the window. Their geometry is returned in full for clipping downstream. The JSON
+also carries the board outline, net names and active stackup with its provenance. Conductor surfaces and
+parasitic values will be produced by later stages.
+
+Each `--pad REF.PAD` labels a terminal using a footprint reference and pad number. `--reference-pad` labels an
+optional physical reference using the same syntax. A label maps to the matching pad instances in the window
+through their `source_index`. Multiple pads of the same net can be labelled independently. This mapping leaves
+electrical connectivity and the solver's voltage reference to the extraction stage.
+
 ### `gaps`
 Missing or default data: each gap has `id`, `priority` (high, medium, low), `area`, `issue`, `affects`, `views`
 (the analysis categories it matters for: impedance, channel, power – the temperature estimate is part of power),
@@ -315,6 +335,9 @@ The text above. `kisi.mjs` also accepts `--version`.
 | `--kicad-style STYLE` | `export` | `detailed` (one symbol per element, default) or `compact` (the lane as one symbol) |
 | `--model MODEL` | `export` | line sections as `compact` (lossless-line cells: LC lines with the fitted losses lumped once per cell, default) or `ladder` (RLGC ladders) |
 | `--corners` | `export` | also the low- and high-impedance tolerance corners (folders `zlo/`, `zhi/`); turns the option "fab stackups & tolerances" on ([export](#export)) |
+| `--bounds XMIN,YMIN,XMAX,YMAX` | `parasitics` | extraction window in KiCad board coordinates (mm) |
+| `--pad REF.PAD` | `parasitics` | label a terminal at a footprint pad (repeatable) |
+| `--reference-pad REF.PAD` | `parasitics` | label the physical reference pad |
 | `--for VIEW` | `gaps` | only the gaps of one category: `impedance`, `channel` or `power` |
 | `--formula` | field-solver commands | no field solver (formula impedances) |
 | `--field-time S` | field-solver commands | time budget for new solves, default 120 s |

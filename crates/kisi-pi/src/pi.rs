@@ -515,16 +515,17 @@ pub fn setups_to_fields(setups: &[RailSetup]) -> (Vec<(String, String, String)>,
 
 // --- rasterisation ------------------------------------------------------------------
 
-pub(crate) struct Grid {
-    pub(crate) x0: f64,
-    pub(crate) y0: f64,
-    pub(crate) cell: f64,
-    pub(crate) nx: usize,
-    pub(crate) ny: usize,
+/// Square copper raster in board coordinates (mm).
+pub struct Grid {
+    pub x0: f64,
+    pub y0: f64,
+    pub cell: f64,
+    pub nx: usize,
+    pub ny: usize,
 }
 
 impl Grid {
-    pub(crate) fn cell_of(&self, p: P) -> Option<(usize, usize)> {
+    pub fn cell_of(&self, p: P) -> Option<(usize, usize)> {
         let i = ((p[0] - self.x0) / self.cell).floor();
         let j = ((p[1] - self.y0) / self.cell).floor();
         if i < 0.0 || j < 0.0 || i as usize >= self.nx || j as usize >= self.ny {
@@ -532,7 +533,7 @@ impl Grid {
         }
         Some((i as usize, j as usize))
     }
-    pub(crate) fn center(&self, i: usize, j: usize) -> P {
+    pub fn center(&self, i: usize, j: usize) -> P {
         [self.x0 + (i as f64 + 0.5) * self.cell, self.y0 + (j as f64 + 0.5) * self.cell]
     }
     /// Cells (indices) whose centres lie within `r` of `p`.
@@ -647,7 +648,7 @@ pub(crate) fn fill_track(g: &Grid, a: P, b: P, width: f64, w: &mut [f32]) {
 
 /// Copper fractions of the cells from the union of `polys` (each even-odd): `ss` sample lines per row of
 /// cells, the copper along each exactly (spans); fractions below 1/16 are no copper. Raised into `w`.
-pub(crate) fn fill_fraction(g: &Grid, polys: &[&[P]], ss: usize, w: &mut [f32]) {
+pub fn fill_fraction(g: &Grid, polys: &[&[P]], ss: usize, w: &mut [f32]) {
     let h = g.cell / ss as f64;
     // per sample line: crossings of the current polygon, starts and ends of the spans of all
     let mut xs: Vec<Vec<f64>> = vec![Vec::new(); g.ny * ss];
@@ -727,7 +728,7 @@ pub(crate) fn fill_fraction(g: &Grid, polys: &[&[P]], ss: usize, w: &mut [f32]) 
 }
 
 /// A track's outline (capsule; caps as half 8-gons).
-fn capsule(t: &Track) -> Vec<P> {
+pub fn track_outline(t: &Track) -> Vec<P> {
     let d = geom::sub(t.b, t.a);
     let th = d[1].atan2(d[0]);
     let r = t.width / 2.0;
@@ -1015,7 +1016,7 @@ pub fn solve_rail_scaled(
             match line {
                 Some(x) => lines[l].push(x),
                 None if t.width < 1.5 * cell => fill_track(&g, t.a, t.b, t.width, &mut wl),
-                None => polys.push(capsule(t)),
+                None => polys.push(track_outline(t)),
             }
         }
         let pads: Vec<&Pad> = board.pads.iter().filter(|p| p.net == net && p.layers.contains(&(l as u16))).collect();

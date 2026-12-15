@@ -11,6 +11,7 @@ repository.workspace = true
 kisi-board = { path = "../kisi-board" }
 kisi-si = { path = "../kisi-si" }
 kisi-pi = { path = "../kisi-pi" }
+kisi-sparse = { path = "../kisi-sparse" }
 serde = { version = "=1.0.229", features = ["derive"] }
 # float_roundtrip: numbers read back exactly (check rows from worker engines, field results from JS)
 serde_json = { version = "1", features = ["float_roundtrip"] }

@@ -8,6 +8,11 @@ use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 use std::str::FromStr;
 
+mod electric;
+mod magnetic;
+mod mesh;
+mod spice;
+
 /// A rectangular extraction window in KiCad coordinates, ordered as `[xmin, ymin, xmax, ymax]`.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 #[serde(try_from = "[f64; 4]", into = "[f64; 4]")]
@@ -211,4 +216,285 @@ pub(crate) fn prepare<'a>(
         terminals,
         reference_pad,
     })
+}
+
+/// Shared options specific to the local parasitics command.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct SolveOpts {
+    pub stage: Option<Stage>,
+    pub ports: Vec<String>,
+    pub cell_mm: Option<f64>,
+    pub air_mm: Option<f64>,
+    pub frequencies: Option<Vec<f64>>,
+    pub sigma_sm: Option<f64>,
+    pub plating_um: Option<f64>,
+    pub filaments: Option<usize>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Stage {
+    Geometry,
+    Es,
+    Ms,
+    Export,
+    Mqs,
+    Eqs,
+}
+
+impl FromStr for Stage {
+    type Err = String;
+
+    fn from_str(s: &str) -> Result<Self, String> {
+        match s {
+            "geometry" => Ok(Self::Geometry),
+            "es" => Ok(Self::Es),
+            "ms" => Ok(Self::Ms),
+            "export" => Ok(Self::Export),
+            "mqs" => Ok(Self::Mqs),
+            "eqs" => Ok(Self::Eqs),
+            _ => Err("--stage must be geometry, es, ms, export, mqs or eqs".into()),
+        }
+    }
+}
+
+impl SolveOpts {
+    pub(crate) fn specified(&self) -> bool {
+        self.stage.is_some()
+            || !self.ports.is_empty()
+            || self.cell_mm.is_some()
+            || self.air_mm.is_some()
+            || self.frequencies.is_some()
+            || self.sigma_sm.is_some()
+            || self.plating_um.is_some()
+            || self.filaments.is_some()
+    }
+
+    pub(crate) fn validate(&self, format: Option<&str>, out: Option<&str>) -> Result<(), String> {
+        let stage = self.stage.unwrap_or(Stage::Geometry);
+        let electric = matches!(stage, Stage::Es | Stage::Eqs | Stage::Export);
+        let sweep = matches!(stage, Stage::Mqs | Stage::Eqs);
+        if (format.is_some() || out.is_some()) && stage != Stage::Export {
+            return Err("parasitics --format and --out require --stage export".into());
+        }
+        if format.is_some_and(|x| !matches!(x, "spice" | "fastercap")) {
+            return Err("parasitics --format must be spice or fastercap".into());
+        }
+        if self.air_mm.is_some() && !electric {
+            return Err("--air-mm requires --stage es, eqs or export".into());
+        }
+        if self.sigma_sm.is_some() && stage != Stage::Eqs {
+            return Err("--sigma-sm requires --stage eqs".into());
+        }
+        if self.filaments.is_some() && stage != Stage::Mqs {
+            return Err("--filaments requires --stage mqs".into());
+        }
+        if !matches!(stage, Stage::Ms | Stage::Mqs | Stage::Export) && !self.ports.is_empty() {
+            return Err("--port requires --stage ms, mqs or export".into());
+        }
+        if stage == Stage::Geometry && (self.cell_mm.is_some() || self.plating_um.is_some()) {
+            return Err("--cell-mm and --plating-um require a solver or export stage".into());
+        }
+        for (name, value) in [("--cell-mm", self.cell_mm), ("--air-mm", self.air_mm), ("--plating-um", self.plating_um)]
+        {
+            if value.is_some_and(|x| !x.is_finite() || x <= 0.0) {
+                return Err(format!("{name} needs a positive finite number"));
+            }
+        }
+        if self.sigma_sm.is_some_and(|s| !s.is_finite() || s < 0.0) {
+            return Err("--sigma-sm needs a nonnegative finite conductivity in S/m".into());
+        }
+        if self.filaments.is_some_and(|n| !(1..=12).contains(&n)) {
+            return Err("--filaments needs an integer from 1 through 12".into());
+        }
+        if sweep != self.frequencies.is_some() {
+            return Err("--frequencies is required for --stage mqs and eqs and applies only to those stages".into());
+        }
+        if let Some(f) = &self.frequencies {
+            if f.is_empty()
+                || f.len() > 32
+                || f.iter().any(|x| !x.is_finite() || *x < 0.0)
+                || f.windows(2).any(|p| p[0] >= p[1])
+            {
+                return Err(
+                    "--frequencies needs 1 to 32 distinct nonnegative frequencies in ascending order (Hz)".into()
+                );
+            }
+        }
+        if self.ports.len() > 24 {
+            return Err("parasitics supports up to 24 port pairs per solve".into());
+        }
+        Ok(())
+    }
+}
+
+fn port_pair(s: &str) -> Result<(&str, &str), String> {
+    let bad = || format!("--port '{s}' needs two distinct pad names in PLUS,MINUS order");
+    let (a, b) = s.split_once(',').ok_or_else(bad)?;
+    let (a, b) = (a.trim(), b.trim());
+    if a.is_empty() || b.is_empty() || a == b || b.contains(',') {
+        return Err(bad());
+    }
+    Ok((a, b))
+}
+
+pub(crate) fn run(pr: &crate::service::Project, o: &crate::commands::Opts) -> Result<serde_json::Value, String> {
+    use serde_json::json;
+    let q = &o.parasitics;
+    q.validate(o.format.as_deref(), o.out.as_deref())?;
+    let stage = q.stage.unwrap_or(Stage::Geometry);
+    let bounds = o.bounds.ok_or("parasitics needs --bounds XMIN,YMIN,XMAX,YMAX (mm)")?;
+    let board = &pr.board;
+
+    let pairs = q.ports.iter().map(|p| port_pair(p)).collect::<Result<Vec<_>, _>>()?;
+    let mut pad_names = o.pads.clone();
+    for name in pairs.iter().flat_map(|&(a, b)| [a, b]) {
+        if !pad_names.iter().any(|p| p == name) && o.reference_pad.as_deref() != Some(name) {
+            pad_names.push(name.into());
+        }
+    }
+    let region = prepare(board, bounds, &pad_names, o.reference_pad.as_deref())?;
+    let mut result = json!({
+        "board": pr.name, "stage": stage, "units": "mm",
+        "stackup": board.stackup(), "stackup_used": crate::service::stackup_used(pr), "warnings": board.warnings
+    });
+    if stage == Stage::Geometry {
+        result["region"] = json!(region);
+        return Ok(result);
+    }
+
+    let find = |name| {
+        region
+            .terminals
+            .iter()
+            .chain(&region.reference_pad)
+            .find(|t| t.name == name)
+            .ok_or_else(|| format!("unknown terminal '{name}'"))
+    };
+    let mut selected = o.pads.iter().map(|s| find(s.as_str())).collect::<Result<Vec<_>, _>>()?;
+    if let Some(reference) = region.reference_pad.as_ref() {
+        if !selected.iter().any(|t| t.name == reference.name) {
+            selected.push(reference);
+        }
+    }
+    if selected.len() > 24 {
+        return Err("parasitics supports up to 24 selected electric pad labels per solve".into());
+    }
+    let fastercap = stage == Stage::Export && o.format.as_deref() == Some("fastercap");
+    if fastercap && !pairs.is_empty() {
+        return Err("FasterCap exports electric geometry; omit --port".into());
+    }
+    if matches!(stage, Stage::Es | Stage::Eqs) && selected.is_empty() {
+        return Err("select at least one electric electrode with --pad or --reference-pad".into());
+    }
+    if matches!(stage, Stage::Ms | Stage::Mqs) && pairs.is_empty() {
+        return Err("select at least one galvanic terminal pair with --port PLUS,MINUS".into());
+    }
+    if stage == Stage::Export && selected.is_empty() && pairs.is_empty() && !fastercap {
+        return Err("select at least one --pad, --reference-pad or --port for SPICE export".into());
+    }
+    let [x0, y0, x1, y1] = bounds.0;
+    let extent = (x1 - x0).max(y1 - y0);
+    if !extent.is_finite() {
+        return Err("extraction window size must be finite".into());
+    }
+    let cell = q.cell_mm.unwrap_or((extent / 16.0).clamp(0.10, 0.5));
+    let air = q.air_mm.unwrap_or((extent * 0.25).max(cell * 2.0));
+    let plating = q.plating_um.unwrap_or(crate::pi::PiParams::default().plating_um);
+    let mesh = mesh::build(&region, board.stackup(), cell, plating)?;
+    let ports = pairs
+        .iter()
+        .map(|&(a, b)| magnetic::Port::from_terminals(&mesh, find(a)?, find(b)?))
+        .collect::<Result<Vec<_>, String>>()?;
+
+    result["model"] = json!({
+        "estimated": true, "bounds_mm": bounds, "cell_mm": cell,
+        "copper_cells": mesh.sites.len(), "islands": mesh.islands,
+        "via_plating_um": plating, "copper_resistivity_ohm_m": mesh.rho,
+        "cut_candidates": region.tracks.iter().filter(|x| x.extends_outside_window).count()
+            + region.zones.iter().filter(|x| x.extends_outside_window).count()
+            + region.pads.iter().filter(|x| x.extends_outside_window).count()
+            + region.vias.iter().filter(|x| x.extends_outside_window).count()
+    });
+    if !ports.is_empty() {
+        result["ports"] = json!(ports.iter().map(|p| [p.plus, p.minus]).collect::<Vec<_>>());
+        result["model"]["magnetic"] =
+            json!("Copper sheet current graph and regularised partial inductances; explicit copper returns only");
+    }
+    let to_pairs = |a: &[Vec<crate::num::Cx>]| {
+        a.iter().map(|row| row.iter().map(|x| [x.re, x.im]).collect::<Vec<_>>()).collect::<Vec<_>>()
+    };
+    if let Some(freq) = q.frequencies.as_deref() {
+        result["frequencies_hz"] = json!(freq);
+        let er = board.stackup().dielectrics.iter().map(|d| d.epsilon_r).fold(1.0, f64::max);
+        if freq[freq.len() - 1] * extent.hypot(board.stackup().total_thickness()) * mesh::MM * er.sqrt()
+            > crate::num::C0 / 10.0
+        {
+            result["warnings"].as_array_mut().unwrap().push(json!("window exceeds a tenth of the shortest estimated wavelength; the quasistatic approximation may be inaccurate"));
+        }
+    }
+    let electric = matches!(stage, Stage::Es | Stage::Eqs | Stage::Export) && (!selected.is_empty() || fastercap);
+    let mut capacitance = None;
+    let mut electrodes = None;
+    let mut output = None;
+    if electric {
+        let labels = electric::Electrodes::from_terminals(&mesh, &selected)?;
+        let field = electric::Field::new(&mesh, air)?;
+        result["electrodes"] = json!(labels.names);
+        result["physical_reference_pad"] = json!(o.reference_pad);
+        result["model"]["electric"] = json!({
+            "method": if fastercap { "Raster conductor surfaces in homogeneous air" } else { "Layered finite-volume electric field" },
+            "voxels_xyz": field.size(), "air_mm": air,
+            "outer_boundary": if fastercap { "infinity" } else { "zero potential on the bounding box" },
+            "unselected_islands": if fastercap { "included in conductor deck; set their boundary condition externally" } else { "floating, zero net terminal current or charge" }
+        });
+        if fastercap {
+            output = Some(("fastercap", field.fastercap(&labels)?));
+        } else if stage == Stage::Eqs {
+            let sigma = q.sigma_sm.unwrap_or(0.0);
+            let mut y = Vec::new();
+            for &frequency in q.frequencies.as_deref().unwrap() {
+                y.push(to_pairs(&field.solve(&labels, electric::Excitation::Ac { frequency, sigma })?));
+            }
+            result["model"]["laminate_conductivity_s_per_m"] = json!(sigma);
+            result["y_e_s"] = json!(y);
+        } else {
+            let c = field.solve(&labels, electric::Excitation::Static)?;
+            let matrix: Vec<Vec<f64>> = c.iter().map(|row| row.iter().map(|x| x.re).collect()).collect();
+            result["c_maxwell_f"] = json!(matrix);
+            result["c_to_environment_f"] = json!(matrix.iter().map(|row| row.iter().sum::<f64>()).collect::<Vec<_>>());
+            capacitance = Some(c);
+        }
+        electrodes = Some(labels);
+    }
+    let mut static_model = None;
+    if matches!(stage, Stage::Ms | Stage::Export) && !ports.is_empty() {
+        let m = magnetic::dc(&mesh, &ports)?;
+        result["r_dc_ohm"] = json!(m.r);
+        result["l_dc_h"] = json!(m.l);
+        static_model = Some(m);
+    }
+    if stage == Stage::Mqs {
+        let n = q.filaments.unwrap_or(3);
+        let z = magnetic::sweep(&mesh, &ports, q.frequencies.as_deref().unwrap(), n)?;
+        result["model"]["filaments_per_sheet_branch"] = json!(n);
+        result["z_rl_ohm"] = json!(z.iter().map(|m| to_pairs(m)).collect::<Vec<_>>());
+    }
+    if stage == Stage::Export && !fastercap {
+        let c = electrodes.as_ref().zip(capacitance.as_deref());
+        let (text, pins) = spice::netlist(&mesh, c, &ports, static_model.as_ref())?;
+        result["subcircuit"] = json!("kisi_parasitics");
+        result["pin_order"] = json!(pins);
+        output = Some(("spice", text));
+    }
+    if let Some((kind, text)) = output {
+        result["format"] = json!(kind);
+        if let Some(path) = &o.out {
+            result["_write"] = json!({"path": path, "content": text});
+        } else {
+            result["netlist"] = json!(text);
+        }
+    }
+    Ok(result)
 }

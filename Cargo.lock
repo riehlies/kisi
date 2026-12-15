@@ -365,6 +365,7 @@ dependencies = [
  "kisi-board",
  "kisi-pi",
  "kisi-si",
+ "kisi-sparse",
  "serde",
  "serde_json",
 ]

@@ -72,6 +72,9 @@ pub const HELP: &str = "kisi <command> <board.kicad_pcb> [options] – JSON on s
                    fab stackups & tolerances on)] [--class CLASS=PROFILE]
   parasitics       prepare a PCB region and pad terminals for parasitic extraction
                    --bounds XMIN,YMIN,XMAX,YMAX (mm) [--pad REF.PAD]… [--reference-pad REF.PAD]
+                   [--stage geometry|es|ms|export|mqs|eqs] [--port PLUS,MINUS]…
+                   [--cell-mm MM] [--air-mm MM] [--plating-um UM] [--filaments N]
+                   [--frequencies HZ,…] [--sigma-sm S_PER_M] [--format spice|fastercap] [--out FILE]
   gaps             what the analyses miss, where to find it, how to write it into <board>.kisi.json;
                    per category (impedance, channel, power) whether there is anything to check and
                    whether it is ready                           [--for impedance|channel|power]
@@ -185,6 +188,7 @@ pub struct Opts {
     pub bounds: Option<crate::parasitics::Window>,
     pub pads: Vec<String>,
     pub reference_pad: Option<String>,
+    pub parasitics: crate::parasitics::SolveOpts,
     /// `gaps`: only the gaps of one category (impedance, channel, power)
     pub for_view: Option<String>,
 }
@@ -261,6 +265,19 @@ pub fn parse_args(args: &[String]) -> Result<Opts, String> {
             "--bounds" => o.bounds = Some(val(&mut i, a)?.parse()?),
             "--pad" => o.pads.push(val(&mut i, a)?),
             "--reference-pad" => o.reference_pad = Some(val(&mut i, a)?),
+            "--stage" => o.parasitics.stage = Some(val(&mut i, a)?.parse()?),
+            "--port" => o.parasitics.ports.push(val(&mut i, a)?),
+            "--cell-mm" => o.parasitics.cell_mm = Some(num(val(&mut i, a)?, a)?),
+            "--air-mm" => o.parasitics.air_mm = Some(num(val(&mut i, a)?, a)?),
+            "--plating-um" => o.parasitics.plating_um = Some(num(val(&mut i, a)?, a)?),
+            "--sigma-sm" => o.parasitics.sigma_sm = Some(num(val(&mut i, a)?, a)?),
+            "--filaments" => {
+                o.parasitics.filaments = Some(val(&mut i, a)?.parse().map_err(|_| "--filaments needs an integer")?)
+            }
+            "--frequencies" => {
+                o.parasitics.frequencies =
+                    Some(val(&mut i, a)?.split(',').map(|s| num(s.trim().to_string(), a)).collect::<Result<_, _>>()?);
+            }
             "--for" => o.for_view = Some(val(&mut i, a)?),
             _ if a.starts_with("--") => return Err(format!("unknown option {a} (see `kisi help`)")),
             _ => o.pos.push(a.to_string()),
@@ -309,8 +326,9 @@ pub fn parse_args(args: &[String]) -> Result<Opts, String> {
         if o.pos.len() != 1 {
             return Err("parasitics expects one board file".into());
         }
-    } else if o.bounds.is_some() || !o.pads.is_empty() || o.reference_pad.is_some() {
-        return Err("--bounds, --pad and --reference-pad are options of `kisi parasitics`".into());
+        o.parasitics.validate(o.format.as_deref(), o.out.as_deref())?;
+    } else if o.bounds.is_some() || !o.pads.is_empty() || o.reference_pad.is_some() || o.parasitics.specified() {
+        return Err("the parasitics options require `kisi parasitics`".into());
     }
     if o.cmd == "net" && o.pos.len() < 2 {
         return Err("net name missing (kisi net <board> <NET>)".into());
@@ -678,16 +696,7 @@ pub fn run_with(
         }
         "config-template" => Ok(config_template(proj()?)),
         "stackups" => Ok(stackups(o, p)),
-        "parasitics" => {
-            let pr = proj()?;
-            let bounds = o.bounds.ok_or("parasitics needs --bounds XMIN,YMIN,XMAX,YMAX (mm)")?;
-            let region = crate::parasitics::prepare(&pr.board, bounds, &o.pads, o.reference_pad.as_deref())?;
-            Ok(json!({
-                "board": pr.name, "stage": "geometry", "units": "mm", "region": region,
-                "stackup": pr.board.stackup(), "stackup_used": service::stackup_used(pr),
-                "warnings": pr.board.warnings
-            }))
-        }
+        "parasitics" => crate::parasitics::run(proj()?, o),
         "export" => {
             let (pr, rp) = (proj()?, rf_params(o)?);
             let f = formats(o)?;

@@ -1,0 +1,329 @@
+//! Shared copper raster and connectivity for the electric and magnetic models.
+
+use super::{Region, Terminal};
+use crate::board::Stackup;
+use crate::geom::{clip_ring, P};
+use crate::pi::{fill_fraction, track_outline, Grid, PiParams};
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::f64::consts::TAU;
+
+pub(super) const MM: f64 = 1e-3;
+const MAX_PLANE_CELLS: usize = 96_000;
+pub(super) const NONE: usize = usize::MAX;
+
+#[derive(Clone, Copy)]
+pub(super) struct Site {
+    pub layer: usize,
+    pub xy: usize,
+    pub net: u32,
+    pub fill: f64,
+    pub island: usize,
+}
+
+#[derive(Clone, Copy)]
+pub(super) struct Edge {
+    pub a: usize,
+    pub b: usize,
+    pub width: f64,
+    pub thickness: f64,
+    /// Copper cross section in mm². For a barrel this is the annular area.
+    pub area: f64,
+}
+
+pub(super) struct Mesh<'a> {
+    pub grid: Grid,
+    pub stack: &'a Stackup,
+    /// Distance from the top surface to the copper layer midplane (mm).
+    pub z: Vec<f64>,
+    pub sites: Vec<Site>,
+    pub edges: Vec<Edge>,
+    pub barrels: Vec<Edge>,
+    pub islands: usize,
+    pub rho: f64,
+    pad_contacts: HashMap<usize, Vec<usize>>,
+}
+
+impl Mesh<'_> {
+    pub fn xy(&self, xy: usize) -> P {
+        self.grid.center(xy % self.grid.nx, xy / self.grid.nx)
+    }
+
+    pub fn point(&self, node: usize) -> [f64; 3] {
+        let s = self.sites[node];
+        let [x, y] = self.xy(s.xy);
+        [x, y, self.z[s.layer]]
+    }
+
+    /// The centre contact of each physical pad instance, with no merging across islands.
+    pub fn contacts(&self, terminal: &Terminal<'_>) -> Result<Vec<usize>, String> {
+        terminal
+            .pad_indices
+            .iter()
+            .map(|&i| {
+                self.pad_contacts.get(&i).and_then(|sites| sites.first().copied()).ok_or_else(|| {
+                    format!("pad '{}' has no resolved copper contact; reduce --cell-mm or move --bounds", terminal.name)
+                })
+            })
+            .collect()
+    }
+}
+
+pub(super) struct Components(Vec<usize>);
+
+impl Components {
+    pub fn new(n: usize) -> Self {
+        Self((0..n).collect())
+    }
+
+    pub fn root(&mut self, mut i: usize) -> usize {
+        while self.0[i] != i {
+            self.0[i] = self.0[self.0[i]];
+            i = self.0[i];
+        }
+        i
+    }
+
+    /// Returns whether the edge links two previously separate components.
+    pub fn join(&mut self, a: usize, b: usize) -> bool {
+        let (a, b) = (self.root(a), self.root(b));
+        if a == b {
+            return false;
+        }
+        self.0[a.max(b)] = a.min(b);
+        true
+    }
+}
+
+struct Drill {
+    xy: usize,
+    net: u32,
+    diameter: f64,
+    layers: Vec<usize>,
+}
+
+fn disk(at: P, r: f64) -> Vec<P> {
+    (0..24)
+        .map(|i| {
+            let (s, c) = (i as f64 * TAU / 24.0).sin_cos();
+            [at[0] + r * c, at[1] + r * s]
+        })
+        .collect()
+}
+
+fn closest_contacts(
+    grid: &Grid,
+    cells: &[usize],
+    sites: &[Site],
+    at: P,
+    net: u32,
+    layers: &[u16],
+    polys: &[Vec<P>],
+) -> Vec<usize> {
+    let nxy = grid.nx * grid.ny;
+    let refs: Vec<_> = polys.iter().map(Vec::as_slice).collect();
+    let mut weights = vec![0.0; nxy];
+    fill_fraction(grid, &refs, 4, &mut weights);
+    let mut result = Vec::new();
+    for &layer in layers {
+        let candidates = &cells[layer as usize * nxy..(layer as usize + 1) * nxy];
+        let nearest = weights
+            .iter()
+            .enumerate()
+            .filter_map(|(xy, &w)| {
+                let i = candidates[xy];
+                if w == 0.0 || i == NONE || sites[i].net != net {
+                    return None;
+                }
+                let [x, y] = grid.center(xy % grid.nx, xy / grid.nx);
+                let d = (x - at[0]).powi(2) + (y - at[1]).powi(2);
+                Some((i, d))
+            })
+            .min_by(|a, b| a.1.total_cmp(&b.1));
+        if let Some((i, _)) = nearest {
+            result.push(i);
+        }
+    }
+    result.sort_unstable_by_key(|&i| sites[i].layer);
+    result
+}
+
+pub(super) fn build<'a>(region: &Region<'_>, stack: &'a Stackup, h: f64, plating_um: f64) -> Result<Mesh<'a>, String> {
+    let [x0, y0, x1, y1] = region.bounds.0;
+    let nx = ((x1 - x0) / h).ceil() as usize;
+    let ny = ((y1 - y0) / h).ceil() as usize;
+    let layers = stack.copper.len();
+    let nxy = nx.saturating_mul(ny);
+    if nxy.saturating_mul(layers) > MAX_PLANE_CELLS || nxy == 0 {
+        return Err(format!(
+            "copper raster exceeds {MAX_PLANE_CELLS} cells or is empty; increase --cell-mm or reduce --bounds"
+        ));
+    }
+    let grid = Grid { x0, y0, cell: h, nx, ny };
+    let cell_of = |at: P| {
+        if at[0] < x0 || at[0] >= x1 || at[1] < y0 || at[1] >= y1 {
+            None
+        } else {
+            grid.cell_of(at).map(|(i, j)| i + nx * j)
+        }
+    };
+
+    let mut z = Vec::with_capacity(layers);
+    let mut top = 0.0;
+    for (i, layer) in stack.copper.iter().enumerate() {
+        if !layer.thickness.is_finite() || layer.thickness <= 0.0 {
+            return Err(format!("invalid copper thickness on layer {}", layer.name));
+        }
+        z.push(top + layer.thickness * 0.5);
+        top += layer.thickness + stack.dielectrics.get(i).map_or(0.0, |d| d.thickness);
+    }
+    let mut shapes = BTreeMap::<(usize, u32), Vec<Vec<P>>>::new();
+    let mut add = |layer, net, poly: Vec<P>| {
+        let p = clip_ring(&poly, region.bounds.0);
+        if p.len() >= 3 {
+            shapes.entry((layer, net)).or_default().push(p);
+        }
+    };
+    for c in &region.zones {
+        let zz = &c.geometry;
+        add(zz.layer as usize, zz.net, zz.points.to_vec());
+    }
+    for c in &region.tracks {
+        let t = c.geometry;
+        add(t.layer as usize, t.net, track_outline(t));
+    }
+    for c in &region.pads {
+        let p = &c.geometry;
+        if p.drill > 0.0 && !p.plated {
+            continue;
+        }
+        for &l in p.layers {
+            for poly in &p.polygons {
+                add(l as usize, p.net, poly.clone());
+            }
+        }
+    }
+
+    let mut drills = Vec::new();
+    for c in &region.vias {
+        let v = c.geometry;
+        let Some(xy) = cell_of(v.at) else { continue };
+        if v.backdrill.is_some() {
+            return Err("parasitics raster does not yet support backdrilled vias in the extraction window".into());
+        }
+        if !(v.drill > 0.0 && v.size > v.drill) {
+            return Err("invalid via drill/diameter in the extraction window".into());
+        }
+        let ls: Vec<_> = (v.from as usize..=v.to as usize).collect();
+        for &l in &ls {
+            let end = l == v.from as usize || l == v.to as usize;
+            if v.remove_unused.is_none() || (end && v.remove_unused == Some(true)) {
+                add(l, v.net, disk(v.at, v.size * 0.5));
+            }
+        }
+        drills.push(Drill { xy, net: v.net, diameter: v.drill, layers: ls });
+    }
+
+    let mut cells = vec![NONE; nxy * layers];
+    let mut sites: Vec<Site> = Vec::new();
+    let mut fill = vec![0.0; nxy];
+    for ((layer, net), polys) in shapes {
+        fill.fill(0.0);
+        let refs: Vec<_> = polys.iter().map(Vec::as_slice).collect();
+        fill_fraction(&grid, &refs, 4, &mut fill);
+        for (xy, &f) in fill.iter().enumerate().filter(|&(_, &f)| f > 0.0) {
+            let slot = &mut cells[layer * nxy + xy];
+            if *slot != NONE {
+                let [x, y] = grid.center(xy % nx, xy / nx);
+                let other = sites[*slot].net;
+                return Err(format!(
+                    "nets '{}' (#{other}) and '{}' (#{net}) occupy one raster cell near {x:.4},{y:.4} mm on {}; reduce --cell-mm",
+                    region.nets.get(other as usize).map_or("", String::as_str),
+                    region.nets.get(net as usize).map_or("", String::as_str),
+                    stack.copper[layer].name
+                ));
+            }
+            *slot = sites.len();
+            sites.push(Site { layer, xy, net, fill: f.into(), island: 0 });
+        }
+    }
+    if sites.is_empty() {
+        return Err("no copper resolved in --bounds; reduce --cell-mm or select another window".into());
+    }
+
+    let mut edges = Vec::new();
+    for (a, s) in sites.iter().enumerate() {
+        let base = s.layer * nxy + s.xy;
+        let right = (s.xy % nx + 1 < nx).then(|| cells[base + 1]);
+        let down = (s.xy / nx + 1 < ny).then(|| cells[base + nx]);
+        for b in [right, down].into_iter().flatten().filter(|&b| b != NONE && sites[b].net == s.net) {
+            let width = h * 2.0 * s.fill * sites[b].fill / (s.fill + sites[b].fill);
+            let thickness = stack.copper[s.layer].thickness;
+            edges.push(Edge { a, b, width, thickness, area: width * thickness });
+        }
+    }
+
+    let requested: HashSet<_> =
+        region.terminals.iter().chain(&region.reference_pad).flat_map(|t| t.pad_indices.iter().copied()).collect();
+    let mut pad_contacts = HashMap::new();
+    let mut barrels = Vec::new();
+    let plating = plating_um * 1e-3;
+    let barrel = |a, b, d: f64| Edge {
+        a,
+        b,
+        width: d,
+        thickness: plating,
+        area: std::f64::consts::PI * plating * (d + plating),
+    };
+    for drill in drills {
+        let contacts: Vec<_> = drill
+            .layers
+            .iter()
+            .filter_map(|&l| {
+                let i = cells[l * nxy + drill.xy];
+                (i != NONE && sites[i].net == drill.net).then_some(i)
+            })
+            .collect();
+        if contacts.len() < 2 && drill.layers.len() > 1 {
+            return Err(
+                "via barrel has fewer than two resolved layer contacts; reduce --cell-mm or move --bounds".into()
+            );
+        }
+        barrels.extend(contacts.windows(2).map(|p| barrel(p[0], p[1], drill.diameter)));
+    }
+    for c in &region.pads {
+        let p = &c.geometry;
+        if p.drill > 0.0 && !p.plated {
+            continue;
+        }
+        if !p.plated && !requested.contains(&c.source_index) {
+            continue;
+        }
+        let contacts = closest_contacts(&grid, &cells, &sites, p.at, p.net, p.layers, &p.polygons);
+        if p.plated && p.drill > 0.0 {
+            barrels.extend(contacts.windows(2).map(|q| barrel(q[0], q[1], p.drill)));
+        }
+        pad_contacts.insert(c.source_index, contacts);
+    }
+    edges.extend(barrels.iter().copied());
+
+    let mut components = Components::new(sites.len());
+    for e in &edges {
+        components.join(e.a, e.b);
+    }
+    let mut islands = BTreeMap::new();
+    for (i, site) in sites.iter_mut().enumerate() {
+        let next = islands.len();
+        site.island = *islands.entry(components.root(i)).or_insert(next);
+    }
+    Ok(Mesh {
+        grid,
+        stack,
+        z,
+        sites,
+        edges,
+        barrels,
+        islands: islands.len(),
+        rho: PiParams::default().rho,
+        pad_contacts,
+    })
+}

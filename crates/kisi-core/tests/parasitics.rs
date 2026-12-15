@@ -19,10 +19,10 @@ const PCB: &str = r#"(kicad_pcb (version 20241229) (generator "pcbnew")
   (zone (net 2) (net_name "GND") (layer "B.Cu")
     (filled_polygon (layer "B.Cu") (pts (xy -1 -1) (xy 10 -1) (xy 10 5) (xy -1 5)))))"#;
 
-fn project() -> Project {
+fn project_from(pcb: &str) -> Project {
     Project::from_texts(Inputs {
         pcb_path: "amp.kicad_pcb".into(),
-        pcb: PCB.into(),
+        pcb: pcb.into(),
         pro: None,
         config: None,
         stackup: Some(StackupOverride {
@@ -36,6 +36,10 @@ fn project() -> Project {
         files: Default::default(),
     })
     .unwrap()
+}
+
+fn project() -> Project {
+    project_from(PCB)
 }
 
 fn args(flags: &[&str]) -> Result<Opts, String> {
@@ -92,4 +96,92 @@ fn invalid_bounds_and_terminal_labels_fail() {
         let opts = args(&[&["--bounds", "0,0,4,4"][..], flags].concat()).unwrap();
         assert!(run(&opts, Some(&p), None).unwrap_err().contains(message));
     }
+}
+
+const PLATES: &str = r#"(kicad_pcb (version 20241229) (generator "pcbnew")
+ (layers (0 "F.Cu" signal) (2 "B.Cu" signal))
+ (setup (stackup (layer "F.Cu" (type "copper") (thickness 0.035))
+  (layer "dielectric 1" (type "core") (thickness 0.2) (material "FR4") (epsilon_r 4) (loss_tangent 0))
+  (layer "B.Cu" (type "copper") (thickness 0.035))))
+ (net 0 "") (net 1 "TOP") (net 2 "BOT")
+ (footprint "Plate" (layer "F.Cu") (at 3 3) (property "Reference" "P1")
+  (pad "1" smd rect (at 0 0) (size 4 4) (layers "F.Cu") (net 1 "TOP"))
+  (pad "2" smd rect (at 0 0) (size 4 4) (layers "B.Cu") (net 2 "BOT"))))"#;
+
+const TRACKS: &str = r#"(kicad_pcb (version 20241229) (generator "pcbnew")
+ (layers (0 "F.Cu" signal) (2 "B.Cu" signal))
+ (net 0 "") (net 1 "OUT") (net 2 "RETURN")
+ (footprint "Endpoints" (layer "F.Cu") (at 0 0) (property "Reference" "P1")
+  (pad "1" smd rect (at 1.125 1.125) (size 0.5 0.5) (layers "F.Cu") (net 1 "OUT"))
+  (pad "2" smd rect (at 3.125 1.125) (size 0.5 0.5) (layers "F.Cu") (net 1 "OUT"))
+  (pad "3" smd rect (at 1.125 2.125) (size 0.5 0.5) (layers "F.Cu") (net 2 "RETURN"))
+  (pad "4" smd rect (at 3.125 2.125) (size 0.5 0.5) (layers "F.Cu") (net 2 "RETURN"))
+  (pad "5" smd rect (at 0.375 3.375) (size 0.5 0.5) (layers "F.Cu") (net 1 "OUT")))
+ (segment (start 1.125 1.125) (end 3.125 1.125) (width 0.5) (layer "F.Cu") (net 1))
+ (segment (start 1.125 2.125) (end 3.125 2.125) (width 0.5) (layer "F.Cu") (net 2)))"#;
+
+fn number(x: &serde_json::Value) -> f64 {
+    x.as_f64().unwrap()
+}
+
+fn solve(p: &Project, common: &[&str], options: &[&str]) -> serde_json::Value {
+    let a = args(&[common, options].concat()).unwrap();
+    let a = serde_json::from_value(serde_json::to_value(a).unwrap()).unwrap();
+    run(&a, Some(p), None).unwrap()
+}
+
+#[test]
+fn plate_es_eqs_and_fastercap() {
+    let p = project_from(PLATES);
+    let common =
+        ["--bounds", "0,0,6,6", "--cell-mm", "0.25", "--air-mm", "1", "--pad", "P1.1", "--reference-pad", "P1.2"];
+    let es = solve(&p, &common, &["--stage", "es"]);
+    let c = &es["c_maxwell_f"];
+    assert_eq!(es["electrodes"], json!([["P1.1"], ["P1.2"]]));
+    assert_eq!(es["physical_reference_pad"], "P1.2");
+    let parallel_plate = kisi_core::num::EPS0 * 4.0 * 16e-6 / 0.2e-3;
+    let mutual = -number(&c[0][1]);
+    assert!((0.85..1.35).contains(&(mutual / parallel_plate)), "{mutual} vs {parallel_plate}");
+    assert!(number(&c[0][0]) > mutual);
+    assert_eq!(c[0][1], c[1][0]);
+    let eqs = solve(&p, &common, &["--stage", "eqs", "--frequencies", "0,1e6"]);
+    let y = &eqs["y_e_s"];
+    assert_eq!(number(&y[0][0][0][0]), 0.0);
+    let ratio = number(&y[1][0][1][1]) / (std::f64::consts::TAU * 1e6 * number(&c[0][1]));
+    assert!((ratio - 1.0).abs() < 1e-8, "ES vs lossless EQS: {ratio}");
+    let leaking = solve(&p, &common, &["--stage", "eqs", "--frequencies", "0,1e6", "--sigma-sm", "1e-7"]);
+    assert!(number(&leaking["y_e_s"][0][0][0][0]) > 0.0);
+    assert!(number(&leaking["y_e_s"][0][0][1][0]) < 0.0);
+    let deck = solve(&p, &common, &["--stage", "export", "--format", "fastercap"]);
+    let panels = deck["netlist"].as_str().unwrap();
+    assert!(panels.lines().any(|line| line.starts_with("Q 1 ")));
+    assert!(panels.lines().any(|line| line.starts_with("Q 2 ")));
+    let spice = solve(&p, &common, &["--stage", "export"]);
+    assert!(spice["netlist"].as_str().unwrap().contains(".subckt kisi_parasitics p1 p2 env"));
+    assert!(spice["netlist"].as_str().unwrap().contains("Cc1_0 p2 p1"));
+}
+
+#[test]
+fn oriented_ports_ms_mqs_and_spice_export() {
+    let p = project_from(TRACKS);
+    let common = ["--bounds", "0,0,4,4", "--cell-mm", "0.25", "--port", "P1.1,P1.2", "--port", "P1.4,P1.3"];
+    let ms = solve(&p, &common, &["--stage", "ms"]);
+    let r = number(&ms["r_dc_ohm"][0][0]);
+    let expected = 1.72e-8 * 2e-3 / (0.5e-3 * 55e-6);
+    assert!((r / expected - 1.0).abs() < 0.25, "{r} vs {expected}");
+    assert_eq!(number(&ms["r_dc_ohm"][0][1]), 0.0);
+    assert!(number(&ms["l_dc_h"][0][0]) > 0.0);
+    assert!(number(&ms["l_dc_h"][0][1]) < 0.0);
+    let q = solve(&p, &common, &["--stage", "mqs", "--frequencies", "0,100,1e8", "--filaments", "1"]);
+    assert!((number(&q["z_rl_ohm"][0][0][0][0]) - r).abs() < 1e-10);
+    let low_f_l = number(&q["z_rl_ohm"][1][0][1][1]) / (std::f64::consts::TAU * 100.0);
+    assert!((low_f_l / number(&ms["l_dc_h"][0][1]) - 1.0).abs() < 1e-7);
+    assert!(number(&q["z_rl_ohm"][2][0][0][0]) > r);
+    let export = solve(&p, &common, &["--stage", "export", "--pad", "P1.1"]);
+    assert_eq!(export["pin_order"], json!(["P1.1", "P1.2", "P1.4", "P1.3", "env (outer electric reference)"]));
+    let netlist = export["netlist"].as_str().unwrap();
+    assert!(netlist.contains(".subckt kisi_parasitics p1 p2 p3 p4 env"));
+    assert!(netlist.contains("Fl1_0 0 ml0 Vs1 -"));
+    let bad = args(&["--bounds", "0,0,4,4", "--cell-mm", "0.25", "--stage", "ms", "--port", "P1.1,P1.5"]).unwrap();
+    assert!(run(&bad, Some(&p), None).unwrap_err().contains("no galvanic path"));
 }

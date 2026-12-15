@@ -66,6 +66,9 @@ kisi <command> <board.kicad_pcb> [options] – JSON on stdout
                    fab stackups & tolerances on)] [--class CLASS=PROFILE]
   parasitics       prepare a PCB region and pad terminals for parasitic extraction
                    --bounds XMIN,YMIN,XMAX,YMAX (mm) [--pad REF.PAD]… [--reference-pad REF.PAD]
+                   [--stage geometry|es|ms|export|mqs|eqs] [--port PLUS,MINUS]…
+                   [--cell-mm MM] [--air-mm MM] [--plating-um UM] [--filaments N]
+                   [--frequencies HZ,…] [--sigma-sm S_PER_M] [--format spice|fastercap] [--out FILE]
   gaps             what the analyses miss, where to find it, how to write it into <board>.kisi.json;
                    per category (impedance, channel, power) whether there is anything to check and
                    whether it is ready                           [--for impedance|channel|power]
@@ -234,22 +237,43 @@ the corners' cross-sections along the exported lanes (`--formula` leaves both at
 
 ### `parasitics`
 
+Estimate local PCB parasitics from the active stackup and a rectangular window in KiCad coordinates (mm,
+Y down). Include physical return copper and the neighboring conductors in the window. Results are quasistatic
+estimates for electrically short windows. Keep the ports fixed and vary the window and mesh to check convergence.
+
 ```sh
-kisi parasitics board.kicad_pcb --bounds 10,20,16,24 --pad U1.2 --pad R1.1 --reference-pad C1.2
+kisi parasitics board.kicad_pcb --bounds 10,20,16,24 --stage es --pad U1.2 --reference-pad C1.2
+kisi parasitics board.kicad_pcb --bounds 10,20,16,24 --stage ms --port U1.2,R1.1
+kisi parasitics board.kicad_pcb --bounds 10,20,16,24 --stage export --port U1.2,R1.1 --pad U1.2 --out board.lib
+kisi parasitics board.kicad_pcb --bounds 10,20,16,24 --stage mqs --port U1.2,R1.1 --frequencies 0,1e6,1e7
+kisi parasitics board.kicad_pcb --bounds 10,20,16,24 --stage eqs --pad U1.2 --reference-pad C1.2 --frequencies 0,1e3,1e6
 ```
 
-The current `geometry` stage lists the board primitives for the rectangular window. `--bounds` uses the board's
-XY coordinates in mm, with Y increasing downwards. It selects track, via, pad and filled-zone candidates by
-bounding-box overlap, including adjacent and unconnected copper. `extends_outside_window` refers to each
-candidate's original bounds. Filled-zone rings are clipped to the window and use the even–odd fill rule for
-holes and disconnected pieces. Track, via and pad geometry is returned in full. The JSON also carries the
-board outline, net names and active stackup with its provenance. Conductor surfaces and parasitic values will
-be produced by later stages.
+| Stage | Result and boundary conditions |
+|---|---|
+| `geometry` (default) | Board primitives and pad labels for inspecting the input. Zone rings are clipped with even–odd fill. Tracks, vias and pads carry the original geometry. `extends_outside_window` flags candidate bounds that cross the window. |
+| `es` | `c_maxwell_f` and `c_to_environment_f`, in F. A layered finite-volume Laplace solve charges each selected electrode in turn. Unselected copper islands float with zero net charge. The computational box is the electric environment reference. |
+| `ms` | `r_dc_ohm` and `l_dc_h`, in port order. DC current flows between the pads of each oriented pair. A partial-inductance projection uses this current distribution and the actual copper branches, including the selected return paths. |
+| `export` | A static SPICE `.subckt kisi_parasitics` by default, with the input pad names reported in `pin_order`. Use `--pad` for the capacitive part and `--port` for the RL part. Connect the optional `env` pin to the circuit's environment reference. The coupled series model uses resistors, ideal controlled sources and inductors. The alternative `--format fastercap` writes conductor panels in metres for a homogeneous air reference. With `--out` the file is written to that path, otherwise the text is under `netlist`. |
+| `mqs` | `z_rl_ohm` indexed by frequency, row port and column port. The complex solve accounts for inductive current redistribution, including coupling among the specified paths. `--filaments` controls the subdivision through the copper thickness. |
+| `eqs` | `y_e_s` indexed by frequency, row electrode and column electrode. The electric grid solves conduction and displacement currents with the stackup permittivities and loss tangents. Use `--sigma-sm` for an assumed laminate DC conductivity. At zero frequency the output is a conductance matrix. |
 
-Each `--pad REF.PAD` labels a terminal using a footprint reference and pad number. `--reference-pad` labels an
-optional physical reference using the same syntax. A label maps to the matching pad instances in the window
-through their `source_index`. Multiple pads of the same net can be labelled independently. This mapping leaves
-electrical connectivity and the solver's voltage reference to the extraction stage.
+Complex entries are `[real, imaginary]`. `--pad REF.PAD` selects an equipotential copper island and
+`--reference-pad REF.PAD` labels an additional physical electrode. Multiple labels on one island share a matrix
+row. The reference pad's coupling is available as an ordinary row. `--port PLUS,MINUS` selects a pair of physical
+pad contacts joined by copper inside the window. Specify the forward and return paths of a circuit as separate
+pairs when the component models close the external loop. In a combined SPICE model, choose one capacitive pad per
+island and put that pad at a port endpoint when the island has an RL model. The exported RL pairs on an island
+must form a tree.
+
+The raster uses KiCad tracks, filled zones, pad polygons and plated connections. Grid resolution limits the gaps
+and narrow tracks it can resolve. The electric field uses a finite air box around a rectangular laminate window,
+voxelised conductor surfaces, and approximate barrel footprints. The magnetic field uses regularised filament
+integrals and one current channel per via barrel. Resolve thin copper through-depth effects by varying
+`--cell-mm` and `--filaments`; these are approximate models for small windows. Estimated via plating defaults
+to the existing PI value of 25 µm. Backdrilled vias require a separate model. The CLI reports a mesh-budget error
+for larger systems. The FasterCap panel deck provides a homogeneous reference geometry. The layered solver
+results, MQS sweeps and EQS sweeps are returned directly as JSON.
 
 ### `gaps`
 Missing or default data: each gap has `id`, `priority` (high, medium, low), `area`, `issue`, `affects`, `views`
@@ -327,10 +351,10 @@ The text above. `kisi.mjs` also accepts `--version`.
 | `--h W/m²K` | `thermal` | surface coefficient per side instead of the convection correlations |
 | `--via-cavity` | `net`, `check`, `report` | experimental: the via models' plane pairs as finite cavities (board edges, stitching vias, decoupling capacitors – estimated parasitics); slower |
 | `--via-returns` | `net`, `check`, `report` | experimental: return groups per plane pair in the via models (a return via shorts only the pairs it joins; capacitors close supply/ground pairs) |
-| `--out FILE` | `report`, `export` | where to write the report (default `analysis/kisi.json` next to the board) or the export's folder (default `analysis/export/<name>`) |
+| `--out FILE` | `report`, `export`, `parasitics --stage export` | for parasitics, the output file; for other commands, where to write the report (default `analysis/kisi.json` next to the board) or the export's folder (default `analysis/export/<name>`) |
 | `--lane NAME` | `export` | the lane to export (a net of it) |
 | `--bus NAME` | `export` | the bus to export, all its lanes (as `kisi interfaces` names it) |
-| `--format LIST` | `export` | `lib`, `spice`, `xyce`, `ltspice`, `touchstone`, `kicad` (comma-separated; default all) |
+| `--format LIST` | `export`, `parasitics --stage export` | for parasitics, `spice` or `fastercap`; for channel export, `lib`, `spice`, `xyce`, `ltspice`, `touchstone`, `kicad` (comma-separated; default all) |
 | `--fmax GHZ` | `export` | top frequency of the compact model's cells (or the ladders) and the Touchstone grid (default 25 GHz, at least 1.25 × the bit rate); `profile`: 5 × Nyquist of the lane's profile or 0.5 / t_r of its edge, the higher |
 | `--fmin GHZ` | `export` | start and step of the frequency grid (default f max / 500) |
 | `--kicad-style STYLE` | `export` | `detailed` (one symbol per element, default) or `compact` (the lane as one symbol) |
@@ -339,6 +363,14 @@ The text above. `kisi.mjs` also accepts `--version`.
 | `--bounds XMIN,YMIN,XMAX,YMAX` | `parasitics` | extraction window in KiCad board coordinates (mm) |
 | `--pad REF.PAD` | `parasitics` | label a terminal at a footprint pad (repeatable) |
 | `--reference-pad REF.PAD` | `parasitics` | label the physical reference pad |
+| `--stage STAGE` | `parasitics` | `geometry`, `es`, `ms`, `export`, `mqs` or `eqs` |
+| `--port PLUS,MINUS` | `parasitics` | orient a galvanic pad pair (repeatable) |
+| `--cell-mm MM` | `parasitics` | copper raster pitch (default: window length / 16, bounded to 0.10–0.50 mm) |
+| `--air-mm MM` | `parasitics` | electric-box padding (default: quarter of the longest window side, at least two cells) |
+| `--plating-um UM` | `parasitics` | via and plated-pad barrel thickness (default 25 µm, estimated) |
+| `--filaments N` | `parasitics --stage mqs` | through-thickness current channels per in-plane branch, 1–12 (default 3) |
+| `--frequencies HZ,…` | `parasitics --stage mqs/eqs` | ascending list of up to 32 frequencies in Hz, including optional DC |
+| `--sigma-sm S_PER_M` | `parasitics --stage eqs` | assumed DC conductivity of the laminate (default zero) |
 | `--for VIEW` | `gaps` | only the gaps of one category: `impedance`, `channel` or `power` |
 | `--formula` | field-solver commands | no field solver (formula impedances) |
 | `--field-time S` | field-solver commands | time budget for new solves, default 120 s |

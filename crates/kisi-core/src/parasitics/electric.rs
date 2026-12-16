@@ -3,7 +3,7 @@
 use super::mesh::{Components, Mesh, MM, NONE};
 use super::Terminal;
 use crate::num::{Cx, EPS0};
-use kisi_sparse::{ComplexPattern, SymbolicLu};
+use kisi_sparse::{ComplexLu, ComplexPattern, RealCholesky, SymbolicLu};
 use std::fmt::Write;
 
 const MAX_VOXELS: usize = 32_000;
@@ -443,6 +443,57 @@ struct FactorPattern {
     symbolic: Option<SymbolicLu>,
 }
 
+enum GridFactor {
+    Empty,
+    Real { factor: RealCholesky, imaginary: bool },
+    Complex(Box<ComplexLu>),
+}
+
+fn grid_factor(
+    next: usize,
+    unknown: &[usize],
+    faces: &[(usize, usize, Cx)],
+    factor: &mut Option<FactorPattern>,
+) -> Result<GridFactor, String> {
+    if next == 0 {
+        return Ok(GridFactor::Empty);
+    }
+    let stamps = || {
+        faces.iter().flat_map(|&(a, b, y)| {
+            [(unknown[a], unknown[b]), (unknown[b], unknown[a])].into_iter().flat_map(move |(i, j)| {
+                [(i != NONE).then_some((i, i, y)), (i != NONE && j != NONE).then_some((i, j, y.scale(-1.0)))]
+                    .into_iter()
+                    .flatten()
+            })
+        })
+    };
+    let failed = |e| format!("electric grid factorisation failed ({e}); check mesh and material values");
+    let imaginary = faces.iter().all(|&(_, _, y)| y.re == 0.0);
+    if imaginary || faces.iter().all(|&(_, _, y)| y.im == 0.0) {
+        // A common j factor cancels from the nodal equations in lossless EQS.
+        let lower = stamps().filter(|&(i, j, _)| i >= j).map(|(i, j, y)| (i, j, if imaginary { y.im } else { y.re }));
+        let factor = RealCholesky::from_lower(next, lower).map_err(failed)?;
+        return Ok(GridFactor::Real { factor, imaginary });
+    }
+    let mut values = Vec::new();
+    let mut positions = factor.is_none().then(Vec::new);
+    for (i, j, y) in stamps() {
+        values.push((y.re, y.im));
+        if let Some(p) = &mut positions {
+            p.push((i, j));
+        }
+    }
+    if let Some(positions) = positions {
+        let pattern =
+            ComplexPattern::new(next, &positions).map_err(|e| format!("invalid electric grid matrix pattern ({e})"))?;
+        *factor = Some(FactorPattern { pattern, symbolic: None });
+    }
+    let factor = factor.as_mut().unwrap();
+    let (lu, sym) = factor.pattern.lu(&values, factor.symbolic.take()).map_err(failed)?;
+    factor.symbolic = Some(sym);
+    Ok(GridFactor::Complex(Box::new(lu)))
+}
+
 fn dirichlet(
     m: usize,
     next: usize,
@@ -452,40 +503,7 @@ fn dirichlet(
     factor: &mut Option<FactorPattern>,
 ) -> Result<Matrix, String> {
     let zero = Cx::new(0.0, 0.0);
-    let mut values = Vec::new();
-    let mut positions = factor.is_none().then(Vec::new);
-    for &(a, b, y) in faces {
-        for (i, j) in [(unknown[a], unknown[b]), (unknown[b], unknown[a])] {
-            if i != NONE {
-                values.push((y.re, y.im));
-                if let Some(p) = &mut positions {
-                    p.push((i, i));
-                }
-                if j != NONE {
-                    values.push((-y.re, -y.im));
-                    if let Some(p) = &mut positions {
-                        p.push((i, j));
-                    }
-                }
-            }
-        }
-    }
-    let lu = if next > 0 {
-        if let Some(positions) = positions {
-            let pattern = ComplexPattern::new(next, &positions)
-                .map_err(|e| format!("invalid electric grid matrix pattern ({e})"))?;
-            *factor = Some(FactorPattern { pattern, symbolic: None });
-        }
-        let factor = factor.as_mut().unwrap();
-        let (lu, sym) = factor
-            .pattern
-            .lu(&values, factor.symbolic.take())
-            .map_err(|e| format!("electric grid factorisation failed ({e}); check mesh and material values"))?;
-        factor.symbolic = Some(sym);
-        Some(lu)
-    } else {
-        None
-    };
+    let lu = grid_factor(next, unknown, faces, factor)?;
     let mut response = vec![vec![zero; m]; m];
     for driven in 0..m {
         let mut rhs = vec![(0.0, 0.0); next];
@@ -503,13 +521,14 @@ fn dirichlet(
                 rhs[i].1 += y.im;
             }
         }
-        let values = lu
-            .as_ref()
-            .map(|l| l.solve(&[rhs]))
-            .transpose()
-            .map_err(|e| format!("electric grid solve failed ({e})"))?
-            .and_then(|mut x| x.pop())
-            .unwrap_or_default();
+        let values = match &lu {
+            GridFactor::Empty => Ok(Vec::new()),
+            GridFactor::Real { factor, imaginary } => factor
+                .solve(rhs.into_iter().map(|(re, im)| if *imaginary { im } else { re }))
+                .map(|v| v.into_iter().map(|x| (x, 0.0)).collect()),
+            GridFactor::Complex(lu) => lu.solve(&[rhs]).map(|mut x| x.pop().unwrap()),
+        }
+        .map_err(|e| format!("electric grid solve failed ({e})"))?;
         let voltage = |i| {
             if i == driven {
                 Cx::new(1.0, 0.0)

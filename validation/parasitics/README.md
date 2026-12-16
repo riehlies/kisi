@@ -1,0 +1,99 @@
+# Local PCB parasitics validation
+
+The coupons in this directory cover two classes of PCB problems. The air and FR4 plates and the coplanar guard exercise the capacitance matrix for small, high-impedance nodes. The plated via and coupled tracks exercise DC resistance, magnetic coupling and frequency-dependent impedance. All coordinates in the KiCad fixtures and deck generator are in mm. The reference matrices are in F and Ω, with impedance stored as `[real, imaginary]` pairs.
+
+## Run the comparisons
+
+```sh
+cargo build --release
+python3 validation/parasitics/validate_references.py target/release/kisi --out comparison.json
+python3 validation/parasitics/compare_spice.py target/release/kisi
+```
+
+[The stored FastCap and FastHenry matrices](references/solver_matrices.json) and [the independent finite-volume refinement](references/boxed_refinement.json) make the first command runnable with standard Python and a built CLI. The comparison prints signed errors relative to the reference. It checks agreement with the independent solver on the identical grid. `--max-error-percent 2` additionally enforces an engineering tolerance across every case, and currently exits with an error. The second command uses ngspice for DC, AC and transient checks of the exported circuit against the extracted port responses. Reference agreement and circuit readback exercise different parts of the implementation.
+
+| Coupon | Geometry and observable | Reference |
+|---|---|---|
+| `references/air_plates.kicad_pcb` | Two 4 × 4 mm copper plates, 0.2 mm air gap, 35 µm copper. Driving-point and mutual C | FastCap in free space and with a grounded enclosure. Independent finite-volume refinement in the enclosure |
+| `parallel_plates.kicad_pcb` | Same plate area and gap, εr = 4. Mutual C and DC leakage | Ideal parallel plates, `C = εA/d` and `G = σA/d`. The C formula omits fringing |
+| `references/air_guard.kicad_pcb` | Three 0.75 × 2 mm coplanar strips with 0.75 mm gaps. Drive-to-sense C with floating or grounded guard | FastCap in free space and in the enclosure. Independent finite-volume refinement. Floating guard eliminated by zero net charge |
+| `references/plated_via.kicad_pcb` | A 0.25 mm drill, 25 µm plating and 0.535 mm current path. DC R | Uniform annular barrel, `R = ρl/A` |
+| `coupled_tracks.kicad_pcb` | Two 2 mm long, 0.50 mm wide traces with 1 mm centre spacing and opposite port orientations. DC R, low-frequency mutual L and complex Z from 1 kHz to 1 GHz | Analytic straight rectangular strip and thin parallel filaments. FastHenry2 strips with the same port orientations and without the coupon's PCB pads, which changes the current injection geometries |
+
+Regenerate the references with the original [MIT FastCap 2.0](https://www.rle.mit.edu/cpg/codes/fastcap-2.0-18Sep92.tgz) and [FastHenry2 R3.0.1](https://github.com/ediloren/FastHenry2/tree/R3.0.1). The generator makes independent analytic conductor surfaces and rectangular volumes. It uses no Kisi data as input. For the finite-volume comparison install NumPy, SciPy and PyAMG. The finest refinement has 1.45 million cells and can take substantially more memory than the CLI cases.
+
+```sh
+python3 validation/parasitics/generate_references.py --fastcap /path/to/fastcap \
+  --fasthenry /path/to/fasthenry --out validation/parasitics/references/solver_matrices.json
+python3 validation/parasitics/boxed_laplace.py --out validation/parasitics/references/boxed_refinement.json
+```
+
+## Electric model and discretisation error
+
+For the air plate example, the original CLI used `--bounds 0,0,6,6 --cell-mm 0.25 --air-mm 1.4`. It grounds the field box at x and y = −1.5 to 7.5 mm and z = −1.4 to 1.67 mm. To match that boundary in FastCap, add the same box as a conductor and hold it at 0 V by taking the plate submatrix of the full Maxwell C matrix. The original 8.18% difference decomposes as follows at the original 0.25 mm plate panel pitch. Percentages use the original open result as denominator.
+
+| Air plates | Mutual C | Step from previous row |
+|---|---:|---:|
+| FastCap, open | 0.792222 pF | |
+| FastCap with grounded box, 0.5 mm box panels | 0.763222 pF | −3.66 percentage points |
+| Kisi (36 × 36 × 15 cells) | 0.727381 pF | −4.52 percentage points |
+| Independent finite volume, identical grid | 0.727381 pF | within 0.000001 percentage points |
+
+Fine FastCap panels give 0.798517 pF open and 0.770758 pF boxed. Relative to these runs the original Kisi grid gives −8.91% and −5.63%, respectively. Last refinements still shift the BEM result by 0.2% open and 0.4% boxed, so the finest values have residual discretisation error. For the fixed box, subdividing the gap from one to four cells at 0.25 mm XY pitch raises the independent result to 0.733049 pF. Refining both XY and the vertical air and gap gives 0.758157 pF (−1.64% versus fine boxed FastCap) on 144 × 144 × 70 cells. The CLI currently has a 32,000-cell limit. The driving-point and mutual terms move differently, so a uniform multiplier would distort the Maxwell matrix.
+
+The guard is more sensitive to the box. Grounded and floating guard cases use the same conductor geometries. For the floating case the grounded-box potential is held fixed and the guard's zero-charge equation is eliminated from the matrix.
+
+| Coplanar guard | Grounded guard, mutual C (fF) | Floating guard, mutual C (fF) |
+|---|---:|---:|
+| FastCap, fine open | 5.035 | 9.425 |
+| FastCap, fine boxed | 0.554 | 2.014 |
+| Kisi, 19,440 cells | 0.493 | 1.407 |
+| Independent finite volume, 1.45 million cells, boxed | 0.554 | 1.918 |
+
+The coarse-grid result agrees with the independent same-grid solve. A close grounded box intercepts most of the fringing coupling on this coupon. Refinement recovers much of the remaining boxed difference. The data support solving the appropriate outer boundary first, then refining near conductor edges, at thin gaps and across dielectric interfaces.
+
+## Resistance and magnetic coupling
+
+The analytic via DC comparison agrees to the printed precision. The FR4 example gives +0.42% for mutual C versus the ideal plate formula, and its DC leakage agrees to the printed precision. For the coupled tracks at 1 kHz, the Kisi result differs from the fine FastHenry reference by +6.43% in `R11`, −9.41% in `X11` and +0.97% in `X12`. The different current injection regions affect the comparison, especially the self terms. With the current three through-thickness subdivisions and 0.25 mm XY pitch the 650-filament limit blocks finer runs on this coupon at either 6 subdivisions or 0.125 mm XY pitch. The model still needs a converged, geometry-matched test of current crowding.
+
+At 10 MHz Kisi and the 11 × 7 FastHenry reference differ by −21.2% in `R11`. The two FastHenry runs (7 × 3 and 11 × 7) still differ by 1.6% there, growing to 24% at 100 MHz and 62% at 1 GHz. Treat the two highest-frequency `R11` comparisons as convergence diagnostics. The range for `X12` is +0.7% to +1.1% over this sweep, and it changes by less than 0.2% between the two FastHenry discretisations. A good mutual reactance comparison alone leaves the AC loss unresolved.
+
+## Runtime, memory and parallel jobs
+
+```sh
+python3 validation/parasitics/benchmark.py --native target/release/kisi --mjs dist/kisi.mjs \
+  --baseline-mjs /path/to/previous/kisi.mjs --out benchmark.json
+```
+
+The benchmark starts a fresh process for each sample. It uses Linux `wait4` for peak resident memory (RSS) and reports the final allocated WASM linear-memory capacity separately. The OS can leave linear-memory pages nonresident, so the two metrics can differ. `--only` selects cases. `--batch-jobs 0` skips the parallel batch. Listed times include startup and are medians of three runs unless stated otherwise. The host used an AMD EPYC 9V74, nine logical CPUs available to the process, Node 24.24.0 and the pinned Rust 1.99.1 toolchain. Absolute times vary with machine load.
+
+| `kisi.mjs` build | Bundle (bytes) | Compressed embedded engine (bytes) | `help` peak RSS (MiB) | `help` WASM capacity (MiB) |
+|---|---:|---:|---:|---:|
+| `5c1daf8`, before the parasitics CLI | 2,843,988 | 1,861,998 | 70.7 | 1.375 |
+| `8ca10cc`, complex LU for electric grids | 2,940,888 | 1,934,671 | 71.8 | 1.4375 |
+| Real Cholesky for real or purely imaginary electric grids | 2,984,876 | 1,967,661 | 72.2 | 1.4375 |
+
+The bundle grows by 140,888 bytes (+4.95%) versus the build before the parasitics CLI. Of this, 43,988 bytes are added by the reusable real Cholesky path. The factorisation is shared across terminal excitations. A purely imaginary EQS system has a common `j` factor, which cancels out of the system for the unknown voltages. The new path preserves the field discretisation and its accuracy. A nonzero loss tangent or added leakage can make AC systems genuinely complex, so these still use sparse complex LU. A zero-conductivity sweep with constant loss tangent reuses a single numerical result via linear frequency scaling.
+
+| Case | Native s | Native RSS (MiB) | Node s | Node RSS (MiB) | WASM capacity (MiB) |
+|---|---:|---:|---:|---:|---:|
+| ES, 2,916 cells | 0.015 | 13.6 | 0.214 | 97 | 6.1 |
+| ES, 19,440 cells, previous build | 1.27 | 356 | 4.34 | 508 | 457.1 |
+| ES, 19,440 cells | 0.17 | 46.6 | 0.74 | 128 | 48.1 |
+| ES, 30,400 cells, previous build | 4.01 | 803 | 16.21 | 1,093 | 1,202.3 |
+| ES, 30,400 cells | 0.46 | 87 | 1.66 | 169 | 95.8 |
+| EQS, 19,440 cells, zero conductivity and loss, 16 frequencies | 0.15 | 46.6 | 0.71 | 128 | 48.1 |
+| EQS, 19,440 cells, laminate conductivity 1 µS/m, 16 frequencies (one run) | 18.47 | 357 | 66.72 | 511 | 457.1 |
+| MS, two tracks | 0.003 | 13.6 | 0.21 | 79 | 1.6 |
+| MQS, two tracks, seven frequencies | 0.057 | 15.0 | 0.38 | 104 | 11.7 |
+| Combined MQS/EQS SPICE export, two tracks | 0.79 | 197 | 3.37 | 359 | 365.8 |
+
+Independent region or board jobs parallelise without changing the model. Eight 19,440-cell ES jobs gave the following throughput. The memory column is a conservative budget obtained by summing the largest individual RSS peaks in each concurrent batch. Real simultaneous totals can be lower.
+
+| Processes | Native jobs/s | Native RSS budget (MiB) | Node jobs/s | Node RSS budget (MiB) |
+|---:|---:|---:|---:|---:|
+| 1 | 6.44 | 47 | 1.59 | 131 |
+| 2 | 12.92 | 94 | 3.29 | 261 |
+| 4 | 18.03 | 187 | 5.51 | 523 |
+
+One extraction still runs its field factorisation on one thread. In ES the main cost is the factorisation, which can fill in far beyond the original sparse stencil. Independent terminal excitations share that factorisation, so batching the right-hand sides would reuse it and requires memory for each extra column. Conductive EQS and MQS have independent per-frequency numerical factorizations. A bounded worker pool can parallelise these and should account for one numerical factor per active frequency and retain symbolic reuse within a worker. For MQS, the dense filament coupling matrix costs O(F²) storage and assembly, and a dense factorisation costs up to O(F³). Parallel assembly can distribute disjoint blocks of the symmetric matrix. Krylov iteration with a matrix-free or compressed coupling operator would address the present size limit before increasing the filament count substantially. Partitioning the board into separate jobs is appropriate when cross-region coupling is negligible for the requested outputs.

@@ -294,7 +294,8 @@ electric-only subcircuit, use `--format spice` with `--pad` and `--eqs-at`. The 
 electric reference in both formats.
 
 Run the independent ngspice readback with
-`python3 validation/parasitics/compare_spice.py target/release/kisi`.
+`python3 validation/parasitics/compare_spice.py target/release/kisi`. See the
+[reference coupons and resource benchmarks](../validation/parasitics/README.md) for field accuracy and memory measurements.
 
 ### `gaps`
 Missing or default data: each gap has `id`, `priority` (high, medium, low), `area`, `issue`, `affects`, `views`

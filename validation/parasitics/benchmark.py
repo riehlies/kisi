@@ -44,6 +44,8 @@ def cli_args(board, grid, *args):
 
 def workloads():
     plates = HERE / "references" / "air_plates.kicad_pcb"
+    guard = HERE / "references" / "air_guard.kicad_pcb"
+    buck = HERE / "references" / "buck_loop.kicad_pcb"
     tracks = HERE / "coupled_tracks.kicad_pcb"
     return {
         "help": ["help"],
@@ -52,6 +54,14 @@ def workloads():
         "es_air_large": cli_args(plates, ["--bounds", "0,0,6,6", "--cell-mm", "0.25", "--air-mm", "1.8"], *PADS, "--stage", "es"),
         "es_air_open_refined": cli_args(
             plates, ["--bounds", "0,0,6,6", "--cell-mm", "0.125", "--boundary", "open"], *PADS, "--stage", "es",
+        ),
+        "es_guard_local_xy": cli_args(
+            guard, ["--bounds", "0,0,6,6", "--cell-mm", "0.25", "--boundary", "open"],
+            *PADS, "--pad", "P1.3", "--stage", "es", "--refine-xy", "2",
+        ),
+        "es_guard_uniform_xy": cli_args(
+            guard, ["--bounds", "0,0,6,6", "--cell-mm", "0.0625", "--boundary", "open"],
+            *PADS, "--pad", "P1.3", "--stage", "es",
         ),
         "eqs_16_sigma_zero": cli_args(
             plates, PLATE_GRID, *PADS, "--stage", "eqs", "--frequencies", FREQUENCIES,
@@ -70,6 +80,10 @@ def workloads():
         "mqs_7_tracks": cli_args(
             tracks, TRACK_GRID, *PORTS, "--stage", "mqs",
             "--frequencies", "0,1e4,1e5,1e6,1e7,1e8,1e9",
+        ),
+        "mqs_buck_volume": cli_args(
+            buck, TRACK_GRID, *PORTS, "--stage", "mqs", "--port-contact", "area", "--width-filaments", "2",
+            "--volume-inductance", "--frequencies", "0,1e3,1e5,1e6,1e7,1e8",
         ),
         "combined_export": cli_args(
             tracks, TRACK_GRID, *PORTS, "--pad", "P1.1", "--pad", "P1.4",

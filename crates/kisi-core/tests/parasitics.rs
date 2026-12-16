@@ -169,6 +169,12 @@ fn open_boundary_recovers_guard_coupling_and_preserves_eqs() {
     let fine_c = number(&fine["c_maxwell_f"][0][2]);
     assert!((fine_c / reference - 1.0).abs() < 0.09, "{fine_c}");
     assert!((fine_c - reference).abs() < (c - reference).abs());
+    let local = solve(&p, &common, &["--stage", "es", "--boundary", "open", "--refine-xy", "2", "--check-convergence"]);
+    let local_c = number(&local["c_maxwell_f"][0][2]);
+    let delta = number(&local["model"]["electric"]["convergence"]["c_delta_f"][0][2]);
+    assert!((local_c / reference - 1.0).abs() < 0.075, "{local_c}");
+    assert!(delta < 0.0 && delta.abs() < (local_c - c).abs());
+    assert_eq!(local["c_maxwell_f"][0][2], local["c_maxwell_f"][2][0]);
 }
 
 #[test]
@@ -193,6 +199,9 @@ fn distributed_ports_and_surface_filaments_preserve_dc() {
             "area",
             "--filaments",
             "5",
+            "--width-filaments",
+            "2",
+            "--volume-inductance",
             "--surface-filaments",
             "--frequencies",
             "0,1e7",
@@ -219,6 +228,39 @@ fn distributed_ports_and_surface_filaments_preserve_dc() {
         ],
     );
     assert!(model["netlist"].as_str().unwrap().contains(".subckt kisi_parasitics"));
+}
+
+#[test]
+fn buck_loop_volume_operator_preserves_dc_and_reciprocity() {
+    let p = project_with_stackup(include_str!("../../../validation/parasitics/references/buck_loop.kicad_pcb"), None);
+    let common = [
+        "--bounds",
+        "0,0,4,4",
+        "--cell-mm",
+        "0.25",
+        "--port",
+        "P1.1,P1.2",
+        "--port",
+        "P1.4,P1.3",
+        "--port-contact",
+        "area",
+    ];
+    let ms = solve(&p, &common, &["--stage", "ms", "--volume-inductance"]);
+    let mqs = solve(
+        &p,
+        &common,
+        &["--stage", "mqs", "--volume-inductance", "--width-filaments", "2", "--frequencies", "0,1e6,1e7"],
+    );
+    let z = &mqs["z_rl_ohm"];
+    assert!((number(&z[0][1][1][0]) / number(&ms["r_dc_ohm"][1][1]) - 1.0).abs() < 1e-8);
+    for matrix in z.as_array().unwrap().iter().skip(1) {
+        assert!((number(&matrix[0][1][1]) - number(&matrix[1][0][1])).abs() < 1e-10);
+        let loop_r: f64 =
+            matrix.as_array().unwrap().iter().flat_map(|row| row.as_array().unwrap()).map(|x| number(&x[0])).sum();
+        let loop_x: f64 =
+            matrix.as_array().unwrap().iter().flat_map(|row| row.as_array().unwrap()).map(|x| number(&x[1])).sum();
+        assert!(loop_r > 0.0 && loop_x > 0.0);
+    }
 }
 
 #[test]

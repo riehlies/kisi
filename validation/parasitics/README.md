@@ -129,3 +129,41 @@ Follow-up resource measurements on the same host are single runs. RSS for Node i
 | Conductive EQS, four frequencies, two workers | 2.46 | 702 | 8.60 | 982 |
 
 The follow-up `kisi.mjs` measures 3,008,317 bytes, up 23,441 bytes from the real Cholesky build and up 164,329 bytes relative to the build before the parasitics CLI. The standard reference test and ngspice readback use serial execution by default. Pass `--workers 2` to `validate_references.py` to also run its MQS sweeps with two requested workers.
+
+## Local electric refinement and inductance volume integration
+
+The open solver can refine the base 0.25 mm raster around copper edges with `--refine-xy 2`. The algorithm subdivides the two tensor-grid intervals adjoining each resolved edge, re-evaluates copper occupancy in partially covered cells from the original polygon union, and reduces vertical spacing near the board. The base raster still defines conductor connectivity and barrel footprints. For ES, `--check-convergence` returns the signed change of each Maxwell entry relative to the preceding level. This change tracks sensitivity to refinement. The independent FastCap comparison also includes the remaining modelling and boundary errors.
+
+```sh
+python3 validation/parasitics/validate_references.py target/release/kisi --refine-xy 2
+```
+
+| Open ES at 12 mm air padding | Plate cells | Plate mutual C (pF) | Guard cells | Fixed-guard mutual C (fF) | Floating-guard mutual C (fF) |
+|---|---:|---:|---:|---:|---:|
+| Base 0.25 mm | 31,768 | 0.762612 | 31,768 | 4.310 | 7.580 |
+| Local level 1 | 44,100 | 0.776528 | 52,500 | 4.584 | 8.364 |
+| Local level 2 | 77,500 | 0.785843 | 114,700 | 4.703 | 8.761 |
+| Local level 3 | 191,664 | 0.790221 | 354,288 | 4.727 | 8.901 |
+| Uniform XY at 0.0625 mm | 375,100 | 0.786638 | 375,100 | 4.773 | 8.889 |
+| Fine FastCap | | 0.798517 | | 5.035 | 9.425 |
+
+For MS, MQS and SPICE export, `--volume-inductance` integrates the longitudinal Neumann kernel analytically over nearby parallel branches. It uses quadrature over the difference distributions of the transverse rectangular cross sections, including self terms. Distant channel pairs use unsoftened centreline quadrature. A via is represented by a square cross section of the same plated area for this integral. The original softened line kernel remains the default. The branch endpoints and current continuity are shared by both kernels.
+
+The `buck_loop.kicad_pcb` coupon contains a 2 mm forward strip, a wider bottom return strip and two plated through connections. The two ports both follow the current around the external loop, so the scalar loop impedance is the sum of all four matrix entries. [The FastHenry generator](generate_references.py) represents the same strip lengths and layer separation with solid square via bars of the same conducting area. The reference samples the loop at 1 kHz to 100 MHz. `11x7` and `7x3` denote the strip cross-section subdivisions used by FastHenry. The reference approximates the pad transitions as strip and bar junctions. At 1 kHz the DC-equivalent loop resistance is 3.734 mΩ in FastHenry and 3.906 mΩ in Kisi. The resistance reference changes by 33% at 100 MHz between the two FastHenry meshes, so the highest-frequency values are convergence diagnostics.
+
+| Case at 10 MHz | `R` error vs 11×7 FastHenry | `L` error vs 11×7 FastHenry |
+|---|---:|---:|
+| Straight strips, 2 depth × 6 width, softened kernel (`R11`, `X11/ω`) | −15.6% | +1.5% |
+| Straight strips, same subdivisions, volume kernel (`R11`, `X11/ω`) | −7.7% | +0.2% |
+| Buck loop, 3 depth × 2 width, softened kernel | −22.9% | +0.3% |
+| Buck loop, same subdivisions, volume kernel | −18.8% | +3.8% |
+| Buck loop, 2 depth × 4 width, volume kernel | −10.9% | +2.5% |
+
+The volume option improves the straight-strip and loop resistance comparisons at 10 MHz. Loop inductance and higher-frequency resistance still depend on the port transitions and the width and thickness discretisation. The dense MQS solve remains limited to 650 filaments.
+
+| Guard extraction | Native s | Native RSS (MiB) | Node s | Node RSS (MiB) |
+|---|---:|---:|---:|---:|
+| Local XY level 2 | 2.34 | 53 | 4.71 | 123 |
+| Uniform XY at 0.0625 mm | 14.05 | 160 | 24.07 | 220 |
+
+These are single process runs on the benchmark host described above. The Buck sweep with volume integration at six frequencies took 0.14 s and 17 MiB natively, or 0.79 s and 106 MiB in Node. The `kisi.mjs` bundle measures 3,021,157 bytes, 12,840 bytes above the preceding build. Native and Node comparisons agreed for all 188 recorded quantities, and ngspice reproduced the locally refined guard capacitance and the volume-integrated Buck subcircuit.

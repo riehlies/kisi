@@ -66,6 +66,7 @@ struct Filament {
     dl: [f64; 3],
     pos: [[f64; 3]; 3],
     radius2: f64,
+    dimensions: [f64; 3],
 }
 
 impl Filament {
@@ -86,7 +87,17 @@ impl Filament {
         let length = dot(dl, dl).sqrt();
         let k = (3.0f64 / 5.0).sqrt();
         let pos = [-k, 0.0, k].map(|s| std::array::from_fn(|i| a[i] * MM + (0.5 + 0.5 * s) * dl[i]));
-        let radius = (edge.width * lateral.fraction + edge.thickness * depth.fraction) * MM * 0.20;
+        let width = edge.width * lateral.fraction * MM;
+        let thickness = edge.thickness * depth.fraction * MM;
+        let radius = (width + thickness) * 0.20;
+        let dimensions = if dl[0] != 0.0 {
+            [length, width, thickness]
+        } else if dl[1] != 0.0 {
+            [width, length, thickness]
+        } else {
+            let side = edge.area.sqrt() * MM;
+            [side, side, length]
+        };
         Self {
             a: edge.a,
             b: edge.b,
@@ -94,23 +105,34 @@ impl Filament {
             dl,
             pos,
             radius2: radius * radius,
+            dimensions,
         }
     }
 
-    fn partial_l(&self, b: &Self) -> f64 {
-        let dot = dot(self.dl, b.dl);
-        if dot == 0.0 {
+    fn partial_l(&self, b: &Self, volume: bool) -> f64 {
+        let axial = dot(self.dl, b.dl);
+        if axial == 0.0 {
             return 0.0;
         }
+        let prefactor = MU0 / (4.0 * std::f64::consts::PI);
+        if volume {
+            let d = std::array::from_fn(|i| self.pos[1][i] - b.pos[1][i]);
+            let scale = self.dimensions.into_iter().chain(b.dimensions).fold(0.0, f64::max);
+            if dot(d, d) < (4.0 * scale).powi(2) {
+                let axis = self.dl.iter().position(|&x| x != 0.0).unwrap();
+                return prefactor * axial.signum() * super::volume::parallel(self.dimensions, b.dimensions, d, axis);
+            }
+        }
+        let soften = if volume { 0.0 } else { self.radius2 + b.radius2 };
         let weights = [5.0 / 18.0, 4.0 / 9.0, 5.0 / 18.0];
         let mut sum = 0.0;
         for (i, a) in self.pos.iter().enumerate() {
             for (j, bpos) in b.pos.iter().enumerate() {
                 let r2 = (a[0] - bpos[0]).powi(2) + (a[1] - bpos[1]).powi(2) + (a[2] - bpos[2]).powi(2);
-                sum += weights[i] * weights[j] / (r2 + self.radius2 + b.radius2).sqrt();
+                sum += weights[i] * weights[j] / (r2 + soften).sqrt();
             }
         }
-        MU0 / (4.0 * std::f64::consts::PI) * dot * sum
+        prefactor * axial * sum
     }
 }
 
@@ -133,6 +155,7 @@ pub(super) struct FilamentLayout {
     pub depth: usize,
     pub width: usize,
     pub surface: bool,
+    pub volume: bool,
 }
 
 fn slices(n: usize, surface: bool) -> impl Iterator<Item = Slice> {
@@ -194,7 +217,7 @@ pub(super) struct RlMatrix {
     pub l: Vec<Vec<f64>>,
 }
 
-pub(super) fn dc(mesh: &Mesh<'_>, ports: &[Port<'_>]) -> Result<RlMatrix, String> {
+pub(super) fn dc(mesh: &Mesh<'_>, ports: &[Port<'_>], volume: bool) -> Result<RlMatrix, String> {
     let mut active = vec![false; mesh.islands];
     for p in ports {
         active[mesh.sites[p.a].island] = true;
@@ -241,7 +264,7 @@ pub(super) fn dc(mesh: &Mesh<'_>, ports: &[Port<'_>]) -> Result<RlMatrix, String
     let mut lu = vec![vec![0.0; f.len()]; p];
     for (i, a) in f.iter().enumerate() {
         for (j, b) in f[..=i].iter().enumerate() {
-            let value = a.partial_l(b);
+            let value = a.partial_l(b, volume);
             for k in 0..p {
                 lu[k][i] += value * u[k][j];
                 if i != j {
@@ -294,7 +317,7 @@ impl Mqs {
         let mut incidence = Vec::with_capacity(4 * nf);
         for (i, a) in f.iter().enumerate() {
             for (j, b) in f[..=i].iter().enumerate() {
-                let value = a.partial_l(b);
+                let value = a.partial_l(b, layout.volume);
                 if value != 0.0 || i == j {
                     inductance.push((i, j, value));
                 }

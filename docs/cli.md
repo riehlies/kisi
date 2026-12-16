@@ -69,7 +69,9 @@ kisi <command> <board.kicad_pcb> [options] – JSON on stdout
                    [--stage geometry|es|ms|export|mqs|eqs] [--port PLUS,MINUS]…
                    [--cell-mm MM] [--air-mm MM] [--plating-um UM] [--filaments N]
                    [--boundary grounded|open]
+                   [--refine-xy N] [--check-convergence]
                    [--port-contact point|area] [--width-filaments N] [--surface-filaments]
+                   [--volume-inductance]
                    [--frequencies HZ,…] [--sigma-sm S_PER_M] [--eqs-at HZ]
                    [--workers N]
                    [--format spice|mqs-spice|fastercap] [--out FILE]
@@ -283,7 +285,11 @@ voxelised conductor surfaces, and approximate barrel footprints. `--boundary ope
 monopole Robin condition at the outer faces, approximating the field at infinity. It uses smaller vertical cells
 in the dielectric stack and keeps the selected XY copper raster. Vary both `--air-mm` and `--cell-mm` to check
 convergence for small capacitive couplings. The default grounded boundary keeps the box at zero potential.
-It has a 32,000-voxel limit. Open-boundary grids can use up to 400,000 voxels with a sparse iterative solve for
+`--refine-xy` subdivides the rows and columns around copper boundaries and resamples partially filled
+copper cells from the original polygons. It also refines the near-board vertical spacing. Galvanic islands
+and barrel footprints come from the base raster. `--check-convergence` runs the preceding refinement level
+and reports the signed Maxwell matrix change from that level in `model.electric.convergence.c_delta_f`.
+The grounded electric grid has a 32,000-voxel limit. Open-boundary grids can use up to 400,000 voxels with a sparse iterative solve for
 real systems and lossless EQS. Complex electric systems still have a 32,000-unknown limit.
 The magnetic field uses regularised filament integrals and one current channel per via barrel. Vary
 `--cell-mm`, `--filaments` and `--width-filaments` to check magnetic convergence. The through-thickness
@@ -291,6 +297,9 @@ and width subdivisions share the parent raster nodes at branch ends. Estimated v
 to the existing PI value of 25 µm. Backdrilled vias require a separate model. The CLI reports a mesh-budget error
 for larger systems. The FasterCap panel deck provides a homogeneous reference geometry. The layered solver
 results, MQS sweeps and EQS sweeps are returned directly as JSON.
+`--volume-inductance` integrates the longitudinal interaction of nearby parallel current channels and
+averages over their rectangular cross sections. The approximation uses equivalent-area square barrels
+and centreline quadrature for distant interactions.
 
 With `--format mqs-spice`, the exported RL branches represent both port currents and induced loop currents.
 Give an ascending list of sample frequencies. The reduction projects the resistance and partial-inductance
@@ -404,11 +413,14 @@ The text above. `kisi.mjs` also accepts `--version`.
 | `--port-contact point\|area` | `parasitics` with `--port` | magnetic pad current injection, default `point` |
 | `--cell-mm MM` | `parasitics` | copper raster pitch (default: window length / 16, bounded to 0.10–0.50 mm) |
 | `--air-mm MM` | `parasitics` | electric-box padding (default: quarter of the longest window side and at least two cells for `grounded`, or twice the longest side and at least eight cells for `open`) |
-| `--boundary grounded\|open` | `parasitics` ES, EQS or SPICE export | electric outer boundary, default `grounded`; `open` approximates free space outside the local laminate window |
+| `--boundary grounded\|open` | `parasitics` ES, EQS or SPICE export | electric outer boundary, default `grounded`. `open` approximates free space outside the local laminate window |
+| `--refine-xy N` | `parasitics` with `--boundary open` | locally split the rows and columns around copper boundaries into `2^N` cells per base interval, levels 1–3 |
+| `--check-convergence` | `parasitics` ES with `--refine-xy` | report the change in each capacitance against the preceding refinement level |
 | `--plating-um UM` | `parasitics` | via and plated-pad barrel thickness (default 25 µm, estimated) |
 | `--filaments N` | parasitics MQS sweep or export | through-thickness current channels per in-plane branch, 1–12 (default 3) |
 | `--width-filaments N` | parasitics MQS sweep or export | current channels across the width of each in-plane branch, 1–12 (default 1). Multiplies the thickness channel count |
 | `--surface-filaments` | parasitics MQS sweep or export | grade the through-thickness channels toward the copper surfaces. Cross-sectional areas and DC resistances follow their actual thicknesses |
+| `--volume-inductance` | parasitics with `--port` | approximate near-field partial inductance with rectangular volume integration |
 | `--frequencies HZ,…` | parasitics MQS or EQS sweep, MQS export | ascending list of up to 32 frequencies in Hz, including optional DC |
 | `--workers N` | parasitics MQS or EQS sweep | maximum concurrent frequency workers (default 1). Each needs its own numeric factor. Node workers also keep separate WASM memory and board state |
 | `--sigma-sm S_PER_M` | parasitics EQS sweep or calibrated SPICE export | assumed DC conductivity of the laminate (default zero) |

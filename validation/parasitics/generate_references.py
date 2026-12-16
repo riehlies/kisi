@@ -62,7 +62,6 @@ def fastcap(exe, directory, metals, pitch, enclosure_pitch=None):
 
 
 def fasthenry(exe, directory, width_elements, thickness_elements):
-    deck = directory / "coupled_tracks.inp"
     lines = ["* Two 2 mm by 0.50 mm by 35 um rectangular strips", ".units mm", f".default sigma={1e-3 / RHO:.16g}"]
     for row, y in [(1, 1.125), (2, 2.125)]:
         for i in range(9):
@@ -72,6 +71,27 @@ def fasthenry(exe, directory, width_elements, thickness_elements):
                 f"E{row}_{i} N{row}_{i} N{row}_{i+1} w=0.5 h=0.035 nwinc={width_elements} nhinc={thickness_elements}"
             )
     lines.extend([".external N1_0 N1_8", ".external N2_8 N2_0", ".freq fmin=1e3 fmax=1e9 ndec=1", ".end"])
+    return henry_matrix(exe, directory, "coupled_tracks", lines, 7)
+
+
+def henry_buck(exe, directory, width_elements, thickness_elements):
+    lines = ["* Two-layer loop with lower return strip and equivalent square via bars", ".units mm",
+             f".default sigma={1e-3 / RHO:.16g}"]
+    for row, y, z, width in [(1, 1, 0, 0.5), (2, 2.125, 0.235, 0.75)]:
+        for i in range(9):
+            lines.append(f"N{row}_{i} x={1.125 + i * .25} y={y} z={z}")
+        for i in range(8):
+            lines.append(f"E{row}_{i} N{row}_{i} N{row}_{i+1} w={width} h=0.035 nwinc={width_elements} nhinc={thickness_elements}")
+    side = math.sqrt(math.pi * 0.025 * (0.2 + 0.025))
+    for i in (0, 8):
+        lines.append(f"Nvia_{i} x={1.125 + i * .25} y=2.125 z=0")
+        lines.append(f"Evia_{i} Nvia_{i} N2_{i} w={side:.12g} h={side:.12g} nwinc=3 nhinc=3")
+    lines.extend([".external N1_0 N1_8", ".external Nvia_8 Nvia_0", ".freq fmin=1e3 fmax=1e8 ndec=1", ".end"])
+    return henry_matrix(exe, directory, "buck_loop", lines, 6)
+
+
+def henry_matrix(exe, directory, name, lines, count):
+    deck = directory / f"{name}.inp"
     deck.write_text("\n".join(lines) + "\n", encoding="ascii")
     proc = subprocess.run([exe, deck, "-s", "ludecomp", "-m", "direct"], cwd=directory, text=True, capture_output=True)
     if proc.returncode:
@@ -83,7 +103,7 @@ def fasthenry(exe, directory, width_elements, thickness_elements):
         f = int(float(head.split()[0]))
         z = [[float(v.replace("j", "")) for v in row.split()] for row in rows[:2]]
         result[str(f)] = [[row[:2], row[2:]] for row in z]
-    if len(result) != 7:
+    if len(result) != count:
         raise RuntimeError(f"incomplete FastHenry sweep, found {list(result)}")
     return result
 
@@ -117,6 +137,7 @@ def generate(fastcap_exe, fasthenry_exe, directory):
             "version": "FastHenry2 R3.0.1, direct LU, 8 segments per strip",
             "source": "https://github.com/ediloren/FastHenry2/tree/R3.0.1",
             "tracks_ohm_re_im": tracks,
+            "buck_loop_ohm_re_im": {f"{w}x{h}": henry_buck(fasthenry_exe, directory, w, h) for w, h in ((7, 3), (11, 7))},
         },
     }
 

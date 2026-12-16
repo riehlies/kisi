@@ -1,9 +1,10 @@
 //! Finite-volume Laplace and electroquasistatic solves on one layered grid.
 
 use super::iterative::RealPcg;
-use super::mesh::{Components, Mesh, MM, NONE};
+use super::mesh::{Components, Mesh, Site, MM, NONE};
 use super::{Boundary, Terminal};
 use crate::num::{Cx, EPS0};
+use crate::pi::{fill_fraction, Grid};
 use kisi_sparse::{ComplexLu, ComplexPattern, RealCholesky, SymbolicLu};
 use std::fmt::Write;
 
@@ -110,6 +111,59 @@ impl Axis {
     }
 }
 
+/// Split the two coarse columns (or rows) adjoining each resolved copper edge.
+/// Keep a tensor grid so the same conservative face flux is used on either side.
+fn xy_refinement(mesh: &Mesh<'_>, levels: u8) -> [Vec<usize>; 2] {
+    let [nx, ny] = [mesh.grid.nx, mesh.grid.ny];
+    let mut splits = [vec![1; nx], vec![1; ny]];
+    if levels == 0 {
+        return splits;
+    }
+    let mut occupied = vec![NONE; nx * ny * mesh.stack.n()];
+    for (i, site) in mesh.sites.iter().enumerate() {
+        occupied[site.layer * nx * ny + site.xy] = i;
+    }
+    let count = 1 << levels;
+    for site in &mesh.sites {
+        let i = site.layer * nx * ny + site.xy;
+        let coords = [site.xy % nx, site.xy / nx];
+        for (axis, (step, n)) in [(1, nx), (nx, ny)].into_iter().enumerate() {
+            let coord = coords[axis];
+            for neighbour in [coord.checked_sub(1), (coord + 1 < n).then_some(coord + 1)] {
+                let other = neighbour.map_or(NONE, |j| occupied[i - coord * step + j * step]);
+                if other == NONE || mesh.sites[other].island != site.island || site.fill < 1.0 {
+                    splits[axis][coord] = count;
+                    if let Some(j) = neighbour {
+                        splits[axis][j] = count;
+                    }
+                }
+            }
+        }
+    }
+    splits
+}
+
+/// Re-sample cut copper cells from the original KiCad polygons while retaining their galvanic island.
+fn cut_copper(mesh: &Mesh<'_>, site: &Site, count: usize) -> Vec<f32> {
+    let h = mesh.grid.cell;
+    let grid = Grid {
+        x0: mesh.grid.x0 + (site.xy % mesh.grid.nx) as f64 * h,
+        y0: mesh.grid.y0 + (site.xy / mesh.grid.nx) as f64 * h,
+        cell: h / count as f64,
+        nx: count,
+        ny: count,
+    };
+    let polygons: Vec<_> = mesh.copper_shapes[&(site.layer, site.net)].iter().map(Vec::as_slice).collect();
+    let mut fill = vec![0.0; count * count];
+    fill_fraction(&grid, &polygons, 4, &mut fill);
+    // Preserve a contact for very narrow features already resolved by the coarse topology.
+    if fill.iter().all(|&f| f < 0.5) {
+        let largest = fill.iter_mut().max_by(|a, b| a.total_cmp(b)).unwrap();
+        *largest = 0.5;
+    }
+    fill
+}
+
 /// Optional island ownership of each voxel is shared by the PDE and FasterCap reference export.
 pub(super) struct Field {
     slabs: Vec<Slab>,
@@ -122,13 +176,14 @@ pub(super) struct Field {
 }
 
 impl Field {
-    pub fn new(mesh: &Mesh<'_>, air_mm: f64, boundary: Boundary) -> Result<Self, String> {
+    pub fn new(mesh: &Mesh<'_>, air_mm: f64, boundary: Boundary, levels: u8) -> Result<Self, String> {
         let h = mesh.grid.cell;
         let open = boundary == Boundary::Open;
         let max_voxels = if open { MAX_OPEN } else { MAX_DIRECT };
         let border = if open { 7 } else { (air_mm / h).ceil() as usize };
-        let nx = mesh.grid.nx.saturating_add(border.saturating_mul(2));
-        let ny = mesh.grid.ny.saturating_add(border.saturating_mul(2));
+        let splits = xy_refinement(mesh, levels);
+        let stack_size = [splits[0].iter().sum::<usize>(), splits[1].iter().sum::<usize>()];
+        let [nx, ny] = stack_size.map(|n| n.saturating_add(border.saturating_mul(2)));
         let budget =
             || format!("electric grid exceeds {max_voxels} voxels; increase --cell-mm or reduce --bounds/--air-mm");
         if nx.saturating_mul(ny) > max_voxels {
@@ -136,12 +191,14 @@ impl Field {
         }
         let air_xy = if open { graded_air(air_mm, h, border) } else { vec![h; border] };
         let pad_xy = air_xy.iter().sum::<f64>();
-        let xy = [(mesh.grid.x0, mesh.grid.nx), (mesh.grid.y0, mesh.grid.ny)].map(|(origin, n)| {
-            let widths = air_xy.iter().rev().copied().chain(std::iter::repeat_n(h, n)).chain(air_xy.iter().copied());
+        let xy = std::array::from_fn(|axis| {
+            let origin = [mesh.grid.x0, mesh.grid.y0][axis];
+            let core = splits[axis].iter().flat_map(|&n| std::iter::repeat_n(h / n as f64, n));
+            let widths = air_xy.iter().rev().copied().chain(core).chain(air_xy.iter().copied());
             Axis::new(origin - pad_xy, widths.collect())
         });
         let air_z = if open {
-            graded_air(air_mm, h / 4.0, 8)
+            graded_air(air_mm, h / (4 << levels) as f64, 8)
         } else {
             let n = (air_mm / h).ceil() as usize;
             if nx.saturating_mul(ny).saturating_mul(n) > max_voxels {
@@ -175,7 +232,7 @@ impl Field {
             Ok(())
         };
         let stack = mesh.stack;
-        let subdivisions = |height: f64| (height / if open { h / 4.0 } else { h }).ceil() as usize;
+        let subdivisions = |height: f64| (height / if open { h / (4 << levels) as f64 } else { h }).ceil() as usize;
         let laminate = |i: usize| {
             stack.dielectrics.get(i).map_or(AIR, |d| Material { er: d.epsilon_r, loss: d.loss_tangent, laminate: true })
         };
@@ -215,34 +272,59 @@ impl Field {
         }
 
         let mut metal = vec![NONE; nx * ny * slabs.len()];
-        let coords = |xy| (xy % mesh.grid.nx + border, xy / mesh.grid.nx + border);
+        let starts = splits.each_ref().map(|counts| {
+            let mut offsets = vec![border];
+            for &n in counts {
+                offsets.push(offsets.last().unwrap() + n);
+            }
+            offsets
+        });
+        let coords = |xy| {
+            let [x, y] = [xy % mesh.grid.nx, xy / mesh.grid.nx];
+            [starts[0][x]..starts[0][x + 1], starts[1][y]..starts[1][y + 1]]
+        };
         let mut copper_slabs = vec![0; stack.n()];
         for (k, slab) in slabs.iter().enumerate() {
             if let Some(l) = slab.copper {
                 copper_slabs[l] = k;
             }
         }
+        let barrel_cells: std::collections::BTreeSet<_> =
+            mesh.barrels.iter().flat_map(|e| [e.a, e.b].map(|i| (mesh.sites[i].layer, mesh.sites[i].xy))).collect();
         for s in &mesh.sites {
-            let (x, y) = coords(s.xy);
-            metal[(copper_slabs[s.layer] * ny + y) * nx + x] = s.island;
+            let [xs, ys] = coords(s.xy);
+            let cut = levels > 0 && s.fill < 1.0 && !barrel_cells.contains(&(s.layer, s.xy));
+            let fill = cut.then(|| cut_copper(mesh, s, xs.len()));
+            for (j, y) in ys.enumerate() {
+                for (i, x) in xs.clone().enumerate() {
+                    if fill.as_ref().is_none_or(|f| f[j * xs.len() + i] >= 0.5) {
+                        metal[(copper_slabs[s.layer] * ny + y) * nx + x] = s.island;
+                    }
+                }
+            }
         }
-        // A barrel crosses the dielectric slabs at its footprint. Its sheet contacts were resolved on the copper grid.
+        // Keep the existing barrel footprint and connections under XY subdivision.
         for barrel in &mesh.barrels {
             let (a, b) = (mesh.sites[barrel.a], mesh.sites[barrel.b]);
-            let (x, y) = coords(a.xy);
+            let [xs, ys] = coords(a.xy);
             for k in
                 copper_slabs[a.layer].min(copper_slabs[b.layer]) + 1..copper_slabs[a.layer].max(copper_slabs[b.layer])
             {
-                let v = &mut metal[(k * ny + y) * nx + x];
-                if *v != NONE && *v != a.island {
-                    return Err(
-                        "a plated barrel and another island occupy the same electric voxel; reduce --cell-mm".into()
-                    );
+                for y in ys.clone() {
+                    for x in xs.clone() {
+                        let v = &mut metal[(k * ny + y) * nx + x];
+                        if *v != NONE && *v != a.island {
+                            return Err(
+                                "a plated barrel and another island occupy the same electric voxel; reduce --cell-mm"
+                                    .into(),
+                            );
+                        }
+                        *v = a.island;
+                    }
                 }
-                *v = a.island;
             }
         }
-        Ok(Self { slabs, xy, border, boundary, metal, stack_nx: mesh.grid.nx, stack_ny: mesh.grid.ny })
+        Ok(Self { slabs, xy, border, boundary, metal, stack_nx: stack_size[0], stack_ny: stack_size[1] })
     }
 
     pub fn size(&self) -> [usize; 3] {

@@ -20,9 +20,11 @@ RHO = 1.72e-8
 MU0 = 4e-7 * math.pi
 
 
-def run(kisi, references, refinement, open_pitch, workers):
+def run(kisi, references, refinement, open_pitch, workers, xy_level):
     results = []
     open_grid = ["--bounds", "0,0,6,6", "--cell-mm", str(open_pitch), "--boundary", "open"]
+    if xy_level:
+        open_grid += ["--refine-xy", str(xy_level), "--check-convergence"]
     worker_option = ["--workers", str(workers)]
 
     def record(case, quantity, observed, reference, unit, source):
@@ -102,13 +104,15 @@ def run(kisi, references, refinement, open_pitch, workers):
             record("coupled tracks", f"{quantity} at {f:g} Hz", matrix[i][j][part], expected[i][j][part],
                    "Ω", "FastHenry rectangular strips without pads, 11×7 cross-section filaments")
     strip = REFS / "rectangular_tracks.kicad_pcb"
-    for grading, label in [
-        ([], "rectangular tracks, area"),
-        (["--surface-filaments"], "rectangular tracks, surface"),
-        (["--surface-filaments", "--width-filaments", "2"], "rectangular tracks, width and surface"),
+    for layers, grading, label in [
+        (5, [], "rectangular tracks, area"),
+        (5, ["--surface-filaments"], "rectangular tracks, surface"),
+        (5, ["--surface-filaments", "--width-filaments", "2"], "rectangular tracks, width and surface"),
+        (2, ["--width-filaments", "6"], "rectangular tracks, fine width"),
+        (2, ["--width-filaments", "6", "--volume-inductance"], "rectangular tracks, volume"),
     ]:
         z = extract(kisi, strip, "--bounds", "0,-0.125,4,3.875", "--cell-mm", "0.25", *PORTS,
-                    "--stage", "mqs", "--port-contact", "area", "--filaments", "5", *grading, *worker_option,
+                    "--stage", "mqs", "--port-contact", "area", "--filaments", str(layers), *grading, *worker_option,
                     "--frequencies", ",".join(map(str, [0, *frequencies])))["z_rl_ohm"]
         record(label, "Rdc", z[0][0][0][0], RHO * 2e-3 / (0.5e-3 * 35e-6), "Ω", "uniform rectangular strip")
         for f, matrix in zip(frequencies, z[1:]):
@@ -116,6 +120,25 @@ def run(kisi, references, refinement, open_pitch, workers):
             for quantity, i, j, part in [("R11", 0, 0, 0), ("X11", 0, 0, 1), ("X12", 0, 1, 1)]:
                 record(label, f"{quantity} at {f:g} Hz", matrix[i][j][part], expected[i][j][part],
                        "Ω", "FastHenry rectangular strips, 11×7 cross-section filaments")
+    ref = references["fasthenry"]["buck_loop_ohm_re_im"]["11x7"]
+    frequencies = sorted(map(int, ref))
+    for layers, width, flag, label in [
+        (3, 2, [], "buck loop, softened"),
+        (3, 2, ["--volume-inductance"], "buck loop, volume"),
+        (2, 4, ["--volume-inductance"], "buck loop, fine width"),
+    ]:
+        z = extract(kisi, REFS / "buck_loop.kicad_pcb", *TRACK_GRID, *PORTS,
+                    "--stage", "mqs", "--port-contact", "area", "--filaments", str(layers),
+                    "--width-filaments", str(width), *flag, *worker_option,
+                    "--frequencies", ",".join(map(str, frequencies)))["z_rl_ohm"]
+        def loop_response(matrix):
+            return sum(complex(*entry) for row in matrix for entry in row)
+        for f, matrix in zip(frequencies, z):
+            observed = loop_response(matrix)
+            expected = loop_response(ref[str(f)])
+            record(label, f"loop R at {f:g} Hz", observed.real, expected.real, "Ω", "FastHenry strips and square via bars")
+            record(label, f"loop L at {f:g} Hz", observed.imag / (math.tau * f), expected.imag / (math.tau * f),
+                   "H", "FastHenry strips and square via bars")
     return results
 
 
@@ -126,10 +149,11 @@ def main():
     parser.add_argument("--max-error-percent", type=float, help="fail if any comparison exceeds this tolerance")
     parser.add_argument("--open-cell-mm", type=float, default=0.25, help="XY pitch for the open-boundary cases")
     parser.add_argument("--workers", type=int, default=1, help="parallel workers for the MQS sweeps")
+    parser.add_argument("--refine-xy", type=int, default=0, help="local XY refinement level for the open-boundary cases")
     args = parser.parse_args()
     data = json.loads((REFS / "solver_matrices.json").read_text(encoding="utf-8"))
     refinement = json.loads((REFS / "boxed_refinement.json").read_text(encoding="utf-8"))
-    results = run(args.kisi.resolve(), data, refinement, args.open_cell_mm, args.workers)
+    results = run(args.kisi.resolve(), data, refinement, args.open_cell_mm, args.workers, args.refine_xy)
     for result in results:
         print(f"{result['case']:17} {result['quantity']:33} {result['signed_error_percent']:+8.2f}%  {result['reference_source']}")
     if args.out:

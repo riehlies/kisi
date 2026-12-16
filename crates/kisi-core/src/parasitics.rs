@@ -13,6 +13,7 @@ mod iterative;
 mod magnetic;
 mod mesh;
 mod spice;
+mod volume;
 
 /// A rectangular extraction window in KiCad coordinates, ordered as `[xmin, ymin, xmax, ymax]`.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
@@ -228,6 +229,8 @@ pub struct SolveOpts {
     pub cell_mm: Option<f64>,
     pub air_mm: Option<f64>,
     pub boundary: Option<Boundary>,
+    pub refine_xy: Option<u8>,
+    pub check_convergence: bool,
     pub frequencies: Option<Vec<f64>>,
     pub sigma_sm: Option<f64>,
     pub eqs_at_hz: Option<f64>,
@@ -235,6 +238,7 @@ pub struct SolveOpts {
     pub filaments: Option<usize>,
     pub width_filaments: Option<usize>,
     pub surface_filaments: bool,
+    pub volume_inductance: bool,
     pub port_contact: Option<PortContact>,
     pub workers: Option<usize>,
 }
@@ -311,6 +315,8 @@ impl SolveOpts {
             || self.cell_mm.is_some()
             || self.air_mm.is_some()
             || self.boundary.is_some()
+            || self.refine_xy.is_some()
+            || self.check_convergence
             || self.frequencies.is_some()
             || self.sigma_sm.is_some()
             || self.eqs_at_hz.is_some()
@@ -318,6 +324,7 @@ impl SolveOpts {
             || self.filaments.is_some()
             || self.width_filaments.is_some()
             || self.surface_filaments
+            || self.volume_inductance
             || self.port_contact.is_some()
             || self.workers.is_some()
     }
@@ -339,6 +346,15 @@ impl SolveOpts {
         }
         if self.boundary.is_some() && (!electric || format == Some("fastercap")) {
             return Err("--boundary requires --stage es, eqs or SPICE export".into());
+        }
+        if self.refine_xy.is_some_and(|n| !(1..=3).contains(&n)) {
+            return Err("--refine-xy needs an integer from 1 through 3".into());
+        }
+        if self.refine_xy.is_some() && (self.boundary != Some(Boundary::Open) || !electric) {
+            return Err("--refine-xy requires --boundary open and an electric solve".into());
+        }
+        if self.check_convergence && (stage != Stage::Es || self.refine_xy.is_none()) {
+            return Err("--check-convergence requires --stage es and --refine-xy".into());
         }
         if self.eqs_at_hz.is_some_and(|f| {
             let omega = std::f64::consts::TAU * f;
@@ -365,6 +381,9 @@ impl SolveOpts {
         }
         if self.port_contact.is_some() && self.ports.is_empty() {
             return Err("--port-contact requires at least one --port PLUS,MINUS".into());
+        }
+        if self.volume_inductance && self.ports.is_empty() {
+            return Err("--volume-inductance requires at least one --port PLUS,MINUS".into());
         }
         if self.workers.is_some_and(|count| count == 0) {
             return Err("--workers needs a positive integer".into());
@@ -516,7 +535,8 @@ pub(crate) fn run(pr: &crate::service::Project, o: &crate::commands::Opts) -> Re
     });
     let plating = q.plating_um.unwrap_or(crate::pi::PiParams::default().plating_um);
     let contact = q.port_contact.unwrap_or(PortContact::Point);
-    let mesh = mesh::build(&region, board.stackup(), cell, plating, contact == PortContact::Area)?;
+    let refinement = q.refine_xy.unwrap_or(0);
+    let mesh = mesh::build(&region, board.stackup(), cell, plating, contact == PortContact::Area, refinement > 0)?;
     let ports = pairs
         .iter()
         .map(|&(a, b)| magnetic::Port::from_terminals(&mesh, find(a)?, find(b)?, contact))
@@ -534,8 +554,11 @@ pub(crate) fn run(pr: &crate::service::Project, o: &crate::commands::Opts) -> Re
     if !ports.is_empty() {
         result["ports"] = json!(ports.iter().map(|p| [p.plus, p.minus]).collect::<Vec<_>>());
         result["model"]["port_contact"] = json!(contact);
-        result["model"]["magnetic"] =
-            json!("Copper sheet current graph and regularised partial inductances; explicit copper returns only");
+        result["model"]["magnetic"] = json!(if q.volume_inductance {
+            "Copper sheet current graph with volume-integrated near partial inductances and explicit returns"
+        } else {
+            "Copper sheet current graph and regularised partial inductances; explicit copper returns only"
+        });
     }
     let to_pairs = |a: &[Vec<crate::num::Cx>]| {
         a.iter().map(|row| row.iter().map(|x| [x.re, x.im]).collect::<Vec<_>>()).collect::<Vec<_>>()
@@ -558,12 +581,13 @@ pub(crate) fn run(pr: &crate::service::Project, o: &crate::commands::Opts) -> Re
     let mut output = None;
     if electric {
         let labels = electric::Electrodes::from_terminals(&mesh, &selected)?;
-        let field = electric::Field::new(&mesh, air, boundary)?;
+        let field = electric::Field::new(&mesh, air, boundary, refinement)?;
         result["electrodes"] = json!(labels.names);
         result["physical_reference_pad"] = json!(o.reference_pad);
         result["model"]["electric"] = json!({
             "method": if fastercap { "Raster conductor surfaces in homogeneous air" } else { "Layered finite-volume electric field" },
             "voxels_xyz": field.size(), "air_mm": air,
+            "xy_refinement_level": refinement,
             "outer_boundary": if fastercap { "infinity" } else if boundary == Boundary::Open {
                 "open approximation (graded air and monopole Robin boundary)"
             } else { "zero potential on the bounding box" },
@@ -600,6 +624,18 @@ pub(crate) fn run(pr: &crate::service::Project, o: &crate::commands::Opts) -> Re
         } else {
             let c = field.prepare(&labels).solve(electric::Excitation::Static)?;
             let matrix: Vec<Vec<f64>> = c.iter().map(|row| row.iter().map(|x| x.re).collect()).collect();
+            if q.check_convergence {
+                let coarse = electric::Field::new(&mesh, air, boundary, refinement - 1)?;
+                let previous = coarse.prepare(&labels).solve(electric::Excitation::Static)?;
+                let delta: Vec<Vec<_>> = matrix
+                    .iter()
+                    .zip(&previous)
+                    .map(|(row, before)| row.iter().zip(before).map(|(fine, coarse)| fine - coarse.re).collect())
+                    .collect();
+                result["model"]["electric"]["convergence"] = json!({
+                    "previous_voxels_xyz": coarse.size(), "c_delta_f": delta,
+                });
+            }
             result["c_maxwell_f"] = json!(matrix);
             result["c_to_environment_f"] = json!(matrix.iter().map(|row| row.iter().sum::<f64>()).collect::<Vec<_>>());
             capacitance = Some(c);
@@ -608,7 +644,7 @@ pub(crate) fn run(pr: &crate::service::Project, o: &crate::commands::Opts) -> Re
     }
     let mut rl_model = None;
     if matches!(stage, Stage::Ms | Stage::Export) && !mqs_spice && !ports.is_empty() {
-        let m = magnetic::dc(&mesh, &ports)?;
+        let m = magnetic::dc(&mesh, &ports, q.volume_inductance)?;
         result["r_dc_ohm"] = json!(m.r);
         result["l_dc_h"] = json!(m.l);
         rl_model = Some(m);
@@ -617,6 +653,7 @@ pub(crate) fn run(pr: &crate::service::Project, o: &crate::commands::Opts) -> Re
         depth: q.filaments.unwrap_or(3),
         width: q.width_filaments.unwrap_or(1),
         surface: q.surface_filaments,
+        volume: q.volume_inductance,
     };
     if stage == Stage::Mqs || mqs_spice {
         result["model"]["filaments_per_sheet_branch"] = json!(layout.depth * layout.width);

@@ -10,6 +10,7 @@ use std::f64::consts::TAU;
 pub(super) const MM: f64 = 1e-3;
 const MAX_PLANE_CELLS: usize = 96_000;
 pub(super) const NONE: usize = usize::MAX;
+pub(super) type CopperShapes = BTreeMap<(usize, u32), Vec<Vec<P>>>;
 
 #[derive(Clone, Copy)]
 pub(super) struct Site {
@@ -42,6 +43,7 @@ pub(super) struct Mesh<'a> {
     pub rho: f64,
     pad_contacts: HashMap<usize, Vec<usize>>,
     pub pad_areas: HashMap<usize, Vec<(usize, f64)>>,
+    pub copper_shapes: CopperShapes,
 }
 
 impl Mesh<'_> {
@@ -156,6 +158,7 @@ pub(super) fn build<'a>(
     h: f64,
     plating_um: f64,
     area_contacts: bool,
+    keep_shapes: bool,
 ) -> Result<Mesh<'a>, String> {
     let [x0, y0, x1, y1] = region.bounds.0;
     let nx = ((x1 - x0) / h).ceil() as usize;
@@ -185,7 +188,7 @@ pub(super) fn build<'a>(
         z.push(top + layer.thickness * 0.5);
         top += layer.thickness + stack.dielectrics.get(i).map_or(0.0, |d| d.thickness);
     }
-    let mut shapes = BTreeMap::<(usize, u32), Vec<Vec<P>>>::new();
+    let mut shapes = CopperShapes::new();
     let mut add = |layer, net, poly: Vec<P>| {
         let p = clip_ring(&poly, region.bounds.0);
         if p.len() >= 3 {
@@ -235,7 +238,7 @@ pub(super) fn build<'a>(
     let mut cells = vec![NONE; nxy * layers];
     let mut sites: Vec<Site> = Vec::new();
     let mut fill = vec![0.0; nxy];
-    for ((layer, net), polys) in shapes {
+    for (&(layer, net), polys) in &shapes {
         fill.fill(0.0);
         let refs: Vec<_> = polys.iter().map(Vec::as_slice).collect();
         fill_fraction(&grid, &refs, 4, &mut fill);
@@ -343,5 +346,6 @@ pub(super) fn build<'a>(
         rho: PiParams::default().rho,
         pad_contacts,
         pad_areas,
+        copper_shapes: if keep_shapes { shapes } else { CopperShapes::new() },
     })
 }

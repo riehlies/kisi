@@ -75,7 +75,9 @@ pub const HELP: &str = "kisi <command> <board.kicad_pcb> [options] – JSON on s
                    [--stage geometry|es|ms|export|mqs|eqs] [--port PLUS,MINUS]…
                    [--cell-mm MM] [--air-mm MM] [--plating-um UM] [--filaments N]
                    [--boundary grounded|open]
+                   [--refine-xy N] [--check-convergence]
                    [--port-contact point|area] [--width-filaments N] [--surface-filaments]
+                   [--volume-inductance]
                    [--frequencies HZ,…] [--sigma-sm S_PER_M] [--eqs-at HZ]
                    [--workers N]
                    [--format spice|mqs-spice|fastercap] [--out FILE]
@@ -273,12 +275,17 @@ pub fn parse_args(args: &[String]) -> Result<Opts, String> {
             "--port" => o.parasitics.ports.push(val(&mut i, a)?),
             "--port-contact" => o.parasitics.port_contact = Some(val(&mut i, a)?.parse()?),
             "--surface-filaments" => o.parasitics.surface_filaments = true,
+            "--volume-inductance" => o.parasitics.volume_inductance = true,
             "--workers" => {
                 o.parasitics.workers = Some(val(&mut i, a)?.parse().map_err(|_| "--workers needs an integer")?)
             }
             "--cell-mm" => o.parasitics.cell_mm = Some(num(val(&mut i, a)?, a)?),
             "--air-mm" => o.parasitics.air_mm = Some(num(val(&mut i, a)?, a)?),
             "--boundary" => o.parasitics.boundary = Some(val(&mut i, a)?.parse()?),
+            "--refine-xy" => {
+                o.parasitics.refine_xy = Some(val(&mut i, a)?.parse().map_err(|_| "--refine-xy needs an integer")?)
+            }
+            "--check-convergence" => o.parasitics.check_convergence = true,
             "--plating-um" => o.parasitics.plating_um = Some(num(val(&mut i, a)?, a)?),
             "--sigma-sm" => o.parasitics.sigma_sm = Some(num(val(&mut i, a)?, a)?),
             "--eqs-at" => o.parasitics.eqs_at_hz = Some(num(val(&mut i, a)?, a)?),

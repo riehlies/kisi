@@ -50,6 +50,9 @@ def workloads():
         "es_air_small": cli_args(plates, ["--bounds", "0,0,6,6", "--cell-mm", "0.5", "--air-mm", "1.4"], *PADS, "--stage", "es"),
         "es_air": cli_args(plates, PLATE_GRID, *PADS, "--stage", "es"),
         "es_air_large": cli_args(plates, ["--bounds", "0,0,6,6", "--cell-mm", "0.25", "--air-mm", "1.8"], *PADS, "--stage", "es"),
+        "es_air_open_refined": cli_args(
+            plates, ["--bounds", "0,0,6,6", "--cell-mm", "0.125", "--boundary", "open"], *PADS, "--stage", "es",
+        ),
         "eqs_16_sigma_zero": cli_args(
             plates, PLATE_GRID, *PADS, "--stage", "eqs", "--frequencies", FREQUENCIES,
         ),
@@ -57,6 +60,12 @@ def workloads():
             HERE / "parallel_plates.kicad_pcb", PLATE_GRID,
             *PADS, "--stage", "eqs", "--frequencies", FREQUENCIES, "--sigma-sm", "1e-6",
         ),
+        **{
+            f"eqs_4_conductive_workers_{n}": cli_args(
+                HERE / "parallel_plates.kicad_pcb", PLATE_GRID,
+                *PADS, "--stage", "eqs", "--frequencies", "1e3,1e4,1e5,1e6", "--sigma-sm", "1e-6", "--workers", str(n),
+            ) for n in (1, 2)
+        },
         "ms_tracks": cli_args(tracks, TRACK_GRID, *PORTS, "--stage", "ms"),
         "mqs_7_tracks": cli_args(
             tracks, TRACK_GRID, *PORTS, "--stage", "mqs",
@@ -83,7 +92,10 @@ def measure(command, scratch):
         if proc.returncode:
             out.seek(0)
             raise RuntimeError(f"{command}: {stderr}\n{out.read().decode(errors='replace')[:1000]}")
+        # Node keeps linear memories in separate instances for parallel sweeps. RSS includes all workers.
         match = re.search(r"^WASM_LINEAR_BYTES=(\d+)$", stderr, re.M)
+        if "--workers" in command and command[command.index("--workers") + 1] != "1":
+            match = None
         return {
             "wall_s": elapsed,
             "cpu_s": usage.ru_utime + usage.ru_stime,

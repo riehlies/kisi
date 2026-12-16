@@ -1,7 +1,7 @@
 //! Project a copper current graph onto physical pad pairs. MQS solves for current redistribution.
 
 use super::mesh::{Components, Edge, Mesh, MM, NONE};
-use super::Terminal;
+use super::{PortContact, Terminal};
 use crate::num::{Cx, MU0};
 use kisi_sparse::{ComplexLu, ComplexPattern, SymbolicLu};
 
@@ -13,10 +13,16 @@ pub(super) struct Port<'a> {
     pub minus: &'a str,
     pub a: usize,
     pub b: usize,
+    injection: Vec<(usize, f64)>,
 }
 
 impl<'a> Port<'a> {
-    pub fn from_terminals(mesh: &Mesh<'_>, a: &Terminal<'a>, b: &Terminal<'a>) -> Result<Self, String> {
+    pub fn from_terminals(
+        mesh: &Mesh<'_>,
+        a: &Terminal<'a>,
+        b: &Terminal<'a>,
+        contact: PortContact,
+    ) -> Result<Self, String> {
         let single = |t: &Terminal<'_>| {
             let v = mesh.contacts(t)?;
             if v.len() != 1 {
@@ -31,7 +37,23 @@ impl<'a> Port<'a> {
         if mesh.sites[i].island != mesh.sites[j].island {
             return Err(format!("port {},{} has no galvanic path inside --bounds", a.name, b.name));
         }
-        Ok(Self { plus: a.name, minus: b.name, a: i, b: j })
+        let mut injection = vec![(i, 1.0), (j, -1.0)];
+        if contact == PortContact::Area {
+            let positive = &mesh.pad_areas[&a.pad_indices[0]];
+            let negative = &mesh.pad_areas[&b.pad_indices[0]];
+            if positive.iter().any(|&(node, _)| negative.iter().any(|&(other, _)| node == other)) {
+                return Err("RL port pad areas overlap on the raster; reduce --cell-mm".into());
+            }
+            injection.clear();
+            for (p, area, sign) in [(a, positive, 1.0), (b, negative, -1.0)] {
+                if area.iter().any(|&(node, _)| mesh.sites[node].island != mesh.sites[i].island) {
+                    return Err(format!("RL terminal '{}' spans separate copper islands; reduce --cell-mm", p.name));
+                }
+                let total: f64 = area.iter().map(|(_, weight)| weight).sum();
+                injection.extend(area.iter().map(|&(node, weight)| (node, sign * weight / total)));
+            }
+        }
+        Ok(Self { plus: a.name, minus: b.name, a: i, b: j, injection })
     }
 }
 
@@ -47,20 +69,28 @@ struct Filament {
 }
 
 impl Filament {
-    fn new(mesh: &Mesh<'_>, edge: Edge, index: usize, layers: usize) -> Self {
+    fn new(mesh: &Mesh<'_>, edge: Edge, depth: Slice, lateral: Slice) -> Self {
         let (mut a, mut b) = (mesh.point(edge.a), mesh.point(edge.b));
-        let dz = edge.thickness * ((index as f64 + 0.5) / layers as f64 - 0.5);
+        if lateral.centre != 0.0 {
+            let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+            let scale = edge.width * lateral.centre / dx.hypot(dy);
+            for point in [&mut a, &mut b] {
+                point[0] -= scale * dy;
+                point[1] += scale * dx;
+            }
+        }
+        let dz = edge.thickness * depth.centre;
         a[2] += dz;
         b[2] += dz;
         let dl: [f64; 3] = std::array::from_fn(|i| (b[i] - a[i]) * MM);
         let length = dot(dl, dl).sqrt();
         let k = (3.0f64 / 5.0).sqrt();
         let pos = [-k, 0.0, k].map(|s| std::array::from_fn(|i| a[i] * MM + (0.5 + 0.5 * s) * dl[i]));
-        let radius = (edge.width + edge.thickness / layers as f64) * MM * 0.20;
+        let radius = (edge.width * lateral.fraction + edge.thickness * depth.fraction) * MM * 0.20;
         Self {
             a: edge.a,
             b: edge.b,
-            r: mesh.rho * length * layers as f64 / (edge.area * MM * MM),
+            r: mesh.rho * length / (edge.area * depth.fraction * lateral.fraction * MM * MM),
             dl,
             pos,
             radius2: radius * radius,
@@ -88,10 +118,45 @@ fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {
     a.into_iter().zip(b).map(|(x, y)| x * y).sum()
 }
 
-fn filaments<'a>(mesh: &'a Mesh<'_>, layers: usize) -> impl Iterator<Item = Filament> + 'a {
+#[derive(Clone, Copy)]
+struct Slice {
+    centre: f64,
+    fraction: f64,
+}
+
+impl Slice {
+    const WHOLE: Self = Self { centre: 0.0, fraction: 1.0 };
+}
+
+#[derive(Clone, Copy)]
+pub(super) struct FilamentLayout {
+    pub depth: usize,
+    pub width: usize,
+    pub surface: bool,
+}
+
+fn slices(n: usize, surface: bool) -> impl Iterator<Item = Slice> {
+    let edge = move |i: usize| {
+        let t = i as f64 / n as f64;
+        if surface {
+            0.5 - 0.5 * (std::f64::consts::PI * t).cos()
+        } else {
+            t
+        }
+    };
+    (0..n).map(move |i| {
+        let (start, end) = (edge(i), edge(i + 1));
+        Slice { centre: (start + end) / 2.0 - 0.5, fraction: end - start }
+    })
+}
+
+fn filaments<'a>(mesh: &'a Mesh<'_>, layout: FilamentLayout) -> impl Iterator<Item = Filament> + 'a {
     mesh.edges.iter().flat_map(move |&e| {
-        let n = if mesh.sites[e.a].layer == mesh.sites[e.b].layer { layers } else { 1 };
-        (0..n).map(move |i| Filament::new(mesh, e, i, n))
+        let planar = mesh.sites[e.a].layer == mesh.sites[e.b].layer;
+        let depth = if planar { layout.depth } else { 1 };
+        let width = if planar { layout.width } else { 1 };
+        slices(depth, layout.surface)
+            .flat_map(move |z| slices(width, false).map(move |xy| Filament::new(mesh, e, z, xy)))
     })
 }
 
@@ -116,9 +181,9 @@ fn voltage_indices(mesh: &Mesh<'_>, active: Option<&[bool]>) -> (Vec<usize>, usi
 
 fn source(n: usize, index: &[usize], p: &Port<'_>, offset: usize, sign: f64) -> Vec<(f64, f64)> {
     let mut b = vec![(0.0, 0.0); n];
-    for (node, i) in [(p.a, sign), (p.b, -sign)] {
+    for &(node, i) in &p.injection {
         if index[node] != NONE {
-            b[offset + index[node]].0 += i;
+            b[offset + index[node]].0 += sign * i;
         }
     }
     b
@@ -141,7 +206,7 @@ pub(super) fn dc(mesh: &Mesh<'_>, ports: &[Port<'_>]) -> Result<RlMatrix, String
         .copied()
         .filter(|e| active[mesh.sites[e.a].island])
         .take(MAX_MS_BRANCHES + 1)
-        .map(|e| Filament::new(mesh, e, 0, 1))
+        .map(|e| Filament::new(mesh, e, Slice::WHOLE, Slice::WHOLE))
         .collect();
     if f.len() > MAX_MS_BRANCHES {
         return Err(format!("MS branch count exceeds {MAX_MS_BRANCHES}; increase --cell-mm or reduce --bounds"));
@@ -204,25 +269,29 @@ struct Mqs {
     filaments: Vec<Filament>,
     inductance: Vec<(usize, usize, f64)>,
     pattern: ComplexPattern,
-    values: Vec<(f64, f64)>,
-    fixed: usize,
+    incidence: Vec<(f64, f64)>,
     indices: Vec<usize>,
     rhs: Vec<Vec<(f64, f64)>>,
+}
+
+#[derive(Default)]
+struct MqsFactor {
+    values: Vec<(f64, f64)>,
     symbolic: Option<SymbolicLu>,
 }
 
 impl Mqs {
-    fn new(mesh: &Mesh<'_>, ports: &[Port<'_>], layers: usize) -> Result<Self, String> {
-        let f: Vec<_> = filaments(mesh, layers).take(MAX_MQS_FILAMENTS + 1).collect();
+    fn new(mesh: &Mesh<'_>, ports: &[Port<'_>], layout: FilamentLayout) -> Result<Self, String> {
+        let f: Vec<_> = filaments(mesh, layout).take(MAX_MQS_FILAMENTS + 1).collect();
         let nf = f.len();
         if nf > MAX_MQS_FILAMENTS {
-            return Err(format!("MQS needs more than {MAX_MQS_FILAMENTS} filaments; increase --cell-mm, reduce --bounds or use fewer --filaments"));
+            return Err(format!("MQS needs more than {MAX_MQS_FILAMENTS} filaments; increase --cell-mm, reduce --bounds or use fewer --filaments/--width-filaments"));
         }
         let (indices, nv) = voltage_indices(mesh, None);
         let size = nf + nv;
         let mut inductance = Vec::with_capacity(nf * nf / 2 + nf);
         let mut positions = Vec::with_capacity(nf * nf + 4 * nf);
-        let mut values = Vec::with_capacity(positions.capacity());
+        let mut incidence = Vec::with_capacity(4 * nf);
         for (i, a) in f.iter().enumerate() {
             for (j, b) in f[..=i].iter().enumerate() {
                 let value = a.partial_l(b);
@@ -234,41 +303,48 @@ impl Mqs {
                 if indices[node] != NONE {
                     let j = nf + indices[node];
                     positions.extend([(i, j), (j, i)]);
-                    values.extend([(sign, 0.0), (sign, 0.0)]);
+                    incidence.extend([(sign, 0.0), (sign, 0.0)]);
                 }
             }
         }
-        let fixed = values.len();
         for &(i, j, _) in &inductance {
             positions.push((i, j));
-            values.push((if i == j { f[i].r } else { 0.0 }, 0.0));
             if i != j {
                 positions.push((j, i));
-                values.push((0.0, 0.0));
             }
         }
         let pattern = ComplexPattern::new(size, &positions).map_err(|e| format!("invalid MQS matrix pattern ({e})"))?;
         let rhs = ports.iter().map(|p| source(size, &indices, p, nf, -1.0)).collect();
-        Ok(Self { filaments: f, inductance, pattern, values, fixed, indices, rhs, symbolic: None })
+        Ok(Self { filaments: f, inductance, pattern, incidence, indices, rhs })
     }
 
-    fn excite(&mut self, frequency: f64) -> Result<Vec<Vec<(f64, f64)>>, String> {
+    fn excite(&self, frequency: f64, factor: &mut MqsFactor) -> Result<Vec<Vec<(f64, f64)>>, String> {
+        if factor.values.is_empty() {
+            factor.values.reserve_exact(self.incidence.len() + 2 * self.inductance.len() - self.filaments.len());
+            factor.values.extend_from_slice(&self.incidence);
+            for &(i, j, _) in &self.inductance {
+                factor.values.push((if i == j { self.filaments[i].r } else { 0.0 }, 0.0));
+                if i != j {
+                    factor.values.push((0.0, 0.0));
+                }
+            }
+        }
         let omega = std::f64::consts::TAU * frequency;
-        let mut k = self.fixed;
+        let mut k = self.incidence.len();
         for &(i, j, lp) in &self.inductance {
             let x = omega * lp;
-            self.values[k].1 = x;
+            factor.values[k].1 = x;
             k += 1;
             if i != j {
-                self.values[k].1 = x;
+                factor.values[k].1 = x;
                 k += 1;
             }
         }
         let (lu, sym) = self
             .pattern
-            .lu(&self.values, self.symbolic.take())
+            .lu(&factor.values, factor.symbolic.take())
             .map_err(|e| format!("MQS factorisation failed at {frequency} Hz ({e})"))?;
-        self.symbolic = Some(sym);
+        factor.symbolic = Some(sym);
         lu.solve(&self.rhs).map_err(|e| format!("MQS solve failed at {frequency} Hz ({e})"))
     }
 
@@ -287,7 +363,10 @@ impl Mqs {
                                 Cx::new(re, im)
                             }
                         };
-                        at(p.a) - at(p.b)
+                        // Use the transpose of the injection map for the power-conjugate port voltage.
+                        p.injection
+                            .iter()
+                            .fold(Cx::new(0.0, 0.0), |value, &(node, weight)| value + at(node).scale(weight))
                     })
                     .collect()
             })
@@ -299,16 +378,20 @@ pub(super) fn sweep(
     mesh: &Mesh<'_>,
     ports: &[Port<'_>],
     frequencies: &[f64],
-    layers: usize,
+    layout: FilamentLayout,
+    workers: usize,
 ) -> Result<Vec<Matrix>, String> {
-    let mut system = Mqs::new(mesh, ports, layers)?;
-    frequencies
-        .iter()
-        .map(|&f| {
-            let currents = system.excite(f)?;
-            Ok(system.port_response(ports, &currents))
-        })
-        .collect()
+    let system = Mqs::new(mesh, ports, layout)?;
+    super::frequency_batches(frequencies, workers, |batch| {
+        let mut factor = MqsFactor::default();
+        batch
+            .iter()
+            .map(|&f| {
+                let currents = system.excite(f, &mut factor)?;
+                Ok(system.port_response(ports, &currents))
+            })
+            .collect()
+    })
 }
 
 /// Roundoff correction for current snapshots. The forest fixes the port/loop divergence without
@@ -350,8 +433,9 @@ impl CurrentForest {
     fn balance(&self, branches: &[Filament], current: &mut [f64], port: Option<&Port<'_>>) {
         let mut residual = vec![0.0; self.nodes];
         if let Some(p) = port {
-            residual[p.a] = -1.0;
-            residual[p.b] = 1.0;
+            for &(node, weight) in &p.injection {
+                residual[node] -= weight;
+            }
         }
         for (f, &i) in branches.iter().zip(current.iter()) {
             residual[f.a] += i;
@@ -453,13 +537,14 @@ pub(super) fn reduce(
     mesh: &Mesh<'_>,
     ports: &[Port<'_>],
     frequencies: &[f64],
-    layers: usize,
+    layout: FilamentLayout,
 ) -> Result<Reduced, String> {
-    let mut system = Mqs::new(mesh, ports, layers)?;
+    let system = Mqs::new(mesh, ports, layout)?;
+    let mut factor = MqsFactor::default();
     let nf = system.filaments.len();
     let weights: Vec<f64> = system.filaments.iter().map(|f| f.r.sqrt()).collect();
     let forest = CurrentForest::new(&system.filaments, mesh.sites.len());
-    let at_dc = system.excite(0.0)?;
+    let at_dc = system.excite(0.0, &mut factor)?;
     let dc: Vec<Vec<f64>> = at_dc
         .iter()
         .zip(ports)
@@ -475,7 +560,7 @@ pub(super) fn reduce(
     let mut limited = false;
     let mut references = vec![(0.0, true, system.port_response(ports, &at_dc))];
     for &f in frequencies.iter().filter(|&&f| f > 0.0) {
-        let sample = system.excite(f)?;
+        let sample = system.excite(f, &mut factor)?;
         for (currents, bias) in sample.iter().zip(&dc) {
             let tolerance = 1e-10 * inner(bias, bias).sqrt();
             for real in [true, false] {
@@ -500,7 +585,7 @@ pub(super) fn reduce(
     for &f in frequencies.iter().filter(|&&f| f > 0.0) {
         let middle = if previous == 0.0 { f * 0.5 } else { (previous.ln() * 0.5 + f.ln() * 0.5).exp() };
         if middle > previous && middle < f {
-            let sample = system.excite(middle)?;
+            let sample = system.excite(middle, &mut factor)?;
             references.push((middle, false, system.port_response(ports, &sample)));
         }
         previous = f;

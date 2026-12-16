@@ -68,7 +68,10 @@ kisi <command> <board.kicad_pcb> [options] – JSON on stdout
                    --bounds XMIN,YMIN,XMAX,YMAX (mm) [--pad REF.PAD]… [--reference-pad REF.PAD]
                    [--stage geometry|es|ms|export|mqs|eqs] [--port PLUS,MINUS]…
                    [--cell-mm MM] [--air-mm MM] [--plating-um UM] [--filaments N]
+                   [--boundary grounded|open]
+                   [--port-contact point|area] [--width-filaments N] [--surface-filaments]
                    [--frequencies HZ,…] [--sigma-sm S_PER_M] [--eqs-at HZ]
+                   [--workers N]
                    [--format spice|mqs-spice|fastercap] [--out FILE]
   gaps             what the analyses miss, where to find it, how to write it into <board>.kisi.json;
                    per category (impedance, channel, power) whether there is anything to check and
@@ -269,11 +272,22 @@ pairs when the component models close the external loop. In a combined SPICE mod
 island and put that pad at a port endpoint when the island has an RL model. The exported RL pairs on an island
 must form a tree.
 
+`--port-contact area` distributes terminal current over the covered raster cells on each pad's topmost contacted
+copper layer, weighted by overlap area. The reported voltage uses the same weights, preserving port power and
+reciprocity. The default `point` uses the resolved contact nearest the pad centre. Use area injection to model
+distributed package contacts, and match the reference's injection geometry when comparing port impedances.
+
 The raster uses KiCad tracks, filled zones, pad polygons and plated connections. Grid resolution limits the gaps
 and narrow tracks it can resolve. The electric field uses a finite air box around a rectangular laminate window,
-voxelised conductor surfaces, and approximate barrel footprints. The magnetic field uses regularised filament
-integrals and one current channel per via barrel. Resolve thin copper through-depth effects by varying
-`--cell-mm` and `--filaments`; these are approximate models for small windows. Estimated via plating defaults
+voxelised conductor surfaces, and approximate barrel footprints. `--boundary open` uses graded air cells and a
+monopole Robin condition at the outer faces, approximating the field at infinity. It uses smaller vertical cells
+in the dielectric stack and keeps the selected XY copper raster. Vary both `--air-mm` and `--cell-mm` to check
+convergence for small capacitive couplings. The default grounded boundary keeps the box at zero potential.
+It has a 32,000-voxel limit. Open-boundary grids can use up to 400,000 voxels with a sparse iterative solve for
+real systems and lossless EQS. Complex electric systems still have a 32,000-unknown limit.
+The magnetic field uses regularised filament integrals and one current channel per via barrel. Vary
+`--cell-mm`, `--filaments` and `--width-filaments` to check magnetic convergence. The through-thickness
+and width subdivisions share the parent raster nodes at branch ends. Estimated via plating defaults
 to the existing PI value of 25 µm. Backdrilled vias require a separate model. The CLI reports a mesh-budget error
 for larger systems. The FasterCap panel deck provides a homogeneous reference geometry. The layered solver
 results, MQS sweeps and EQS sweeps are returned directly as JSON.
@@ -387,11 +401,16 @@ The text above. `kisi.mjs` also accepts `--version`.
 | `--reference-pad REF.PAD` | `parasitics` | label the physical reference pad |
 | `--stage STAGE` | `parasitics` | `geometry`, `es`, `ms`, `export`, `mqs` or `eqs` |
 | `--port PLUS,MINUS` | `parasitics` | orient a galvanic pad pair (repeatable) |
+| `--port-contact point\|area` | `parasitics` with `--port` | magnetic pad current injection, default `point` |
 | `--cell-mm MM` | `parasitics` | copper raster pitch (default: window length / 16, bounded to 0.10–0.50 mm) |
-| `--air-mm MM` | `parasitics` | electric-box padding (default: quarter of the longest window side, at least two cells) |
+| `--air-mm MM` | `parasitics` | electric-box padding (default: quarter of the longest window side and at least two cells for `grounded`, or twice the longest side and at least eight cells for `open`) |
+| `--boundary grounded\|open` | `parasitics` ES, EQS or SPICE export | electric outer boundary, default `grounded`; `open` approximates free space outside the local laminate window |
 | `--plating-um UM` | `parasitics` | via and plated-pad barrel thickness (default 25 µm, estimated) |
 | `--filaments N` | parasitics MQS sweep or export | through-thickness current channels per in-plane branch, 1–12 (default 3) |
+| `--width-filaments N` | parasitics MQS sweep or export | current channels across the width of each in-plane branch, 1–12 (default 1). Multiplies the thickness channel count |
+| `--surface-filaments` | parasitics MQS sweep or export | grade the through-thickness channels toward the copper surfaces. Cross-sectional areas and DC resistances follow their actual thicknesses |
 | `--frequencies HZ,…` | parasitics MQS or EQS sweep, MQS export | ascending list of up to 32 frequencies in Hz, including optional DC |
+| `--workers N` | parasitics MQS or EQS sweep | maximum concurrent frequency workers (default 1). Each needs its own numeric factor. Node workers also keep separate WASM memory and board state |
 | `--sigma-sm S_PER_M` | parasitics EQS sweep or calibrated SPICE export | assumed DC conductivity of the laminate (default zero) |
 | `--eqs-at HZ` | parasitics SPICE export | calibrate the passive RC part at this positive frequency while preserving DC leakage |
 | `--for VIEW` | `gaps` | only the gaps of one category: `impedance`, `channel` or `power` |

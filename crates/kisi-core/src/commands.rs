@@ -74,7 +74,10 @@ pub const HELP: &str = "kisi <command> <board.kicad_pcb> [options] – JSON on s
                    --bounds XMIN,YMIN,XMAX,YMAX (mm) [--pad REF.PAD]… [--reference-pad REF.PAD]
                    [--stage geometry|es|ms|export|mqs|eqs] [--port PLUS,MINUS]…
                    [--cell-mm MM] [--air-mm MM] [--plating-um UM] [--filaments N]
+                   [--boundary grounded|open]
+                   [--port-contact point|area] [--width-filaments N] [--surface-filaments]
                    [--frequencies HZ,…] [--sigma-sm S_PER_M] [--eqs-at HZ]
+                   [--workers N]
                    [--format spice|mqs-spice|fastercap] [--out FILE]
   gaps             what the analyses miss, where to find it, how to write it into <board>.kisi.json;
                    per category (impedance, channel, power) whether there is anything to check and
@@ -268,13 +271,23 @@ pub fn parse_args(args: &[String]) -> Result<Opts, String> {
             "--reference-pad" => o.reference_pad = Some(val(&mut i, a)?),
             "--stage" => o.parasitics.stage = Some(val(&mut i, a)?.parse()?),
             "--port" => o.parasitics.ports.push(val(&mut i, a)?),
+            "--port-contact" => o.parasitics.port_contact = Some(val(&mut i, a)?.parse()?),
+            "--surface-filaments" => o.parasitics.surface_filaments = true,
+            "--workers" => {
+                o.parasitics.workers = Some(val(&mut i, a)?.parse().map_err(|_| "--workers needs an integer")?)
+            }
             "--cell-mm" => o.parasitics.cell_mm = Some(num(val(&mut i, a)?, a)?),
             "--air-mm" => o.parasitics.air_mm = Some(num(val(&mut i, a)?, a)?),
+            "--boundary" => o.parasitics.boundary = Some(val(&mut i, a)?.parse()?),
             "--plating-um" => o.parasitics.plating_um = Some(num(val(&mut i, a)?, a)?),
             "--sigma-sm" => o.parasitics.sigma_sm = Some(num(val(&mut i, a)?, a)?),
             "--eqs-at" => o.parasitics.eqs_at_hz = Some(num(val(&mut i, a)?, a)?),
             "--filaments" => {
                 o.parasitics.filaments = Some(val(&mut i, a)?.parse().map_err(|_| "--filaments needs an integer")?)
+            }
+            "--width-filaments" => {
+                o.parasitics.width_filaments =
+                    Some(val(&mut i, a)?.parse().map_err(|_| "--width-filaments needs an integer")?)
             }
             "--frequencies" => {
                 o.parasitics.frequencies =

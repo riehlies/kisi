@@ -19,16 +19,13 @@ const PCB: &str = r#"(kicad_pcb (version 20241229) (generator "pcbnew")
   (zone (net 2) (net_name "GND") (layer "B.Cu")
     (filled_polygon (layer "B.Cu") (pts (xy -1 -1) (xy 10 -1) (xy 10 5) (xy -1 5)))))"#;
 
-fn project_from(pcb: &str) -> Project {
+fn project_with_stackup(pcb: &str, stackup: Option<StackupOverride>) -> Project {
     Project::from_texts(Inputs {
         pcb_path: "amp.kicad_pcb".into(),
         pcb: pcb.into(),
         pro: None,
         config: None,
-        stackup: Some(StackupOverride {
-            copper: vec![CopperOverride { index: 0, thickness: Some(0.055) }],
-            ..Default::default()
-        }),
+        stackup,
         stackup_preset: None,
         tol: None,
         field: Default::default(),
@@ -36,6 +33,16 @@ fn project_from(pcb: &str) -> Project {
         files: Default::default(),
     })
     .unwrap()
+}
+
+fn project_from(pcb: &str) -> Project {
+    project_with_stackup(
+        pcb,
+        Some(StackupOverride {
+            copper: vec![CopperOverride { index: 0, thickness: Some(0.055) }],
+            ..Default::default()
+        }),
+    )
 }
 
 fn project() -> Project {
@@ -143,6 +150,75 @@ fn plate_es_eqs_and_fastercap() {
     let spice = solve(&p, &common, &["--stage", "export"]);
     assert!(spice["netlist"].as_str().unwrap().contains(".subckt kisi_parasitics p1 p2 env"));
     assert!(spice["netlist"].as_str().unwrap().contains("Cc1_0 p2 p1"));
+}
+
+#[test]
+fn open_boundary_recovers_guard_coupling_and_preserves_eqs() {
+    let p = project_with_stackup(include_str!("../../../validation/parasitics/references/air_guard.kicad_pcb"), None);
+    let common = ["--bounds", "0,0,6,6", "--cell-mm", "0.25", "--pad", "P1.1", "--pad", "P1.2", "--pad", "P1.3"];
+    let closed = solve(&p, &common, &["--stage", "es", "--air-mm", "1.4"]);
+    let open = solve(&p, &common, &["--stage", "es", "--boundary", "open"]);
+    let c = number(&open["c_maxwell_f"][0][2]);
+    let reference = -5.0354371e-15;
+    assert!((c / reference - 1.0).abs() < 0.16, "{c}");
+    assert!(c.abs() > 5.0 * number(&closed["c_maxwell_f"][0][2]).abs());
+    assert_eq!(open["c_maxwell_f"][0][2], open["c_maxwell_f"][2][0]);
+    let eqs = solve(&p, &common, &["--stage", "eqs", "--boundary", "open", "--frequencies", "0,1e6"]);
+    assert!((number(&eqs["y_e_s"][1][0][2][1]) / (std::f64::consts::TAU * 1e6 * c) - 1.0).abs() < 1e-8);
+    let fine = solve(&p, &common, &["--stage", "es", "--boundary", "open", "--cell-mm", "0.125"]);
+    let fine_c = number(&fine["c_maxwell_f"][0][2]);
+    assert!((fine_c / reference - 1.0).abs() < 0.09, "{fine_c}");
+    assert!((fine_c - reference).abs() < (c - reference).abs());
+}
+
+#[test]
+fn distributed_ports_and_surface_filaments_preserve_dc() {
+    let p = project_with_stackup(
+        include_str!("../../../validation/parasitics/references/rectangular_tracks.kicad_pcb"),
+        None,
+    );
+    let common = ["--bounds", "0,-0.125,4,3.875", "--cell-mm", "0.25", "--port", "P1.1,P1.2", "--port", "P1.4,P1.3"];
+    let point = solve(&p, &common, &["--stage", "ms"]);
+    let area = solve(&p, &common, &["--stage", "ms", "--port-contact", "area"]);
+    let analytic = 1.72e-8 * 2e-3 / (0.5e-3 * 35e-6);
+    assert!((number(&area["r_dc_ohm"][0][0]) / analytic - 1.0).abs() < 1e-8);
+    assert!(number(&point["r_dc_ohm"][0][0]) > analytic * 1.08);
+    let mqs = solve(
+        &p,
+        &common,
+        &[
+            "--stage",
+            "mqs",
+            "--port-contact",
+            "area",
+            "--filaments",
+            "5",
+            "--surface-filaments",
+            "--frequencies",
+            "0,1e7",
+        ],
+    );
+    let z = &mqs["z_rl_ohm"];
+    assert!((number(&z[0][0][0][0]) / analytic - 1.0).abs() < 1e-8);
+    assert!((number(&z[1][0][1][1]) - number(&z[1][1][0][1])).abs() < 1e-10);
+    let model = solve(
+        &p,
+        &common,
+        &[
+            "--stage",
+            "export",
+            "--format",
+            "mqs-spice",
+            "--port-contact",
+            "area",
+            "--filaments",
+            "5",
+            "--surface-filaments",
+            "--frequencies",
+            "1e5,1e7",
+        ],
+    );
+    assert!(model["netlist"].as_str().unwrap().contains(".subckt kisi_parasitics"));
 }
 
 #[test]

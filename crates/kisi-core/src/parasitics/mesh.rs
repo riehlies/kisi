@@ -1,6 +1,6 @@
 //! Shared copper raster and connectivity for the electric and magnetic models.
 
-use super::{Region, Terminal};
+use super::{PadGeometry, Region, Terminal};
 use crate::board::Stackup;
 use crate::geom::{clip_ring, P};
 use crate::pi::{fill_fraction, track_outline, Grid, PiParams};
@@ -41,6 +41,7 @@ pub(super) struct Mesh<'a> {
     pub islands: usize,
     pub rho: f64,
     pad_contacts: HashMap<usize, Vec<usize>>,
+    pub pad_areas: HashMap<usize, Vec<(usize, f64)>>,
 }
 
 impl Mesh<'_> {
@@ -101,6 +102,11 @@ struct Drill {
     layers: Vec<usize>,
 }
 
+struct Contact {
+    site: usize,
+    area: Vec<(usize, f64)>,
+}
+
 fn disk(at: P, r: f64) -> Vec<P> {
     (0..24)
         .map(|i| {
@@ -114,40 +120,43 @@ fn closest_contacts(
     grid: &Grid,
     cells: &[usize],
     sites: &[Site],
-    at: P,
-    net: u32,
-    layers: &[u16],
-    polys: &[Vec<P>],
-) -> Vec<usize> {
+    pad: &PadGeometry<'_>,
+    collect_area: bool,
+) -> Vec<Contact> {
     let nxy = grid.nx * grid.ny;
-    let refs: Vec<_> = polys.iter().map(Vec::as_slice).collect();
+    let refs: Vec<_> = pad.polygons.iter().map(Vec::as_slice).collect();
     let mut weights = vec![0.0; nxy];
     fill_fraction(grid, &refs, 4, &mut weights);
     let mut result = Vec::new();
-    for &layer in layers {
+    for &layer in pad.layers {
         let candidates = &cells[layer as usize * nxy..(layer as usize + 1) * nxy];
-        let nearest = weights
-            .iter()
-            .enumerate()
-            .filter_map(|(xy, &w)| {
-                let i = candidates[xy];
-                if w == 0.0 || i == NONE || sites[i].net != net {
-                    return None;
-                }
+        let cells = weights.iter().enumerate().filter_map(|(xy, &w)| {
+            let i = candidates[xy];
+            (w > 0.0 && i != NONE && sites[i].net == pad.net).then_some((i, f64::from(w)))
+        });
+        let nearest = cells.clone().min_by(|&(a, _), &(b, _)| {
+            let distance = |i: usize| {
+                let xy = sites[i].xy;
                 let [x, y] = grid.center(xy % grid.nx, xy / grid.nx);
-                let d = (x - at[0]).powi(2) + (y - at[1]).powi(2);
-                Some((i, d))
-            })
-            .min_by(|a, b| a.1.total_cmp(&b.1));
+                (x - pad.at[0]).powi(2) + (y - pad.at[1]).powi(2)
+            };
+            distance(a).total_cmp(&distance(b))
+        });
         if let Some((i, _)) = nearest {
-            result.push(i);
+            result.push(Contact { site: i, area: if collect_area { cells.collect() } else { Vec::new() } });
         }
     }
-    result.sort_unstable_by_key(|&i| sites[i].layer);
+    result.sort_unstable_by_key(|contact| sites[contact.site].layer);
     result
 }
 
-pub(super) fn build<'a>(region: &Region<'_>, stack: &'a Stackup, h: f64, plating_um: f64) -> Result<Mesh<'a>, String> {
+pub(super) fn build<'a>(
+    region: &Region<'_>,
+    stack: &'a Stackup,
+    h: f64,
+    plating_um: f64,
+    area_contacts: bool,
+) -> Result<Mesh<'a>, String> {
     let [x0, y0, x1, y1] = region.bounds.0;
     let nx = ((x1 - x0) / h).ceil() as usize;
     let ny = ((y1 - y0) / h).ceil() as usize;
@@ -265,6 +274,7 @@ pub(super) fn build<'a>(region: &Region<'_>, stack: &'a Stackup, h: f64, plating
     let requested: HashSet<_> =
         region.terminals.iter().chain(&region.reference_pad).flat_map(|t| t.pad_indices.iter().copied()).collect();
     let mut pad_contacts = HashMap::new();
+    let mut pad_areas = HashMap::new();
     let mut barrels = Vec::new();
     let plating = plating_um * 1e-3;
     let barrel = |a, b, d: f64| Edge {
@@ -298,11 +308,18 @@ pub(super) fn build<'a>(region: &Region<'_>, stack: &'a Stackup, h: f64, plating
         if !p.plated && !requested.contains(&c.source_index) {
             continue;
         }
-        let contacts = closest_contacts(&grid, &cells, &sites, p.at, p.net, p.layers, &p.polygons);
+        let collect = area_contacts && requested.contains(&c.source_index);
+        let contacts = closest_contacts(&grid, &cells, &sites, p, collect);
         if p.plated && p.drill > 0.0 {
-            barrels.extend(contacts.windows(2).map(|q| barrel(q[0], q[1], p.drill)));
+            barrels.extend(contacts.windows(2).map(|q| barrel(q[0].site, q[1].site, p.drill)));
         }
-        pad_contacts.insert(c.source_index, contacts);
+        let mut contacts = contacts.into_iter();
+        if let Some(Contact { site, area }) = contacts.next() {
+            if collect {
+                pad_areas.insert(c.source_index, area);
+            }
+            pad_contacts.insert(c.source_index, std::iter::once(site).chain(contacts.map(|c| c.site)).collect());
+        }
     }
     edges.extend(barrels.iter().copied());
 
@@ -325,5 +342,6 @@ pub(super) fn build<'a>(region: &Region<'_>, stack: &'a Stackup, h: f64, plating
         islands: islands.len(),
         rho: PiParams::default().rho,
         pad_contacts,
+        pad_areas,
     })
 }

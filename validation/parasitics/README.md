@@ -39,7 +39,7 @@ For the air plate example, the original CLI used `--bounds 0,0,6,6 --cell-mm 0.2
 | Kisi (36 × 36 × 15 cells) | 0.727381 pF | −4.52 percentage points |
 | Independent finite volume, identical grid | 0.727381 pF | within 0.000001 percentage points |
 
-Fine FastCap panels give 0.798517 pF open and 0.770758 pF boxed. Relative to these runs the original Kisi grid gives −8.91% and −5.63%, respectively. Last refinements still shift the BEM result by 0.2% open and 0.4% boxed, so the finest values have residual discretisation error. For the fixed box, subdividing the gap from one to four cells at 0.25 mm XY pitch raises the independent result to 0.733049 pF. Refining both XY and the vertical air and gap gives 0.758157 pF (−1.64% versus fine boxed FastCap) on 144 × 144 × 70 cells. The CLI currently has a 32,000-cell limit. The driving-point and mutual terms move differently, so a uniform multiplier would distort the Maxwell matrix.
+Fine FastCap panels give 0.798517 pF open and 0.770758 pF boxed. Relative to these runs the original Kisi grid gives −8.91% and −5.63%, respectively. Last refinements still shift the BEM result by 0.2% open and 0.4% boxed, so the finest values have residual discretisation error. For the fixed box, subdividing the gap from one to four cells at 0.25 mm XY pitch raises the independent result to 0.733049 pF. Refining both XY and the vertical air and gap gives 0.758157 pF (−1.64% versus fine boxed FastCap) on 144 × 144 × 70 cells. The default grounded mode has a 32,000-cell limit. The driving-point and mutual terms move differently, so a uniform multiplier would distort the Maxwell matrix.
 
 The guard is more sensitive to the box. Grounded and floating guard cases use the same conductor geometries. For the floating case the grounded-box potential is held fixed and the guard's zero-charge equation is eliminated from the matrix.
 
@@ -97,3 +97,35 @@ Independent region or board jobs parallelise without changing the model. Eight 1
 | 4 | 18.03 | 187 | 5.51 | 523 |
 
 One extraction still runs its field factorisation on one thread. In ES the main cost is the factorisation, which can fill in far beyond the original sparse stencil. Independent terminal excitations share that factorisation, so batching the right-hand sides would reuse it and requires memory for each extra column. Conductive EQS and MQS have independent per-frequency numerical factorizations. A bounded worker pool can parallelise these and should account for one numerical factor per active frequency and retain symbolic reuse within a worker. For MQS, the dense filament coupling matrix costs O(F²) storage and assembly, and a dense factorisation costs up to O(F³). Parallel assembly can distribute disjoint blocks of the symmetric matrix. Krylov iteration with a matrix-free or compressed coupling operator would address the present size limit before increasing the filament count substantially. Partitioning the board into separate jobs is appropriate when cross-region coupling is negligible for the requested outputs.
+
+## Open boundary and refined copper
+
+`--boundary open` uses a graded exterior air mesh with a monopole Robin condition on the outer faces. In the exterior approximation, the potential satisfies `∂V/∂n = −(n · r)/|r|² V` for radius vector `r` from the centre of the field box. The finite-volume face includes the half-cell distance in series with the Robin term. The open grid also refines thin dielectric layers and the nearby air in the vertical direction. The default grounded mode remains available for a matched enclosure. For open calculations, vary the air padding and the copper pitch independently. In particular, changing the pitch can move a voxelised copper boundary when an edge falls between cell faces.
+
+Small real grids use the direct sparse factor. Above 32,000 real unknowns the open grid switches to conjugate gradients with incomplete Cholesky on the original sparse graph. It verifies the actual linear-system residual before accepting a result. The open grid is limited to 400,000 voxels. Lossless EQS shares this path and complex EQS still uses direct sparse LU within the 32,000-unknown budget.
+
+`rectangular_tracks.kicad_pcb` adds two rectangular strips with a full-width contact in the first and last column of each strip. With the documented raster origin the distributed terminal source is uniform across the end cross section, closer to the ideal FastHenry deck than a single pad-centre contact. Test the coupon with `--bounds 0,-0.125,4,3.875 --cell-mm 0.25 --port P1.1,P1.2 --port P1.4,P1.3 --port-contact area`. The analytic DC result is 1.965714 mΩ. The point contact on the same board gives 2.145584 mΩ. Area injection reaches the analytic DC result, and the same weights enter the reported terminal voltage, preserving reciprocity. The separate `--width-filaments` and `--surface-filaments` options vary the representation of the branch cross section. The branch endpoints still share raster nodes, and the total MQS budget remains 650 filaments.
+
+`--workers N` explicitly bounds the concurrency of MQS and conductive EQS frequency batches. Frequencies are returned in request order. Within each batch the solver reuses symbolic analysis. Native MQS workers share the assembled coupling and sparse pattern. Node workers share the compiled module, each with a separate WASM instance and factorisation. Lossless EQS still computes a single frequency and scales it, so it avoids creating workers. The combined SPICE reduction remains serial.
+
+| Open ES case, 12 mm air padding | XY pitch (mm) | Voxels | Plates mutual C (pF) | Guard mutual C at fixed guard voltage (fF) |
+|---|---:|---:|---:|---:|
+| Direct | 0.25 | 31,768 | 0.762612 | 4.310 |
+| Iterative | 0.125 | 96,100 | 0.777054 | 4.628 |
+| Iterative | 0.0625 | 375,100 | 0.786638 | 4.773 |
+| Fine FastCap, free space | | | 0.798517 | 5.035 |
+
+At the finest Kisi pitch the differences are −1.49% for plate mutual C and −5.21% for guarded coupling. Varying air padding from 6 to 24 mm at 0.25 mm pitch changes the guard result from 4.266 to 4.333 fF. Further improvement on this coupon depends mostly on the near-copper discretisation. Use `validate_references.py --open-cell-mm 0.0625` to rerun the fine comparison.
+
+For the rectangular tracks at 10 MHz, area injection and five depth filaments give about −32.6% error in `R11` versus FastHenry. Five surface-graded layers and two width channels improve this to −24.6%, with −0.61% in `X11` and −0.75% in `X12`. A two-depth, six-width run gives −15.6% in `R11` at 10 MHz. Errors vary with frequency and subdivision. AC resistance remains unconverged across these runs. The regularised near-field integral and the shared nodes within a branch still limit accuracy.
+
+Follow-up resource measurements on the same host are single runs. RSS for Node includes all active worker threads.
+
+| Workload | Native s | Native RSS (MiB) | Node s | Node RSS (MiB) |
+|---|---:|---:|---:|---:|
+| Open air plates, 96,100 cells | 1.30 | 45 | 2.29 | 121 |
+| Open air plates, 375,100 cells | 7.96 | 159 | 13.33 | 219 |
+| Conductive EQS, four frequencies, one worker | 4.48 | 355 | 16.06 | 513 |
+| Conductive EQS, four frequencies, two workers | 2.46 | 702 | 8.60 | 982 |
+
+The follow-up `kisi.mjs` measures 3,008,317 bytes, up 23,441 bytes from the real Cholesky build and up 164,329 bytes relative to the build before the parasitics CLI. The standard reference test and ngspice readback use serial execution by default. Pass `--workers 2` to `validate_references.py` to also run its MQS sweeps with two requested workers.

@@ -1,12 +1,14 @@
 //! Finite-volume Laplace and electroquasistatic solves on one layered grid.
 
+use super::iterative::RealPcg;
 use super::mesh::{Components, Mesh, MM, NONE};
-use super::Terminal;
+use super::{Boundary, Terminal};
 use crate::num::{Cx, EPS0};
 use kisi_sparse::{ComplexLu, ComplexPattern, RealCholesky, SymbolicLu};
 use std::fmt::Write;
 
-const MAX_VOXELS: usize = 32_000;
+const MAX_DIRECT: usize = 32_000;
+const MAX_OPEN: usize = 400_000;
 
 #[derive(Clone, Copy, PartialEq)]
 struct Material {
@@ -62,28 +64,94 @@ impl Electrodes {
     }
 }
 
+/// Outward air cell widths, starting at the board. The growth factor is selected to
+/// span the requested padding while keeping the first cell small near the copper.
+fn graded_air(padding: f64, first: f64, count: usize) -> Vec<f64> {
+    let first = first.min(padding / count as f64);
+    let widths = |growth: f64| {
+        (0..count).scan(first, move |w, _| {
+            let current = *w;
+            *w *= growth;
+            Some(current)
+        })
+    };
+    let (mut lo, mut hi) = (1.0, padding / first);
+    for _ in 0..48 {
+        let mid = 0.5 * (lo + hi);
+        if widths(mid).sum::<f64>() < padding {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    let mut result: Vec<_> = widths(lo).collect();
+    let scale = padding / result.iter().sum::<f64>();
+    result.iter_mut().for_each(|d| *d *= scale);
+    result
+}
+
+struct Axis {
+    edges: Vec<f64>,
+    widths: Vec<f64>,
+}
+
+impl Axis {
+    fn new(origin: f64, widths: Vec<f64>) -> Self {
+        let mut edges = Vec::with_capacity(widths.len() + 1);
+        edges.push(origin);
+        for &d in &widths {
+            edges.push(edges.last().unwrap() + d);
+        }
+        Self { edges, widths }
+    }
+
+    fn centre(&self, i: usize) -> f64 {
+        self.edges[i] + 0.5 * self.widths[i]
+    }
+}
+
 /// Optional island ownership of each voxel is shared by the PDE and FasterCap reference export.
 pub(super) struct Field {
     slabs: Vec<Slab>,
-    nx: usize,
-    ny: usize,
+    xy: [Axis; 2],
     border: usize,
-    h: f64,
-    origin: [f64; 2],
+    boundary: Boundary,
     metal: Vec<usize>,
     stack_nx: usize,
     stack_ny: usize,
 }
 
 impl Field {
-    pub fn new(mesh: &Mesh<'_>, air_mm: f64) -> Result<Self, String> {
+    pub fn new(mesh: &Mesh<'_>, air_mm: f64, boundary: Boundary) -> Result<Self, String> {
         let h = mesh.grid.cell;
-        let border = (air_mm / h).ceil() as usize;
+        let open = boundary == Boundary::Open;
+        let max_voxels = if open { MAX_OPEN } else { MAX_DIRECT };
+        let border = if open { 7 } else { (air_mm / h).ceil() as usize };
         let nx = mesh.grid.nx.saturating_add(border.saturating_mul(2));
         let ny = mesh.grid.ny.saturating_add(border.saturating_mul(2));
+        let budget =
+            || format!("electric grid exceeds {max_voxels} voxels; increase --cell-mm or reduce --bounds/--air-mm");
+        if nx.saturating_mul(ny) > max_voxels {
+            return Err(budget());
+        }
+        let air_xy = if open { graded_air(air_mm, h, border) } else { vec![h; border] };
+        let pad_xy = air_xy.iter().sum::<f64>();
+        let xy = [(mesh.grid.x0, mesh.grid.nx), (mesh.grid.y0, mesh.grid.ny)].map(|(origin, n)| {
+            let widths = air_xy.iter().rev().copied().chain(std::iter::repeat_n(h, n)).chain(air_xy.iter().copied());
+            Axis::new(origin - pad_xy, widths.collect())
+        });
+        let air_z = if open {
+            graded_air(air_mm, h / 4.0, 8)
+        } else {
+            let n = (air_mm / h).ceil() as usize;
+            if nx.saturating_mul(ny).saturating_mul(n) > max_voxels {
+                return Err(budget());
+            }
+            vec![air_mm / n as f64; n]
+        };
         let mut slabs = Vec::new();
         let mut z = -air_mm - mesh.stack.mask_top.as_ref().map_or(0.0, |m| m.thickness);
-        let mut add = |height: f64, material: Material, copper: Option<usize>| -> Result<(), String> {
+        let mut add = |height: f64, material: Material, copper: Option<usize>, n: usize| -> Result<(), String> {
             if !height.is_finite()
                 || height < 0.0
                 || !material.er.is_finite()
@@ -96,11 +164,8 @@ impl Field {
             if height == 0.0 {
                 return Ok(());
             }
-            let n = if copper.is_some() { 1 } else { (height / h).ceil() as usize };
-            if nx.saturating_mul(ny).saturating_mul(slabs.len().saturating_add(n)) > MAX_VOXELS {
-                return Err(format!(
-                    "electric grid exceeds {MAX_VOXELS} voxels; increase --cell-mm or reduce --bounds/--air-mm"
-                ));
+            if nx.saturating_mul(ny).saturating_mul(slabs.len().saturating_add(n)) > max_voxels {
+                return Err(budget());
             }
             let dz = height / n as f64;
             for _ in 0..n {
@@ -110,13 +175,20 @@ impl Field {
             Ok(())
         };
         let stack = mesh.stack;
+        let subdivisions = |height: f64| (height / if open { h / 4.0 } else { h }).ceil() as usize;
         let laminate = |i: usize| {
             stack.dielectrics.get(i).map_or(AIR, |d| Material { er: d.epsilon_r, loss: d.loss_tangent, laminate: true })
         };
         let mask = |er| Material { er, ..AIR };
-        add(air_mm, AIR, None)?;
+        if open {
+            for &dz in air_z.iter().rev() {
+                add(dz, AIR, None, 1)?;
+            }
+        } else {
+            add(air_mm, AIR, None, air_z.len())?;
+        }
         if let Some(m) = &stack.mask_top {
-            add(m.thickness, mask(m.epsilon_r), None)?;
+            add(m.thickness, mask(m.epsilon_r), None, subdivisions(m.thickness))?;
         }
         for (i, layer) in stack.copper.iter().enumerate() {
             let mat = if i == 0 {
@@ -126,15 +198,21 @@ impl Field {
             } else {
                 laminate(i - 1)
             };
-            add(layer.thickness, mat, Some(i))?;
+            add(layer.thickness, mat, Some(i), 1)?;
             if let Some(d) = stack.dielectrics.get(i) {
-                add(d.thickness, laminate(i), None)?;
+                add(d.thickness, laminate(i), None, subdivisions(d.thickness))?;
             }
         }
         if let Some(m) = &stack.mask_bottom {
-            add(m.thickness, mask(m.epsilon_r), None)?;
+            add(m.thickness, mask(m.epsilon_r), None, subdivisions(m.thickness))?;
         }
-        add(air_mm, AIR, None)?;
+        if open {
+            for dz in air_z {
+                add(dz, AIR, None, 1)?;
+            }
+        } else {
+            add(air_mm, AIR, None, air_z.len())?;
+        }
 
         let mut metal = vec![NONE; nx * ny * slabs.len()];
         let coords = |xy| (xy % mesh.grid.nx + border, xy / mesh.grid.nx + border);
@@ -164,35 +242,26 @@ impl Field {
                 *v = a.island;
             }
         }
-        Ok(Self {
-            slabs,
-            nx,
-            ny,
-            border,
-            h,
-            origin: [mesh.grid.x0 - border as f64 * h, mesh.grid.y0 - border as f64 * h],
-            metal,
-            stack_nx: mesh.grid.nx,
-            stack_ny: mesh.grid.ny,
-        })
+        Ok(Self { slabs, xy, border, boundary, metal, stack_nx: mesh.grid.nx, stack_ny: mesh.grid.ny })
     }
 
     pub fn size(&self) -> [usize; 3] {
-        [self.nx, self.ny, self.slabs.len()]
+        [self.xy[0].widths.len(), self.xy[1].widths.len(), self.slabs.len()]
     }
 
-    fn media(&self, x: usize, y: usize, z: usize) -> Material {
+    fn media(&self, x: usize, y: usize, material: usize) -> usize {
         if (self.border..self.border + self.stack_nx).contains(&x)
             && (self.border..self.border + self.stack_ny).contains(&y)
         {
-            self.slabs[z].material
+            material
         } else {
-            AIR
+            0
         }
     }
 
     fn index(&self, [x, y, z]: [usize; 3]) -> usize {
-        (z * self.ny + y) * self.nx + x
+        let [nx, ny, _] = self.size();
+        (z * ny + y) * nx + x
     }
 
     pub fn prepare(&self, electrodes: &Electrodes) -> ElectricSolver {
@@ -214,20 +283,54 @@ impl Field {
             .collect();
 
         let [nx, ny, nz] = self.size();
-        let mut faces = Vec::new();
+        let last_slab = self.slabs.last().unwrap();
+        let midpoint = [
+            (self.xy[0].edges[0] + self.xy[0].edges[nx]) / 2.0,
+            (self.xy[1].edges[0] + self.xy[1].edges[ny]) / 2.0,
+            (self.slabs[0].start + last_slab.start + last_slab.height) / 2.0,
+        ];
+        let mut materials = vec![AIR];
+        let material_ids: Vec<_> = self
+            .slabs
+            .iter()
+            .map(|slab| {
+                if let Some(i) = materials.iter().position(|&m| m == slab.material) {
+                    i
+                } else {
+                    materials.push(slab.material);
+                    materials.len() - 1
+                }
+            })
+            .collect();
+        let capacity = 3 * self.metal.len() + nx * ny + nx * nz + ny * nz;
+        let mut faces = Vec::with_capacity(capacity);
         for z in 0..nz {
             let slab = self.slabs[z];
             for y in 0..ny {
                 for x in 0..nx {
                     let a = self.index([x, y, z]);
-                    let ma = self.media(x, y, z);
+                    let ma = self.media(x, y, material_ids[z]);
+                    let widths = [self.xy[0].widths[x], self.xy[1].widths[y], slab.height];
                     for (axis, (coord, limit)) in [(x, nx), (y, ny), (z, nz)].into_iter().enumerate() {
-                        let vertical = axis == 2;
-                        let area = MM * self.h * if vertical { self.h } else { slab.height };
-                        let distance = 0.5 * if vertical { slab.height } else { self.h };
+                        let area = MM * widths[(axis + 1) % 3] * widths[(axis + 2) % 3];
+                        let distance = 0.5 * widths[axis];
                         let first = HalfFace { material: ma, metric: area / distance };
-                        if coord == 0 || coord + 1 == limit {
-                            faces.push(Face { a: nodes[a], b: env, first, second: None });
+                        for (exterior, sign) in [(coord == 0, -1.0), (coord + 1 == limit, 1.0)] {
+                            if exterior {
+                                let mut exterior_length = 0.0;
+                                if self.boundary == Boundary::Open {
+                                    // Match the normal derivative of a decaying 1/r field on the outer face.
+                                    let mut radial =
+                                        [self.xy[0].centre(x), self.xy[1].centre(y), slab.start + 0.5 * slab.height];
+                                    for (r, c) in radial.iter_mut().zip(midpoint) {
+                                        *r -= c;
+                                    }
+                                    radial[axis] += sign * distance;
+                                    exterior_length = radial.iter().map(|r| r * r).sum::<f64>() / radial[axis].abs();
+                                }
+                                let first = HalfFace { material: ma, metric: area / (distance + exterior_length) };
+                                faces.push(Face { a: nodes[a], b: env, first, second: None });
+                            }
                         }
                         if coord + 1 == limit {
                             continue;
@@ -238,8 +341,8 @@ impl Field {
                         if nodes[a] == nodes[b] {
                             continue;
                         }
-                        let mb = self.media(q[0], q[1], q[2]);
-                        let db = if vertical { self.slabs[z + 1].height * 0.5 } else { distance };
+                        let mb = self.media(q[0], q[1], material_ids[q[2]]);
+                        let db = 0.5 * if axis == 2 { self.slabs[z + 1].height } else { self.xy[axis].widths[q[axis]] };
                         let second = HalfFace { material: mb, metric: area / db };
                         let (first, second) = match (self.metal[a] != NONE, self.metal[b] != NONE) {
                             (true, false) => (second, None),
@@ -253,7 +356,7 @@ impl Field {
             }
         }
         let unknown: Vec<_> = (0..last).map(|i| if i <= m { NONE } else { i - m - 1 }).collect();
-        ElectricSolver { electrodes: m, faces, unknown, factor: None }
+        ElectricSolver { grid: ElectricGrid { electrodes: m, faces, unknown, materials }, factor: None }
     }
 
     /// Closed conductor panels in an infinite homogeneous medium (air), in FasterCap units (m).
@@ -269,9 +372,8 @@ impl Field {
                         continue;
                     }
                     let name = electrodes.islands[island] + 1;
-                    let lo =
-                        [self.origin[0] + x as f64 * self.h, self.origin[1] + y as f64 * self.h, self.slabs[z].start];
-                    let hi = [lo[0] + self.h, lo[1] + self.h, lo[2] + self.slabs[z].height];
+                    let lo = [self.xy[0].edges[x], self.xy[1].edges[y], self.slabs[z].start];
+                    let hi = [self.xy[0].edges[x + 1], self.xy[1].edges[y + 1], lo[2] + self.slabs[z].height];
                     for axis in 0..3 {
                         for high in [false, true] {
                             let mut q = pos;
@@ -352,7 +454,7 @@ fn series(a: Cx, b: Cx) -> Cx {
 
 #[derive(Clone, Copy)]
 struct HalfFace {
-    material: Material,
+    material: usize,
     metric: f64,
 }
 
@@ -366,15 +468,20 @@ struct Face {
 pub(super) type Matrix = Vec<Vec<Cx>>;
 
 pub(super) struct ElectricSolver {
-    electrodes: usize,
-    faces: Vec<Face>,
-    unknown: Vec<usize>,
+    grid: ElectricGrid,
     factor: Option<FactorPattern>,
 }
 
-impl ElectricSolver {
+struct ElectricGrid {
+    electrodes: usize,
+    faces: Vec<Face>,
+    unknown: Vec<usize>,
+    materials: Vec<Material>,
+}
+
+impl ElectricGrid {
     /// The finite-volume capacitance is a Dirichlet-to-Neumann map, with floating islands as unknowns.
-    pub fn solve(&mut self, excitation: Excitation) -> Result<Matrix, String> {
+    fn solve(&self, excitation: Excitation, factor: &mut Option<FactorPattern>) -> Result<Matrix, String> {
         let m = self.electrodes;
         if matches!(excitation, Excitation::Ac { frequency: 0.0, sigma: 0.0 }) {
             return Ok(vec![vec![Cx::new(0.0, 0.0); m]; m]);
@@ -385,7 +492,7 @@ impl ElectricSolver {
             .faces
             .iter()
             .filter_map(|f| {
-                let half = |p: HalfFace| excitation.medium(p.material).scale(p.metric / scale);
+                let half = |p: HalfFace| excitation.medium(self.materials[p.material]).scale(p.metric / scale);
                 let mut y = half(f.first);
                 if let Some(other) = f.second {
                     y = series(y, half(other));
@@ -394,7 +501,7 @@ impl ElectricSolver {
             })
             .collect();
         if faces.len() == self.faces.len() {
-            return dirichlet(m, n - m - 1, &self.unknown, &faces, scale, &mut self.factor);
+            return dirichlet(m, n - m - 1, &self.unknown, &faces, scale, factor);
         }
         // At DC air can disconnect parts of the field. A component with zero or one fixed voltage
         // has no terminal current, and its undetermined voltages need no numerical anchoring.
@@ -420,11 +527,17 @@ impl ElectricSolver {
             .collect();
         dirichlet(m, next, &unknown, &faces, scale, &mut None)
     }
+}
 
-    pub fn sweep(&mut self, frequencies: &[f64], sigma: f64) -> Result<Vec<Matrix>, String> {
+impl ElectricSolver {
+    pub fn solve(&mut self, excitation: Excitation) -> Result<Matrix, String> {
+        self.grid.solve(excitation, &mut self.factor)
+    }
+
+    pub fn sweep(&mut self, frequencies: &[f64], sigma: f64, workers: usize) -> Result<Vec<Matrix>, String> {
         if sigma == 0.0 {
             if frequencies.iter().all(|&f| f == 0.0) {
-                let m = self.electrodes;
+                let m = self.grid.electrodes;
                 return Ok(vec![vec![vec![Cx::new(0.0, 0.0); m]; m]; frequencies.len()]);
             }
             // With fixed permittivity and loss tangent every admittance scales with frequency.
@@ -434,7 +547,10 @@ impl ElectricSolver {
                 .map(|&f| reference.iter().map(|row| row.iter().map(|v| v.scale(f)).collect()).collect())
                 .collect());
         }
-        frequencies.iter().map(|&frequency| self.solve(Excitation::Ac { frequency, sigma })).collect()
+        super::frequency_batches(frequencies, workers, |batch| {
+            let mut factor = None;
+            batch.iter().map(|&frequency| self.grid.solve(Excitation::Ac { frequency, sigma }, &mut factor)).collect()
+        })
     }
 }
 
@@ -446,6 +562,7 @@ struct FactorPattern {
 enum GridFactor {
     Empty,
     Real { factor: RealCholesky, imaginary: bool },
+    Iterative { factor: Box<RealPcg>, imaginary: bool },
     Complex(Box<ComplexLu>),
 }
 
@@ -472,8 +589,16 @@ fn grid_factor(
     if imaginary || faces.iter().all(|&(_, _, y)| y.im == 0.0) {
         // A common j factor cancels from the nodal equations in lossless EQS.
         let lower = stamps().filter(|&(i, j, _)| i >= j).map(|(i, j, y)| (i, j, if imaginary { y.im } else { y.re }));
+        if next > MAX_DIRECT {
+            return Ok(GridFactor::Iterative { factor: Box::new(RealPcg::new(next, lower)?), imaginary });
+        }
         let factor = RealCholesky::from_lower(next, lower).map_err(failed)?;
         return Ok(GridFactor::Real { factor, imaginary });
+    }
+    if next > MAX_DIRECT {
+        return Err(format!(
+            "complex electric solve exceeds {MAX_DIRECT} unknowns; increase --cell-mm or reduce --bounds"
+        ));
     }
     let mut values = Vec::new();
     let mut positions = factor.is_none().then(Vec::new);
@@ -525,8 +650,12 @@ fn dirichlet(
             GridFactor::Empty => Ok(Vec::new()),
             GridFactor::Real { factor, imaginary } => factor
                 .solve(rhs.into_iter().map(|(re, im)| if *imaginary { im } else { re }))
+                .map(|v| v.into_iter().map(|x| (x, 0.0)).collect())
+                .map_err(|e| e.to_string()),
+            GridFactor::Iterative { factor, imaginary } => factor
+                .solve(rhs.into_iter().map(|(re, im)| if *imaginary { im } else { re }))
                 .map(|v| v.into_iter().map(|x| (x, 0.0)).collect()),
-            GridFactor::Complex(lu) => lu.solve(&[rhs]).map(|mut x| x.pop().unwrap()),
+            GridFactor::Complex(lu) => lu.solve(&[rhs]).map(|mut x| x.pop().unwrap()).map_err(|e| e.to_string()),
         }
         .map_err(|e| format!("electric grid solve failed ({e})"))?;
         let voltage = |i| {

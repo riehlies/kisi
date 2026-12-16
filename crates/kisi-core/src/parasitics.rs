@@ -9,6 +9,7 @@ use std::collections::{HashMap, HashSet};
 use std::str::FromStr;
 
 mod electric;
+mod iterative;
 mod magnetic;
 mod mesh;
 mod spice;
@@ -226,11 +227,16 @@ pub struct SolveOpts {
     pub ports: Vec<String>,
     pub cell_mm: Option<f64>,
     pub air_mm: Option<f64>,
+    pub boundary: Option<Boundary>,
     pub frequencies: Option<Vec<f64>>,
     pub sigma_sm: Option<f64>,
     pub eqs_at_hz: Option<f64>,
     pub plating_um: Option<f64>,
     pub filaments: Option<usize>,
+    pub width_filaments: Option<usize>,
+    pub surface_filaments: bool,
+    pub port_contact: Option<PortContact>,
+    pub workers: Option<usize>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -242,6 +248,44 @@ pub enum Stage {
     Export,
     Mqs,
     Eqs,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Boundary {
+    Grounded,
+    Open,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum PortContact {
+    Point,
+    Area,
+}
+
+impl FromStr for PortContact {
+    type Err = String;
+
+    fn from_str(s: &str) -> Result<Self, String> {
+        match s {
+            "point" => Ok(Self::Point),
+            "area" => Ok(Self::Area),
+            _ => Err("--port-contact must be point or area".into()),
+        }
+    }
+}
+
+impl FromStr for Boundary {
+    type Err = String;
+
+    fn from_str(s: &str) -> Result<Self, String> {
+        match s {
+            "grounded" => Ok(Self::Grounded),
+            "open" => Ok(Self::Open),
+            _ => Err("--boundary must be grounded or open".into()),
+        }
+    }
 }
 
 impl FromStr for Stage {
@@ -266,11 +310,16 @@ impl SolveOpts {
             || !self.ports.is_empty()
             || self.cell_mm.is_some()
             || self.air_mm.is_some()
+            || self.boundary.is_some()
             || self.frequencies.is_some()
             || self.sigma_sm.is_some()
             || self.eqs_at_hz.is_some()
             || self.plating_um.is_some()
             || self.filaments.is_some()
+            || self.width_filaments.is_some()
+            || self.surface_filaments
+            || self.port_contact.is_some()
+            || self.workers.is_some()
     }
 
     pub(crate) fn validate(&self, format: Option<&str>, out: Option<&str>) -> Result<(), String> {
@@ -288,6 +337,9 @@ impl SolveOpts {
         if self.air_mm.is_some() && !electric {
             return Err("--air-mm requires --stage es, eqs or export".into());
         }
+        if self.boundary.is_some() && (!electric || format == Some("fastercap")) {
+            return Err("--boundary requires --stage es, eqs or SPICE export".into());
+        }
         if self.eqs_at_hz.is_some_and(|f| {
             let omega = std::f64::consts::TAU * f;
             f <= 0.0 || !(2.0 * omega).is_finite() || !omega.recip().is_finite()
@@ -300,11 +352,25 @@ impl SolveOpts {
         if self.sigma_sm.is_some() && stage != Stage::Eqs && !eqs_spice {
             return Err("--sigma-sm requires --stage eqs or --stage export --eqs-at".into());
         }
-        if self.filaments.is_some() && stage != Stage::Mqs && !mqs_spice {
-            return Err("--filaments requires --stage mqs or --stage export --format mqs-spice".into());
+        if (self.filaments.is_some() || self.width_filaments.is_some() || self.surface_filaments)
+            && stage != Stage::Mqs
+            && !mqs_spice
+        {
+            return Err(
+                "--filaments, --width-filaments and --surface-filaments require --stage mqs or --stage export --format mqs-spice".into()
+            );
         }
         if !matches!(stage, Stage::Ms | Stage::Mqs | Stage::Export) && !self.ports.is_empty() {
             return Err("--port requires --stage ms, mqs or export".into());
+        }
+        if self.port_contact.is_some() && self.ports.is_empty() {
+            return Err("--port-contact requires at least one --port PLUS,MINUS".into());
+        }
+        if self.workers.is_some_and(|count| count == 0) {
+            return Err("--workers needs a positive integer".into());
+        }
+        if self.workers.is_some() && !matches!(stage, Stage::Mqs | Stage::Eqs) {
+            return Err("--workers requires --stage mqs or eqs".into());
         }
         if stage == Stage::Geometry && (self.cell_mm.is_some() || self.plating_um.is_some()) {
             return Err("--cell-mm and --plating-um require a solver or export stage".into());
@@ -320,6 +386,9 @@ impl SolveOpts {
         }
         if self.filaments.is_some_and(|n| !(1..=12).contains(&n)) {
             return Err("--filaments needs an integer from 1 through 12".into());
+        }
+        if self.width_filaments.is_some_and(|n| !(1..=12).contains(&n)) {
+            return Err("--width-filaments needs an integer from 1 through 12".into());
         }
         if sweep != self.frequencies.is_some() {
             return Err("--frequencies applies to --stage mqs, --stage eqs and --stage export --format mqs-spice and is required there".into());
@@ -346,6 +415,23 @@ impl SolveOpts {
         }
         Ok(())
     }
+}
+
+fn frequency_batches<T: Send>(
+    frequencies: &[f64],
+    workers: usize,
+    solve: impl Fn(&[f64]) -> Result<Vec<T>, String> + Sync,
+) -> Result<Vec<T>, String> {
+    let workers = workers.min(std::thread::available_parallelism().map_or(1, usize::from));
+    if workers <= 1 || frequencies.len() <= 1 {
+        return solve(frequencies);
+    }
+    let batches: Vec<_> = frequencies.chunks(frequencies.len().div_ceil(workers)).collect();
+    let mut result = Vec::with_capacity(frequencies.len());
+    for batch in crate::par::par_map_with(&batches, workers, |batch| solve(batch)) {
+        result.extend(batch?);
+    }
+    Ok(result)
 }
 
 fn port_pair(s: &str) -> Result<(&str, &str), String> {
@@ -423,12 +509,17 @@ pub(crate) fn run(pr: &crate::service::Project, o: &crate::commands::Opts) -> Re
         return Err("extraction window size must be finite".into());
     }
     let cell = q.cell_mm.unwrap_or((extent / 16.0).clamp(0.10, 0.5));
-    let air = q.air_mm.unwrap_or((extent * 0.25).max(cell * 2.0));
+    let boundary = q.boundary.unwrap_or(Boundary::Grounded);
+    let air = q.air_mm.unwrap_or(match boundary {
+        Boundary::Grounded => (extent * 0.25).max(cell * 2.0),
+        Boundary::Open => (extent * 2.0).max(cell * 8.0),
+    });
     let plating = q.plating_um.unwrap_or(crate::pi::PiParams::default().plating_um);
-    let mesh = mesh::build(&region, board.stackup(), cell, plating)?;
+    let contact = q.port_contact.unwrap_or(PortContact::Point);
+    let mesh = mesh::build(&region, board.stackup(), cell, plating, contact == PortContact::Area)?;
     let ports = pairs
         .iter()
-        .map(|&(a, b)| magnetic::Port::from_terminals(&mesh, find(a)?, find(b)?))
+        .map(|&(a, b)| magnetic::Port::from_terminals(&mesh, find(a)?, find(b)?, contact))
         .collect::<Result<Vec<_>, String>>()?;
 
     result["model"] = json!({
@@ -442,6 +533,7 @@ pub(crate) fn run(pr: &crate::service::Project, o: &crate::commands::Opts) -> Re
     });
     if !ports.is_empty() {
         result["ports"] = json!(ports.iter().map(|p| [p.plus, p.minus]).collect::<Vec<_>>());
+        result["model"]["port_contact"] = json!(contact);
         result["model"]["magnetic"] =
             json!("Copper sheet current graph and regularised partial inductances; explicit copper returns only");
     }
@@ -466,20 +558,22 @@ pub(crate) fn run(pr: &crate::service::Project, o: &crate::commands::Opts) -> Re
     let mut output = None;
     if electric {
         let labels = electric::Electrodes::from_terminals(&mesh, &selected)?;
-        let field = electric::Field::new(&mesh, air)?;
+        let field = electric::Field::new(&mesh, air, boundary)?;
         result["electrodes"] = json!(labels.names);
         result["physical_reference_pad"] = json!(o.reference_pad);
         result["model"]["electric"] = json!({
             "method": if fastercap { "Raster conductor surfaces in homogeneous air" } else { "Layered finite-volume electric field" },
             "voxels_xyz": field.size(), "air_mm": air,
-            "outer_boundary": if fastercap { "infinity" } else { "zero potential on the bounding box" },
+            "outer_boundary": if fastercap { "infinity" } else if boundary == Boundary::Open {
+                "open approximation (graded air and monopole Robin boundary)"
+            } else { "zero potential on the bounding box" },
             "unselected_islands": if fastercap { "included in conductor deck; set their boundary condition externally" } else { "floating, zero net terminal current or charge" }
         });
         if fastercap {
             output = Some(("fastercap", field.fastercap(&labels)?));
         } else if stage == Stage::Eqs {
             let sigma = q.sigma_sm.unwrap_or(0.0);
-            let y = field.prepare(&labels).sweep(q.frequencies.as_deref().unwrap(), sigma)?;
+            let y = field.prepare(&labels).sweep(q.frequencies.as_deref().unwrap(), sigma, q.workers.unwrap_or(1))?;
             result["model"]["laminate_conductivity_s_per_m"] = json!(sigma);
             result["y_e_s"] = json!(y.iter().map(|m| to_pairs(m)).collect::<Vec<_>>());
         } else if let Some(frequency) = q.eqs_at_hz {
@@ -519,17 +613,24 @@ pub(crate) fn run(pr: &crate::service::Project, o: &crate::commands::Opts) -> Re
         result["l_dc_h"] = json!(m.l);
         rl_model = Some(m);
     }
+    let layout = magnetic::FilamentLayout {
+        depth: q.filaments.unwrap_or(3),
+        width: q.width_filaments.unwrap_or(1),
+        surface: q.surface_filaments,
+    };
+    if stage == Stage::Mqs || mqs_spice {
+        result["model"]["filaments_per_sheet_branch"] = json!(layout.depth * layout.width);
+        result["model"]["filaments_through_thickness"] = json!(layout.depth);
+        result["model"]["filaments_across_width"] = json!(layout.width);
+        result["model"]["filament_layout"] = json!(if layout.surface { "surface" } else { "uniform" });
+    }
     if stage == Stage::Mqs {
-        let n = q.filaments.unwrap_or(3);
-        let z = magnetic::sweep(&mesh, &ports, q.frequencies.as_deref().unwrap(), n)?;
-        result["model"]["filaments_per_sheet_branch"] = json!(n);
+        let z = magnetic::sweep(&mesh, &ports, q.frequencies.as_deref().unwrap(), layout, q.workers.unwrap_or(1))?;
         result["z_rl_ohm"] = json!(z.iter().map(|m| to_pairs(m)).collect::<Vec<_>>());
     }
     if mqs_spice {
-        let n = q.filaments.unwrap_or(3);
         let frequencies = q.frequencies.as_deref().unwrap();
-        let m = magnetic::reduce(&mesh, &ports, frequencies, n)?;
-        result["model"]["filaments_per_sheet_branch"] = json!(n);
+        let m = magnetic::reduce(&mesh, &ports, frequencies, layout)?;
         result["model"]["mqs_reduction"] = json!({
             "filaments": m.filaments, "loop_modes": m.modes, "mode_limit_reached": m.limited,
             "checked_band_hz": [0.0, frequencies[frequencies.len() - 1]], "verification": m.verification

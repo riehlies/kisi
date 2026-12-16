@@ -20,8 +20,10 @@ RHO = 1.72e-8
 MU0 = 4e-7 * math.pi
 
 
-def run(kisi, references, refinement):
+def run(kisi, references, refinement, open_pitch, workers):
     results = []
+    open_grid = ["--bounds", "0,0,6,6", "--cell-mm", str(open_pitch), "--boundary", "open"]
+    worker_option = ["--workers", str(workers)]
 
     def record(case, quantity, observed, reference, unit, source):
         if not math.isfinite(observed) or not math.isfinite(reference) or reference == 0:
@@ -43,6 +45,10 @@ def run(kisi, references, refinement):
         bc = "free space" if field == "open_plates_f" else "matched grounded enclosure"
         record("air plates", "mutual C", -c[0][1], -reference[0][1], "F", f"FastCap, {bc}")
         record("air plates", "driving-point C", c[0][0], reference[0][0], "F", f"FastCap, {bc}")
+    c_open = extract(kisi, REFS / "air_plates.kicad_pcb", *open_grid, *PADS, "--stage", "es")["c_maxwell_f"]
+    ref_open = cap["open_plates_f"]["0.0625"]
+    record("air plates, open", "mutual C", -c_open[0][1], -ref_open[0][1], "F", "FastCap, free space")
+    record("air plates, open", "driving-point C", c_open[0][0], ref_open[0][0], "F", "FastCap, free space")
 
     fr4 = HERE / "parallel_plates.kicad_pcb"
     layered = extract(kisi, fr4, *PLATE_GRID, *PADS, "--stage", "es")
@@ -64,6 +70,12 @@ def run(kisi, references, refinement):
                -(c02 - c01 * c12 / c11), "F", source)
         record("coplanar guard", "mutual C with grounded guard", -held["c_maxwell_f"][0][2],
                -c02, "F", source)
+    c_open = extract(kisi, guard, *open_grid, *PADS, "--pad", "P1.3", "--stage", "es")["c_maxwell_f"]
+    floating = extract(kisi, guard, *open_grid, "--pad", "P1.1", "--pad", "P1.3", "--stage", "es")["c_maxwell_f"]
+    ref_open = cap["open_guard_f"]["0.0625"]
+    record("coplanar guard, open", "mutual C with floating guard", -floating[0][1],
+           -(ref_open[0][2] - ref_open[0][1] * ref_open[1][2] / ref_open[1][1]), "F", "FastCap, free space")
+    record("coplanar guard, open", "mutual C with grounded guard", -c_open[0][2], -ref_open[0][2], "F", "FastCap, free space")
 
     via = extract(
         kisi, REFS / "plated_via.kicad_pcb", "--bounds", "0,0,2.25,2.25", "--cell-mm", "0.25",
@@ -82,13 +94,28 @@ def run(kisi, references, refinement):
 
     ref = references["fasthenry"]["tracks_ohm_re_im"]["11x7"]
     frequencies = sorted(map(int, ref))
-    ac = extract(kisi, tracks, *TRACK_GRID, *PORTS, "--stage", "mqs", "--filaments", "3",
+    ac = extract(kisi, tracks, *TRACK_GRID, *PORTS, "--stage", "mqs", "--filaments", "3", *worker_option,
                  "--frequencies", ",".join(map(str, frequencies)))
     for f, matrix in zip(frequencies, ac["z_rl_ohm"]):
         expected = ref[str(f)]
         for quantity, i, j, part in [("R11", 0, 0, 0), ("X11", 0, 0, 1), ("X12", 0, 1, 1)]:
             record("coupled tracks", f"{quantity} at {f:g} Hz", matrix[i][j][part], expected[i][j][part],
                    "Ω", "FastHenry rectangular strips without pads, 11×7 cross-section filaments")
+    strip = REFS / "rectangular_tracks.kicad_pcb"
+    for grading, label in [
+        ([], "rectangular tracks, area"),
+        (["--surface-filaments"], "rectangular tracks, surface"),
+        (["--surface-filaments", "--width-filaments", "2"], "rectangular tracks, width and surface"),
+    ]:
+        z = extract(kisi, strip, "--bounds", "0,-0.125,4,3.875", "--cell-mm", "0.25", *PORTS,
+                    "--stage", "mqs", "--port-contact", "area", "--filaments", "5", *grading, *worker_option,
+                    "--frequencies", ",".join(map(str, [0, *frequencies])))["z_rl_ohm"]
+        record(label, "Rdc", z[0][0][0][0], RHO * 2e-3 / (0.5e-3 * 35e-6), "Ω", "uniform rectangular strip")
+        for f, matrix in zip(frequencies, z[1:]):
+            expected = ref[str(f)]
+            for quantity, i, j, part in [("R11", 0, 0, 0), ("X11", 0, 0, 1), ("X12", 0, 1, 1)]:
+                record(label, f"{quantity} at {f:g} Hz", matrix[i][j][part], expected[i][j][part],
+                       "Ω", "FastHenry rectangular strips, 11×7 cross-section filaments")
     return results
 
 
@@ -97,10 +124,12 @@ def main():
     parser.add_argument("kisi", type=Path)
     parser.add_argument("--out", type=Path)
     parser.add_argument("--max-error-percent", type=float, help="fail if any comparison exceeds this tolerance")
+    parser.add_argument("--open-cell-mm", type=float, default=0.25, help="XY pitch for the open-boundary cases")
+    parser.add_argument("--workers", type=int, default=1, help="parallel workers for the MQS sweeps")
     args = parser.parse_args()
     data = json.loads((REFS / "solver_matrices.json").read_text(encoding="utf-8"))
     refinement = json.loads((REFS / "boxed_refinement.json").read_text(encoding="utf-8"))
-    results = run(args.kisi.resolve(), data, refinement)
+    results = run(args.kisi.resolve(), data, refinement, args.open_cell_mm, args.workers)
     for result in results:
         print(f"{result['case']:17} {result['quantity']:33} {result['signed_error_percent']:+8.2f}%  {result['reference_source']}")
     if args.out:

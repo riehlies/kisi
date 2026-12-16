@@ -212,7 +212,7 @@ pub(super) struct EqsCheck {
 
 pub(super) fn calibrate_eqs(solver: &mut ElectricSolver, frequency: f64, sigma: f64) -> Result<EqsExport, String> {
     let frequencies = [0.0, frequency * 0.5, frequency, frequency * 2.0];
-    let y = solver.sweep(&frequencies, sigma)?;
+    let y = solver.sweep(&frequencies, sigma, 1)?;
     let network = EqsNetwork::calibrate(&y[0], &y[2], frequency)?;
     let verification = frequencies
         .iter()

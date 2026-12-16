@@ -68,7 +68,8 @@ kisi <command> <board.kicad_pcb> [options] – JSON on stdout
                    --bounds XMIN,YMIN,XMAX,YMAX (mm) [--pad REF.PAD]… [--reference-pad REF.PAD]
                    [--stage geometry|es|ms|export|mqs|eqs] [--port PLUS,MINUS]…
                    [--cell-mm MM] [--air-mm MM] [--plating-um UM] [--filaments N]
-                   [--frequencies HZ,…] [--sigma-sm S_PER_M] [--format spice|fastercap] [--out FILE]
+                   [--frequencies HZ,…] [--sigma-sm S_PER_M] [--eqs-at HZ]
+                   [--format spice|mqs-spice|fastercap] [--out FILE]
   gaps             what the analyses miss, where to find it, how to write it into <board>.kisi.json;
                    per category (impedance, channel, power) whether there is anything to check and
                    whether it is ready                           [--for impedance|channel|power]
@@ -246,6 +247,8 @@ kisi parasitics board.kicad_pcb --bounds 10,20,16,24 --stage es --pad U1.2 --ref
 kisi parasitics board.kicad_pcb --bounds 10,20,16,24 --stage ms --port U1.2,R1.1
 kisi parasitics board.kicad_pcb --bounds 10,20,16,24 --stage export --port U1.2,R1.1 --pad U1.2 --out board.lib
 kisi parasitics board.kicad_pcb --bounds 10,20,16,24 --stage mqs --port U1.2,R1.1 --frequencies 0,1e6,1e7
+kisi parasitics board.kicad_pcb --bounds 10,20,16,24 --stage export --format mqs-spice \
+  --port U1.2,R1.1 --pad U1.2 --frequencies 1e5,1e6,1e7 --eqs-at 1e6 --out board-ac.lib
 kisi parasitics board.kicad_pcb --bounds 10,20,16,24 --stage eqs --pad U1.2 --reference-pad C1.2 --frequencies 0,1e3,1e6
 ```
 
@@ -274,6 +277,24 @@ integrals and one current channel per via barrel. Resolve thin copper through-de
 to the existing PI value of 25 µm. Backdrilled vias require a separate model. The CLI reports a mesh-budget error
 for larger systems. The FasterCap panel deck provides a homogeneous reference geometry. The layered solver
 results, MQS sweeps and EQS sweeps are returned directly as JSON.
+
+With `--format mqs-spice`, the exported RL branches represent both port currents and induced loop currents.
+Give an ascending list of sample frequencies. The reduction projects the resistance and partial-inductance
+matrices into a basis of DC port currents and MQS loop-current snapshots. The subcircuit uses resistors,
+inductors and ideal current/voltage transformations. It is checked against the full MQS solution at DC,
+the sample frequencies and intermediate points. `model.mqs_reduction.verification` lists the absolute error
+and the error scaled by the geometric mean of the two driving-point impedances. The JSON warns if a checked
+error exceeds 1%. Results outside the checked frequency band need their own verification.
+
+Either SPICE format accepts `--eqs-at HZ` to replace the capacitive part with a passive RC model calibrated
+to the EQS matrix at that frequency and to its DC conductance. `--sigma-sm` sets the assumed laminate
+conductivity. This is a one-pole dielectric model with accuracy centred on the calibration frequency.
+`model.eqs_calibration.verification` also compares it with EQS at half and twice that frequency. For an
+electric-only subcircuit, use `--format spice` with `--pad` and `--eqs-at`. The external `env` pin is the
+electric reference in both formats.
+
+Run the independent ngspice readback with
+`python3 validation/parasitics/compare_spice.py target/release/kisi`.
 
 ### `gaps`
 Missing or default data: each gap has `id`, `priority` (high, medium, low), `area`, `issue`, `affects`, `views`
@@ -354,7 +375,7 @@ The text above. `kisi.mjs` also accepts `--version`.
 | `--out FILE` | `report`, `export`, `parasitics --stage export` | for parasitics, the output file; for other commands, where to write the report (default `analysis/kisi.json` next to the board) or the export's folder (default `analysis/export/<name>`) |
 | `--lane NAME` | `export` | the lane to export (a net of it) |
 | `--bus NAME` | `export` | the bus to export, all its lanes (as `kisi interfaces` names it) |
-| `--format LIST` | `export`, `parasitics --stage export` | for parasitics, `spice` or `fastercap`; for channel export, `lib`, `spice`, `xyce`, `ltspice`, `touchstone`, `kicad` (comma-separated; default all) |
+| `--format LIST` | `export`, `parasitics --stage export` | for parasitics, `spice`, `mqs-spice` or `fastercap`; for channel export, `lib`, `spice`, `xyce`, `ltspice`, `touchstone`, `kicad` (comma-separated; default all) |
 | `--fmax GHZ` | `export` | top frequency of the compact model's cells (or the ladders) and the Touchstone grid (default 25 GHz, at least 1.25 × the bit rate); `profile`: 5 × Nyquist of the lane's profile or 0.5 / t_r of its edge, the higher |
 | `--fmin GHZ` | `export` | start and step of the frequency grid (default f max / 500) |
 | `--kicad-style STYLE` | `export` | `detailed` (one symbol per element, default) or `compact` (the lane as one symbol) |
@@ -368,9 +389,10 @@ The text above. `kisi.mjs` also accepts `--version`.
 | `--cell-mm MM` | `parasitics` | copper raster pitch (default: window length / 16, bounded to 0.10–0.50 mm) |
 | `--air-mm MM` | `parasitics` | electric-box padding (default: quarter of the longest window side, at least two cells) |
 | `--plating-um UM` | `parasitics` | via and plated-pad barrel thickness (default 25 µm, estimated) |
-| `--filaments N` | `parasitics --stage mqs` | through-thickness current channels per in-plane branch, 1–12 (default 3) |
-| `--frequencies HZ,…` | `parasitics --stage mqs/eqs` | ascending list of up to 32 frequencies in Hz, including optional DC |
-| `--sigma-sm S_PER_M` | `parasitics --stage eqs` | assumed DC conductivity of the laminate (default zero) |
+| `--filaments N` | parasitics MQS sweep or export | through-thickness current channels per in-plane branch, 1–12 (default 3) |
+| `--frequencies HZ,…` | parasitics MQS or EQS sweep, MQS export | ascending list of up to 32 frequencies in Hz, including optional DC |
+| `--sigma-sm S_PER_M` | parasitics EQS sweep or calibrated SPICE export | assumed DC conductivity of the laminate (default zero) |
+| `--eqs-at HZ` | parasitics SPICE export | calibrate the passive RC part at this positive frequency while preserving DC leakage |
 | `--for VIEW` | `gaps` | only the gaps of one category: `impedance`, `channel` or `power` |
 | `--formula` | field-solver commands | no field solver (formula impedances) |
 | `--field-time S` | field-solver commands | time budget for new solves, default 120 s |

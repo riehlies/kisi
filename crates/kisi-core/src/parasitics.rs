@@ -228,6 +228,7 @@ pub struct SolveOpts {
     pub air_mm: Option<f64>,
     pub frequencies: Option<Vec<f64>>,
     pub sigma_sm: Option<f64>,
+    pub eqs_at_hz: Option<f64>,
     pub plating_um: Option<f64>,
     pub filaments: Option<usize>,
 }
@@ -267,28 +268,40 @@ impl SolveOpts {
             || self.air_mm.is_some()
             || self.frequencies.is_some()
             || self.sigma_sm.is_some()
+            || self.eqs_at_hz.is_some()
             || self.plating_um.is_some()
             || self.filaments.is_some()
     }
 
     pub(crate) fn validate(&self, format: Option<&str>, out: Option<&str>) -> Result<(), String> {
         let stage = self.stage.unwrap_or(Stage::Geometry);
+        let mqs_spice = stage == Stage::Export && format == Some("mqs-spice");
+        let eqs_spice = stage == Stage::Export && format != Some("fastercap") && self.eqs_at_hz.is_some();
         let electric = matches!(stage, Stage::Es | Stage::Eqs | Stage::Export);
-        let sweep = matches!(stage, Stage::Mqs | Stage::Eqs);
+        let sweep = matches!(stage, Stage::Mqs | Stage::Eqs) || mqs_spice;
         if (format.is_some() || out.is_some()) && stage != Stage::Export {
             return Err("parasitics --format and --out require --stage export".into());
         }
-        if format.is_some_and(|x| !matches!(x, "spice" | "fastercap")) {
-            return Err("parasitics --format must be spice or fastercap".into());
+        if format.is_some_and(|x| !matches!(x, "spice" | "fastercap" | "mqs-spice")) {
+            return Err("parasitics --format must be spice, mqs-spice or fastercap".into());
         }
         if self.air_mm.is_some() && !electric {
             return Err("--air-mm requires --stage es, eqs or export".into());
         }
-        if self.sigma_sm.is_some() && stage != Stage::Eqs {
-            return Err("--sigma-sm requires --stage eqs".into());
+        if self.eqs_at_hz.is_some_and(|f| {
+            let omega = std::f64::consts::TAU * f;
+            f <= 0.0 || !(2.0 * omega).is_finite() || !omega.recip().is_finite()
+        }) {
+            return Err("--eqs-at needs a positive finite frequency in Hz".into());
         }
-        if self.filaments.is_some() && stage != Stage::Mqs {
-            return Err("--filaments requires --stage mqs".into());
+        if self.eqs_at_hz.is_some() && !eqs_spice {
+            return Err("--eqs-at requires --stage export with a SPICE format".into());
+        }
+        if self.sigma_sm.is_some() && stage != Stage::Eqs && !eqs_spice {
+            return Err("--sigma-sm requires --stage eqs or --stage export --eqs-at".into());
+        }
+        if self.filaments.is_some() && stage != Stage::Mqs && !mqs_spice {
+            return Err("--filaments requires --stage mqs or --stage export --format mqs-spice".into());
         }
         if !matches!(stage, Stage::Ms | Stage::Mqs | Stage::Export) && !self.ports.is_empty() {
             return Err("--port requires --stage ms, mqs or export".into());
@@ -309,18 +322,24 @@ impl SolveOpts {
             return Err("--filaments needs an integer from 1 through 12".into());
         }
         if sweep != self.frequencies.is_some() {
-            return Err("--frequencies is required for --stage mqs and eqs and applies only to those stages".into());
+            return Err("--frequencies applies to --stage mqs, --stage eqs and --stage export --format mqs-spice and is required there".into());
         }
         if let Some(f) = &self.frequencies {
             if f.is_empty()
                 || f.len() > 32
-                || f.iter().any(|x| !x.is_finite() || *x < 0.0)
+                || f.iter().any(|x| !(std::f64::consts::TAU * x).is_finite() || *x < 0.0)
                 || f.windows(2).any(|p| p[0] >= p[1])
             {
                 return Err(
                     "--frequencies needs 1 to 32 distinct nonnegative frequencies in ascending order (Hz)".into()
                 );
             }
+            if mqs_spice && f.last() == Some(&0.0) {
+                return Err("--format mqs-spice needs at least one positive --frequencies sample".into());
+            }
+        }
+        if mqs_spice && self.ports.is_empty() {
+            return Err("--format mqs-spice requires at least one --port PLUS,MINUS".into());
         }
         if self.ports.len() > 24 {
             return Err("parasitics supports up to 24 port pairs per solve".into());
@@ -382,11 +401,15 @@ pub(crate) fn run(pr: &crate::service::Project, o: &crate::commands::Opts) -> Re
         return Err("parasitics supports up to 24 selected electric pad labels per solve".into());
     }
     let fastercap = stage == Stage::Export && o.format.as_deref() == Some("fastercap");
+    let mqs_spice = stage == Stage::Export && o.format.as_deref() == Some("mqs-spice");
     if fastercap && !pairs.is_empty() {
         return Err("FasterCap exports electric geometry; omit --port".into());
     }
     if matches!(stage, Stage::Es | Stage::Eqs) && selected.is_empty() {
         return Err("select at least one electric electrode with --pad or --reference-pad".into());
+    }
+    if q.eqs_at_hz.is_some() && selected.is_empty() {
+        return Err("select at least one --pad or --reference-pad with --eqs-at".into());
     }
     if matches!(stage, Stage::Ms | Stage::Mqs) && pairs.is_empty() {
         return Err("select at least one galvanic terminal pair with --port PLUS,MINUS".into());
@@ -425,17 +448,20 @@ pub(crate) fn run(pr: &crate::service::Project, o: &crate::commands::Opts) -> Re
     let to_pairs = |a: &[Vec<crate::num::Cx>]| {
         a.iter().map(|row| row.iter().map(|x| [x.re, x.im]).collect::<Vec<_>>()).collect::<Vec<_>>()
     };
+    let mut upper = q.eqs_at_hz.map_or(0.0, |f| 2.0 * f);
     if let Some(freq) = q.frequencies.as_deref() {
         result["frequencies_hz"] = json!(freq);
+        upper = upper.max(freq[freq.len() - 1]);
+    }
+    if upper > 0.0 {
         let er = board.stackup().dielectrics.iter().map(|d| d.epsilon_r).fold(1.0, f64::max);
-        if freq[freq.len() - 1] * extent.hypot(board.stackup().total_thickness()) * mesh::MM * er.sqrt()
-            > crate::num::C0 / 10.0
-        {
+        if upper * extent.hypot(board.stackup().total_thickness()) * mesh::MM * er.sqrt() > crate::num::C0 / 10.0 {
             result["warnings"].as_array_mut().unwrap().push(json!("window exceeds a tenth of the shortest estimated wavelength; the quasistatic approximation may be inaccurate"));
         }
     }
     let electric = matches!(stage, Stage::Es | Stage::Eqs | Stage::Export) && (!selected.is_empty() || fastercap);
     let mut capacitance = None;
+    let mut eqs_model = None;
     let mut electrodes = None;
     let mut output = None;
     if electric {
@@ -453,14 +479,32 @@ pub(crate) fn run(pr: &crate::service::Project, o: &crate::commands::Opts) -> Re
             output = Some(("fastercap", field.fastercap(&labels)?));
         } else if stage == Stage::Eqs {
             let sigma = q.sigma_sm.unwrap_or(0.0);
-            let mut y = Vec::new();
-            for &frequency in q.frequencies.as_deref().unwrap() {
-                y.push(to_pairs(&field.solve(&labels, electric::Excitation::Ac { frequency, sigma })?));
-            }
+            let y = field.prepare(&labels).sweep(q.frequencies.as_deref().unwrap(), sigma)?;
             result["model"]["laminate_conductivity_s_per_m"] = json!(sigma);
-            result["y_e_s"] = json!(y);
+            result["y_e_s"] = json!(y.iter().map(|m| to_pairs(m)).collect::<Vec<_>>());
+        } else if let Some(frequency) = q.eqs_at_hz {
+            let sigma = q.sigma_sm.unwrap_or(0.0);
+            let fit = spice::calibrate_eqs(&mut field.prepare(&labels), frequency, sigma)?;
+            result["model"]["laminate_conductivity_s_per_m"] = json!(sigma);
+            result["model"]["eqs_calibration"] = json!({
+                "reference_hz": frequency, "relaxation_s": fit.relaxation_s, "verification": fit.verification
+            });
+            if fit.verification.iter().any(|p| p.max_port_scaled_error > 0.05) {
+                result["warnings"].as_array_mut().unwrap().push(json!("calibrated EQS circuit exceeds 5% port-scaled error at a checked frequency; inspect model.eqs_calibration.verification"));
+            }
+            if fit.relaxation_s.is_some()
+                && q.frequencies
+                    .as_ref()
+                    .is_some_and(|fs| fs.iter().any(|&f| f > 0.0 && !(0.5..=2.0).contains(&(f / frequency))))
+            {
+                result["warnings"]
+                    .as_array_mut()
+                    .unwrap()
+                    .push(json!("MQS samples extend beyond the checked AC band of the calibrated EQS circuit"));
+            }
+            eqs_model = Some(fit.network);
         } else {
-            let c = field.solve(&labels, electric::Excitation::Static)?;
+            let c = field.prepare(&labels).solve(electric::Excitation::Static)?;
             let matrix: Vec<Vec<f64>> = c.iter().map(|row| row.iter().map(|x| x.re).collect()).collect();
             result["c_maxwell_f"] = json!(matrix);
             result["c_to_environment_f"] = json!(matrix.iter().map(|row| row.iter().sum::<f64>()).collect::<Vec<_>>());
@@ -468,12 +512,12 @@ pub(crate) fn run(pr: &crate::service::Project, o: &crate::commands::Opts) -> Re
         }
         electrodes = Some(labels);
     }
-    let mut static_model = None;
-    if matches!(stage, Stage::Ms | Stage::Export) && !ports.is_empty() {
+    let mut rl_model = None;
+    if matches!(stage, Stage::Ms | Stage::Export) && !mqs_spice && !ports.is_empty() {
         let m = magnetic::dc(&mesh, &ports)?;
         result["r_dc_ohm"] = json!(m.r);
         result["l_dc_h"] = json!(m.l);
-        static_model = Some(m);
+        rl_model = Some(m);
     }
     if stage == Stage::Mqs {
         let n = q.filaments.unwrap_or(3);
@@ -481,12 +525,30 @@ pub(crate) fn run(pr: &crate::service::Project, o: &crate::commands::Opts) -> Re
         result["model"]["filaments_per_sheet_branch"] = json!(n);
         result["z_rl_ohm"] = json!(z.iter().map(|m| to_pairs(m)).collect::<Vec<_>>());
     }
+    if mqs_spice {
+        let n = q.filaments.unwrap_or(3);
+        let frequencies = q.frequencies.as_deref().unwrap();
+        let m = magnetic::reduce(&mesh, &ports, frequencies, n)?;
+        result["model"]["filaments_per_sheet_branch"] = json!(n);
+        result["model"]["mqs_reduction"] = json!({
+            "filaments": m.filaments, "loop_modes": m.modes, "mode_limit_reached": m.limited,
+            "checked_band_hz": [0.0, frequencies[frequencies.len() - 1]], "verification": m.verification
+        });
+        if m.verification.iter().any(|p| p.max_port_scaled_error > 0.01) {
+            result["warnings"].as_array_mut().unwrap().push(json!("reduced MQS model exceeds 1% port-scaled error at a checked frequency; inspect model.mqs_reduction.verification"));
+        }
+        rl_model = Some(m.rl);
+    }
     if stage == Stage::Export && !fastercap {
-        let c = electrodes.as_ref().zip(capacitance.as_deref());
-        let (text, pins) = spice::netlist(&mesh, c, &ports, static_model.as_ref())?;
+        let electric_export = eqs_model
+            .as_ref()
+            .map(spice::Electric::Eqs)
+            .or_else(|| capacitance.as_deref().map(spice::Electric::Maxwell));
+        let c = electrodes.as_ref().zip(electric_export);
+        let (text, pins) = spice::netlist(&mesh, c, &ports, rl_model.as_ref())?;
         result["subcircuit"] = json!("kisi_parasitics");
         result["pin_order"] = json!(pins);
-        output = Some(("spice", text));
+        output = Some((if mqs_spice { "mqs-spice" } else { "spice" }, text));
     }
     if let Some((kind, text)) = output {
         result["format"] = json!(kind);

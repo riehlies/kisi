@@ -12,6 +12,7 @@ sources point here.
 | Example boards | kisi's own stored output of ThunderScope and LibreVNA | [golden/README.md](golden/README.md) | `tools/golden.py boards` |
 | Robustness | kisi on 32 (weekly) or about 200 (monthly) open-source boards | [corpus/README.md](corpus/README.md) | weekly and monthly |
 | Channel export | ngspice on the exported circuits against kisi's S-parameters | `channel_export/compare.py`; results in [docs/research/channel-export.md](../docs/research/channel-export.md) | on changes of the export |
+| Local PCB parasitics | Analytic plate and filament cases, plus ngspice port readback for MQS, EQS and their combined circuit | [CLI parasitics](../docs/cli.md#parasitics), [ngspice comparison](parasitics/compare_spice.py) | Rust extraction and reduction tests |
 
 ## Current accuracy
 
@@ -77,4 +78,5 @@ repository. How to recompute them: [vias.md](vias.md#reproduce-and-extend), [cro
 | `cst_xs/` | the cross-section cases, the CST, full-wave and kisi results, the comparison |
 | `golden/`, `corpus/` | stored results of the example boards and of the corpus run |
 | `channel_export/` | the export check in ngspice and LTspice, the KiCad sheet check |
+| `parasitics/` | KiCad coupons for the extraction tests and the independent SPICE port readback |
 | `*.json` (here) | the field solver's anchors for `tools/validate_field.sh`: Forstén's test suite, ThunderScope cross-sections, asymmetric striplines, the baseline |

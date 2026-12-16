@@ -74,7 +74,8 @@ pub const HELP: &str = "kisi <command> <board.kicad_pcb> [options] – JSON on s
                    --bounds XMIN,YMIN,XMAX,YMAX (mm) [--pad REF.PAD]… [--reference-pad REF.PAD]
                    [--stage geometry|es|ms|export|mqs|eqs] [--port PLUS,MINUS]…
                    [--cell-mm MM] [--air-mm MM] [--plating-um UM] [--filaments N]
-                   [--frequencies HZ,…] [--sigma-sm S_PER_M] [--format spice|fastercap] [--out FILE]
+                   [--frequencies HZ,…] [--sigma-sm S_PER_M] [--eqs-at HZ]
+                   [--format spice|mqs-spice|fastercap] [--out FILE]
   gaps             what the analyses miss, where to find it, how to write it into <board>.kisi.json;
                    per category (impedance, channel, power) whether there is anything to check and
                    whether it is ready                           [--for impedance|channel|power]
@@ -271,6 +272,7 @@ pub fn parse_args(args: &[String]) -> Result<Opts, String> {
             "--air-mm" => o.parasitics.air_mm = Some(num(val(&mut i, a)?, a)?),
             "--plating-um" => o.parasitics.plating_um = Some(num(val(&mut i, a)?, a)?),
             "--sigma-sm" => o.parasitics.sigma_sm = Some(num(val(&mut i, a)?, a)?),
+            "--eqs-at" => o.parasitics.eqs_at_hz = Some(num(val(&mut i, a)?, a)?),
             "--filaments" => {
                 o.parasitics.filaments = Some(val(&mut i, a)?.parse().map_err(|_| "--filaments needs an integer")?)
             }

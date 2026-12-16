@@ -3,12 +3,12 @@
 use super::mesh::{Components, Mesh, MM, NONE};
 use super::Terminal;
 use crate::num::{Cx, EPS0};
-use kisi_sparse::ComplexLu;
+use kisi_sparse::{ComplexPattern, SymbolicLu};
 use std::fmt::Write;
 
 const MAX_VOXELS: usize = 32_000;
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq)]
 struct Material {
     er: f64,
     loss: f64,
@@ -195,8 +195,7 @@ impl Field {
         (z * self.ny + y) * self.nx + x
     }
 
-    /// The finite-volume capacitance is a Dirichlet-to-Neumann map, with floating islands as unknowns.
-    pub fn solve(&self, electrodes: &Electrodes, excitation: Excitation) -> Result<Vec<Vec<Cx>>, String> {
+    pub fn prepare(&self, electrodes: &Electrodes) -> ElectricSolver {
         let m = electrodes.names.len();
         let env = m;
         let mut last = electrodes.islands.len() + 1;
@@ -215,23 +214,22 @@ impl Field {
             .collect();
 
         let [nx, ny, nz] = self.size();
-        let scale = excitation.scale();
-        let mut faces = Vec::<(usize, usize, Cx)>::new();
+        let mut faces = Vec::new();
         for z in 0..nz {
             let slab = self.slabs[z];
             for y in 0..ny {
                 for x in 0..nx {
                     let a = self.index([x, y, z]);
-                    let ma = excitation.medium(self.media(x, y, z));
+                    let ma = self.media(x, y, z);
                     for (axis, (coord, limit)) in [(x, nx), (y, ny), (z, nz)].into_iter().enumerate() {
                         let vertical = axis == 2;
-                        let area = self.h * if vertical { self.h } else { slab.height };
+                        let area = MM * self.h * if vertical { self.h } else { slab.height };
                         let distance = 0.5 * if vertical { slab.height } else { self.h };
-                        if coord == 0 {
-                            faces.push((nodes[a], env, ma.scale(MM * area / distance / scale)));
+                        let first = HalfFace { material: ma, metric: area / distance };
+                        if coord == 0 || coord + 1 == limit {
+                            faces.push(Face { a: nodes[a], b: env, first, second: None });
                         }
                         if coord + 1 == limit {
-                            faces.push((nodes[a], env, ma.scale(MM * area / distance / scale)));
                             continue;
                         }
                         let mut q = [x, y, z];
@@ -240,22 +238,22 @@ impl Field {
                         if nodes[a] == nodes[b] {
                             continue;
                         }
-                        let mb = excitation.medium(self.media(q[0], q[1], q[2]));
+                        let mb = self.media(q[0], q[1], q[2]);
                         let db = if vertical { self.slabs[z + 1].height * 0.5 } else { distance };
-                        let ya = ma.scale(MM * area / distance / scale);
-                        let yb = mb.scale(MM * area / db / scale);
-                        let y = match (self.metal[a] != NONE, self.metal[b] != NONE) {
-                            (true, false) => yb,
-                            (false, true) => ya,
-                            _ => series(ya, yb),
+                        let second = HalfFace { material: mb, metric: area / db };
+                        let (first, second) = match (self.metal[a] != NONE, self.metal[b] != NONE) {
+                            (true, false) => (second, None),
+                            (false, true) => (first, None),
+                            _ if ma == mb => (HalfFace { material: ma, metric: area / (distance + db) }, None),
+                            _ => (first, Some(second)),
                         };
-                        faces.push((nodes[a], nodes[b], y));
+                        faces.push(Face { a: nodes[a], b: nodes[b], first, second });
                     }
                 }
             }
         }
-        faces.retain(|&(_, _, y)| y.abs() > 0.0);
-        dirichlet(last, m, &faces, scale)
+        let unknown: Vec<_> = (0..last).map(|i| if i <= m { NONE } else { i - m - 1 }).collect();
+        ElectricSolver { electrodes: m, faces, unknown, factor: None }
     }
 
     /// Closed conductor panels in an infinite homogeneous medium (air), in FasterCap units (m).
@@ -352,42 +350,142 @@ fn series(a: Cx, b: Cx) -> Cx {
     }
 }
 
-fn dirichlet(n: usize, m: usize, faces: &[(usize, usize, Cx)], scale: f64) -> Result<Vec<Vec<Cx>>, String> {
-    let zero = Cx::new(0.0, 0.0);
-    let mut comp = Components::new(n);
-    for &(a, b, _) in faces {
-        comp.join(a, b);
+#[derive(Clone, Copy)]
+struct HalfFace {
+    material: Material,
+    metric: f64,
+}
+
+struct Face {
+    a: usize,
+    b: usize,
+    first: HalfFace,
+    second: Option<HalfFace>,
+}
+
+pub(super) type Matrix = Vec<Vec<Cx>>;
+
+pub(super) struct ElectricSolver {
+    electrodes: usize,
+    faces: Vec<Face>,
+    unknown: Vec<usize>,
+    factor: Option<FactorPattern>,
+}
+
+impl ElectricSolver {
+    /// The finite-volume capacitance is a Dirichlet-to-Neumann map, with floating islands as unknowns.
+    pub fn solve(&mut self, excitation: Excitation) -> Result<Matrix, String> {
+        let m = self.electrodes;
+        if matches!(excitation, Excitation::Ac { frequency: 0.0, sigma: 0.0 }) {
+            return Ok(vec![vec![Cx::new(0.0, 0.0); m]; m]);
+        }
+        let scale = excitation.scale();
+        let n = self.unknown.len();
+        let mut faces: Vec<_> = self
+            .faces
+            .iter()
+            .filter_map(|f| {
+                let half = |p: HalfFace| excitation.medium(p.material).scale(p.metric / scale);
+                let mut y = half(f.first);
+                if let Some(other) = f.second {
+                    y = series(y, half(other));
+                }
+                (y.abs() > 0.0).then_some((f.a, f.b, y))
+            })
+            .collect();
+        if faces.len() == self.faces.len() {
+            return dirichlet(m, n - m - 1, &self.unknown, &faces, scale, &mut self.factor);
+        }
+        // At DC air can disconnect parts of the field. A component with zero or one fixed voltage
+        // has no terminal current, and its undetermined voltages need no numerical anchoring.
+        let mut comp = Components::new(n);
+        for &(a, b, _) in &faces {
+            comp.join(a, b);
+        }
+        let mut anchors = vec![0; n];
+        for i in 0..=m {
+            anchors[comp.root(i)] += 1;
+        }
+        faces.retain(|&(a, _, _)| anchors[comp.root(a)] >= 2);
+        let mut next = 0;
+        let unknown: Vec<_> = (0..n)
+            .map(|i| {
+                if i <= m || anchors[comp.root(i)] < 2 {
+                    NONE
+                } else {
+                    next += 1;
+                    next - 1
+                }
+            })
+            .collect();
+        dirichlet(m, next, &unknown, &faces, scale, &mut None)
     }
-    let mut anchored = vec![false; n];
-    for i in 0..=m {
-        anchored[comp.root(i)] = true;
-    }
-    let mut next = 0;
-    let unknown: Vec<_> = (0..n)
-        .map(|i| {
-            if i <= m || !anchored[comp.root(i)] {
-                NONE
-            } else {
-                next += 1;
-                next - 1
+
+    pub fn sweep(&mut self, frequencies: &[f64], sigma: f64) -> Result<Vec<Matrix>, String> {
+        if sigma == 0.0 {
+            if frequencies.iter().all(|&f| f == 0.0) {
+                let m = self.electrodes;
+                return Ok(vec![vec![vec![Cx::new(0.0, 0.0); m]; m]; frequencies.len()]);
             }
-        })
-        .collect();
-    let mut entries = Vec::new();
+            // With fixed permittivity and loss tangent every admittance scales with frequency.
+            let reference = self.solve(Excitation::Ac { frequency: 1.0, sigma })?;
+            return Ok(frequencies
+                .iter()
+                .map(|&f| reference.iter().map(|row| row.iter().map(|v| v.scale(f)).collect()).collect())
+                .collect());
+        }
+        frequencies.iter().map(|&frequency| self.solve(Excitation::Ac { frequency, sigma })).collect()
+    }
+}
+
+struct FactorPattern {
+    pattern: ComplexPattern,
+    symbolic: Option<SymbolicLu>,
+}
+
+fn dirichlet(
+    m: usize,
+    next: usize,
+    unknown: &[usize],
+    faces: &[(usize, usize, Cx)],
+    scale: f64,
+    factor: &mut Option<FactorPattern>,
+) -> Result<Matrix, String> {
+    let zero = Cx::new(0.0, 0.0);
+    let mut values = Vec::new();
+    let mut positions = factor.is_none().then(Vec::new);
     for &(a, b, y) in faces {
         for (i, j) in [(unknown[a], unknown[b]), (unknown[b], unknown[a])] {
             if i != NONE {
-                entries.push((i, i, y.re, y.im));
+                values.push((y.re, y.im));
+                if let Some(p) = &mut positions {
+                    p.push((i, i));
+                }
                 if j != NONE {
-                    entries.push((i, j, -y.re, -y.im));
+                    values.push((-y.re, -y.im));
+                    if let Some(p) = &mut positions {
+                        p.push((i, j));
+                    }
                 }
             }
         }
     }
-    let lu = (next > 0)
-        .then(|| ComplexLu::new(next, &entries))
-        .transpose()
-        .map_err(|e| format!("electric grid factorisation failed ({e}); check mesh and material values"))?;
+    let lu = if next > 0 {
+        if let Some(positions) = positions {
+            let pattern = ComplexPattern::new(next, &positions)
+                .map_err(|e| format!("invalid electric grid matrix pattern ({e})"))?;
+            *factor = Some(FactorPattern { pattern, symbolic: None });
+        }
+        let factor = factor.as_mut().unwrap();
+        let (lu, sym) = factor
+            .pattern
+            .lu(&values, factor.symbolic.take())
+            .map_err(|e| format!("electric grid factorisation failed ({e}); check mesh and material values"))?;
+        factor.symbolic = Some(sym);
+        Some(lu)
+    } else {
+        None
+    };
     let mut response = vec![vec![zero; m]; m];
     for driven in 0..m {
         let mut rhs = vec![(0.0, 0.0); next];

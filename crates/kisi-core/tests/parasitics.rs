@@ -231,6 +231,79 @@ fn distributed_ports_and_surface_filaments_preserve_dc() {
 }
 
 #[test]
+fn separate_filament_currents_and_field_reference_are_reported_independently() {
+    let p = project_with_stackup(
+        include_str!("../../../validation/parasitics/references/rectangular_tracks.kicad_pcb"),
+        None,
+    );
+    let common = [
+        "--bounds",
+        "0,-0.125,4,3.875",
+        "--cell-mm",
+        "0.25",
+        "--port",
+        "P1.1,P1.2",
+        "--port-contact",
+        "area",
+        "--filaments",
+        "3",
+        "--width-filaments",
+        "2",
+        "--separate-filaments",
+        "--length-filaments",
+        "2",
+        "--mqs-solver",
+        "compressed",
+        "--volume-inductance",
+    ];
+    let sweep = solve(&p, &common, &["--stage", "mqs", "--frequencies", "0,1e6,1e7", "--mqs-current-port", "1"]);
+    assert_eq!(sweep["model"]["filament_nodes"], "separate");
+    let r_dc = 1.72e-8 * 2e-3 / (0.5e-3 * 35e-6);
+    assert!((number(&sweep["z_rl_ohm"][0][0][0][0]) / r_dc - 1.0).abs() < 1e-8);
+    let trace = &sweep["mqs_currents"];
+    let branches = trace["branches"].as_array().unwrap();
+    assert!(branches.iter().any(|b| b["a_mm"][2] != b["b_mm"][2]));
+    for (n, current) in trace["currents_a"].as_array().unwrap().iter().enumerate() {
+        let current = current.as_array().unwrap();
+        assert_eq!(current.len(), branches.len());
+        let loss: f64 = branches
+            .iter()
+            .zip(current.iter())
+            .map(|(branch, i)| number(&branch["r_ohm"]) * (number(&i[0]).powi(2) + number(&i[1]).powi(2)))
+            .sum();
+        assert!((loss / number(&sweep["z_rl_ohm"][n][0][0][0]) - 1.0).abs() < 1e-7);
+    }
+
+    let options = ["--stage", "export", "--format", "mqs-spice", "--frequencies", "1e7"];
+    let args: Vec<_> =
+        ["parasitics", "tracks.kicad_pcb"].into_iter().chain(common).chain(options).map(str::to_string).collect();
+    let mut opts = parse_args(&args).unwrap();
+    let perturbed = 1.25 * number(&sweep["z_rl_ohm"][2][0][0][0]);
+    let mut reference = serde_json::json!({
+        "source": "Controlled reference test",
+        "ports": [["P1.1", "P1.2"]],
+        "relative_tolerance": 0.08,
+        "frequencies_hz": [1e6, 1e7],
+        "z_rl_ohm": [sweep["z_rl_ohm"][1], [[[perturbed, sweep["z_rl_ohm"][2][0][0][1]]]]],
+    });
+    opts.parasitics.mqs_reference_data = Some(serde_json::from_value(reference.clone()).unwrap());
+    let export = run(&opts, Some(&p), None).unwrap();
+    let checks = &export["model"]["mqs_reference"]["samples"];
+    assert_eq!(checks[0]["within_tolerance"], true);
+    assert_eq!(checks[1]["within_tolerance"], false);
+    assert!((number(&checks[1]["max_resistance_error"]) - 0.2).abs() < 1e-8);
+    assert!(number(&checks[1]["max_reactance_error"]) < 1e-8);
+    assert!(export["netlist"].as_str().unwrap().contains("1 of 2 samples within tolerance"));
+    let fit = export["model"]["mqs_reduction"]["verification"].as_array().unwrap();
+    assert_eq!(fit.last().unwrap()["sampled"], true);
+    assert!(number(&fit.last().unwrap()["max_port_scaled_error"]) < 1e-8);
+
+    reference["ports"][0] = serde_json::json!(["P1.2", "P1.1"]);
+    opts.parasitics.mqs_reference_data = Some(serde_json::from_value(reference).unwrap());
+    assert!(run(&opts, Some(&p), None).unwrap_err().contains("order and polarity"));
+}
+
+#[test]
 fn buck_loop_volume_operator_preserves_dc_and_reciprocity() {
     let p = project_with_stackup(include_str!("../../../validation/parasitics/references/buck_loop.kicad_pcb"), None);
     let common = [

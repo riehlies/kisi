@@ -77,6 +77,8 @@ pub const HELP: &str = "kisi <command> <board.kicad_pcb> [options] – JSON on s
                    [--boundary grounded|open]
                    [--refine-xy N] [--check-convergence]
                    [--port-contact point|area] [--width-filaments N] [--surface-filaments]
+                   [--separate-filaments [--filament-axis x|y] [--length-filaments N]]
+                   [--mqs-current-port N] [--mqs-reference FILE]
                    [--volume-inductance] [--spread-vias]
                    [--mqs-solver dense|compressed] [--mqs-far-angle RADIAL_RATIO]
                    [--frequencies HZ,…] [--sigma-sm S_PER_M] [--eqs-at HZ]
@@ -304,6 +306,17 @@ pub fn parse_args(args: &[String]) -> Result<Opts, String> {
                 o.parasitics.width_filaments =
                     Some(val(&mut i, a)?.parse().map_err(|_| "--width-filaments needs an integer")?)
             }
+            "--separate-filaments" => o.parasitics.separate_filaments = true,
+            "--filament-axis" => o.parasitics.filament_axis = Some(val(&mut i, a)?.parse()?),
+            "--length-filaments" => {
+                o.parasitics.length_filaments =
+                    Some(val(&mut i, a)?.parse().map_err(|_| "--length-filaments needs an integer")?)
+            }
+            "--mqs-current-port" => {
+                o.parasitics.mqs_current_port =
+                    Some(val(&mut i, a)?.parse().map_err(|_| "--mqs-current-port needs an integer")?)
+            }
+            "--mqs-reference" => o.parasitics.mqs_reference = Some(val(&mut i, a)?),
             "--frequencies" => {
                 o.parasitics.frequencies =
                     Some(val(&mut i, a)?.split(',').map(|s| num(s.trim().to_string(), a)).collect::<Result<_, _>>()?);

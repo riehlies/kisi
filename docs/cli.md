@@ -71,6 +71,8 @@ kisi <command> <board.kicad_pcb> [options] – JSON on stdout
                    [--boundary grounded|open]
                    [--refine-xy N] [--check-convergence]
                    [--port-contact point|area] [--width-filaments N] [--surface-filaments]
+                   [--separate-filaments [--filament-axis x|y] [--length-filaments N]]
+                   [--mqs-current-port N] [--mqs-reference FILE]
                    [--volume-inductance] [--spread-vias]
                    [--mqs-solver dense|compressed] [--mqs-far-angle RADIAL_RATIO]
                    [--frequencies HZ,…] [--sigma-sm S_PER_M] [--eqs-at HZ]
@@ -293,8 +295,15 @@ and reports the signed Maxwell matrix change from that level in `model.electric.
 The grounded electric grid has a 32,000-voxel limit. Open-boundary grids can use up to 400,000 voxels with a sparse iterative solve for
 real systems and lossless EQS. Complex electric systems still have a 32,000-unknown limit.
 The magnetic field uses regularised filament integrals and one current channel per via barrel. Vary
-`--cell-mm`, `--filaments` and `--width-filaments` to check magnetic convergence. The through-thickness
-and width subdivisions share the parent raster nodes at branch ends. Estimated via plating defaults
+`--cell-mm`, `--filaments` and `--width-filaments` to check magnetic convergence. By default the through-thickness
+and width subdivisions share the parent raster nodes at branch ends. With `--separate-filaments`, planar copper
+has independent current and potential degrees of freedom in the subdivided volume, with resistive links across
+width and depth. The strands meet at the externally excited raster sites and at via barrel contacts.
+`--length-filaments` divides each raster step along the dominant trace direction selected by `--filament-axis`.
+Use `--volume-inductance` for convergence studies with small cross sections. For the MQS sweep,
+`--mqs-current-port N` returns the branch endpoints and box dimensions in mm, branch resistance in Ω and complex
+currents in A for a 1 A drive at port N with the other ports open. The sign follows each branch from `a_mm` to
+`b_mm`, with pairs ordered as real and imaginary parts. Estimated via plating defaults
 to the existing PI value of 25 µm. Backdrilled vias require a separate model. The CLI reports a mesh-budget error
 for larger systems. The FasterCap panel deck provides a homogeneous reference geometry. The layered solver
 results, MQS sweeps and EQS sweeps are returned directly as JSON.
@@ -311,6 +320,16 @@ clusters in a current-conserving iterative solve. It supports up to 4,096 filame
 budget and frequency convergence. Use `--mqs-far-angle 0` to keep all retained pairs exact for a comparison
 within the memory budget. The default dense path supports up to 650 filaments. Both paths can build an MQS SPICE
 subcircuit and report its fit against their own field operator at the checked frequencies.
+
+Use `--mqs-reference FILE` with `--stage export --format mqs-spice` to compare the unreduced magnetic field
+against independently supplied impedance samples. The JSON file supplies `source` (one line), `ports`
+(pairs of pad names in CLI order and polarity), `relative_tolerance` (e.g. `0.08`), `frequencies_hz`
+(1 to 32 increasing samples inside the SPICE fit band), and `z_rl_ohm` (one square complex matrix per
+frequency, each entry a `[real, imaginary]` pair). Use the same geometry, materials and current drive as the
+extraction. The result lists compared frequencies, their span and per-sample errors in `model.mqs_reference`.
+Resistance and reactance errors use their corresponding reference diagonal entries for port scaling.
+The tolerance applies to both components. The report represents checks at discrete frequencies.
+The subcircuit includes the reference name and the number of passing samples.
 
 With `--format mqs-spice`, the exported RL branches represent both port currents and induced loop currents.
 Give an ascending list of sample frequencies. The reduction projects the resistance and partial-inductance
@@ -431,6 +450,11 @@ The text above. `kisi.mjs` also accepts `--version`.
 | `--filaments N` | parasitics MQS sweep or export | through-thickness current channels per in-plane branch, 1–12 (default 3) |
 | `--width-filaments N` | parasitics MQS sweep or export | current channels across the width of each in-plane branch, 1–12 (default 1). Multiplies the thickness channel count |
 | `--surface-filaments` | parasitics MQS sweep or export | grade the through-thickness channels toward the copper surfaces. Cross-sectional areas and DC resistances follow their actual thicknesses |
+| `--separate-filaments` | parasitics MQS sweep or export | resolve independent filament nodes inside planar copper, with width and depth connections |
+| `--filament-axis x\|y` | `--separate-filaments` | board axis along which to subdivide length (default `x`); width subdivision uses the other board axis |
+| `--length-filaments N` | `--separate-filaments` | segments per raster step along the selected axis, 1–12 (default 1) |
+| `--mqs-current-port N` | parasitics MQS sweep | include branch currents for the one-based port index |
+| `--mqs-reference FILE` | `--stage export --format mqs-spice` | compare the unreduced magnetic solution against external impedance samples from a JSON file |
 | `--volume-inductance` | parasitics with `--port` | approximate near-field partial inductance with rectangular volume integration |
 | `--spread-vias` | parasitics with `--port` | distribute plated-annulus area over adjacent resolved copper cells for the magnetic solve |
 | `--mqs-solver dense\|compressed` | parasitics MQS sweep or export | dense direct solve (default), or compressed far-field iterative solve |

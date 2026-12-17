@@ -90,10 +90,11 @@ def henry_buck(exe, directory, width_elements, thickness_elements):
     return henry_matrix(exe, directory, "buck_loop", lines, 6)
 
 
-def henry_matrix(exe, directory, name, lines, count, ports=2):
+def henry_matrix(exe, directory, name, lines, count, ports=2, switches=()):
     deck = directory / f"{name}.inp"
     deck.write_text("\n".join(lines) + "\n", encoding="ascii")
-    proc = subprocess.run([exe, deck, "-s", "ludecomp", "-m", "direct"], cwd=directory, text=True, capture_output=True)
+    proc = subprocess.run([exe, deck, "-s", "ludecomp", "-m", "direct", *switches],
+                          cwd=directory, text=True, capture_output=True)
     if proc.returncode:
         raise RuntimeError(proc.stdout[-2000:] + proc.stderr[-2000:])
     raw = (directory / "Zc.mat").read_text(encoding="ascii")

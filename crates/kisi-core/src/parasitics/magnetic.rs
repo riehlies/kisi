@@ -8,6 +8,7 @@ use kisi_sparse::{ComplexLu, ComplexPattern, SymbolicLu};
 mod compressed;
 mod far;
 mod krylov;
+mod strands;
 
 const MAX_MS_BRANCHES: usize = 2_500;
 const MAX_MQS_FILAMENTS: usize = 650;
@@ -75,6 +76,21 @@ struct Filament {
 }
 
 impl Filament {
+    fn segment(a: usize, b: usize, p: [f64; 3], q: [f64; 3], transverse: [f64; 2], rho: f64) -> Self {
+        let dl: [f64; 3] = std::array::from_fn(|i| (q[i] - p[i]) * MM);
+        let [w, t] = transverse.map(|d| d * MM);
+        let (axis, length) = dl.iter().copied().enumerate().find(|&(_, d)| d != 0.0).unwrap();
+        let length = length.abs();
+        let dimensions = match axis {
+            0 => [length, w, t],
+            1 => [w, length, t],
+            _ => [w, t, length],
+        };
+        let k = (3.0f64 / 5.0).sqrt();
+        let pos = [-k, 0.0, k].map(|s| std::array::from_fn(|i| p[i] * MM + (0.5 + 0.5 * s) * dl[i]));
+        Self { a, b, r: rho * length / (w * t), dl, pos, radius2: ((w + t) * 0.20).powi(2), dimensions }
+    }
+
     fn new(mesh: &Mesh<'_>, edge: Edge, depth: Slice, lateral: Slice) -> Self {
         let (mut a, mut b) = (mesh.point(edge.a), mesh.point(edge.b));
         if lateral.centre != 0.0 {
@@ -162,6 +178,13 @@ pub(super) struct FilamentLayout {
     pub surface: bool,
     pub volume: bool,
     pub far_angle: Option<f64>,
+    pub strands: Option<StrandGrid>,
+}
+
+#[derive(Clone, Copy)]
+pub(super) struct StrandGrid {
+    pub axis: usize,
+    pub length: usize,
 }
 
 fn slices(n: usize, surface: bool) -> impl Iterator<Item = Slice> {
@@ -292,7 +315,7 @@ pub(super) fn dc(mesh: &Mesh<'_>, ports: &[Port<'_>], volume: bool) -> Result<Rl
     Ok(RlMatrix { r, l })
 }
 
-type Matrix = Vec<Vec<Cx>>;
+pub(super) type Matrix = Vec<Vec<Cx>>;
 
 struct Mqs {
     filaments: Vec<Filament>,
@@ -397,12 +420,17 @@ impl Dense {
 impl Mqs {
     fn new(mesh: &Mesh<'_>, ports: &[Port<'_>], layout: FilamentLayout) -> Result<Self, String> {
         let cap = if layout.far_angle.is_some() { MAX_COMPRESSED_FILAMENTS } else { MAX_MQS_FILAMENTS };
-        let f: Vec<_> = filaments(mesh, layout).take(cap + 1).collect();
+        let (f, indices, nv) = if let Some(grid) = layout.strands {
+            strands::build(mesh, ports, layout, grid, cap)?
+        } else {
+            let f: Vec<_> = filaments(mesh, layout).take(cap + 1).collect();
+            if f.len() > cap {
+                return Err(format!("MQS needs more than {cap} filaments; use --mqs-solver compressed or reduce the window or filament count"));
+            }
+            let (indices, nv) = voltage_indices(mesh, None);
+            (f, indices, nv)
+        };
         let nf = f.len();
-        if nf > cap {
-            return Err(format!("MQS needs more than {cap} filaments; use --mqs-solver compressed or reduce the window or filament count"));
-        }
-        let (indices, nv) = voltage_indices(mesh, None);
         let rhs = ports.iter().map(|p| source(nf + nv, &indices, p, nf, -1.0)).collect();
         let operator = if let Some(angle) = layout.far_angle {
             Operator::Compressed(Box::new(compressed::Compressed::new(&f, &indices, nv, layout.volume, angle)?))
@@ -472,6 +500,33 @@ impl Mqs {
 pub(super) struct Sweep {
     pub response: Vec<Matrix>,
     pub stats: MqsStats,
+    pub currents: Option<CurrentTrace>,
+}
+
+#[derive(serde::Serialize)]
+pub(super) struct CurrentTrace {
+    port: usize,
+    branches: Vec<CurrentBranch>,
+    currents_a: Vec<Vec<(f64, f64)>>,
+}
+
+#[derive(serde::Serialize)]
+struct CurrentBranch {
+    a_mm: [f64; 3],
+    b_mm: [f64; 3],
+    size_mm: [f64; 3],
+    r_ohm: f64,
+}
+
+impl From<&Filament> for CurrentBranch {
+    fn from(f: &Filament) -> Self {
+        Self {
+            a_mm: std::array::from_fn(|i| (f.pos[1][i] - 0.5 * f.dl[i]) / MM),
+            b_mm: std::array::from_fn(|i| (f.pos[1][i] + 0.5 * f.dl[i]) / MM),
+            size_mm: f.dimensions.map(|d| d / MM),
+            r_ohm: f.r,
+        }
+    }
 }
 
 pub(super) fn sweep(
@@ -480,19 +535,27 @@ pub(super) fn sweep(
     frequencies: &[f64],
     layout: FilamentLayout,
     workers: usize,
+    current_port: Option<usize>,
 ) -> Result<Sweep, String> {
     let system = Mqs::new(mesh, ports, layout)?;
-    let response = super::frequency_batches(frequencies, workers, |batch| {
+    let rows = super::frequency_batches(frequencies, workers, |batch| {
         let mut factor = MqsFactor::default();
         batch
             .iter()
             .map(|&f| {
                 let currents = system.excite(f, &mut factor)?;
-                Ok(system.port_response(ports, &currents))
+                let trace = current_port.map(|port| currents[port][..system.filaments.len()].to_vec());
+                Ok((system.port_response(ports, &currents), trace))
             })
             .collect()
     })?;
-    Ok(Sweep { response, stats: system.stats() })
+    let (response, traces): (_, Vec<_>) = rows.into_iter().unzip();
+    let currents = current_port.map(|port| CurrentTrace {
+        port: port + 1,
+        branches: system.filaments.iter().map(CurrentBranch::from).collect(),
+        currents_a: traces.into_iter().flatten().collect(),
+    });
+    Ok(Sweep { response, stats: system.stats(), currents })
 }
 
 /// Roundoff correction for current snapshots. The forest fixes the port/loop divergence without
@@ -550,12 +613,13 @@ impl CurrentForest {
     }
 }
 
-pub(super) struct Reduced {
+pub(super) struct Reduced<'a> {
     pub rl: RlMatrix,
     pub modes: usize,
     pub stats: MqsStats,
     pub limited: bool,
     pub verification: Vec<Check>,
+    pub reference: Option<super::reference::ReferenceReport<'a>>,
 }
 
 #[derive(serde::Serialize)]
@@ -628,17 +692,18 @@ fn project(system: &Mqs, dc: Vec<Vec<f64>>, loops: Vec<Vec<f64>>, weights: &[f64
     RlMatrix { r, l }
 }
 
-pub(super) fn reduce(
+pub(super) fn reduce<'a>(
     mesh: &Mesh<'_>,
     ports: &[Port<'_>],
     frequencies: &[f64],
     layout: FilamentLayout,
-) -> Result<Reduced, String> {
+    field_reference: Option<&'a super::MqsReference>,
+) -> Result<Reduced<'a>, String> {
     let system = Mqs::new(mesh, ports, layout)?;
     let mut factor = MqsFactor::default();
     let nf = system.filaments.len();
     let weights: Vec<f64> = system.filaments.iter().map(|f| f.r.sqrt()).collect();
-    let forest = CurrentForest::new(&system.filaments, mesh.sites.len());
+    let forest = CurrentForest::new(&system.filaments, system.indices.len());
     let at_dc = system.excite(0.0, &mut factor)?;
     let dc: Vec<Vec<f64>> = at_dc
         .iter()
@@ -686,6 +751,17 @@ pub(super) fn reduce(
         previous = f;
     }
     references.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let reference = field_reference
+        .map(|field| {
+            field.compare(|f| {
+                if let Ok(i) = references.binary_search_by(|row| row.0.total_cmp(&f)) {
+                    return Ok(references[i].2.clone());
+                }
+                let currents = system.excite(f, &mut factor)?;
+                Ok(system.port_response(ports, &currents))
+            })
+        })
+        .transpose()?;
     let verification = references
         .into_iter()
         .map(|(frequency_hz, sampled, reference)| {
@@ -703,7 +779,7 @@ pub(super) fn reduce(
             Ok(Check { frequency_hz, sampled, max_absolute_error_ohm, max_port_scaled_error })
         })
         .collect::<Result<_, String>>()?;
-    Ok(Reduced { rl, modes, stats: system.stats(), limited, verification })
+    Ok(Reduced { rl, modes, stats: system.stats(), limited, verification, reference })
 }
 
 impl RlMatrix {

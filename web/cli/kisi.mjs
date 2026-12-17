@@ -233,6 +233,9 @@ async function parasiticsSweep(eng, inputs, opts) {
     const key = q.stage === "mqs" ? "z_rl_ohm" : "y_e_s";
     const result = parts[0];
     result[key] = parts.flatMap((part) => part[key]);
+    if (result.mqs_currents) {
+      result.mqs_currents.currents_a = parts.flatMap((part) => part.mqs_currents.currents_a);
+    }
     result.frequencies_hz = frequencies;
     result.warnings = Array.from(new Set(parts.flatMap((part) => part.warnings)));
     if (result.model.worker_plan) result.model.worker_plan.worker_limit = workers.length;
@@ -256,6 +259,7 @@ async function main(argv) {
   try {
     let tree = null;
     if (o.tree) tree = readJson(o.tree);
+    if (o.parasitics.mqs_reference) o.parasitics.mqs_reference_data = readJson(o.parasitics.mqs_reference);
     if (parsed.needs_board) {
       const pcbPath = path.resolve(o.pos[0]);
       const dir = path.dirname(pcbPath);

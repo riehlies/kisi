@@ -42,7 +42,10 @@ fn load(o: &Opts, with_config: bool) -> Result<Project, String> {
     )
 }
 
-fn run(o: &Opts) -> Result<Value, String> {
+fn run(o: &mut Opts) -> Result<Value, String> {
+    if let Some(path) = &o.parasitics.mqs_reference {
+        o.parasitics.mqs_reference_data = Some(serde_json::from_str(&read(path)?).map_err(|e| format!("{path}: {e}"))?);
+    }
     let p = if commands::wants_board(o) { Some(load(o, o.cmd != "config-template")?) } else { None };
     let tree = match &o.tree {
         Some(t) => Some(serde_json::from_str::<Value>(&read(t)?).map_err(|e| format!("{t}: {e}"))?),
@@ -91,7 +94,7 @@ fn run(o: &Opts) -> Result<Value, String> {
 
 /// Run a command line (`args[0]` = command); prints JSON (or `{"error": …}`) and returns the exit code.
 pub fn main(args: &[String]) -> i32 {
-    let o = match commands::parse_args(args) {
+    let mut o = match commands::parse_args(args) {
         Ok(o) => o,
         Err(e) => {
             println!("{}", serde_json::to_string_pretty(&json!({"error": e})).unwrap());
@@ -103,7 +106,7 @@ pub fn main(args: &[String]) -> i32 {
         println!("{HELP}");
         return 0;
     }
-    match run(&o) {
+    match run(&mut o) {
         Ok(v) => {
             println!("{}", serde_json::to_string_pretty(&v).unwrap());
             0

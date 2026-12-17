@@ -16,6 +16,7 @@ import tempfile
 import time
 
 from mqs_stages import options as mqs_options
+from mqs_strands import CONFIGURATIONS, setup as strand_options
 
 
 HERE = Path(__file__).resolve().parent
@@ -80,6 +81,13 @@ def workloads():
         },
         "mqs_fine_width_compressed": cli_args(
             buck, mqs_options(True, .125, ('--spread-vias', '--mqs-solver', 'compressed'), 4),
+        ),
+        **{
+            f"mqs_strands_{name}": cli_args(buck, strand_options(True, CONFIGURATIONS[name]))
+            for name in ("shared_fine", "cross_section")
+        },
+        "mqs_strands_two_workers": cli_args(
+            buck, strand_options(True, CONFIGURATIONS["cross_section"]), "--workers", "2", "--ram-budget-mib", "640",
         ),
         "ms_tracks": cli_args(tracks, TRACK_GRID, *PORTS, "--stage", "ms"),
         "mqs_7_tracks": cli_args(

@@ -11,6 +11,8 @@ use std::str::FromStr;
 mod electric;
 mod iterative;
 mod magnetic;
+mod reference;
+pub use reference::MqsReference;
 mod mesh;
 mod spice;
 mod volume;
@@ -237,6 +239,12 @@ pub struct SolveOpts {
     pub plating_um: Option<f64>,
     pub filaments: Option<usize>,
     pub width_filaments: Option<usize>,
+    pub separate_filaments: bool,
+    pub length_filaments: Option<usize>,
+    pub filament_axis: Option<FilamentAxis>,
+    pub mqs_current_port: Option<usize>,
+    pub mqs_reference: Option<String>,
+    pub mqs_reference_data: Option<MqsReference>,
     pub surface_filaments: bool,
     pub volume_inductance: bool,
     pub spread_vias: bool,
@@ -277,6 +285,25 @@ pub enum PortContact {
 pub enum MqsSolver {
     Dense,
     Compressed,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum FilamentAxis {
+    X,
+    Y,
+}
+
+impl FromStr for FilamentAxis {
+    type Err = String;
+
+    fn from_str(s: &str) -> Result<Self, String> {
+        match s {
+            "x" => Ok(Self::X),
+            "y" => Ok(Self::Y),
+            _ => Err("--filament-axis must be x or y".into()),
+        }
+    }
 }
 
 impl FromStr for MqsSolver {
@@ -346,6 +373,12 @@ impl SolveOpts {
             || self.plating_um.is_some()
             || self.filaments.is_some()
             || self.width_filaments.is_some()
+            || self.separate_filaments
+            || self.length_filaments.is_some()
+            || self.filament_axis.is_some()
+            || self.mqs_current_port.is_some()
+            || self.mqs_reference.is_some()
+            || self.mqs_reference_data.is_some()
             || self.surface_filaments
             || self.volume_inductance
             || self.spread_vias
@@ -405,6 +438,21 @@ impl SolveOpts {
         }
         if !matches!(stage, Stage::Ms | Stage::Mqs | Stage::Export) && !self.ports.is_empty() {
             return Err("--port requires --stage ms, mqs or export".into());
+        }
+        if self.separate_filaments && stage != Stage::Mqs && !mqs_spice {
+            return Err("--separate-filaments requires --stage mqs or --stage export --format mqs-spice".into());
+        }
+        if (self.length_filaments.is_some() || self.filament_axis.is_some()) && !self.separate_filaments {
+            return Err("--length-filaments and --filament-axis require --separate-filaments".into());
+        }
+        if self.length_filaments.is_some_and(|n| !(1..=12).contains(&n)) {
+            return Err("--length-filaments needs an integer from 1 through 12".into());
+        }
+        if self.mqs_current_port.is_some_and(|n| stage != Stage::Mqs || !(1..=self.ports.len()).contains(&n)) {
+            return Err("--mqs-current-port requires --stage mqs and the one-based index of a --port".into());
+        }
+        if (self.mqs_reference.is_some() || self.mqs_reference_data.is_some()) && !mqs_spice {
+            return Err("--mqs-reference requires --stage export --format mqs-spice".into());
         }
         if self.port_contact.is_some() && self.ports.is_empty() {
             return Err("--port-contact requires at least one --port PLUS,MINUS".into());
@@ -538,6 +586,11 @@ pub(crate) fn run(pr: &crate::service::Project, o: &crate::commands::Opts) -> Re
     let board = &pr.board;
 
     let pairs = q.ports.iter().map(|p| port_pair(p)).collect::<Result<Vec<_>, _>>()?;
+    if let Some(reference) = &q.mqs_reference_data {
+        reference.validate(&pairs, q.frequencies.as_ref().and_then(|fs| fs.last()).copied().unwrap_or(0.0))?;
+    } else if q.mqs_reference.is_some() {
+        return Err("MQS reference data was not loaded".into());
+    }
     let mut pad_names = o.pads.clone();
     for name in pairs.iter().flat_map(|&(a, b)| [a, b]) {
         if !pad_names.iter().any(|p| p == name) && o.reference_pad.as_deref() != Some(name) {
@@ -742,12 +795,27 @@ pub(crate) fn run(pr: &crate::service::Project, o: &crate::commands::Opts) -> Re
     let layout = magnetic::FilamentLayout {
         depth: q.filaments.unwrap_or(3),
         width: q.width_filaments.unwrap_or(1),
+        strands: q.separate_filaments.then(|| magnetic::StrandGrid {
+            axis: usize::from(q.filament_axis == Some(FilamentAxis::Y)),
+            length: q.length_filaments.unwrap_or(1),
+        }),
         surface: q.surface_filaments,
         volume: q.volume_inductance,
         far_angle: (q.mqs_solver == Some(MqsSolver::Compressed)).then(|| q.mqs_far_angle.unwrap_or(0.25)),
     };
     if stage == Stage::Mqs || mqs_spice {
-        result["model"]["filaments_per_sheet_branch"] = json!(layout.depth * layout.width);
+        if let Some(strands) = layout.strands {
+            result["model"]["filament_nodes"] = json!("separate");
+            result["model"]["filament_axis"] = json!(q.filament_axis.unwrap_or(FilamentAxis::X));
+            result["model"]["length_filaments"] = json!(strands.length);
+            result["model"]["magnetic"] = json!(if layout.volume {
+                "Copper volume current graph with volume-integrated near partial inductances and explicit returns"
+            } else {
+                "Copper volume current graph and regularised partial inductances; explicit copper returns only"
+            });
+        } else {
+            result["model"]["filaments_per_sheet_branch"] = json!(layout.depth * layout.width);
+        }
         result["model"]["filaments_through_thickness"] = json!(layout.depth);
         result["model"]["filaments_across_width"] = json!(layout.width);
         result["model"]["filament_layout"] = json!(if layout.surface { "surface" } else { "uniform" });
@@ -757,13 +825,18 @@ pub(crate) fn run(pr: &crate::service::Project, o: &crate::commands::Opts) -> Re
         }
     }
     if stage == Stage::Mqs {
-        let z = magnetic::sweep(&mesh, &ports, q.frequencies.as_deref().unwrap(), layout, q.worker_limit())?;
+        let current_port = q.mqs_current_port.map(|n| n - 1);
+        let z =
+            magnetic::sweep(&mesh, &ports, q.frequencies.as_deref().unwrap(), layout, q.worker_limit(), current_port)?;
         result["model"]["mqs_coupling"] = json!(z.stats);
         result["z_rl_ohm"] = json!(z.response.iter().map(|m| to_pairs(m)).collect::<Vec<_>>());
+        if let Some(currents) = z.currents {
+            result["mqs_currents"] = json!(currents);
+        }
     }
     if mqs_spice {
         let frequencies = q.frequencies.as_deref().unwrap();
-        let m = magnetic::reduce(&mesh, &ports, frequencies, layout)?;
+        let m = magnetic::reduce(&mesh, &ports, frequencies, layout, q.mqs_reference_data.as_ref())?;
         result["model"]["mqs_reduction"] = json!({
             "filaments": m.stats.filaments, "loop_modes": m.modes, "mode_limit_reached": m.limited,
             "checked_band_hz": [0.0, frequencies[frequencies.len() - 1]], "verification": m.verification
@@ -771,6 +844,12 @@ pub(crate) fn run(pr: &crate::service::Project, o: &crate::commands::Opts) -> Re
         result["model"]["mqs_coupling"] = json!(m.stats);
         if m.verification.iter().any(|p| p.max_port_scaled_error > 0.01) {
             result["warnings"].as_array_mut().unwrap().push(json!("reduced MQS model exceeds 1% port-scaled error at a checked frequency; inspect model.mqs_reduction.verification"));
+        }
+        if let Some(reference) = m.reference {
+            if reference.samples.iter().any(|p| !p.within_tolerance) {
+                result["warnings"].as_array_mut().unwrap().push(json!("MQS differs from the external field reference at one or more sampled frequencies; inspect model.mqs_reference.samples"));
+            }
+            result["model"]["mqs_reference"] = json!(reference);
         }
         rl_model = Some(m.rl);
     }
@@ -780,7 +859,18 @@ pub(crate) fn run(pr: &crate::service::Project, o: &crate::commands::Opts) -> Re
             .map(spice::Electric::Eqs)
             .or_else(|| capacitance.as_deref().map(spice::Electric::Maxwell));
         let c = electrodes.as_ref().zip(electric_export);
-        let (text, pins) = spice::netlist(&mesh, c, &ports, rl_model.as_ref())?;
+        let (mut text, pins) = spice::netlist(&mesh, c, &ports, rl_model.as_ref())?;
+        if let Some(reference) = result["model"].get("mqs_reference") {
+            let samples = reference["samples"].as_array().unwrap();
+            let passed = samples.iter().filter(|sample| sample["within_tolerance"] == true).count();
+            let comment = format!(
+                "* MQS external reference: {} ({} of {} samples within tolerance; see extraction JSON)\n",
+                reference["source"].as_str().unwrap(),
+                passed,
+                samples.len()
+            );
+            text.insert_str(0, &comment);
+        }
         result["subcircuit"] = json!("kisi_parasitics");
         result["pin_order"] = json!(pins);
         output = Some((if mqs_spice { "mqs-spice" } else { "spice" }, text));

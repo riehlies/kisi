@@ -49,9 +49,9 @@ def coupon(paired, vias, pitch, length=2.0):
     ])
 
 
-def henry_stage(exe, directory, paired, vias, segments, width, thickness):
+def henry_stage(exe, directory, paired, vias, segments, width, thickness, frequency=None, grading=(2, 2)):
     lines = ['* MQS staged benchmark, square via bars with annular barrel area', '.units mm',
-             f'.default sigma={1e-3 / RHO:.16g}']
+             f'.default sigma={1e-3 / RHO:.16g} rw={grading[0]} rh={grading[1]}']
     for i, (y, z, w) in enumerate([(1, 0, 0.5), (2.125, 0.235, 0.75)], 1):
         if i == 1 and not paired:
             continue
@@ -68,8 +68,11 @@ def henry_stage(exe, directory, paired, vias, segments, width, thickness):
         end[i] = v
     if paired:
         lines.append(f'.external N1_0 N1_{segments}')
-    lines.extend([f'.external {end[1]} {end[0]}', '.freq fmin=1e3 fmax=1e8 ndec=1', '.end'])
-    return henry_matrix(exe, directory, 'stage', lines, len(FREQUENCIES), ports=2 if paired else 1)
+    sweep = '.freq fmin=1e3 fmax=1e8 ndec=1' if frequency is None else f'.freq fmin={frequency} fmax={frequency} ndec=1'
+    lines.extend([f'.external {end[1]} {end[0]}', sweep, '.end'])
+    switches = () if frequency is None else ('-d', 'grids')
+    return henry_matrix(exe, directory, 'stage', lines, len(FREQUENCIES) if frequency is None else 1,
+                        ports=2 if paired else 1, switches=switches)
 
 
 def options(paired, pitch, extra=(), width=None):

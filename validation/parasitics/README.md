@@ -200,3 +200,66 @@ The apparent 10 MHz agreement with a single via contact is coupled to the excess
 The solver change reduces memory substantially on the small dense comparison. The hierarchical compression further reduces pair storage on the finer loop, with a small difference in end-to-end memory and time on this case. `--ram-budget-mib` adds a planning allowance for the process and each worker. For the compressed sweep, 380 MiB selects one worker and 640 MiB selects at most two workers. Changing the worker allowance gave identical outputs within each engine for the checked sweep. Across 180 staged resistance and inductance values, the largest relative native/WASM difference was 1.6e-10. ngspice reproduced the exported 1,276-filament model's ports from DC through 10 MHz with a worst port-scaled difference of 0.000029%. The `kisi.mjs` bundle measures 3,044,387 bytes, up 23,230 bytes.
 
 The TIA example uses a two-pole behavioural amplifier, 100 kΩ feedback, 120 fF feedback capacitance and 2 pF input capacitance. It replaces only the drive-to-sense coupling from the grounded-guard coupon. Changing 4.703 fF (Kisi) to 5.035 fF (FastCap) changes the bandwidth by about 0.008% and the phase margin by 0.002°. The 1 MHz aggressor transfer magnitude drops by 6.6% for the Kisi value. In this example the extraction tolerance therefore matters most for feedthrough. The script reports all metrics so other feedback and input assumptions can be checked independently.
+
+## Separate MQS filament nodes
+
+Run the A/B comparison with the same raster, port polarity, volume-integrated coupling and via contact model.
+The script creates the straight strip and the two-via Buck coupon at a 0.25 mm pitch. It compares loop resistance
+and inductance against the independent FastHenry sweep, sums the branch current magnitudes over the width and
+depth of the straight strip at midspan, and can read the fitted Buck subcircuit back with ngspice.
+
+```sh
+python3 validation/parasitics/mqs_strands.py target/release/kisi --ngspice /path/to/ngspice --out strands.json
+python3 validation/parasitics/mqs_strands.py --fasthenry /path/to/fasthenry \
+  --out validation/parasitics/references/mqs_strip_profiles.json
+```
+
+[The stored FastHenry profiles](references/mqs_strip_profiles.json) use the built-in current-density dump at
+1, 10 and 100 MHz. Fractions are integrated from the box-averaged current magnitudes in the outer third at
+both edges of each axis. The file also includes a FastHenry sweep with eight length segments and a uniform
+18 × 3 cross section, comparable to the uniform Kisi grid with six width cells per raster cell and three
+through the thickness. The fine FastHenry reference has 16 longitudinal segments and graded 11 × 7 cross sections.
+For the via coupon its square bars have the same area as the plated annulus. Kisi places separate strands
+inside the planar copper and joins the strands locally at a terminal or a barrel contact.
+
+| Configuration | Strip R error at 10 MHz | Strip R error at 100 MHz | Buck loop R error at 10 MHz | Buck loop R error at 100 MHz |
+|---|---:|---:|---:|---:|
+| Shared, 4 width × 2 depth | −11.2% | −63.3% | −10.9% | −60.9% |
+| Separate, same cross section | −11.1% | −63.3% | −11.8% | −57.5% |
+| Separate, twice the length resolution | −11.0% | −63.3% | −9.9% | −56.6% |
+| Separate, 6 × 2 | −7.2% | −59.3% | −8.0% | −51.5% |
+| Separate, 4 × 3 | −9.9% | −37.8% | −10.6% | −34.4% |
+| Shared, 6 × 3 | −6.1% | −34.8% | −5.7% | −33.8% |
+| Separate, 6 × 3 | −6.0% | −34.8% | −6.7% | −29.5% |
+| Separate, 6 × 3, graded at copper surfaces | −5.5% | −28.2% | −6.3% | −22.4% |
+| Separate, 9 × 3 | −3.6% | −30.3% | −3.9% | −22.7% |
+
+Width refinement has more effect at 10 MHz and depth refinement has more effect at 100 MHz. At 100 MHz,
+Kisi gives 3.315 mΩ for the uniform strip and FastHenry on the comparable uniform grid gives 3.300 mΩ.
+The fine graded FastHenry grid gives 5.086 mΩ. The large gap between the uniform and graded results shows
+why fine cross-section cells near the copper faces and edges matter. At 100 MHz the outer depth thirds carry
+66.7% of the summed current magnitude with two depth channels, 76.0% with three uniform channels and 80.7%
+with three graded channels. The fine FastHenry reference gives 82.5%. In the Buck loop, separate nodes reduce
+part of the loss error at 100 MHz. With a graded 6 × 3 cross section, the loop inductance error is +2.2% at
+10 MHz and +3.0% at 100 MHz. The loop retains an unresolved high-frequency resistance error.
+
+The 6 × 3 uniform Buck export uses an external tolerance of 8%. The six FastHenry samples span 1 kHz to
+100 MHz. The five samples through 10 MHz pass, and the 100 MHz sample has a maximum port-scaled resistance
+error of 36.6%. This metric includes the individual ports and transfers. The loop resistance in the table
+uses the sum of all matrix entries for the specified port orientations. The internal SPICE reduction had
+0.00037% worst port-scaled fit error at its check frequencies. ngspice readback had 0.000028% worst
+port-scaled error at the tested DC and AC points through 100 MHz.
+
+The six-frequency Buck workload without branch-current output used the following resources in a three-run
+median. Native frequency workers share the coupling operator. Each Node worker builds its own operator
+and keeps its own WASM memory. The two-worker setting gave little speedup on this small sweep.
+
+| 6 × 3 Buck workload | Native wall s | Native peak RSS (MiB) | Node wall s | Node peak RSS (MiB) |
+|---|---:|---:|---:|---:|
+| Shared nodes, one worker | 1.22 | 14.0 | 3.47 | 97.4 |
+| Separate nodes, one worker | 2.08 | 15.3 | 6.20 | 113.8 |
+| Separate nodes, two workers | 1.83 | 15.5 | 6.01 | 186.1 |
+
+Final WASM linear memory in the serial Node runs was 17.9 MiB for shared nodes and 34.4 MiB for separate
+nodes. The Node CLI bundle measures 3,071,882 bytes, up 27,495 bytes. The benchmark workloads are
+`mqs_strands_shared_fine`, `mqs_strands_cross_section` and `mqs_strands_two_workers`.

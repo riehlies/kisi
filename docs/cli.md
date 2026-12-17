@@ -68,14 +68,14 @@ kisi <command> <board.kicad_pcb> [options] – JSON on stdout
                    --bounds XMIN,YMIN,XMAX,YMAX (mm) [--pad REF.PAD]… [--reference-pad REF.PAD]
                    [--stage geometry|es|ms|export|mqs|eqs] [--port PLUS,MINUS]…
                    [--cell-mm MM] [--air-mm MM] [--plating-um UM] [--filaments N]
-                   [--boundary grounded|open]
+                   [--boundary grounded|open] [--electric-solver finite-volume|fastercap]
                    [--refine-xy N] [--check-convergence]
                    [--port-contact point|area] [--width-filaments N] [--surface-filaments]
                    [--separate-filaments [--filament-axis x|y] [--length-filaments N]]
                    [--edge-filaments] [--via-filaments N]
                    [--mqs-current-port N] [--mqs-reference FILE]
                    [--volume-inductance] [--spread-vias]
-                   [--mqs-solver dense|compressed] [--mqs-far-angle RADIAL_RATIO]
+                   [--mqs-solver dense|compressed|fasterhenry] [--mqs-far-angle RADIAL_RATIO]
                    [--frequencies HZ,…] [--sigma-sm S_PER_M] [--eqs-at HZ]
                    [--workers N] [--ram-budget-mib MIB]
                    [--format spice|mqs-spice|fastercap|fastercap-layered] [--out PATH]
@@ -322,6 +322,30 @@ the panel geometry and `--out DIR` to write the files, or read the files from th
 `conductor_order` gives the numeric IDs in matrix order. Selected `electrodes` are listed first.
 All exported conductors appear in the raw Maxwell matrix. To leave an electrode floating, eliminate it
 by setting its total charge to zero. Run the independent solver from the deck directory.
+
+The native and Node CLIs can run installed field solvers. Both use the same copper mesh and
+terminal labels as the built-in models. Install [JKU FasterCap](https://github.com/iic-jku/FasterCap/releases)
+with JSON report support (6.4 or newer) and [2AMLogic fasterhenry](https://github.com/2AMLogic/fasterhenry)
+with the current JSON schema (tested with 0.2). The executables are found on `PATH`. Set
+`KISI_FASTERCAP` or `KISI_FASTERHENRY` to select a specific executable.
+
+- `--electric-solver fastercap` solves open ES or the static electric part of a SPICE export.
+  Kisi sends the layered panel geometry, reads the full-precision Maxwell matrix in F and
+  eliminates unselected floating conductors at zero total charge. The report retains the
+  upstream build and numerical diagnostics. Kisi controls the initial panels with
+  `--refine-xy` and uses FasterCap without additional adaptive subdivision. It normalizes
+  the capacitances to the physical length scale after the solve. Run individual
+  `--refine-xy` levels to check the sensitivity of small capacitances.
+- `--mqs-solver fasterhenry` solves the frequencies in `--frequencies` on Kisi's copper sheet
+  graph. Kisi projects the upstream point-pair response onto the selected point or area
+  contacts, retaining the current injection weights and the port orientation. The upstream
+  kernel uses equivalent-area square barrels. `--spread-vias`, `--filaments`,
+  `--width-filaments`, `--edge-filaments` and `--surface-filaments` control this mesh.
+  The upstream ratios are 2 across exposed branches for edge grading and 2 through
+  the thickness for surface grading. `--workers` sets the upstream Rayon thread count. The current
+  broadband MQS SPICE export uses Kisi's internal field and reduced-order model, with the
+  upstream frequency sweep available as a reference.
+
 `--volume-inductance` integrates the longitudinal interaction of nearby parallel current channels and
 averages over their rectangular cross sections. The approximation uses equivalent-area square barrels
 and centreline quadrature for distant interactions.
@@ -459,6 +483,7 @@ The text above. `kisi.mjs` also accepts `--version`.
 | `--cell-mm MM` | `parasitics` | copper raster pitch (default: window length / 16, bounded to 0.10–0.50 mm) |
 | `--air-mm MM` | `parasitics` | electric-box padding (default: quarter of the longest window side and at least two cells for `grounded`, or twice the longest side and at least eight cells for `open`) |
 | `--boundary grounded\|open` | `parasitics` ES, EQS or SPICE export | electric outer boundary, default `grounded`. `open` approximates free space outside the local laminate window |
+| `--electric-solver finite-volume\|fastercap` | `parasitics` ES or SPICE export | built-in layered finite volume (default) or installed JKU FasterCap for open electrostatics |
 | `--refine-xy N` | `parasitics` with `--boundary open` | locally split the rows and columns around copper boundaries into `2^N` cells per base interval, levels 1–3 |
 | `--check-convergence` | `parasitics` ES with `--refine-xy` | report the change in each capacitance against the preceding refinement level |
 | `--plating-um UM` | `parasitics` | via and plated-pad barrel thickness (default 25 µm, estimated) |
@@ -468,13 +493,13 @@ The text above. `kisi.mjs` also accepts `--version`.
 | `--separate-filaments` | parasitics MQS sweep or export | resolve independent filament nodes inside planar copper, with width and depth connections |
 | `--filament-axis x\|y` | `--separate-filaments` | board axis along which to subdivide length (default `x`); width subdivision uses the other board axis |
 | `--length-filaments N` | `--separate-filaments` | segments per raster step along the selected axis, 1–12 (default 1) |
-| `--edge-filaments` | `--separate-filaments` | grade width channels at exposed transverse copper edges, requires at least two width channels |
+| `--edge-filaments` | `--separate-filaments` or `--mqs-solver fasterhenry` | grade width channels at exposed transverse copper edges, requires at least two width channels |
 | `--via-filaments N` | `--separate-filaments` | connect sectors of the plated barrel directly to sheet strands, 1–4 radial bands |
 | `--mqs-current-port N` | parasitics MQS sweep | include branch currents for the one-based port index |
 | `--mqs-reference FILE` | `--stage export --format mqs-spice` | compare the unreduced magnetic solution against external impedance samples from a JSON file |
 | `--volume-inductance` | parasitics with `--port` | approximate near-field partial inductance with rectangular volume integration |
 | `--spread-vias` | parasitics with `--port` | distribute plated-annulus area over adjacent resolved copper cells for the magnetic solve |
-| `--mqs-solver dense\|compressed` | parasitics MQS sweep or export | dense direct solve (default), or compressed far-field iterative solve |
+| `--mqs-solver dense\|compressed\|fasterhenry` | parasitics MQS sweep or export | dense direct solve (default), compressed far-field iterative solve, or installed Rust fasterhenry for MQS sweeps |
 | `--mqs-far-angle RADIAL_RATIO` | compressed MQS | maximum combined cluster radius divided by centre distance for far approximation, from 0 through 0.4 (default 0.25) |
 | `--frequencies HZ,…` | parasitics MQS or EQS sweep, MQS export | ascending list of up to 32 frequencies in Hz, including optional DC |
 | `--workers N` | parasitics MQS or EQS sweep | maximum concurrent frequency workers (default 1). Each needs its own numeric factor. Node workers also keep separate WASM memory and board state |

@@ -9,6 +9,7 @@
 // Built into one file by tools/bundle_cli.py (dist/kisi.mjs):
 //   node kisi.mjs <command> <board.kicad_pcb> [options]      (node kisi.mjs help)
 import fs from "node:fs";
+import { spawnSync } from "node:child_process";
 import os from "node:os";
 import path from "node:path";
 import { Worker } from "node:worker_threads";
@@ -245,6 +246,32 @@ async function parasiticsSweep(eng, inputs, opts) {
   }
 }
 
+function solveExternalField(job) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "kisi-field-"));
+  try {
+    for (const f of job.files) fs.writeFileSync(path.join(dir, f.path), f.content);
+    const configured = process.env[job.override_env] ?? job.executable;
+    const executable = path.basename(configured) === configured ? configured : path.resolve(configured);
+    const env = { ...process.env };
+    if (job.rayon_threads != null) env.RAYON_NUM_THREADS = String(job.rayon_threads);
+    const log = fs.openSync(path.join(dir, "solver.log"), "w+");
+    try {
+      const run = spawnSync(executable, job.args, { cwd: dir, env, stdio: ["ignore", log, log] });
+      if (run.error) throw new Error(`${executable}: ${run.error.message}; set ${job.override_env} to the installed solver`);
+      if (run.status !== 0) {
+        const tail = Buffer.alloc(1000);
+        const bytes = fs.readSync(log, tail, 0, tail.length, Math.max(0, fs.fstatSync(log).size - tail.length));
+        throw new Error(`${executable} failed (${run.signal || run.status}): ${tail.toString("utf8", 0, bytes).trim()}`);
+      }
+    } finally {
+      fs.closeSync(log);
+    }
+    return readJson(path.join(dir, "result.json"));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 // ---- main
 async function main(argv) {
   const eng = new Engine();
@@ -290,7 +317,7 @@ async function main(argv) {
         }
       }
       const inputs = { opts: o, pcb_path: pcbPath, pcb, pro, config, stackup, field: {}, files };
-      if (o.cmd === "parasitics" && o.parasitics.workers > 1 && ["eqs", "mqs"].includes(o.parasitics.stage)) {
+      if (o.cmd === "parasitics" && o.parasitics.workers > 1 && o.parasitics.mqs_solver !== "fasterhenry" && ["eqs", "mqs"].includes(o.parasitics.stage)) {
         const result = await parasiticsSweep(eng, inputs, o);
         if (result) { console.log(JSON.stringify(result, null, 2)); return 0; }
       }
@@ -314,6 +341,10 @@ async function main(argv) {
       var reportPath = o.cmd === "report" ? (o.out ? path.resolve(o.out) : path.join(dir, "analysis", "kisi.json")) : null;
     }
     let res = eng.json("kisi_cli_run", { opts: o, tree, report_path: reportPath || null, check_rows: checkRowsDone || null });
+    if (res && res._field_solver) {
+      o.parasitics.external_report = solveExternalField(res._field_solver);
+      res = eng.json("kisi_cli_run", { opts: o });
+    }
     if (o.cmd === "report") {
       fs.mkdirSync(path.dirname(res.write.path), { recursive: true });
       fs.writeFileSync(res.write.path, res.write.content);

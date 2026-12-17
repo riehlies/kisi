@@ -4,13 +4,39 @@ The coupons in this directory cover two classes of PCB problems. The air and FR4
 
 ## Run the comparisons
 
+For new comparisons use [JKU FasterCap](https://github.com/iic-jku/FasterCap/releases/tag/v6.4.0)
+and [2AMLogic fasterhenry](https://github.com/2AMLogic/fasterhenry). This runs the actual CLI backends,
+checks the FR4 guard and Buck loop, and can write the impedance sweep for a broadband SPICE
+reference check. The original FastCap and FastHenry matrices below document earlier comparisons.
+
+```sh
+export KISI_FASTERCAP=/path/to/FasterCap KISI_FASTERHENRY=/path/to/fasterhenry
+OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=1 \
+  python3 validation/parasitics/upstream_solvers.py target/release/kisi \
+  --ngspice /path/to/ngspice --reference-out buck-reference.json --out upstream.json
+```
+
+Native Kisi and `kisi.mjs` returned identical upstream results with JKU FasterCap 6.4.0 and
+Rust fasterhenry 0.2.0. `--guard-level 3` increases the FR4 guard panel resolution.
+
+| Coupon | Setting | Upstream result |
+|---|---|---|
+| FR4 guard | Level 2, grounded / floating guard | 8.038 / 18.768 fF |
+| FR4 guard | Level 3, grounded / floating guard | 8.334 / 19.492 fF |
+| Buck loop | 100 MHz, eight width and four depth filaments | 14.643 mΩ, 1.343 nH |
+
+The Buck solve used 2,146 filaments and took about 9.7 s for five frequencies with two
+threads on the validation machine. It uses Kisi's sheet-branch geometry. The historical
+FastHenry2 reference uses an explicitly annular via. For the level 1 floating guard, ngspice
+read back 17.959420 fF at 1 MHz from the exported circuit versus 17.959425 fF from the matrix.
+
 ```sh
 cargo build --release
 python3 validation/parasitics/validate_references.py target/release/kisi --out comparison.json
 python3 validation/parasitics/compare_spice.py target/release/kisi
 ```
 
-[The stored FastCap and FastHenry matrices](references/solver_matrices.json) and [the independent finite-volume refinement](references/boxed_refinement.json) make the first command runnable with standard Python and a built CLI. The comparison prints signed errors relative to the reference. It checks agreement with the independent solver on the identical grid. `--max-error-percent 2` additionally enforces an engineering tolerance across every case, and currently exits with an error. The second command uses ngspice for DC, AC and transient checks of the exported circuit against the extracted port responses. Reference agreement and circuit readback exercise different parts of the implementation.
+[The stored FastCap and FastHenry matrices](references/solver_matrices.json) and [the independent finite-volume refinement](references/boxed_refinement.json) make `validate_references.py` runnable with standard Python and a built CLI. The comparison prints signed errors relative to the reference. It checks agreement with the independent solver on the identical grid. `--max-error-percent 2` additionally enforces an engineering tolerance across every case, and currently exits with an error. `compare_spice.py` uses ngspice for DC, AC and transient checks of the exported circuit against the extracted port responses. Reference agreement and circuit readback exercise different parts of the implementation.
 
 | Coupon | Geometry and observable | Reference |
 |---|---|---|

@@ -19,7 +19,7 @@ pub(super) struct Port<'a> {
     pub minus: &'a str,
     pub a: usize,
     pub b: usize,
-    injection: Vec<(usize, f64)>,
+    pub(super) injection: Vec<(usize, f64)>,
 }
 
 impl<'a> Port<'a> {

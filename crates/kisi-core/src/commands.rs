@@ -74,14 +74,14 @@ pub const HELP: &str = "kisi <command> <board.kicad_pcb> [options] – JSON on s
                    --bounds XMIN,YMIN,XMAX,YMAX (mm) [--pad REF.PAD]… [--reference-pad REF.PAD]
                    [--stage geometry|es|ms|export|mqs|eqs] [--port PLUS,MINUS]…
                    [--cell-mm MM] [--air-mm MM] [--plating-um UM] [--filaments N]
-                   [--boundary grounded|open]
+                   [--boundary grounded|open] [--electric-solver finite-volume|fastercap]
                    [--refine-xy N] [--check-convergence]
                    [--port-contact point|area] [--width-filaments N] [--surface-filaments]
                    [--separate-filaments [--filament-axis x|y] [--length-filaments N]]
                    [--edge-filaments] [--via-filaments N]
                    [--mqs-current-port N] [--mqs-reference FILE]
                    [--volume-inductance] [--spread-vias]
-                   [--mqs-solver dense|compressed] [--mqs-far-angle RADIAL_RATIO]
+                   [--mqs-solver dense|compressed|fasterhenry] [--mqs-far-angle RADIAL_RATIO]
                    [--frequencies HZ,…] [--sigma-sm S_PER_M] [--eqs-at HZ]
                    [--workers N] [--ram-budget-mib MIB]
                    [--format spice|mqs-spice|fastercap|fastercap-layered] [--out PATH]
@@ -293,6 +293,7 @@ pub fn parse_args(args: &[String]) -> Result<Opts, String> {
             "--cell-mm" => o.parasitics.cell_mm = Some(num(val(&mut i, a)?, a)?),
             "--air-mm" => o.parasitics.air_mm = Some(num(val(&mut i, a)?, a)?),
             "--boundary" => o.parasitics.boundary = Some(val(&mut i, a)?.parse()?),
+            "--electric-solver" => o.parasitics.electric_solver = Some(val(&mut i, a)?.parse()?),
             "--refine-xy" => {
                 o.parasitics.refine_xy = Some(val(&mut i, a)?.parse().map_err(|_| "--refine-xy needs an integer")?)
             }

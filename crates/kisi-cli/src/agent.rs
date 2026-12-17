@@ -8,6 +8,8 @@ use kisi_core::service::{self, Project};
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 
+mod field_solver;
+
 pub use commands::HELP;
 
 fn read(p: &str) -> Result<String, String> {
@@ -52,6 +54,11 @@ fn run(o: &mut Opts) -> Result<Value, String> {
         None => None,
     };
     let mut v = commands::run(o, p.as_ref(), tree)?;
+    if let Some(job) = v.as_object_mut().and_then(|result| result.remove("_field_solver")) {
+        let job = serde_json::from_value(job).map_err(|e| format!("invalid field solver job: {e}"))?;
+        o.parasitics.external_report = Some(field_solver::solve(job)?);
+        v = commands::run(o, p.as_ref(), None)?;
+    }
     if o.cmd == "report" {
         let p = p.as_ref().unwrap();
         let path = o

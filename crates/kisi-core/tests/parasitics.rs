@@ -153,6 +153,71 @@ fn plate_es_eqs_and_fastercap() {
 }
 
 #[test]
+fn layered_fastercap_exports_dielectric_interfaces_and_multi_medium_electrodes() {
+    let p = project_from(include_str!("../../../validation/parasitics/references/fr4_guard.kicad_pcb"));
+    let deck = solve(
+        &p,
+        &["--bounds", "0,0,6,6", "--cell-mm", "0.25", "--pad", "P1.3", "--pad", "P1.1"],
+        &["--stage", "export", "--format", "fastercap-layered", "--refine-xy", "1"],
+    );
+    assert_eq!(deck["electrodes"], json!([["P1.3"], ["P1.1"]]));
+    assert_eq!(deck["conductor_order"], json!([1, 2, 3]));
+    let files = deck["files"].as_array().unwrap();
+    assert_eq!(files[0]["path"], "stackup.lst");
+    let list = files[0]["content"].as_str().unwrap();
+    assert!(list.contains(" 1 0 0 0 +"));
+    assert!(list.contains(" 4 0 0 0"));
+    assert!(list.lines().any(|line| line.starts_with("D ") && line.contains(" 1 4 ")));
+    assert!(list.lines().any(|line| line.starts_with("D ") && line.contains(" 4 1 ")));
+    assert!(number(&deck["model"]["electric"]["dielectric_panels"]) > 0.0);
+    for line in list.lines().skip(1) {
+        let name = line.split_whitespace().nth(1).unwrap();
+        assert!(files.iter().any(|f| f["path"] == name));
+    }
+}
+
+#[test]
+fn refined_annulus_retains_area_and_resolves_individual_barrel_currents() {
+    let p = project_from(include_str!("../../../validation/parasitics/references/plated_via.kicad_pcb"));
+    let data = solve(
+        &p,
+        &["--bounds", "0,0,2.25,2.25", "--cell-mm", "0.25", "--port", "P1.1,P1.2"],
+        &[
+            "--stage",
+            "mqs",
+            "--separate-filaments",
+            "--edge-filaments",
+            "--width-filaments",
+            "3",
+            "--via-filaments",
+            "2",
+            "--mqs-solver",
+            "compressed",
+            "--frequencies",
+            "0,1e7",
+            "--mqs-current-port",
+            "1",
+        ],
+    );
+    let trace = &data["mqs_currents"];
+    let vertical: Vec<_> = trace["branches"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .enumerate()
+        .filter(|(_, b)| number(&b["b_mm"][2]) - number(&b["a_mm"][2]) > 0.5)
+        .collect();
+    assert_eq!(vertical.len(), 32);
+    let area: f64 = vertical.iter().map(|(_, b)| number(&b["size_mm"][0]) * number(&b["size_mm"][1])).sum();
+    assert!((area / (std::f64::consts::PI * 0.025 * (0.25 + 0.025)) - 1.0).abs() < 1e-10);
+    for currents in trace["currents_a"].as_array().unwrap() {
+        let re: f64 = vertical.iter().map(|(i, _)| number(&currents[*i][0])).sum();
+        let im: f64 = vertical.iter().map(|(i, _)| number(&currents[*i][1])).sum();
+        assert!((re - 1.0).abs() < 1e-9 && im.abs() < 1e-9);
+    }
+}
+
+#[test]
 fn open_boundary_recovers_guard_coupling_and_preserves_eqs() {
     let p = project_with_stackup(include_str!("../../../validation/parasitics/references/air_guard.kicad_pcb"), None);
     let common = ["--bounds", "0,0,6,6", "--cell-mm", "0.25", "--pad", "P1.1", "--pad", "P1.2", "--pad", "P1.3"];

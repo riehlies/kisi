@@ -39,6 +39,7 @@ pub(super) struct Mesh<'a> {
     pub sites: Vec<Site>,
     pub edges: Vec<Edge>,
     pub barrels: Vec<Edge>,
+    pub barrel_centres: Vec<P>,
     pub islands: usize,
     pub rho: f64,
     pad_contacts: HashMap<usize, Vec<usize>>,
@@ -281,6 +282,7 @@ pub(super) fn build<'a>(
     let mut pad_contacts = HashMap::new();
     let mut pad_areas = HashMap::new();
     let mut barrels = Vec::new();
+    let mut barrel_centres = Vec::new();
     let plating = plating_um * 1e-3;
     let mut sheet = spread_vias.then(|| {
         let mut sheet = Components::new(sites.len());
@@ -292,6 +294,7 @@ pub(super) fn build<'a>(
     let mut add_barrel = |a, b, d: f64, at: P| {
         let e = Edge { a, b, width: d, thickness: plating, area: std::f64::consts::PI * plating * (d + plating) };
         barrels.push(e);
+        barrel_centres.push(at);
         let Some(sheet) = &mut sheet else {
             edges.push(e);
             return;
@@ -393,6 +396,7 @@ pub(super) fn build<'a>(
         sites,
         edges,
         barrels,
+        barrel_centres,
         islands: islands.len(),
         rho: PiParams::default().rho,
         pad_contacts,

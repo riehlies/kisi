@@ -78,12 +78,13 @@ pub const HELP: &str = "kisi <command> <board.kicad_pcb> [options] – JSON on s
                    [--refine-xy N] [--check-convergence]
                    [--port-contact point|area] [--width-filaments N] [--surface-filaments]
                    [--separate-filaments [--filament-axis x|y] [--length-filaments N]]
+                   [--edge-filaments] [--via-filaments N]
                    [--mqs-current-port N] [--mqs-reference FILE]
                    [--volume-inductance] [--spread-vias]
                    [--mqs-solver dense|compressed] [--mqs-far-angle RADIAL_RATIO]
                    [--frequencies HZ,…] [--sigma-sm S_PER_M] [--eqs-at HZ]
                    [--workers N] [--ram-budget-mib MIB]
-                   [--format spice|mqs-spice|fastercap] [--out FILE]
+                   [--format spice|mqs-spice|fastercap|fastercap-layered] [--out PATH]
   gaps             what the analyses miss, where to find it, how to write it into <board>.kisi.json;
                    per category (impedance, channel, power) whether there is anything to check and
                    whether it is ready                           [--for impedance|channel|power]
@@ -307,6 +308,11 @@ pub fn parse_args(args: &[String]) -> Result<Opts, String> {
                     Some(val(&mut i, a)?.parse().map_err(|_| "--width-filaments needs an integer")?)
             }
             "--separate-filaments" => o.parasitics.separate_filaments = true,
+            "--edge-filaments" => o.parasitics.edge_filaments = true,
+            "--via-filaments" => {
+                o.parasitics.via_filaments =
+                    Some(val(&mut i, a)?.parse().map_err(|_| "--via-filaments needs an integer")?)
+            }
             "--filament-axis" => o.parasitics.filament_axis = Some(val(&mut i, a)?.parse()?),
             "--length-filaments" => {
                 o.parasitics.length_filaments =

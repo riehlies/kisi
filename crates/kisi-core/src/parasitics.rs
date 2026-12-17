@@ -242,6 +242,8 @@ pub struct SolveOpts {
     pub separate_filaments: bool,
     pub length_filaments: Option<usize>,
     pub filament_axis: Option<FilamentAxis>,
+    pub edge_filaments: bool,
+    pub via_filaments: Option<usize>,
     pub mqs_current_port: Option<usize>,
     pub mqs_reference: Option<String>,
     pub mqs_reference_data: Option<MqsReference>,
@@ -376,6 +378,8 @@ impl SolveOpts {
             || self.separate_filaments
             || self.length_filaments.is_some()
             || self.filament_axis.is_some()
+            || self.edge_filaments
+            || self.via_filaments.is_some()
             || self.mqs_current_port.is_some()
             || self.mqs_reference.is_some()
             || self.mqs_reference_data.is_some()
@@ -392,26 +396,31 @@ impl SolveOpts {
     pub(crate) fn validate(&self, format: Option<&str>, out: Option<&str>) -> Result<(), String> {
         let stage = self.stage.unwrap_or(Stage::Geometry);
         let mqs_spice = stage == Stage::Export && format == Some("mqs-spice");
-        let eqs_spice = stage == Stage::Export && format != Some("fastercap") && self.eqs_at_hz.is_some();
+        let layered_deck = stage == Stage::Export && format == Some("fastercap-layered");
+        let bem_deck = matches!(format, Some("fastercap" | "fastercap-layered"));
+        let eqs_spice = stage == Stage::Export && !bem_deck && self.eqs_at_hz.is_some();
         let electric = matches!(stage, Stage::Es | Stage::Eqs | Stage::Export);
         let sweep = matches!(stage, Stage::Mqs | Stage::Eqs) || mqs_spice;
         if (format.is_some() || out.is_some()) && stage != Stage::Export {
             return Err("parasitics --format and --out require --stage export".into());
         }
-        if format.is_some_and(|x| !matches!(x, "spice" | "fastercap" | "mqs-spice")) {
-            return Err("parasitics --format must be spice, mqs-spice or fastercap".into());
+        if format.is_some_and(|x| !matches!(x, "spice" | "fastercap" | "fastercap-layered" | "mqs-spice")) {
+            return Err("parasitics --format must be spice, mqs-spice, fastercap or fastercap-layered".into());
         }
         if self.air_mm.is_some() && !electric {
             return Err("--air-mm requires --stage es, eqs or export".into());
         }
-        if self.boundary.is_some() && (!electric || format == Some("fastercap")) {
-            return Err("--boundary requires --stage es, eqs or SPICE export".into());
+        if self.boundary.is_some() && (!electric || bem_deck) {
+            return Err("--boundary requires --stage es, eqs or SPICE export; FasterCap decks are open".into());
         }
         if self.refine_xy.is_some_and(|n| !(1..=3).contains(&n)) {
             return Err("--refine-xy needs an integer from 1 through 3".into());
         }
-        if self.refine_xy.is_some() && (self.boundary != Some(Boundary::Open) || !electric) {
-            return Err("--refine-xy requires --boundary open and an electric solve".into());
+        if self.refine_xy.is_some() && !layered_deck && (self.boundary != Some(Boundary::Open) || !electric) {
+            return Err("--refine-xy requires an open electric solve or --format fastercap-layered".into());
+        }
+        if layered_deck && self.air_mm.is_some() {
+            return Err("--air-mm applies to a finite field box; fastercap-layered uses infinity".into());
         }
         if self.check_convergence && (stage != Stage::Es || self.refine_xy.is_none()) {
             return Err("--check-convergence requires --stage es and --refine-xy".into());
@@ -444,6 +453,18 @@ impl SolveOpts {
         }
         if (self.length_filaments.is_some() || self.filament_axis.is_some()) && !self.separate_filaments {
             return Err("--length-filaments and --filament-axis require --separate-filaments".into());
+        }
+        if (self.edge_filaments || self.via_filaments.is_some()) && !self.separate_filaments {
+            return Err("--edge-filaments and --via-filaments require --separate-filaments".into());
+        }
+        if self.edge_filaments && self.width_filaments.unwrap_or(1) < 2 {
+            return Err("--edge-filaments requires at least two --width-filaments".into());
+        }
+        if self.via_filaments.is_some_and(|n| !(1..=4).contains(&n)) {
+            return Err("--via-filaments needs an integer from 1 through 4".into());
+        }
+        if self.spread_vias && self.via_filaments.is_some() {
+            return Err("select either --spread-vias or --via-filaments".into());
         }
         if self.length_filaments.is_some_and(|n| !(1..=12).contains(&n)) {
             return Err("--length-filaments needs an integer from 1 through 12".into());
@@ -624,7 +645,8 @@ pub(crate) fn run(pr: &crate::service::Project, o: &crate::commands::Opts) -> Re
     if selected.len() > 24 {
         return Err("parasitics supports up to 24 selected electric pad labels per solve".into());
     }
-    let fastercap = stage == Stage::Export && o.format.as_deref() == Some("fastercap");
+    let layered_deck = stage == Stage::Export && o.format.as_deref() == Some("fastercap-layered");
+    let fastercap = layered_deck || (stage == Stage::Export && o.format.as_deref() == Some("fastercap"));
     let mqs_spice = stage == Stage::Export && o.format.as_deref() == Some("mqs-spice");
     if fastercap && !pairs.is_empty() {
         return Err("FasterCap exports electric geometry; omit --port".into());
@@ -647,7 +669,7 @@ pub(crate) fn run(pr: &crate::service::Project, o: &crate::commands::Opts) -> Re
         return Err("extraction window size must be finite".into());
     }
     let cell = q.cell_mm.unwrap_or((extent / 16.0).clamp(0.10, 0.5));
-    let boundary = q.boundary.unwrap_or(Boundary::Grounded);
+    let boundary = if layered_deck { Boundary::Open } else { q.boundary.unwrap_or(Boundary::Grounded) };
     let air = q.air_mm.unwrap_or(match boundary {
         Boundary::Grounded => (extent * 0.25).max(cell * 2.0),
         Boundary::Open => (extent * 2.0).max(cell * 8.0),
@@ -728,7 +750,9 @@ pub(crate) fn run(pr: &crate::service::Project, o: &crate::commands::Opts) -> Re
         result["electrodes"] = json!(labels.names);
         result["physical_reference_pad"] = json!(o.reference_pad);
         result["model"]["electric"] = json!({
-            "method": if fastercap { "Raster conductor surfaces in homogeneous air" } else { "Layered finite-volume electric field" },
+            "method": if layered_deck { "Raster conductor and dielectric interface panels" } else if fastercap {
+                "Raster conductor surfaces in homogeneous air"
+            } else { "Layered finite-volume electric field" },
             "voxels_xyz": field.size(), "air_mm": air,
             "xy_refinement_level": refinement,
             "outer_boundary": if fastercap { "infinity" } else if boundary == Boundary::Open {
@@ -736,7 +760,21 @@ pub(crate) fn run(pr: &crate::service::Project, o: &crate::commands::Opts) -> Re
             } else { "zero potential on the bounding box" },
             "unselected_islands": if fastercap { "included in conductor deck; set their boundary condition externally" } else { "floating, zero net terminal current or charge" }
         });
-        if fastercap {
+        if layered_deck {
+            let deck = field.fastercap_layered(&labels)?;
+            result["format"] = json!("fastercap-layered");
+            result["deck"] = json!("stackup.lst");
+            result["conductor_order"] = json!(deck.conductor_order);
+            let model = result["model"]["electric"].as_object_mut().unwrap();
+            model.remove("air_mm");
+            model.insert("conductor_panels".into(), json!(deck.conductor_panels));
+            model.insert("dielectric_panels".into(), json!(deck.dielectric_panels));
+            if let Some(dir) = &o.out {
+                result["_files"] = json!({"dir": dir, "files": deck.files});
+            } else {
+                result["files"] = json!(deck.files);
+            }
+        } else if fastercap {
             output = Some(("fastercap", field.fastercap(&labels)?));
         } else if stage == Stage::Eqs {
             let sigma = q.sigma_sm.unwrap_or(0.0);
@@ -798,6 +836,8 @@ pub(crate) fn run(pr: &crate::service::Project, o: &crate::commands::Opts) -> Re
         strands: q.separate_filaments.then(|| magnetic::StrandGrid {
             axis: usize::from(q.filament_axis == Some(FilamentAxis::Y)),
             length: q.length_filaments.unwrap_or(1),
+            graded_edges: q.edge_filaments,
+            via_bands: q.via_filaments.unwrap_or(0),
         }),
         surface: q.surface_filaments,
         volume: q.volume_inductance,
@@ -808,6 +848,13 @@ pub(crate) fn run(pr: &crate::service::Project, o: &crate::commands::Opts) -> Re
             result["model"]["filament_nodes"] = json!("separate");
             result["model"]["filament_axis"] = json!(q.filament_axis.unwrap_or(FilamentAxis::X));
             result["model"]["length_filaments"] = json!(strands.length);
+            if strands.graded_edges {
+                result["model"]["filament_edge_grading"] = json!(true);
+            }
+            if strands.via_bands > 0 {
+                result["model"]["via_contact"] = json!("resolved annular sectors");
+                result["model"]["via_radial_bands"] = json!(strands.via_bands);
+            }
             result["model"]["magnetic"] = json!(if layout.volume {
                 "Copper volume current graph with volume-integrated near partial inductances and explicit returns"
             } else {

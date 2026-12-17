@@ -49,8 +49,8 @@ def coupon(paired, vias, pitch, length=2.0):
     ])
 
 
-def henry_stage(exe, directory, paired, vias, segments, width, thickness, frequency=None, grading=(2, 2)):
-    lines = ['* MQS staged benchmark, square via bars with annular barrel area', '.units mm',
+def henry_stage(exe, directory, paired, vias, segments, width, thickness, frequency=None, grading=(2, 2), annulus=None):
+    lines = ['* MQS staged benchmark, rectangular strips and plated transitions', '.units mm',
              f'.default sigma={1e-3 / RHO:.16g} rw={grading[0]} rh={grading[1]}']
     for i, (y, z, w) in enumerate([(1, 0, 0.5), (2.125, 0.235, 0.75)], 1):
         if i == 1 and not paired:
@@ -63,8 +63,25 @@ def henry_stage(exe, directory, paired, vias, segments, width, thickness, freque
     side = math.sqrt(math.pi * 0.025 * (0.20 + 0.025))
     for i in vias:
         v = f'Nvia_{i}'
-        lines.append(f'{v} x={1.125 + 2 * i} y=2.125 z=0')
-        lines.append(f'Evia_{i} {v} {end[i]} w={side:.12g} h={side:.12g} nwinc=3 nhinc=3')
+        x, y = 1.125 + 2 * i, 2.125
+        lines.append(f'{v} x={x} y={y} z=0')
+        if annulus is None:
+            lines.append(f'Evia_{i} {v} {end[i]} w={side:.12g} h={side:.12g} nwinc=3 nhinc=3')
+        else:
+            sectors, bands = annulus
+            width_mm = side / math.sqrt(sectors * bands)
+            for j in range(bands):
+                radius = math.sqrt(.10**2 + (j + .5) / bands * (.125**2 - .10**2))
+                for k in range(sectors):
+                    theta = math.tau * (k + .5) / sectors
+                    dx, dy = radius * math.cos(theta), radius * math.sin(theta)
+                    node = f'Nv_{i}_{j}_{k}'
+                    lines.extend([
+                        f'{node}a x={x + dx:.12g} y={y + dy:.12g} z=0',
+                        f'{node}b x={x + dx:.12g} y={y + dy:.12g} z=0.235',
+                        f'Ev_{i}_{j}_{k} {node}a {node}b w={width_mm:.12g} h={width_mm:.12g}',
+                        f'.equiv {v} {node}a', f'.equiv {end[i]} {node}b',
+                    ])
         end[i] = v
     if paired:
         lines.append(f'.external N1_0 N1_{segments}')

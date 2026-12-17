@@ -72,12 +72,13 @@ kisi <command> <board.kicad_pcb> [options] – JSON on stdout
                    [--refine-xy N] [--check-convergence]
                    [--port-contact point|area] [--width-filaments N] [--surface-filaments]
                    [--separate-filaments [--filament-axis x|y] [--length-filaments N]]
+                   [--edge-filaments] [--via-filaments N]
                    [--mqs-current-port N] [--mqs-reference FILE]
                    [--volume-inductance] [--spread-vias]
                    [--mqs-solver dense|compressed] [--mqs-far-angle RADIAL_RATIO]
                    [--frequencies HZ,…] [--sigma-sm S_PER_M] [--eqs-at HZ]
                    [--workers N] [--ram-budget-mib MIB]
-                   [--format spice|mqs-spice|fastercap] [--out FILE]
+                   [--format spice|mqs-spice|fastercap|fastercap-layered] [--out PATH]
   gaps             what the analyses miss, where to find it, how to write it into <board>.kisi.json;
                    per category (impedance, channel, power) whether there is anything to check and
                    whether it is ready                           [--for impedance|channel|power]
@@ -300,6 +301,11 @@ and width subdivisions share the parent raster nodes at branch ends. With `--sep
 has independent current and potential degrees of freedom in the subdivided volume, with resistive links across
 width and depth. The strands meet at the externally excited raster sites and at via barrel contacts.
 `--length-filaments` divides each raster step along the dominant trace direction selected by `--filament-axis`.
+Use `--edge-filaments` to grade the width channels toward exposed transverse copper edges. Cross-section
+boundaries stay fixed along a raster row. `--via-filaments N` divides each plated barrel into 16 azimuthal
+sectors and N radial bands of equal area. Each sector connects independently to the nearest resolved strand
+on each contacted sheet. The inductance kernel uses equivalent-area rectangular channels for the sectors.
+This keeps the barrel volume and area while leaving the planar contact accuracy dependent on the raster.
 Use `--volume-inductance` for convergence studies with small cross sections. For the MQS sweep,
 `--mqs-current-port N` returns the branch endpoints and box dimensions in mm, branch resistance in Ω and complex
 currents in A for a 1 A drive at port N with the other ports open. The sign follows each branch from `a_mm` to
@@ -307,6 +313,15 @@ currents in A for a 1 A drive at port N with the other ports open. The sign foll
 to the existing PI value of 25 µm. Backdrilled vias require a separate model. The CLI reports a mesh-budget error
 for larger systems. The FasterCap panel deck provides a homogeneous reference geometry. The layered solver
 results, MQS sweeps and EQS sweeps are returned directly as JSON.
+
+`--format fastercap-layered` writes an open-space `stackup.lst` and companion `.qui` panels in metres.
+It exports the same raster geometry and real stackup permittivities used by the ES model. The list
+includes the dielectric-air and dielectric-dielectric interfaces, including the sides of the finite
+laminate window. Conductor surfaces are assigned the local permittivity. Use `--refine-xy` to refine
+the panel geometry and `--out DIR` to write the files, or read the files from the JSON `files` array.
+`conductor_order` gives the numeric IDs in matrix order. Selected `electrodes` are listed first.
+All exported conductors appear in the raw Maxwell matrix. To leave an electrode floating, eliminate it
+by setting its total charge to zero. Run the independent solver from the deck directory.
 `--volume-inductance` integrates the longitudinal interaction of nearby parallel current channels and
 averages over their rectangular cross sections. The approximation uses equivalent-area square barrels
 and centreline quadrature for distant interactions.
@@ -426,10 +441,10 @@ The text above. `kisi.mjs` also accepts `--version`.
 | `--h W/m²K` | `thermal` | surface coefficient per side instead of the convection correlations |
 | `--via-cavity` | `net`, `check`, `report` | experimental: the via models' plane pairs as finite cavities (board edges, stitching vias, decoupling capacitors – estimated parasitics); slower |
 | `--via-returns` | `net`, `check`, `report` | experimental: return groups per plane pair in the via models (a return via shorts only the pairs it joins; capacitors close supply/ground pairs) |
-| `--out FILE` | `report`, `export`, `parasitics --stage export` | for parasitics, the output file; for other commands, where to write the report (default `analysis/kisi.json` next to the board) or the export's folder (default `analysis/export/<name>`) |
+| `--out PATH` | `report`, `export`, `parasitics --stage export` | for parasitics, the output file or directory for a layered deck; for other commands, where to write the report (default `analysis/kisi.json` next to the board) or the export's folder (default `analysis/export/<name>`) |
 | `--lane NAME` | `export` | the lane to export (a net of it) |
 | `--bus NAME` | `export` | the bus to export, all its lanes (as `kisi interfaces` names it) |
-| `--format LIST` | `export`, `parasitics --stage export` | for parasitics, `spice`, `mqs-spice` or `fastercap`; for channel export, `lib`, `spice`, `xyce`, `ltspice`, `touchstone`, `kicad` (comma-separated; default all) |
+| `--format LIST` | `export`, `parasitics --stage export` | for parasitics, `spice`, `mqs-spice`, `fastercap` or `fastercap-layered`; for channel export, `lib`, `spice`, `xyce`, `ltspice`, `touchstone`, `kicad` (comma-separated; default all) |
 | `--fmax GHZ` | `export` | top frequency of the compact model's cells (or the ladders) and the Touchstone grid (default 25 GHz, at least 1.25 × the bit rate); `profile`: 5 × Nyquist of the lane's profile or 0.5 / t_r of its edge, the higher |
 | `--fmin GHZ` | `export` | start and step of the frequency grid (default f max / 500) |
 | `--kicad-style STYLE` | `export` | `detailed` (one symbol per element, default) or `compact` (the lane as one symbol) |
@@ -453,6 +468,8 @@ The text above. `kisi.mjs` also accepts `--version`.
 | `--separate-filaments` | parasitics MQS sweep or export | resolve independent filament nodes inside planar copper, with width and depth connections |
 | `--filament-axis x\|y` | `--separate-filaments` | board axis along which to subdivide length (default `x`); width subdivision uses the other board axis |
 | `--length-filaments N` | `--separate-filaments` | segments per raster step along the selected axis, 1–12 (default 1) |
+| `--edge-filaments` | `--separate-filaments` | grade width channels at exposed transverse copper edges, requires at least two width channels |
+| `--via-filaments N` | `--separate-filaments` | connect sectors of the plated barrel directly to sheet strands, 1–4 radial bands |
 | `--mqs-current-port N` | parasitics MQS sweep | include branch currents for the one-based port index |
 | `--mqs-reference FILE` | `--stage export --format mqs-spice` | compare the unreduced magnetic solution against external impedance samples from a JSON file |
 | `--volume-inductance` | parasitics with `--port` | approximate near-field partial inductance with rectangular volume integration |

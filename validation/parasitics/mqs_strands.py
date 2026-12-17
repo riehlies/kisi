@@ -109,9 +109,11 @@ def setup(paired, configuration):
     return options(paired, .25, flags, width)
 
 
-def spice_check(kisi, ngspice, board, directory, reference):
-    settings = setup(True, CONFIGURATIONS['cross_section'])
-    payload = {'source': 'FastHenry2 R3.0.1, staged Buck loop, direct LU',
+def spice_check(kisi, ngspice, board, directory, reference, settings=None,
+                source='FastHenry2 R3.0.1, staged Buck loop, direct LU'):
+    if settings is None:
+        settings = setup(True, CONFIGURATIONS['cross_section'])
+    payload = {'source': source,
                'ports': [['P1.1', 'P1.2'], ['P1.4', 'P1.3']], 'relative_tolerance': .08,
                'frequencies_hz': FREQUENCIES, 'z_rl_ohm': [reference[str(int(f))] for f in FREQUENCIES]}
     field_file = directory / 'field.json'

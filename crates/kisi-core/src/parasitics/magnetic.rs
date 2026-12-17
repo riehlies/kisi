@@ -185,6 +185,8 @@ pub(super) struct FilamentLayout {
 pub(super) struct StrandGrid {
     pub axis: usize,
     pub length: usize,
+    pub graded_edges: bool,
+    pub via_bands: usize,
 }
 
 fn slices(n: usize, surface: bool) -> impl Iterator<Item = Slice> {

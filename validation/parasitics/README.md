@@ -263,3 +263,57 @@ and keeps its own WASM memory. The two-worker setting gave little speedup on thi
 Final WASM linear memory in the serial Node runs was 17.9 MiB for shared nodes and 34.4 MiB for separate
 nodes. The Node CLI bundle measures 3,071,882 bytes, up 27,495 bytes. The benchmark workloads are
 `mqs_strands_shared_fine`, `mqs_strands_cross_section` and `mqs_strands_two_workers`.
+
+## Local MQS refinement and layered BEM comparison
+
+Use the same geometry, port polarities and materials in the CLI and the independent solvers. The stored
+reference matrices support routine checks with Python and the built CLI. Pass the original MIT FastCap and
+FastHenry2 binaries to regenerate them. `--ngspice` reads back the refined Buck subcircuit.
+
+```sh
+python3 validation/parasitics/local_refinement.py target/release/kisi --out local.json
+python3 validation/parasitics/local_refinement.py target/release/kisi \
+  --fastcap /path/to/fastcap --fasthenry /path/to/fasthenry --write-references
+```
+
+[The new reference matrices](references/local_refinement.json) contain annular variants of the one-via and
+Buck benchmarks and the open Maxwell matrices for the guard coupons. The straight strip and the earlier
+square-bar geometry use the [staged reference matrices](references/mqs_stages.json). The annular deck uses two equal-area radial bands and
+16 sectors in each band. Each sector is a straight, equal-area square current channel and FastHenry ties
+its mouth to the corresponding ideal strip or port endpoint. Kisi makes the connection to individual
+sheet strands near the mouth. The rectangular approximation preserves the barrel area and baseline DC
+conductance. The finite sheet mesh and the port/strip junctions still influence the comparison.
+
+`--edge-filaments` spends the existing width channels near exposed copper edges, keeping the filament
+count unchanged. The 100 MHz straight strip improved from 3.653 mΩ to 4.762 mΩ, against 5.086 mΩ in
+FastHenry. For the Buck loop, the same change gave 13.767 mΩ, up from 11.121 mΩ, against 14.33 mΩ in
+the previous square-bar reference. `--via-filaments 2` additionally changes the contact and the local
+magnetic coupling. The comparison reports both reference geometries and the separately reduced SPICE fit.
+
+| 100 MHz with edge grading and two radial bands | Kisi R (mΩ) | FastHenry R (mΩ) | Kisi L (nH) | FastHenry L (nH) |
+|---|---:|---:|---:|---:|
+| One via and strip | 5.366 | 5.541 | 0.907 | 0.896 |
+| Buck loop, two vias | 13.722 | 14.328 | 1.307 | 1.282 |
+
+The Buck resistance is 4.2% below the annular reference and its inductance is 2.0% above it. Resolving
+the sectors has a clearer influence on the loop inductance than on the remaining loss error in this
+comparison. The baseline uses 1,856 filaments and the sector model uses 1,972.
+
+The BEM export uses the electric solver's raster geometry and emits both conductor faces and exposed
+interfaces between dielectric materials. The independent solver imposes open space at infinity. The
+FR4 coupon is [the same guard geometry over a finite FR4 slab](references/fr4_guard.kicad_pcb). The
+reported quantities are the drive-to-sense mutual capacitance with the guard held at zero potential and
+with the guard left at zero net charge. The report lists the ES–BEM difference and the change between
+successive refinements in fF.
+
+| Guard and refinement level | Kisi fixed guard (fF) | FastCap fixed guard (fF) | Kisi floating guard (fF) | FastCap floating guard (fF) |
+|---|---:|---:|---:|---:|
+| Air, 0 | 4.310 | 4.958 | 7.580 | 9.209 |
+| Air, 2 | 4.703 | 5.035 | 8.761 | 9.428 |
+| FR4, 0 | 7.195 | 6.647 | 15.683 | 15.753 |
+| FR4, 2 | 7.666 | 7.215 | 18.008 | 17.850 |
+
+At level 2 the signed fixed-guard differences are −0.332 fF in air and +0.450 fF on FR4. From level 1
+to level 2 FastCap's FR4 result moves by 0.210 fF with a fixed guard and 0.928 fF with a floating guard.
+The FR4 numbers have residual mesh sensitivity. The layered deck includes the finite laminate boundary;
+its dimensions and the neighboring conductors can affect these small couplings.

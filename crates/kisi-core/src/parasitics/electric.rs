@@ -8,6 +8,8 @@ use crate::pi::{fill_fraction, Grid};
 use kisi_sparse::{ComplexLu, ComplexPattern, RealCholesky, SymbolicLu};
 use std::fmt::Write;
 
+mod bem;
+
 const MAX_DIRECT: usize = 32_000;
 const MAX_OPEN: usize = 400_000;
 

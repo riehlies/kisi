@@ -44,9 +44,13 @@ def fastcap(exe, directory, metals, pitch, enclosure_pitch=None):
             box(f, i, *shape, pitch)
         if enclosure_pitch is not None:
             box(f, len(metals) + 1, *AIR_BOX, enclosure_pitch)
-    proc = subprocess.run([exe, deck, "-t0.000001"], cwd=directory, text=True, capture_output=True)
-    # This FastCap release can return the last printf's status on success. Require a complete matrix.
     n = len(metals) + (enclosure_pitch is not None)
+    return fastcap_matrix(exe, directory, [deck], n)
+
+
+def fastcap_matrix(exe, directory, args, n):
+    proc = subprocess.run([exe, *args, "-t0.000001"], cwd=directory, text=True, capture_output=True)
+    # This FastCap release can return the last printf's status on success. Require a complete matrix.
     match = re.search(r"CAPACITANCE MATRIX, (femtofarads|picofarads|nanofarads)", proc.stdout)
     if not match:
         raise RuntimeError(proc.stderr or proc.stdout[-2000:])
@@ -54,7 +58,7 @@ def fastcap(exe, directory, metals, pitch, enclosure_pitch=None):
     tail = proc.stdout[match.end():]
     result = [
         [float(v) * scale for v in m.split()[2:]]
-        for m in tail.splitlines() if re.match(r"^\s*\d+%GROUP1\s+\d+\s+", m)
+        for m in tail.splitlines() if re.match(r"^\s*\d+%GROUP\d+\s+\d+\s+", m)
     ]
     if len(result) != n or any(len(row) != n for row in result):
         raise RuntimeError(f"incomplete {n} × {n} FastCap matrix")

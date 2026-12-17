@@ -5,8 +5,13 @@ use super::{PortContact, Terminal};
 use crate::num::{Cx, MU0};
 use kisi_sparse::{ComplexLu, ComplexPattern, SymbolicLu};
 
+mod compressed;
+mod far;
+mod krylov;
+
 const MAX_MS_BRANCHES: usize = 2_500;
 const MAX_MQS_FILAMENTS: usize = 650;
+const MAX_COMPRESSED_FILAMENTS: usize = 4096;
 
 pub(super) struct Port<'a> {
     pub plus: &'a str,
@@ -156,6 +161,7 @@ pub(super) struct FilamentLayout {
     pub width: usize,
     pub surface: bool,
     pub volume: bool,
+    pub far_angle: Option<f64>,
 }
 
 fn slices(n: usize, surface: bool) -> impl Iterator<Item = Slice> {
@@ -290,11 +296,20 @@ type Matrix = Vec<Vec<Cx>>;
 
 struct Mqs {
     filaments: Vec<Filament>,
+    operator: Operator,
+    indices: Vec<usize>,
+    rhs: Vec<Vec<(f64, f64)>>,
+}
+
+enum Operator {
+    Dense(Dense),
+    Compressed(Box<compressed::Compressed>),
+}
+
+struct Dense {
     inductance: Vec<(usize, usize, f64)>,
     pattern: ComplexPattern,
     incidence: Vec<(f64, f64)>,
-    indices: Vec<usize>,
-    rhs: Vec<Vec<(f64, f64)>>,
 }
 
 #[derive(Default)]
@@ -303,21 +318,23 @@ struct MqsFactor {
     symbolic: Option<SymbolicLu>,
 }
 
-impl Mqs {
-    fn new(mesh: &Mesh<'_>, ports: &[Port<'_>], layout: FilamentLayout) -> Result<Self, String> {
-        let f: Vec<_> = filaments(mesh, layout).take(MAX_MQS_FILAMENTS + 1).collect();
-        let nf = f.len();
-        if nf > MAX_MQS_FILAMENTS {
-            return Err(format!("MQS needs more than {MAX_MQS_FILAMENTS} filaments; increase --cell-mm, reduce --bounds or use fewer --filaments/--width-filaments"));
-        }
-        let (indices, nv) = voltage_indices(mesh, None);
+#[derive(serde::Serialize)]
+pub(super) struct MqsStats {
+    pub filaments: usize,
+    pub near_pairs: usize,
+    pub far_blocks: usize,
+}
+
+impl Dense {
+    fn new(filaments: &[Filament], indices: &[usize], nv: usize, volume: bool) -> Result<Self, String> {
+        let nf = filaments.len();
         let size = nf + nv;
         let mut inductance = Vec::with_capacity(nf * nf / 2 + nf);
         let mut positions = Vec::with_capacity(nf * nf + 4 * nf);
         let mut incidence = Vec::with_capacity(4 * nf);
-        for (i, a) in f.iter().enumerate() {
-            for (j, b) in f[..=i].iter().enumerate() {
-                let value = a.partial_l(b, layout.volume);
+        for (i, a) in filaments.iter().enumerate() {
+            for (j, b) in filaments[..=i].iter().enumerate() {
+                let value = a.partial_l(b, volume);
                 if value != 0.0 || i == j {
                     inductance.push((i, j, value));
                 }
@@ -337,16 +354,21 @@ impl Mqs {
             }
         }
         let pattern = ComplexPattern::new(size, &positions).map_err(|e| format!("invalid MQS matrix pattern ({e})"))?;
-        let rhs = ports.iter().map(|p| source(size, &indices, p, nf, -1.0)).collect();
-        Ok(Self { filaments: f, inductance, pattern, incidence, indices, rhs })
+        Ok(Self { inductance, pattern, incidence })
     }
 
-    fn excite(&self, frequency: f64, factor: &mut MqsFactor) -> Result<Vec<Vec<(f64, f64)>>, String> {
+    fn excite(
+        &self,
+        filaments: &[Filament],
+        rhs: &[Vec<(f64, f64)>],
+        frequency: f64,
+        factor: &mut MqsFactor,
+    ) -> Result<Vec<Vec<(f64, f64)>>, String> {
         if factor.values.is_empty() {
-            factor.values.reserve_exact(self.incidence.len() + 2 * self.inductance.len() - self.filaments.len());
+            factor.values.reserve_exact(self.incidence.len() + 2 * self.inductance.len() - filaments.len());
             factor.values.extend_from_slice(&self.incidence);
             for &(i, j, _) in &self.inductance {
-                factor.values.push((if i == j { self.filaments[i].r } else { 0.0 }, 0.0));
+                factor.values.push((if i == j { filaments[i].r } else { 0.0 }, 0.0));
                 if i != j {
                     factor.values.push((0.0, 0.0));
                 }
@@ -368,7 +390,57 @@ impl Mqs {
             .lu(&factor.values, factor.symbolic.take())
             .map_err(|e| format!("MQS factorisation failed at {frequency} Hz ({e})"))?;
         factor.symbolic = Some(sym);
-        lu.solve(&self.rhs).map_err(|e| format!("MQS solve failed at {frequency} Hz ({e})"))
+        lu.solve(rhs).map_err(|e| format!("MQS solve failed at {frequency} Hz ({e})"))
+    }
+}
+
+impl Mqs {
+    fn new(mesh: &Mesh<'_>, ports: &[Port<'_>], layout: FilamentLayout) -> Result<Self, String> {
+        let cap = if layout.far_angle.is_some() { MAX_COMPRESSED_FILAMENTS } else { MAX_MQS_FILAMENTS };
+        let f: Vec<_> = filaments(mesh, layout).take(cap + 1).collect();
+        let nf = f.len();
+        if nf > cap {
+            return Err(format!("MQS needs more than {cap} filaments; use --mqs-solver compressed or reduce the window or filament count"));
+        }
+        let (indices, nv) = voltage_indices(mesh, None);
+        let rhs = ports.iter().map(|p| source(nf + nv, &indices, p, nf, -1.0)).collect();
+        let operator = if let Some(angle) = layout.far_angle {
+            Operator::Compressed(Box::new(compressed::Compressed::new(&f, &indices, nv, layout.volume, angle)?))
+        } else {
+            Operator::Dense(Dense::new(&f, &indices, nv, layout.volume)?)
+        };
+        Ok(Self { filaments: f, operator, indices, rhs })
+    }
+
+    fn excite(&self, frequency: f64, factor: &mut MqsFactor) -> Result<Vec<Vec<(f64, f64)>>, String> {
+        match &self.operator {
+            Operator::Dense(s) => s.excite(&self.filaments, &self.rhs, frequency, factor),
+            Operator::Compressed(s) => s.excite(&self.filaments, &self.indices, &self.rhs, frequency),
+        }
+    }
+
+    fn flux(&self, currents: &[f64]) -> Vec<f64> {
+        match &self.operator {
+            Operator::Dense(s) => {
+                let mut flux = vec![0.0; currents.len()];
+                for &(a, b, value) in &s.inductance {
+                    flux[a] += value * currents[b];
+                    if a != b {
+                        flux[b] += value * currents[a];
+                    }
+                }
+                flux
+            }
+            Operator::Compressed(s) => s.flux(&self.filaments, currents),
+        }
+    }
+
+    fn stats(&self) -> MqsStats {
+        let (near_pairs, far_blocks) = match &self.operator {
+            Operator::Dense(s) => (s.inductance.len(), 0),
+            Operator::Compressed(s) => s.counts(),
+        };
+        MqsStats { filaments: self.filaments.len(), near_pairs, far_blocks }
     }
 
     fn port_response(&self, ports: &[Port<'_>], columns: &[Vec<(f64, f64)>]) -> Matrix {
@@ -397,15 +469,20 @@ impl Mqs {
     }
 }
 
+pub(super) struct Sweep {
+    pub response: Vec<Matrix>,
+    pub stats: MqsStats,
+}
+
 pub(super) fn sweep(
     mesh: &Mesh<'_>,
     ports: &[Port<'_>],
     frequencies: &[f64],
     layout: FilamentLayout,
     workers: usize,
-) -> Result<Vec<Matrix>, String> {
+) -> Result<Sweep, String> {
     let system = Mqs::new(mesh, ports, layout)?;
-    super::frequency_batches(frequencies, workers, |batch| {
+    let response = super::frequency_batches(frequencies, workers, |batch| {
         let mut factor = MqsFactor::default();
         batch
             .iter()
@@ -414,7 +491,8 @@ pub(super) fn sweep(
                 Ok(system.port_response(ports, &currents))
             })
             .collect()
-    })
+    })?;
+    Ok(Sweep { response, stats: system.stats() })
 }
 
 /// Roundoff correction for current snapshots. The forest fixes the port/loop divergence without
@@ -475,7 +553,7 @@ impl CurrentForest {
 pub(super) struct Reduced {
     pub rl: RlMatrix,
     pub modes: usize,
-    pub filaments: usize,
+    pub stats: MqsStats,
     pub limited: bool,
     pub verification: Vec<Check>,
 }
@@ -540,13 +618,7 @@ fn project(system: &Mqs, dc: Vec<Vec<f64>>, loops: Vec<Vec<f64>>, weights: &[f64
     }
     let mut l = vec![vec![0.0; dim]; dim];
     for (j, currents) in basis.iter().enumerate() {
-        let mut flux = vec![0.0; weights.len()];
-        for &(a, b, value) in &system.inductance {
-            flux[a] += value * currents[b];
-            if a != b {
-                flux[b] += value * currents[a];
-            }
-        }
+        let flux = system.flux(currents);
         for i in 0..=j {
             let lij = inner(&basis[i], &flux);
             l[i][j] = lij;
@@ -631,7 +703,7 @@ pub(super) fn reduce(
             Ok(Check { frequency_hz, sampled, max_absolute_error_ohm, max_port_scaled_error })
         })
         .collect::<Result<_, String>>()?;
-    Ok(Reduced { rl, modes, filaments: nf, limited, verification })
+    Ok(Reduced { rl, modes, stats: system.stats(), limited, verification })
 }
 
 impl RlMatrix {

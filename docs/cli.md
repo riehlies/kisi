@@ -71,9 +71,10 @@ kisi <command> <board.kicad_pcb> [options] – JSON on stdout
                    [--boundary grounded|open]
                    [--refine-xy N] [--check-convergence]
                    [--port-contact point|area] [--width-filaments N] [--surface-filaments]
-                   [--volume-inductance]
+                   [--volume-inductance] [--spread-vias]
+                   [--mqs-solver dense|compressed] [--mqs-far-angle RADIAL_RATIO]
                    [--frequencies HZ,…] [--sigma-sm S_PER_M] [--eqs-at HZ]
-                   [--workers N]
+                   [--workers N] [--ram-budget-mib MIB]
                    [--format spice|mqs-spice|fastercap] [--out FILE]
   gaps             what the analyses miss, where to find it, how to write it into <board>.kisi.json;
                    per category (impedance, channel, power) whether there is anything to check and
@@ -301,6 +302,16 @@ results, MQS sweeps and EQS sweeps are returned directly as JSON.
 averages over their rectangular cross sections. The approximation uses equivalent-area square barrels
 and centreline quadrature for distant interactions.
 
+`--spread-vias` partitions the conducting annulus of a via or plated pad among the raster cells that have
+copper on both contact layers, keeping the total conducting area. Each resolved portion has a vertical
+branch. This is a magnetic option. The electric field keeps the original barrel footprint.
+
+`--mqs-solver compressed` uses exact near entries and a symmetric second-order approximation for well-separated
+clusters in a current-conserving iterative solve. It supports up to 4,096 filaments, subject to the near-pair
+budget and frequency convergence. Use `--mqs-far-angle 0` to keep all retained pairs exact for a comparison
+within the memory budget. The default dense path supports up to 650 filaments. Both paths can build an MQS SPICE
+subcircuit and report its fit against their own field operator at the checked frequencies.
+
 With `--format mqs-spice`, the exported RL branches represent both port currents and induced loop currents.
 Give an ascending list of sample frequencies. The reduction projects the resistance and partial-inductance
 matrices into a basis of DC port currents and MQS loop-current snapshots. The subcircuit uses resistors,
@@ -421,8 +432,12 @@ The text above. `kisi.mjs` also accepts `--version`.
 | `--width-filaments N` | parasitics MQS sweep or export | current channels across the width of each in-plane branch, 1–12 (default 1). Multiplies the thickness channel count |
 | `--surface-filaments` | parasitics MQS sweep or export | grade the through-thickness channels toward the copper surfaces. Cross-sectional areas and DC resistances follow their actual thicknesses |
 | `--volume-inductance` | parasitics with `--port` | approximate near-field partial inductance with rectangular volume integration |
+| `--spread-vias` | parasitics with `--port` | distribute plated-annulus area over adjacent resolved copper cells for the magnetic solve |
+| `--mqs-solver dense\|compressed` | parasitics MQS sweep or export | dense direct solve (default), or compressed far-field iterative solve |
+| `--mqs-far-angle RADIAL_RATIO` | compressed MQS | maximum combined cluster radius divided by centre distance for far approximation, from 0 through 0.4 (default 0.25) |
 | `--frequencies HZ,…` | parasitics MQS or EQS sweep, MQS export | ascending list of up to 32 frequencies in Hz, including optional DC |
 | `--workers N` | parasitics MQS or EQS sweep | maximum concurrent frequency workers (default 1). Each needs its own numeric factor. Node workers also keep separate WASM memory and board state |
+| `--ram-budget-mib MIB` | parasitics MQS or EQS sweep | estimate the worker cap from this budget, optionally further limited by `--workers`. JSON includes the planning allowances and warns when only a serial run can be attempted. This is a planning estimate |
 | `--sigma-sm S_PER_M` | parasitics EQS sweep or calibrated SPICE export | assumed DC conductivity of the laminate (default zero) |
 | `--eqs-at HZ` | parasitics SPICE export | calibrate the passive RC part at this positive frequency while preserving DC leakage |
 | `--for VIEW` | `gaps` | only the gaps of one category: `impedance`, `channel` or `power` |

@@ -77,9 +77,10 @@ pub const HELP: &str = "kisi <command> <board.kicad_pcb> [options] – JSON on s
                    [--boundary grounded|open]
                    [--refine-xy N] [--check-convergence]
                    [--port-contact point|area] [--width-filaments N] [--surface-filaments]
-                   [--volume-inductance]
+                   [--volume-inductance] [--spread-vias]
+                   [--mqs-solver dense|compressed] [--mqs-far-angle RADIAL_RATIO]
                    [--frequencies HZ,…] [--sigma-sm S_PER_M] [--eqs-at HZ]
-                   [--workers N]
+                   [--workers N] [--ram-budget-mib MIB]
                    [--format spice|mqs-spice|fastercap] [--out FILE]
   gaps             what the analyses miss, where to find it, how to write it into <board>.kisi.json;
                    per category (impedance, channel, power) whether there is anything to check and
@@ -276,8 +277,15 @@ pub fn parse_args(args: &[String]) -> Result<Opts, String> {
             "--port-contact" => o.parasitics.port_contact = Some(val(&mut i, a)?.parse()?),
             "--surface-filaments" => o.parasitics.surface_filaments = true,
             "--volume-inductance" => o.parasitics.volume_inductance = true,
+            "--spread-vias" => o.parasitics.spread_vias = true,
+            "--mqs-solver" => o.parasitics.mqs_solver = Some(val(&mut i, a)?.parse()?),
+            "--mqs-far-angle" => o.parasitics.mqs_far_angle = Some(num(val(&mut i, a)?, a)?),
             "--workers" => {
                 o.parasitics.workers = Some(val(&mut i, a)?.parse().map_err(|_| "--workers needs an integer")?)
+            }
+            "--ram-budget-mib" => {
+                o.parasitics.ram_budget_mib =
+                    Some(val(&mut i, a)?.parse().map_err(|_| "--ram-budget-mib needs an integer")?)
             }
             "--cell-mm" => o.parasitics.cell_mm = Some(num(val(&mut i, a)?, a)?),
             "--air-mm" => o.parasitics.air_mm = Some(num(val(&mut i, a)?, a)?),
@@ -349,6 +357,9 @@ pub fn parse_args(args: &[String]) -> Result<Opts, String> {
             return Err("parasitics expects one board file".into());
         }
         o.parasitics.validate(o.format.as_deref(), o.out.as_deref())?;
+        if o.parasitics.ram_budget_mib.is_some() {
+            o.parasitics.workers = Some(o.parasitics.worker_limit());
+        }
     } else if o.bounds.is_some() || !o.pads.is_empty() || o.reference_pad.is_some() || o.parasitics.specified() {
         return Err("the parasitics options require `kisi parasitics`".into());
     }

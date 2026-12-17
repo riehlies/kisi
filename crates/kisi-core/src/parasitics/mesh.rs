@@ -98,6 +98,7 @@ impl Components {
 }
 
 struct Drill {
+    at: P,
     xy: usize,
     net: u32,
     diameter: f64,
@@ -159,6 +160,7 @@ pub(super) fn build<'a>(
     plating_um: f64,
     area_contacts: bool,
     keep_shapes: bool,
+    spread_vias: bool,
 ) -> Result<Mesh<'a>, String> {
     let [x0, y0, x1, y1] = region.bounds.0;
     let nx = ((x1 - x0) / h).ceil() as usize;
@@ -232,7 +234,7 @@ pub(super) fn build<'a>(
                 add(l, v.net, disk(v.at, v.size * 0.5));
             }
         }
-        drills.push(Drill { xy, net: v.net, diameter: v.drill, layers: ls });
+        drills.push(Drill { at: v.at, xy, net: v.net, diameter: v.drill, layers: ls });
     }
 
     let mut cells = vec![NONE; nxy * layers];
@@ -280,12 +282,58 @@ pub(super) fn build<'a>(
     let mut pad_areas = HashMap::new();
     let mut barrels = Vec::new();
     let plating = plating_um * 1e-3;
-    let barrel = |a, b, d: f64| Edge {
-        a,
-        b,
-        width: d,
-        thickness: plating,
-        area: std::f64::consts::PI * plating * (d + plating),
+    let mut sheet = spread_vias.then(|| {
+        let mut sheet = Components::new(sites.len());
+        for e in &edges {
+            sheet.join(e.a, e.b);
+        }
+        sheet
+    });
+    let mut add_barrel = |a, b, d: f64, at: P| {
+        let e = Edge { a, b, width: d, thickness: plating, area: std::f64::consts::PI * plating * (d + plating) };
+        barrels.push(e);
+        let Some(sheet) = &mut sheet else {
+            edges.push(e);
+            return;
+        };
+        // Sample equal-area portions of the plated annulus. Retain one vertical branch per
+        // XY cell with copper on both contacted layers, preserving the total barrel area.
+        let endpoints = [sites[a].layer, sites[b].layer];
+        let net = sites[a].net;
+        let (source, target) = (sheet.root(a), sheet.root(b));
+        let mut weights = BTreeMap::<(usize, usize), usize>::new();
+        let ri = d / 2.0;
+        let ro = ri + plating;
+        for band in [0.25, 0.75] {
+            let radius = (ri * ri + band * (ro * ro - ri * ri)).sqrt();
+            for k in 0..96 {
+                let (s, c) = (TAU * (k as f64 + 0.5) / 96.0).sin_cos();
+                let p = [at[0] + radius * c, at[1] + radius * s];
+                if let Some(xy) = cell_of(p) {
+                    let [from, to] = endpoints.map(|layer| cells[layer * nxy + xy]);
+                    if from != NONE
+                        && to != NONE
+                        && sites[from].net == net
+                        && sites[to].net == net
+                        && sheet.root(from) == source
+                        && sheet.root(to) == target
+                    {
+                        *weights.entry((from, to)).or_default() += 1;
+                    }
+                }
+            }
+        }
+        if weights.is_empty() {
+            edges.push(e);
+        } else {
+            let total = weights.values().sum::<usize>() as f64;
+            edges.extend(weights.into_iter().map(|((a, b), count)| Edge {
+                a,
+                b,
+                area: e.area * count as f64 / total,
+                ..e
+            }));
+        }
     };
     for drill in drills {
         let contacts: Vec<_> = drill
@@ -301,7 +349,9 @@ pub(super) fn build<'a>(
                 "via barrel has fewer than two resolved layer contacts; reduce --cell-mm or move --bounds".into()
             );
         }
-        barrels.extend(contacts.windows(2).map(|p| barrel(p[0], p[1], drill.diameter)));
+        for p in contacts.windows(2) {
+            add_barrel(p[0], p[1], drill.diameter, drill.at);
+        }
     }
     for c in &region.pads {
         let p = &c.geometry;
@@ -314,7 +364,9 @@ pub(super) fn build<'a>(
         let collect = area_contacts && requested.contains(&c.source_index);
         let contacts = closest_contacts(&grid, &cells, &sites, p, collect);
         if p.plated && p.drill > 0.0 {
-            barrels.extend(contacts.windows(2).map(|q| barrel(q[0].site, q[1].site, p.drill)));
+            for q in contacts.windows(2) {
+                add_barrel(q[0].site, q[1].site, p.drill, p.at);
+            }
         }
         let mut contacts = contacts.into_iter();
         if let Some(Contact { site, area }) = contacts.next() {
@@ -324,10 +376,9 @@ pub(super) fn build<'a>(
             pad_contacts.insert(c.source_index, std::iter::once(site).chain(contacts.map(|c| c.site)).collect());
         }
     }
-    edges.extend(barrels.iter().copied());
 
     let mut components = Components::new(sites.len());
-    for e in &edges {
+    for e in edges.iter().chain(&barrels) {
         components.join(e.a, e.b);
     }
     let mut islands = BTreeMap::new();

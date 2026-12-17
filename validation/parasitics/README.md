@@ -167,3 +167,36 @@ The volume option improves the straight-strip and loop resistance comparisons at
 | Uniform XY at 0.0625 mm | 14.05 | 160 | 24.07 | 220 |
 
 These are single process runs on the benchmark host described above. The Buck sweep with volume integration at six frequencies took 0.14 s and 17 MiB natively, or 0.79 s and 106 MiB in Node. The `kisi.mjs` bundle measures 3,021,157 bytes, 12,840 bytes above the preceding build. Native and Node comparisons agreed for all 188 recorded quantities, and ngspice reproduced the locally refined guard capacitance and the volume-integrated Buck subcircuit.
+
+## Staged MQS diagnostics, compression and TIA sensitivity
+
+```sh
+python3 validation/parasitics/mqs_stages.py target/release/kisi --compare-operators
+python3 validation/parasitics/tia_sensitivity.py target/release/kisi
+```
+
+[The staged FastHenry matrices](references/mqs_stages.json) cover one rectangular strip, the same strip with one then two plated transitions, and the two-port Buck loop. FastHenry uses 11 × 7 cross-section filaments for both its 8- and 16-segment longitudinal discretisations. The bar has the plated barrel's conducting area. In Kisi the ports distribute the injection over the end cells. The 0.25 mm and 0.125 mm runs keep the same transverse channel width on the axial strips. The finer raster also changes the sheet junctions and the contacts that the annulus resolves.
+
+| Staged result | 0.25 mm, centre via | 0.125 mm, centre via | 0.125 mm, distributed via |
+|---|---:|---:|---:|
+| Straight strip, 10 MHz R vs reference | −11.2% | −11.4% | |
+| One transition, 1 kHz R vs reference | +5.6% | +19.4% | +4.0% |
+| Two transitions, 1 kHz R vs reference | +9.8% | +33.8% | +7.0% |
+| Buck loop, 1 kHz R vs reference | +4.6% | +16.0% | +3.3% |
+| Buck loop, 10 MHz R vs reference | −10.9% | −3.8% | −11.3% |
+
+The apparent 10 MHz agreement with a single via contact is coupled to the excess low-frequency resistance. For the fine Buck loop, the 10 MHz increase above 1 kHz is 1.37 mΩ with centre injection and 1.39 mΩ with annular injection, versus 2.19 mΩ in FastHenry. The annular change addresses the low-frequency spreading artefact. The high-frequency increment stays sensitive to the transverse filament resolution. With four width channels, two depth channels and the distributed vias, the same 0.125 mm loop reaches **5.591 mΩ and 1.327 nH at 10 MHz**. The FastHenry result is **5.920 mΩ and 1.349 nH**. Verify loss separately at the upper end of the band. At 100 MHz this setup gives 6.950 mΩ versus 14.33 mΩ.
+
+`--mqs-solver compressed` uses second-order symmetric far blocks and exact near entries. GMRES works in a resistance-scaled current-conserving subspace and checks the residual for the selected operator. Filament, near-pair and far-block counts are in the extraction metadata. Use `--mqs-far-angle 0` to check the iterative solve against exact pair interactions within its memory budget. At 538 filaments, the observed compressed-vs-dense port-scaled error across the sweep is 0.00010%. At 1,276 filaments, the compressed operator reduces 403,270 explicit pair entries to 309,345 near entries and 668 far blocks. The error against exact iterative pair interactions is 0.00054%. The 650-filament dense limit prevents that fine loop from running on the direct path. At 2,540 filaments, changing the far-angle ratio from 0.20 to 0.25 changes the ports by at most 0.00027% and reduces the near-pair count from 1,138,486 to 844,082.
+
+| Six-frequency Buck workload (one run) | Native wall s | Native peak RSS (MiB) | Node wall s | Node peak RSS (MiB) |
+|---|---:|---:|---:|---:|
+| 538 filaments, dense | 0.31 | 25 | 1.31 | 114 |
+| 538 filaments, compressed | 0.24 | 14 | 1.08 | 87 |
+| 1,276 filaments, iterative exact pairs | 0.99 | 14 | 2.89 | 103 |
+| 1,276 filaments, compressed | 0.94 | 14 | 2.82 | 103 |
+| 2,540 filaments, compressed | 3.71 | 23 | 8.83 | 119 |
+
+The solver change reduces memory substantially on the small dense comparison. The hierarchical compression further reduces pair storage on the finer loop, with a small difference in end-to-end memory and time on this case. `--ram-budget-mib` adds a planning allowance for the process and each worker. For the compressed sweep, 380 MiB selects one worker and 640 MiB selects at most two workers. Changing the worker allowance gave identical outputs within each engine for the checked sweep. Across 180 staged resistance and inductance values, the largest relative native/WASM difference was 1.6e-10. ngspice reproduced the exported 1,276-filament model's ports from DC through 10 MHz with a worst port-scaled difference of 0.000029%. The `kisi.mjs` bundle measures 3,044,387 bytes, up 23,230 bytes.
+
+The TIA example uses a two-pole behavioural amplifier, 100 kΩ feedback, 120 fF feedback capacitance and 2 pF input capacitance. It replaces only the drive-to-sense coupling from the grounded-guard coupon. Changing 4.703 fF (Kisi) to 5.035 fF (FastCap) changes the bandwidth by about 0.008% and the phase margin by 0.002°. The 1 MHz aggressor transfer magnitude drops by 6.6% for the Kisi value. In this example the extraction tolerance therefore matters most for feedthrough. The script reports all metrics so other feedback and input assumptions can be checked independently.

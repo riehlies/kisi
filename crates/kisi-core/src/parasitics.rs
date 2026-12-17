@@ -239,8 +239,12 @@ pub struct SolveOpts {
     pub width_filaments: Option<usize>,
     pub surface_filaments: bool,
     pub volume_inductance: bool,
+    pub spread_vias: bool,
+    pub mqs_solver: Option<MqsSolver>,
+    pub mqs_far_angle: Option<f64>,
     pub port_contact: Option<PortContact>,
     pub workers: Option<usize>,
+    pub ram_budget_mib: Option<usize>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -266,6 +270,25 @@ pub enum Boundary {
 pub enum PortContact {
     Point,
     Area,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum MqsSolver {
+    Dense,
+    Compressed,
+}
+
+impl FromStr for MqsSolver {
+    type Err = String;
+
+    fn from_str(s: &str) -> Result<Self, String> {
+        match s {
+            "dense" => Ok(Self::Dense),
+            "compressed" => Ok(Self::Compressed),
+            _ => Err("--mqs-solver must be dense or compressed".into()),
+        }
+    }
 }
 
 impl FromStr for PortContact {
@@ -325,8 +348,12 @@ impl SolveOpts {
             || self.width_filaments.is_some()
             || self.surface_filaments
             || self.volume_inductance
+            || self.spread_vias
+            || self.mqs_solver.is_some()
+            || self.mqs_far_angle.is_some()
             || self.port_contact.is_some()
             || self.workers.is_some()
+            || self.ram_budget_mib.is_some()
     }
 
     pub(crate) fn validate(&self, format: Option<&str>, out: Option<&str>) -> Result<(), String> {
@@ -385,11 +412,28 @@ impl SolveOpts {
         if self.volume_inductance && self.ports.is_empty() {
             return Err("--volume-inductance requires at least one --port PLUS,MINUS".into());
         }
+        if self.spread_vias && self.ports.is_empty() {
+            return Err("--spread-vias requires at least one --port PLUS,MINUS".into());
+        }
+        if self.mqs_solver.is_some() && stage != Stage::Mqs && !mqs_spice {
+            return Err("--mqs-solver requires --stage mqs or --stage export --format mqs-spice".into());
+        }
+        if let Some(angle) = self.mqs_far_angle {
+            if self.mqs_solver != Some(MqsSolver::Compressed) {
+                return Err("--mqs-far-angle requires --mqs-solver compressed".into());
+            }
+            if !(0.0..=0.4).contains(&angle) {
+                return Err("--mqs-far-angle needs a number from 0 through 0.4".into());
+            }
+        }
         if self.workers.is_some_and(|count| count == 0) {
             return Err("--workers needs a positive integer".into());
         }
-        if self.workers.is_some() && !matches!(stage, Stage::Mqs | Stage::Eqs) {
-            return Err("--workers requires --stage mqs or eqs".into());
+        if self.ram_budget_mib == Some(0) {
+            return Err("--ram-budget-mib needs a positive integer".into());
+        }
+        if (self.workers.is_some() || self.ram_budget_mib.is_some()) && !matches!(stage, Stage::Mqs | Stage::Eqs) {
+            return Err("--workers and --ram-budget-mib require --stage mqs or eqs".into());
         }
         if stage == Stage::Geometry && (self.cell_mm.is_some() || self.plating_um.is_some()) {
             return Err("--cell-mm and --plating-um require a solver or export stage".into());
@@ -433,6 +477,28 @@ impl SolveOpts {
             return Err("parasitics supports up to 24 port pairs per solve".into());
         }
         Ok(())
+    }
+
+    fn worker_memory_mib(&self) -> usize {
+        // Planning allowances for a worker's factor, board copy and WASM memory.
+        // Allow for sparse fill on a large conductive-EQS grid, using the reference benchmarks.
+        match self.stage {
+            Some(Stage::Eqs) => 1280,
+            _ if self.mqs_solver == Some(MqsSolver::Compressed) => 256,
+            _ => 192,
+        }
+    }
+
+    pub(crate) fn worker_limit(&self) -> usize {
+        let Some(budget) = self.ram_budget_mib else { return self.workers.unwrap_or(1) };
+        let frequencies = self.frequencies.as_ref().map_or(1, Vec::len);
+        if self.stage == Some(Stage::Eqs) && self.sigma_sm.unwrap_or(0.0) == 0.0 {
+            return 1;
+        }
+        (budget.saturating_sub(80) / self.worker_memory_mib())
+            .max(1)
+            .min(self.workers.unwrap_or(frequencies))
+            .min(frequencies)
     }
 }
 
@@ -536,7 +602,15 @@ pub(crate) fn run(pr: &crate::service::Project, o: &crate::commands::Opts) -> Re
     let plating = q.plating_um.unwrap_or(crate::pi::PiParams::default().plating_um);
     let contact = q.port_contact.unwrap_or(PortContact::Point);
     let refinement = q.refine_xy.unwrap_or(0);
-    let mesh = mesh::build(&region, board.stackup(), cell, plating, contact == PortContact::Area, refinement > 0)?;
+    let mesh = mesh::build(
+        &region,
+        board.stackup(),
+        cell,
+        plating,
+        contact == PortContact::Area,
+        refinement > 0,
+        q.spread_vias,
+    )?;
     let ports = pairs
         .iter()
         .map(|&(a, b)| magnetic::Port::from_terminals(&mesh, find(a)?, find(b)?, contact))
@@ -551,9 +625,25 @@ pub(crate) fn run(pr: &crate::service::Project, o: &crate::commands::Opts) -> Re
             + region.pads.iter().filter(|x| x.extends_outside_window).count()
             + region.vias.iter().filter(|x| x.extends_outside_window).count()
     });
+    if let Some(budget) = q.ram_budget_mib {
+        let per_worker = q.worker_memory_mib();
+        result["model"]["worker_plan"] = json!({
+            "budget_mib": budget, "base_allowance_mib": 80, "per_worker_allowance_mib": per_worker,
+            "worker_limit": q.worker_limit(),
+        });
+        if budget < 80 + per_worker {
+            result["warnings"]
+                .as_array_mut()
+                .unwrap()
+                .push(json!("the RAM budget is below the planning allowance for one worker; running serially"));
+        }
+    }
     if !ports.is_empty() {
         result["ports"] = json!(ports.iter().map(|p| [p.plus, p.minus]).collect::<Vec<_>>());
         result["model"]["port_contact"] = json!(contact);
+        if q.spread_vias {
+            result["model"]["via_contact"] = json!("distributed annulus");
+        }
         result["model"]["magnetic"] = json!(if q.volume_inductance {
             "Copper sheet current graph with volume-integrated near partial inductances and explicit returns"
         } else {
@@ -597,7 +687,7 @@ pub(crate) fn run(pr: &crate::service::Project, o: &crate::commands::Opts) -> Re
             output = Some(("fastercap", field.fastercap(&labels)?));
         } else if stage == Stage::Eqs {
             let sigma = q.sigma_sm.unwrap_or(0.0);
-            let y = field.prepare(&labels).sweep(q.frequencies.as_deref().unwrap(), sigma, q.workers.unwrap_or(1))?;
+            let y = field.prepare(&labels).sweep(q.frequencies.as_deref().unwrap(), sigma, q.worker_limit())?;
             result["model"]["laminate_conductivity_s_per_m"] = json!(sigma);
             result["y_e_s"] = json!(y.iter().map(|m| to_pairs(m)).collect::<Vec<_>>());
         } else if let Some(frequency) = q.eqs_at_hz {
@@ -654,24 +744,31 @@ pub(crate) fn run(pr: &crate::service::Project, o: &crate::commands::Opts) -> Re
         width: q.width_filaments.unwrap_or(1),
         surface: q.surface_filaments,
         volume: q.volume_inductance,
+        far_angle: (q.mqs_solver == Some(MqsSolver::Compressed)).then(|| q.mqs_far_angle.unwrap_or(0.25)),
     };
     if stage == Stage::Mqs || mqs_spice {
         result["model"]["filaments_per_sheet_branch"] = json!(layout.depth * layout.width);
         result["model"]["filaments_through_thickness"] = json!(layout.depth);
         result["model"]["filaments_across_width"] = json!(layout.width);
         result["model"]["filament_layout"] = json!(if layout.surface { "surface" } else { "uniform" });
+        result["model"]["mqs_solver"] = json!(q.mqs_solver.unwrap_or(MqsSolver::Dense));
+        if let Some(angle) = layout.far_angle {
+            result["model"]["mqs_far_angle"] = json!(angle);
+        }
     }
     if stage == Stage::Mqs {
-        let z = magnetic::sweep(&mesh, &ports, q.frequencies.as_deref().unwrap(), layout, q.workers.unwrap_or(1))?;
-        result["z_rl_ohm"] = json!(z.iter().map(|m| to_pairs(m)).collect::<Vec<_>>());
+        let z = magnetic::sweep(&mesh, &ports, q.frequencies.as_deref().unwrap(), layout, q.worker_limit())?;
+        result["model"]["mqs_coupling"] = json!(z.stats);
+        result["z_rl_ohm"] = json!(z.response.iter().map(|m| to_pairs(m)).collect::<Vec<_>>());
     }
     if mqs_spice {
         let frequencies = q.frequencies.as_deref().unwrap();
         let m = magnetic::reduce(&mesh, &ports, frequencies, layout)?;
         result["model"]["mqs_reduction"] = json!({
-            "filaments": m.filaments, "loop_modes": m.modes, "mode_limit_reached": m.limited,
+            "filaments": m.stats.filaments, "loop_modes": m.modes, "mode_limit_reached": m.limited,
             "checked_band_hz": [0.0, frequencies[frequencies.len() - 1]], "verification": m.verification
         });
+        result["model"]["mqs_coupling"] = json!(m.stats);
         if m.verification.iter().any(|p| p.max_port_scaled_error > 0.01) {
             result["warnings"].as_array_mut().unwrap().push(json!("reduced MQS model exceeds 1% port-scaled error at a checked frequency; inspect model.mqs_reduction.verification"));
         }

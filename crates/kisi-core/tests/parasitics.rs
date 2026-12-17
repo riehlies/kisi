@@ -264,6 +264,90 @@ fn buck_loop_volume_operator_preserves_dc_and_reciprocity() {
 }
 
 #[test]
+fn compressed_mqs_agrees_with_dense_and_solves_the_finer_loop() {
+    let p = project_with_stackup(include_str!("../../../validation/parasitics/references/buck_loop.kicad_pcb"), None);
+    let common = [
+        "--bounds",
+        "0,0,4,4",
+        "--cell-mm",
+        "0.25",
+        "--stage",
+        "mqs",
+        "--port",
+        "P1.1,P1.2",
+        "--port",
+        "P1.4,P1.3",
+        "--port-contact",
+        "area",
+        "--volume-inductance",
+        "--filaments",
+        "2",
+        "--width-filaments",
+        "4",
+        "--frequencies",
+        "0,1e6,1e7",
+    ];
+    let dense = solve(&p, &common, &[]);
+    let compressed = solve(&p, &common, &["--mqs-solver", "compressed"]);
+    assert!(number(&compressed["model"]["mqs_coupling"]["far_blocks"]) > 0.0);
+    for k in 0..3 {
+        let a = &dense["z_rl_ohm"][k];
+        let b = &compressed["z_rl_ohm"][k];
+        for i in 0..2 {
+            for j in 0..2 {
+                let scale = number(&a[i][i][0]).hypot(number(&a[i][i][1]));
+                assert!((number(&a[i][j][0]) - number(&b[i][j][0])).abs() < 5e-5 * scale);
+                assert!((number(&a[i][j][1]) - number(&b[i][j][1])).abs() < 5e-5 * scale);
+            }
+        }
+    }
+    let fine = solve(
+        &p,
+        &common,
+        &["--cell-mm", "0.125", "--width-filaments", "2", "--spread-vias", "--mqs-solver", "compressed"],
+    );
+    assert!(number(&fine["model"]["mqs_coupling"]["filaments"]) > 650.0);
+    assert!(number(&fine["z_rl_ohm"][2][1][1][0]) > 0.0);
+    assert!((number(&fine["z_rl_ohm"][2][0][1][1]) - number(&fine["z_rl_ohm"][2][1][0][1])).abs() < 1e-10);
+}
+
+#[test]
+fn ram_planner_caps_requested_frequency_workers() {
+    let o = args(&[
+        "--bounds",
+        "0,0,4,4",
+        "--stage",
+        "mqs",
+        "--port",
+        "P1.1,P1.2",
+        "--frequencies",
+        "0,1e6,1e7",
+        "--mqs-solver",
+        "compressed",
+        "--workers",
+        "3",
+        "--ram-budget-mib",
+        "640",
+    ])
+    .unwrap();
+    assert_eq!(o.parasitics.workers, Some(2));
+    let o = args(&[
+        "--bounds",
+        "0,0,4,4",
+        "--stage",
+        "eqs",
+        "--pad",
+        "P1.1",
+        "--frequencies",
+        "1e6,1e7",
+        "--ram-budget-mib",
+        "4096",
+    ])
+    .unwrap();
+    assert_eq!(o.parasitics.workers, Some(1)); // A lossless sweep uses one solve and scales the answer.
+}
+
+#[test]
 fn plated_via_matches_analytic_dc_resistance() {
     let p = project_from(
         r#"(kicad_pcb (version 20241229) (generator "pcbnew")

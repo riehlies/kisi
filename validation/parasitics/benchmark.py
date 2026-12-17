@@ -15,6 +15,8 @@ import subprocess
 import tempfile
 import time
 
+from mqs_stages import options as mqs_options
+
 
 HERE = Path(__file__).resolve().parent
 PORTS = ["--port", "P1.1,P1.2", "--port", "P1.4,P1.3"]
@@ -76,6 +78,9 @@ def workloads():
                 *PADS, "--stage", "eqs", "--frequencies", "1e3,1e4,1e5,1e6", "--sigma-sm", "1e-6", "--workers", str(n),
             ) for n in (1, 2)
         },
+        "mqs_fine_width_compressed": cli_args(
+            buck, mqs_options(True, .125, ('--spread-vias', '--mqs-solver', 'compressed'), 4),
+        ),
         "ms_tracks": cli_args(tracks, TRACK_GRID, *PORTS, "--stage", "ms"),
         "mqs_7_tracks": cli_args(
             tracks, TRACK_GRID, *PORTS, "--stage", "mqs",
@@ -85,6 +90,15 @@ def workloads():
             buck, TRACK_GRID, *PORTS, "--stage", "mqs", "--port-contact", "area", "--width-filaments", "2",
             "--volume-inductance", "--frequencies", "0,1e3,1e5,1e6,1e7,1e8",
         ),
+        **{
+            name: cli_args(buck, mqs_options(True, pitch, ('--spread-vias', *flags)))
+            for name, pitch, flags in [
+                ('mqs_small_dense', .25, ('--mqs-solver', 'dense')),
+                ('mqs_small_compressed', .25, ('--mqs-solver', 'compressed')),
+                ('mqs_large_exact', .125, ('--mqs-solver', 'compressed', '--mqs-far-angle', '0')),
+                ('mqs_large_compressed', .125, ('--mqs-solver', 'compressed')),
+            ]
+        },
         "combined_export": cli_args(
             tracks, TRACK_GRID, *PORTS, "--pad", "P1.1", "--pad", "P1.4",
             "--stage", "export", "--format", "mqs-spice",

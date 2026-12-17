@@ -235,6 +235,7 @@ async function parasiticsSweep(eng, inputs, opts) {
     result[key] = parts.flatMap((part) => part[key]);
     result.frequencies_hz = frequencies;
     result.warnings = Array.from(new Set(parts.flatMap((part) => part.warnings)));
+    if (result.model.worker_plan) result.model.worker_plan.worker_limit = workers.length;
     return result;
   } finally {
     await Promise.allSettled([...jobs, ...workers.map((worker) => worker.terminate())]);

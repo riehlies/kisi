@@ -1,0 +1,233 @@
+//! Symmetric hierarchical approximation of the parallel-channel inductance operator.
+
+use super::{dot, Filament};
+use crate::num::{Cx, MU0};
+
+const LEAF: usize = 16;
+const MAX_NEAR_PAIRS: usize = 1_500_000;
+const ZERO: Cx = Cx::new(0.0, 0.0);
+const QUADRATIC: [(usize, usize); 6] = [(0, 0), (0, 1), (0, 2), (1, 1), (1, 2), (2, 2)];
+type Coefficients = [Cx; 11];
+
+struct Cluster {
+    start: usize,
+    end: usize,
+    centre: [f64; 3],
+    radius: f64,
+    longest: f64,
+    split: Option<[usize; 2]>,
+}
+
+struct FarPair {
+    a: usize,
+    b: usize,
+    value: f64,
+    slope: [f64; 3],
+    curvature: [[f64; 3]; 3],
+    soft: f64,
+}
+
+impl FarPair {
+    fn add(&self, source: &Coefficients, target: &mut Coefficients, sign: f64) {
+        let mut constant = source[0].scale(self.value) + source[10].scale(self.soft);
+        for (i, &g) in self.slope.iter().enumerate() {
+            constant = constant - source[1 + i].scale(sign * g);
+            let mut linear = source[0].scale(sign * g);
+            for (j, p) in source[1..4].iter().enumerate() {
+                linear = linear - p.scale(self.curvature[i][j]);
+            }
+            target[1 + i] = target[1 + i] + linear;
+        }
+        for (i, &(a, b)) in QUADRATIC.iter().enumerate() {
+            let h = self.curvature[a][b] * if a == b { 0.5 } else { 1.0 };
+            constant = constant + source[4 + i].scale(h);
+            target[4 + i] = target[4 + i] + source[0].scale(h);
+        }
+        target[0] = target[0] + constant;
+        target[10] = target[10] + source[0].scale(self.soft);
+    }
+}
+
+struct NearPair {
+    a: u32,
+    b: u32,
+    value: f64,
+}
+
+pub(super) struct Coupling {
+    order: Vec<usize>,
+    clusters: Vec<Cluster>,
+    near: Vec<NearPair>,
+    far: Vec<FarPair>,
+    active: Vec<usize>,
+    scale: Vec<f64>,
+    volume: bool,
+}
+
+impl Coupling {
+    pub fn new(f: &[Filament], weights: &[f64], volume: bool, angle: f64) -> Result<Self, String> {
+        let oblique: Vec<_> = f.iter().map(|c| c.dl.iter().filter(|&&d| d != 0.0).count() > 1).collect();
+        let groups: [Vec<usize>; 3] = std::array::from_fn(|axis| {
+            f.iter().enumerate().filter(|(i, c)| !oblique[*i] && c.dl[axis] != 0.0).map(|(i, _)| i).collect()
+        });
+        let mut result = Self {
+            order: Vec::new(),
+            clusters: Vec::new(),
+            near: Vec::new(),
+            far: Vec::new(),
+            active: Vec::new(),
+            scale: f.iter().zip(weights).map(|(c, r)| c.dl.iter().sum::<f64>() / r).collect(),
+            volume,
+        };
+        for ids in groups.into_iter().filter(|ids| !ids.is_empty()) {
+            let start = result.order.len();
+            result.order.extend(ids);
+            let root = result.cluster(f, start, result.order.len());
+            result.pairs(f, weights, angle, root, root)?;
+        }
+        for i in (0..f.len()).filter(|&i| oblique[i]) {
+            for j in (0..f.len()).filter(|&j| !oblique[j] || j <= i) {
+                if dot(f[i].dl, f[j].dl) != 0.0 {
+                    result.push_near(f, weights, i, j)?;
+                }
+            }
+        }
+        let mut active = vec![false; result.clusters.len()];
+        for p in &result.far {
+            active[p.a] = true;
+            active[p.b] = true;
+        }
+        result.active = active.into_iter().enumerate().filter_map(|(i, active)| active.then_some(i)).collect();
+        Ok(result)
+    }
+
+    fn cluster(&mut self, f: &[Filament], start: usize, end: usize) -> usize {
+        let mut lower = [f64::INFINITY; 3];
+        let mut upper = [f64::NEG_INFINITY; 3];
+        let mut longest: f64 = 0.0;
+        for &i in &self.order[start..end] {
+            for j in 0..3 {
+                lower[j] = lower[j].min(f[i].pos[1][j]);
+                upper[j] = upper[j].max(f[i].pos[1][j]);
+                longest = longest.max(f[i].dimensions[j]);
+            }
+        }
+        let centre = std::array::from_fn(|j| 0.5 * (lower[j] + upper[j]));
+        let radius = self.order[start..end]
+            .iter()
+            .map(|&i| {
+                let offset = std::array::from_fn(|j| (f[i].pos[1][j] - centre[j]).abs() + 0.5 * f[i].dimensions[j]);
+                dot(offset, offset).sqrt()
+            })
+            .fold(0.0, f64::max);
+        let split = if end - start > LEAF {
+            let axis = (0..3).max_by(|&a, &b| (upper[a] - lower[a]).total_cmp(&(upper[b] - lower[b]))).unwrap();
+            self.order[start..end]
+                .sort_unstable_by(|&a, &b| f[a].pos[1][axis].total_cmp(&f[b].pos[1][axis]).then(a.cmp(&b)));
+            let middle = (start + end) / 2;
+            Some([self.cluster(f, start, middle), self.cluster(f, middle, end)])
+        } else {
+            None
+        };
+        let i = self.clusters.len();
+        self.clusters.push(Cluster { start, end, centre, radius, longest, split });
+        i
+    }
+
+    fn pairs(&mut self, f: &[Filament], weights: &[f64], angle: f64, a: usize, b: usize) -> Result<(), String> {
+        let x = &self.clusters[a];
+        let y = &self.clusters[b];
+        let d = std::array::from_fn(|j| x.centre[j] - y.centre[j]);
+        let dist = dot(d, d).sqrt();
+        let extent = x.radius + y.radius;
+        if a != b && extent < angle * dist && (!self.volume || dist - extent > 4.0 * x.longest.max(y.longest)) {
+            let k = MU0 / (4.0 * std::f64::consts::PI * dist);
+            let u = d.map(|p| p / dist);
+            let slope = u.map(|p| -k * p / dist);
+            let curvature = std::array::from_fn(|i| {
+                std::array::from_fn(|j| k * (3.0 * u[i] * u[j] - if i == j { 1.0 } else { 0.0 }) / (dist * dist))
+            });
+            self.far.push(FarPair { a, b, value: k, slope, curvature, soft: -0.5 * k / (dist * dist) });
+        } else if let Some([l, r]) = x.split.filter(|_| a == b) {
+            self.pairs(f, weights, angle, l, l)?;
+            self.pairs(f, weights, angle, l, r)?;
+            self.pairs(f, weights, angle, r, r)?;
+        } else if let Some([l, r]) = x.split.filter(|_| y.split.is_none() || x.radius >= y.radius) {
+            self.pairs(f, weights, angle, l, b)?;
+            self.pairs(f, weights, angle, r, b)?;
+        } else if let Some([l, r]) = y.split {
+            self.pairs(f, weights, angle, a, l)?;
+            self.pairs(f, weights, angle, a, r)?;
+        } else {
+            let (start, end) = (y.start, y.end);
+            for ia in x.start..x.end {
+                let i = self.order[ia];
+                let end = if a == b { ia + 1 } else { end };
+                for j in start..end {
+                    self.push_near(f, weights, i, self.order[j])?;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn push_near(&mut self, f: &[Filament], weights: &[f64], i: usize, j: usize) -> Result<(), String> {
+        if self.near.len() == MAX_NEAR_PAIRS {
+            return Err("compressed MQS exceeded its near-pair budget; reduce the window or filament count".into());
+        }
+        self.near.push(NearPair {
+            a: i as u32,
+            b: j as u32,
+            value: f[i].partial_l(&f[j], self.volume) / (weights[i] * weights[j]),
+        });
+        Ok(())
+    }
+
+    fn features(&self, f: &Filament, i: usize, c: &Cluster) -> [f64; 11] {
+        let d: [f64; 3] = std::array::from_fn(|j| f.pos[1][j] - c.centre[j]);
+        let mut result = [1.0; 11];
+        result[1..4].copy_from_slice(&d);
+        for (k, &(a, b)) in QUADRATIC.iter().enumerate() {
+            // Gauss points along the centreline have the exact second moment of the line.
+            result[4 + k] = d[a] * d[b] + f.dl[a] * f.dl[b] / 12.0;
+        }
+        result[10] = if self.volume { 0.0 } else { f.radius2 };
+        result.map(|v| v * self.scale[i])
+    }
+
+    pub fn counts(&self) -> (usize, usize) {
+        (self.near.len(), self.far.len())
+    }
+
+    pub fn apply(&self, f: &[Filament], input: &[Cx], output: &mut [Cx]) {
+        output.fill(ZERO);
+        for p in &self.near {
+            let (i, j) = (p.a as usize, p.b as usize);
+            output[i] = output[i] + input[j].scale(p.value);
+            if i != j {
+                output[j] = output[j] + input[i].scale(p.value);
+            }
+        }
+        let mut moments = vec![[ZERO; 11]; self.clusters.len()];
+        let mut local = vec![[ZERO; 11]; self.clusters.len()];
+        for &n in &self.active {
+            let c = &self.clusters[n];
+            for &i in &self.order[c.start..c.end] {
+                for (m, weight) in moments[n].iter_mut().zip(self.features(&f[i], i, c)) {
+                    *m = *m + input[i].scale(weight);
+                }
+            }
+        }
+        for p in &self.far {
+            p.add(&moments[p.b], &mut local[p.a], 1.0);
+            p.add(&moments[p.a], &mut local[p.b], -1.0);
+        }
+        for &n in &self.active {
+            let c = &self.clusters[n];
+            for &i in &self.order[c.start..c.end] {
+                let increment = local[n].iter().zip(self.features(&f[i], i, c)).fold(ZERO, |v, (x, w)| v + x.scale(w));
+                output[i] = output[i] + increment;
+            }
+        }
+    }
+}

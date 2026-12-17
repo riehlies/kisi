@@ -90,7 +90,7 @@ def henry_buck(exe, directory, width_elements, thickness_elements):
     return henry_matrix(exe, directory, "buck_loop", lines, 6)
 
 
-def henry_matrix(exe, directory, name, lines, count):
+def henry_matrix(exe, directory, name, lines, count, ports=2):
     deck = directory / f"{name}.inp"
     deck.write_text("\n".join(lines) + "\n", encoding="ascii")
     proc = subprocess.run([exe, deck, "-s", "ludecomp", "-m", "direct"], cwd=directory, text=True, capture_output=True)
@@ -101,8 +101,10 @@ def henry_matrix(exe, directory, name, lines, count):
     for part in raw.split("Impedance matrix for frequency = ")[1:]:
         head, *rows = part.splitlines()
         f = int(float(head.split()[0]))
-        z = [[float(v.replace("j", "")) for v in row.split()] for row in rows[:2]]
-        result[str(f)] = [[row[:2], row[2:]] for row in z]
+        z = [[float(v.replace("j", "")) for v in row.split()] for row in rows[:ports]]
+        if len(z) != ports or any(len(row) != 2 * ports for row in z):
+            raise RuntimeError(f"incomplete FastHenry matrix at {f} Hz")
+        result[str(f)] = [[row[i:i + 2] for i in range(0, 2 * ports, 2)] for row in z]
     if len(result) != count:
         raise RuntimeError(f"incomplete FastHenry sweep, found {list(result)}")
     return result

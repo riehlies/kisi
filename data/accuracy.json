@@ -28,5 +28,16 @@
     "pair_p90_pct": 5.65,
     "coax_median_pct": 8.0,
     "coax_p90_pct": 25.5
+  },
+  "parasitics": {
+    "about": "kisi parasitics (quasi-static extraction of a board window): typical deviations by accuracy preset and quantity. Provisional: from the coupons; the board windows of validation/parasitics.md replace them.",
+    "sources": [
+      {"kind": "kisi", "text": "validation/parasitics.md (coupons against analytic cases, FastCap 2.0 and FastHenry 3)."}
+    ],
+    "c_pct": {"fast": 10, "standard": 5, "fine": 3},
+    "c_small_coupling_pct": {"fast": 20, "standard": 10, "fine": 6},
+    "r_dc_pct": 5,
+    "l_pct": 6,
+    "r_ac_resolved_pct": 10
   }
 }

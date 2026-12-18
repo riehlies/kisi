@@ -11,9 +11,18 @@ repository.workspace = true
 kisi-board = { path = "../kisi-board" }
 kisi-si = { path = "../kisi-si" }
 kisi-pi = { path = "../kisi-pi" }
+kisi-parasitics = { path = "../kisi-parasitics", optional = true }
 serde = { version = "=1.0.229", features = ["derive"] }
 # float_roundtrip: numbers read back exactly (check rows from worker engines, field results from JS)
 serde_json = { version = "1", features = ["float_roundtrip"] }
+
+[features]
+# `kisi parasitics` (crates/kisi-parasitics): in the CLIs (kisi, kisi.mjs), not in the viewer's engine
+parasitics = ["dep:kisi-parasitics"]
+
+[[test]]
+name = "parasitics"
+required-features = ["parasitics"]
 
 [lints]
 workspace = true

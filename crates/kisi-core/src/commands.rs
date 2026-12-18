@@ -25,6 +25,7 @@ pub const COMMANDS: &[&str] = &[
     "config-check",
     "config-template",
     "export",
+    "parasitics",
     "stackups",
     "help",
 ];
@@ -69,6 +70,23 @@ pub const HELP: &str = "kisi <command> <board.kicad_pcb> [options] – JSON on s
                    [--corners (also the tolerance corners: the lane at low and high impedance,
                    every fab tolerance at its limit, in folders zlo/ and zhi/; turns the option
                    fab stackups & tolerances on)] [--class CLASS=PROFILE]
+  parasitics       quasi-static R, L, C of a small board window (estimates; not in the viewer)
+                   --bounds XMIN,YMIN,XMAX,YMAX (mm) [--pad REF.PAD]… [--reference-pad REF.PAD]
+                   [--port PLUS,MINUS]… [--stage geometry|es|ms|mqs|eqs|export (default geometry:
+                   the window's copper; es: capacitance matrix of the pads; ms: R and L at DC between
+                   the ports; mqs: R(f), L(f); eqs: admittance with laminate loss; export: a SPICE
+                   subcircuit or a FasterCap deck)] [--frequencies HZ,… (mqs, eqs, mqs-spice)]
+                   [--accuracy fast|standard|fine (default standard)] [--boundary open|grounded
+                   (default open)] [--format spice|mqs-spice|fastercap|fastercap-layered] [--out PATH]
+                   expert (docs/cli.md): [--cell-mm MM] [--air-mm MM] [--refine-xy 0-3]
+                   [--check-convergence] [--plating-um UM] [--filaments N] [--width-filaments N]
+                   [--surface-filaments] [--separate-filaments] [--filament-axis x|y]
+                   [--length-filaments N] [--edge-filaments] [--via-filaments N]
+                   [--port-contact point|area] [--volume-inductance] [--via-contact centre|annulus]
+                   [--mqs-solver dense|compressed|fasterhenry] [--mqs-far-angle RATIO]
+                   [--mqs-current-port N] [--mqs-reference FILE] [--electric-solver
+                   finite-volume|fastercap] [--sigma-sm S_PER_M] [--eqs-at HZ] [--workers N]
+                   [--ram-budget-mib MIB]
   gaps             what the analyses miss, where to find it, how to write it into <board>.kisi.json;
                    per category (impedance, channel, power) whether there is anything to check and
                    whether it is ready                           [--for impedance|channel|power]
@@ -180,6 +198,10 @@ pub struct Opts {
     pub fmax: Option<String>,
     /// `gaps`: only the gaps of one category (impedance, channel, power)
     pub for_view: Option<String>,
+    /// `parasitics`: its own options (the crate kisi-parasitics, cargo feature `parasitics`)
+    #[cfg(feature = "parasitics")]
+    #[serde(default)]
+    pub parasitics: kisi_parasitics::Args,
 }
 
 /// Parse `<command> [args…]`.
@@ -252,7 +274,14 @@ pub fn parse_args(args: &[String]) -> Result<Opts, String> {
             "--fmin" => o.fmin = Some(val(&mut i, a)?),
             "--fmax" => o.fmax = Some(val(&mut i, a)?),
             "--for" => o.for_view = Some(val(&mut i, a)?),
-            _ if a.starts_with("--") => return Err(format!("unknown option {a} (see `kisi help`)")),
+            _ if a.starts_with("--") => {
+                #[cfg(feature = "parasitics")]
+                if o.parasitics.set(a, || val(&mut i, a))? {
+                    i += 1;
+                    continue;
+                }
+                return Err(format!("unknown option {a} (see `kisi help`)"));
+            }
             _ => o.pos.push(a.to_string()),
         }
         i += 1;
@@ -294,6 +323,12 @@ pub fn parse_args(args: &[String]) -> Result<Opts, String> {
     }
     if o.cmd == "net" && o.pos.len() < 2 {
         return Err("net name missing (kisi net <board> <NET>)".into());
+    }
+    #[cfg(feature = "parasitics")]
+    if o.cmd == "parasitics" {
+        o.parasitics.finish(o.format.as_deref(), o.out.as_deref())?;
+    } else if o.parasitics.given() {
+        return Err("these options belong to `kisi parasitics`".into());
     }
     Ok(o)
 }
@@ -658,6 +693,7 @@ pub fn run_with(
         }
         "config-template" => Ok(config_template(proj()?)),
         "stackups" => Ok(stackups(o, p)),
+        "parasitics" => parasitics(o, proj()?),
         "export" => {
             let (pr, rp) = (proj()?, rf_params(o)?);
             let f = formats(o)?;
@@ -896,6 +932,22 @@ pub fn config_template(p: &Project) -> Value {
         v["variants"] = Value::Object(variants);
     }
     v
+}
+
+/// `kisi parasitics`: the extraction of `kisi-parasitics` with the board's name and stackup source.
+#[cfg(feature = "parasitics")]
+fn parasitics(o: &Opts, p: &Project) -> Result<Value, String> {
+    let mut v = kisi_parasitics::run(&p.board, &o.parasitics, o.format.as_deref(), o.out.as_deref())?;
+    if v.get("_field_solver").is_none() {
+        v["board"] = json!(p.name);
+        v["stackup_used"] = crate::service::stackup_used(p);
+    }
+    Ok(v)
+}
+
+#[cfg(not(feature = "parasitics"))]
+fn parasitics(_: &Opts, _: &Project) -> Result<Value, String> {
+    Err("this build of kisi has no parasitic extraction (cargo feature `parasitics`; the CLIs have it)".into())
 }
 
 #[cfg(test)]

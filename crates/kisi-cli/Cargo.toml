@@ -11,7 +11,7 @@ name = "kisi"
 path = "src/main.rs"
 
 [dependencies]
-kisi-core = { path = "../kisi-core" }
+kisi-core = { path = "../kisi-core", features = ["parasitics"] }
 serde_json = "1"
 
 [[bin]]

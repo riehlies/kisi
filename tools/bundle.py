@@ -88,7 +88,11 @@ if os.path.isdir(ddir):
         if f.endswith(".json") and f not in NOT_BUNDLED:
             data[f[:-5]] = json.load(open(os.path.join(ddir, f), encoding="utf-8"))
 html = html.replace("__DATA__", json.dumps(data, ensure_ascii=False).replace("</", "<\\/"))
-html = html.replace("__WASM_GZ__", gzb64(open(wasm, "rb").read()))
+engine = open(wasm, "rb").read()
+# the viewer's engine is built without the cargo feature `parasitics` (a CLI command; tools/bundle_cli.py)
+if b"parasitics needs --bounds" in engine:
+    sys.exit(f"{wasm}: built with the feature parasitics; the viewer's engine is built without it")
+html = html.replace("__WASM_GZ__", gzb64(engine))
 html = html.replace("__SPARSE_GZ__", gzb64(open(sparse, "rb").read()))
 html = html.replace("__SOLVER_GZ__", gzb64(solver_src.encode("utf-8")))
 html = html.replace("__UPSTREAM_REV__", upstream_rev)

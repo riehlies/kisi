@@ -9,6 +9,7 @@
 // Built into one file by tools/bundle_cli.py (dist/kisi.mjs):
 //   node kisi.mjs <command> <board.kicad_pcb> [options]      (node kisi.mjs help)
 import fs from "node:fs";
+import { spawnSync } from "node:child_process";
 import os from "node:os";
 import path from "node:path";
 import { Worker } from "node:worker_threads";
@@ -134,7 +135,7 @@ const checkThreads = () => {
   const n = Math.floor(Number(process.env.KISI_THREADS));
   return n >= 1 ? n : Math.min(CHECK_THREADS, os.availableParallelism ? os.availableParallelism() : os.cpus().length);
 };
-const CHECK_WORKER = `
+const ENGINE_WORKER = `
 const { parentPort, workerData } = require("node:worker_threads");
 const k = new WebAssembly.Instance(workerData.module, {}).exports;
 function call(name, value) {
@@ -146,7 +147,8 @@ function call(name, value) {
   const o = Buffer.from(new Uint8Array(k.memory.buffer, k.kisi_out_ptr(), k.kisi_out_len())).toString("utf8");
   if (rc !== 0) throw new Error(o);
   return o;
-}
+}`;
+const CHECK_WORKER = ENGINE_WORKER + `
 let failed = null;
 const setup = (inputs) => { try { call("kisi_cli_project", inputs); failed = null; } catch (e) { failed = String(e && e.message || e); } };
 setup(workerData.inputs);
@@ -198,6 +200,78 @@ async function checkRows(eng, workers, o) {
   }
 }
 
+const SWEEP_WORKER = ENGINE_WORKER + `
+try {
+  call("kisi_cli_project", workerData.inputs);
+  parentPort.postMessage({ text: call("kisi_cli_run", { opts: workerData.inputs.opts }) });
+} catch (e) {
+  parentPort.postMessage({ error: String(e && e.message || e) });
+}`;
+
+// With zero conductivity the electric sweep is a single solve followed by frequency scaling.
+async function parasiticsSweep(eng, inputs, opts) {
+  const q = opts.parasitics;
+  const frequencies = q.frequencies;
+  const cpus = os.availableParallelism ? os.availableParallelism() : os.cpus().length;
+  const n = Math.min(q.workers || 1, frequencies.length, cpus);
+  if (n <= 1 || (q.stage === "eqs" && !q.sigma_sm)) return null;
+  const size = Math.ceil(frequencies.length / n);
+  const workers = [];
+  const jobs = [];
+  try {
+    for (let i = 0; i < frequencies.length; i += size) {
+      const batch = { ...q, workers: 1, frequencies: frequencies.slice(i, i + size) };
+      const data = { ...inputs, opts: { ...opts, parasitics: batch } };
+      const worker = new Worker(SWEEP_WORKER, { eval: true, workerData: { module: eng.mod, inputs: data } });
+      workers.push(worker);
+      jobs.push(new Promise((resolve, reject) => {
+        worker.once("message", (m) => m.error ? reject(new Error(m.error)) : resolve(m.text));
+        worker.once("error", reject);
+        worker.once("exit", (code) => reject(new Error(`parasitics worker exited before sending a result (${code})`)));
+      }));
+    }
+    const parts = (await Promise.all(jobs)).map((part) => JSON.parse(part));
+    const key = q.stage === "mqs" ? "z_rl_ohm" : "y_e_s";
+    const result = parts[0];
+    result[key] = parts.flatMap((part) => part[key]);
+    if (result.mqs_currents) {
+      result.mqs_currents.currents_a = parts.flatMap((part) => part.mqs_currents.currents_a);
+    }
+    result.frequencies_hz = frequencies;
+    result.warnings = Array.from(new Set(parts.flatMap((part) => part.warnings)));
+    if (result.model.worker_plan) result.model.worker_plan.worker_limit = workers.length;
+    return result;
+  } finally {
+    await Promise.allSettled([...jobs, ...workers.map((worker) => worker.terminate())]);
+  }
+}
+
+function solveExternalField(job) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "kisi-field-"));
+  try {
+    for (const f of job.files) fs.writeFileSync(path.join(dir, f.path), f.content);
+    const configured = process.env[job.override_env] ?? job.executable;
+    const executable = path.basename(configured) === configured ? configured : path.resolve(configured);
+    const env = { ...process.env };
+    if (job.rayon_threads != null) env.RAYON_NUM_THREADS = String(job.rayon_threads);
+    const log = fs.openSync(path.join(dir, "solver.log"), "w+");
+    try {
+      const run = spawnSync(executable, job.args, { cwd: dir, env, stdio: ["ignore", log, log] });
+      if (run.error) throw new Error(`${executable}: ${run.error.message}; set ${job.override_env} to the installed solver`);
+      if (run.status !== 0) {
+        const tail = Buffer.alloc(1000);
+        const bytes = fs.readSync(log, tail, 0, tail.length, Math.max(0, fs.fstatSync(log).size - tail.length));
+        throw new Error(`${executable} failed (${run.signal || run.status}): ${tail.toString("utf8", 0, bytes).trim()}`);
+      }
+    } finally {
+      fs.closeSync(log);
+    }
+    return readJson(path.join(dir, "result.json"));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 // ---- main
 async function main(argv) {
   const eng = new Engine();
@@ -212,6 +286,8 @@ async function main(argv) {
   try {
     let tree = null;
     if (o.tree) tree = readJson(o.tree);
+    // `parasitics` (the engine of kisi.mjs is built with it): the reference file of --mqs-reference
+    if (o.parasitics && o.parasitics.mqs_reference) o.parasitics.mqs_reference_data = readJson(o.parasitics.mqs_reference);
     if (parsed.needs_board) {
       const pcbPath = path.resolve(o.pos[0]);
       const dir = path.dirname(pcbPath);
@@ -242,6 +318,11 @@ async function main(argv) {
         }
       }
       const inputs = { opts: o, pcb_path: pcbPath, pcb, pro, config, stackup, field: {}, files };
+      // `parasitics --workers N`: frequency batches in worker threads, each with its own engine
+      if (o.cmd === "parasitics" && o.parasitics.workers > 1 && o.parasitics.mqs_solver !== "fasterhenry" && ["eqs", "mqs"].includes(o.parasitics.stage)) {
+        const result = await parasiticsSweep(eng, inputs, o);
+        if (result) { console.log(JSON.stringify(result, null, 2)); return 0; }
+      }
       // check workers set the project up while the main thread does
       if (o.cmd === "check") var checkWorkers = startCheckWorkers(eng, inputs);
       const { plan } = eng.json("kisi_cli_project", inputs);
@@ -262,6 +343,10 @@ async function main(argv) {
       var reportPath = o.cmd === "report" ? (o.out ? path.resolve(o.out) : path.join(dir, "analysis", "kisi.json")) : null;
     }
     let res = eng.json("kisi_cli_run", { opts: o, tree, report_path: reportPath || null, check_rows: checkRowsDone || null });
+    if (res && res._field_solver) {
+      o.parasitics.external_report = solveExternalField(res._field_solver);
+      res = eng.json("kisi_cli_run", { opts: o });
+    }
     if (o.cmd === "report") {
       fs.mkdirSync(path.dirname(res.write.path), { recursive: true });
       fs.writeFileSync(res.write.path, res.write.content);

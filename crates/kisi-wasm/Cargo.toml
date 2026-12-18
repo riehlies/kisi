@@ -13,5 +13,9 @@ crate-type = ["cdylib"]
 kisi-core = { path = "../kisi-core" }
 serde_json = "1"
 
+[features]
+# the Node CLI's engine (dist/kisi.mjs) with `kisi parasitics`; the viewer's engine is built without it
+parasitics = ["kisi-core/parasitics"]
+
 [lints]
 workspace = true

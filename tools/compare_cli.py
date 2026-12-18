@@ -2,7 +2,7 @@
 """Compare the Node CLI (dist/kisi.mjs, formula mode) with the native kisi on the example boards.
 
 Usage: compare_cli.py <kisi native binary> <kisi.mjs> <examples dir>
-                      [--commands check,gaps,thermal,check-cavity,export,stackups,overview-preset]
+                      [--commands check,gaps,thermal,check-cavity,export,stackups,overview-preset,parasitics]
 
 Runs every command on ThunderScope and LibreVNA with their configs (web/samples/{ts,vna}.kisi.json) and compares
 the JSON outputs. Numbers are compared after rounding to 6 significant digits; keys that differ by design
@@ -12,7 +12,9 @@ timings of both runs are printed (in GitHub Actions also as a notice in the run'
 `check-cavity` is `check --all --via-cavity` on LibreVNA only (the cavity grids in WebAssembly; a clock call there
 once trapped). `stackups` lists the fab stackup templates with their fit and kisi.json entries; `overview-preset` is
 `overview --stackup-preset … --tol …` (a JLCPCB template laid over the board, with its tolerance band); the LibreVNA
-export writes the tolerance corners too (`--corners`). Exit code 1 on any difference.
+export writes the tolerance corners too (`--corners`). `parasitics` runs the stages of `kisi parasitics` on its coupons
+(validation/parasitics/coupons; kisi.mjs has its own engine with the command), also with frequency workers. Exit
+code 1 on any difference.
 """
 import json, os, subprocess, sys, time
 
@@ -24,6 +26,16 @@ ARGS = {"check": ["--all"], "gaps": [], "check-cavity": ["--all", "--via-cavity"
         "overview-preset": ["--stackup-preset", "jlc6_3313", "--tol", "thickness=8,width=15%"]}
 # pseudo commands: (command, boards)
 ALIAS = {"check-cavity": ("check", {"vna"}), "overview-preset": ("overview", None)}
+# `parasitics`: coupon, then the options (the stages, an export, frequency workers in both CLIs)
+PARASITICS = [
+    ("air_guard", ["--bounds", "0,0,6,6", "--stage", "es", "--pad", "P1.1", "--pad", "P1.2", "--pad", "P1.3"]),
+    ("fr4_plates", ["--bounds", "0,0,6,6", "--stage", "eqs", "--pad", "P1.1", "--pad", "P1.2", "--frequencies", "0,1e6"]),
+    ("buck_loop", ["--bounds", "0,0,4.25,3.25", "--stage", "ms", "--port", "P1.1,P1.2", "--port", "P1.4,P1.3"]),
+    ("buck_loop", ["--bounds", "0,0,4.25,3.25", "--stage", "mqs", "--port", "P1.1,P1.2", "--port", "P1.4,P1.3",
+                   "--frequencies", "0,1e6,1e7,1e8", "--workers", "2"]),
+    ("strips", ["--bounds", "0,-0.125,4,3.875", "--stage", "export", "--pad", "P1.1", "--pad", "P1.3", "--port", "P1.1,P1.2",
+                "--accuracy", "fast"]),
+]
 # `export`: one lane per board (the ladder on ThunderScope, the compact model with the tolerance corners on
 # LibreVNA), the written files must be identical too
 EXPORT = {"ts": ["--lane", "SYNC_OUT_P"], "vna": ["--lane", "SRC_REF_IN", "--format", "spice,touchstone", "--model", "compact", "--corners"]}
@@ -75,14 +87,24 @@ def main():
     if len(sys.argv) < 4:
         raise SystemExit(__doc__)
     native, mjs, ex = sys.argv[1:4]
-    cmds = ["check", "gaps", "thermal", "check-cavity", "export", "stackups", "overview-preset"]
+    cmds = ["check", "gaps", "thermal", "check-cavity", "export", "stackups", "overview-preset", "parasitics"]
     if "--commands" in sys.argv:
         cmds = sys.argv[sys.argv.index("--commands") + 1].split(",")
     bad = 0
+    if "parasitics" in cmds:
+        for coupon, extra in PARASITICS:
+            pcb = os.path.join(ROOT, "validation", "parasitics", "coupons", coupon + ".kicad_pcb")
+            a = run([native, "parasitics", pcb] + extra)
+            b = run(["node", mjs, "parasitics", pcb] + extra)
+            d = first_diff(norm(a), norm(b))
+            print(f"{coupon} parasitics {extra[extra.index('--stage') + 1]}: {'identical' if d is None else 'DIFFERENT – ' + d}")
+            bad += d is not None
     for key, stem in BOARDS:
         pcb = os.path.join(ex, stem + ".kicad_pcb")
         cfg = os.path.join(ROOT, "web", "samples", key + ".kisi.json")
         for c in cmds:
+            if c == "parasitics":
+                continue
             cmd, only = ALIAS.get(c, (c, None))
             if only and key not in only:
                 continue

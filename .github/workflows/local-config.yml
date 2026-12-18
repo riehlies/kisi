@@ -34,10 +34,13 @@ jobs:
       - name: Build the actual viewer, CLI and PCM package
         run: |
           python -m pip install jsonschema==4.26.0
+          # kisi.mjs's engine: kisi-wasm with `kisi parasitics` (tools/bundle_cli.py), then the viewer's without it
+          cargo build --release -p kisi-wasm --features parasitics --target wasm32-unknown-unknown
+          mkdir -p target/wasm-cli && cp target/wasm32-unknown-unknown/release/kisi_wasm.wasm target/wasm-cli/
           cargo build --release -p kisi-wasm -p kisi-sparse --target wasm32-unknown-unknown
           W=target/wasm32-unknown-unknown/release
           python tools/bundle.py web/index.html "$W/kisi_wasm.wasm" "$W/kisi_sparse.wasm" dist/kisi.html
-          python tools/bundle_cli.py "$W/kisi_wasm.wasm" "$W/kisi_sparse.wasm" dist/kisi.mjs
+          python tools/bundle_cli.py target/wasm-cli/kisi_wasm.wasm "$W/kisi_sparse.wasm" dist/kisi.mjs
           python tools/build_kicad_pcm.py dist/kisi.html dist/kisi.mjs
           sh tools/fetch_examples.sh examples
       - uses: actions/upload-artifact@v6

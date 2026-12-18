@@ -209,6 +209,37 @@ pub fn solve_spd_triplets(n: usize, trip: &[(usize, usize, f64)], rhs: &[f64]) -
     Ok(out)
 }
 
+/// A real positive-definite factorisation from the lower triangle. Reuse it for each excitation.
+pub struct RealCholesky {
+    n: usize,
+    llt: faer::sparse::linalg::solvers::Llt<usize, f64>,
+}
+
+impl RealCholesky {
+    pub fn from_lower(n: usize, triplets: impl IntoIterator<Item = (usize, usize, f64)>) -> Result<Self, i32> {
+        let t: Vec<_> = triplets.into_iter().map(|(r, c, v)| Triplet::new(r, c, v)).collect();
+        let a = SparseColMat::<usize, f64>::try_new_from_triplets(n, n, &t).map_err(|_| 13)?;
+        let llt = a.sp_cholesky(Side::Lower).map_err(|_| 20)?;
+        Ok(Self { n, llt })
+    }
+
+    pub fn solve(&self, rhs: impl ExactSizeIterator<Item = f64>) -> Result<Vec<f64>, i32> {
+        if rhs.len() != self.n {
+            return Err(12);
+        }
+        let mut b = Mat::<f64>::zeros(self.n, 1);
+        for (i, v) in rhs.enumerate() {
+            b[(i, 0)] = v;
+        }
+        let x = self.llt.solve(&b);
+        let values: Vec<_> = (0..self.n).map(|i| x[(i, 0)]).collect();
+        if values.iter().any(|v| !v.is_finite()) {
+            return Err(21);
+        }
+        Ok(values)
+    }
+}
+
 /// Symbolic analysis of a sparse LU, reused for matrices with the same pattern.
 pub type SymbolicLu = faer::sparse::linalg::solvers::SymbolicLu<usize>;
 

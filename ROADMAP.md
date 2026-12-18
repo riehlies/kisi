@@ -227,6 +227,20 @@ validation, and every result says which level it used and how uncertain it is.
 - **Own 2D FEM + MQS solver in Rust** (an alternative to the full-wave backend): static P2 FEM for C and L plus an
   MQS solution for the conductor loss; from validation/cst_xs: pairs 0.4 → 0.04 % (the FDM's bias at narrow gaps),
   and a loss reference of its own (full-wave and the MQS check agree within 1 %, CST's lossy metal 4–23 % low).
+- **Parasitic extraction of a board window** (`kisi parasitics`, branch `feat/parasitics`, from the prototype
+  `codex/parasitics-es`): R, L and C of a small rectangular window – the copper around a few parts, a few millimetres
+  to about 20 mm – for circuit simulation, local and quasi-static: not full-board, not full-wave. CLI only (the
+  crate `kisi-parasitics` behind the cargo feature `parasitics`; the viewer's engine stays without it). Done: the
+  crate and command, open boundary and `--accuracy` presets, the coupons against FastCap 2.0 and FastHenry 3.0.1
+  built from source (`validation/parasitics.md`). Next:
+  - windows of ThunderScope and LibreVNA as the second validation layer (decks from the board geometry, kisi's DC
+    IR drop and 2D cross-sections as independent paths, convergence; `tools/golden.py parasitics`) and a smoke run
+    on the corpus. Real windows with planes on several layers exceed the solvers' sizes at the cell their clearances
+    need: a raster fine only where the copper needs it, and the compressed operator for the DC branches;
+  - AC resistance with filaments set from the skin depth at the highest frequency (graded at the copper faces and
+    edges), checked against FastHenry; until then the result warns above the frequency it resolves;
+  - the capacitance's bias (5–10 % low at `standard` and `fine`) and the loop inductance's dependence on the
+    raster's alignment.
 - **Crosstalk:** broadside coupling between layers (detected and listed so far), crossings of plane splits and
   edges (return path), via-to-via coupling through the cavity.
 - **PDN:** per-IC grid for all rails at once, regulator models beyond R + L (control-loop output impedance), the

@@ -4,6 +4,7 @@ members = [
     "crates/kisi-board",
     "crates/kisi-si",
     "crates/kisi-pi",
+    "crates/kisi-parasitics",
     "crates/kisi-core",
     "crates/kisi-cli",
     "crates/kisi-wasm",
@@ -36,4 +37,9 @@ codegen-units = 1
 # WebAssembly bundles (kisi_wasm.wasm 6.21 -> 5.94 MB) at the same speed (kisi report on ThunderScope 12.5 s
 # either way) and with identical results; the solvers in kisi-si, kisi-pi and kisi-sparse stay at opt-level 3.
 [profile.release.package.kisi-core]
+opt-level = "s"
+# kisi-parasitics (`kisi parasitics`, CLIs only) likewise: its time goes into kisi-sparse's factorisations, so
+# optimised for size it runs as fast (guard coupon at --refine-xy 2: 1.98 against 1.85 s; buck loop MQS on 1940
+# filaments 0.74 s either way) and takes 190 kB less of kisi.mjs's engine (kisi_wasm.wasm 6.89 -> 6.70 MB).
+[profile.release.package.kisi-parasitics]
 opt-level = "s"

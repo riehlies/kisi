@@ -117,6 +117,46 @@ pub fn ray_seg(p: P, d: P, a: P, b: P) -> Option<f64> {
     }
 }
 
+/// Sutherland–Hodgman clip of a ring (even-odd copper, also fractured outlines) to a rectangle.
+pub fn clip_ring(ring: &[P], r: [f64; 4]) -> Vec<P> {
+    let mut out = ring.to_vec();
+    for edge in 0..4 {
+        let inp = std::mem::take(&mut out);
+        if inp.is_empty() {
+            break;
+        }
+        let inside = |p: &P| match edge {
+            0 => p[0] >= r[0],
+            1 => p[0] <= r[2],
+            2 => p[1] >= r[1],
+            _ => p[1] <= r[3],
+        };
+        let isect = |a: P, b: P| -> P {
+            let t = match edge {
+                0 => (r[0] - a[0]) / (b[0] - a[0]),
+                1 => (r[2] - a[0]) / (b[0] - a[0]),
+                2 => (r[1] - a[1]) / (b[1] - a[1]),
+                _ => (r[3] - a[1]) / (b[1] - a[1]),
+            };
+            [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]
+        };
+        let n = inp.len();
+        for i in 0..n {
+            let (prev, cur) = (inp[(i + n - 1) % n], inp[i]);
+            match (inside(&prev), inside(&cur)) {
+                (true, true) => out.push(cur),
+                (true, false) => out.push(isect(prev, cur)),
+                (false, true) => {
+                    out.push(isect(prev, cur));
+                    out.push(cur);
+                }
+                _ => {}
+            }
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -135,5 +175,36 @@ mod tests {
     fn ray() {
         let t = ray_seg([0.0, 0.0], [1.0, 0.0], [2.0, -1.0], [2.0, 1.0]).unwrap();
         assert!((t - 2.0).abs() < 1e-12);
+    }
+
+    #[test]
+    fn clip_fractured_zone_preserves_hole() {
+        // KiCad connects a hole to the outer ring with a cut traversed in both directions.
+        let zone = [
+            [0.0, 0.0],
+            [6.0, 0.0],
+            [6.0, 6.0],
+            [0.0, 6.0],
+            [0.0, 0.0],
+            [2.0, 2.0],
+            [2.0, 4.0],
+            [4.0, 4.0],
+            [4.0, 2.0],
+            [2.0, 2.0],
+            [0.0, 0.0],
+        ];
+        let clipped = clip_ring(&zone, [1.0, 1.0, 5.0, 5.0]);
+        let inside = |point| {
+            clipped
+                .iter()
+                .zip(clipped.iter().cycle().skip(1))
+                .filter(|(a, b)| ray_seg(point, [1.0, 0.0], **a, **b).is_some())
+                .count()
+                % 2
+                == 1
+        };
+        assert!(inside([1.5, 3.0]));
+        assert!(!inside([3.0, 3.0]));
+        assert!(!inside([0.5, 3.0]));
     }
 }

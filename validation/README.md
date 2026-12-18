@@ -11,6 +11,7 @@ sources point here.
 | Vias, lines, pads, plane pairs | 3D FDTD (kisi-fdtd), every case also in openEMS and CST, 106 cases | [vias.md](vias.md), page `kisi-references-3d.html` | `tools/golden.py vias`; the page builds |
 | Example boards | kisi's own stored output of ThunderScope and LibreVNA | [golden/README.md](golden/README.md) | `tools/golden.py boards` |
 | Robustness | kisi on 32 (weekly) or about 200 (monthly) open-source boards | [corpus/README.md](corpus/README.md) | weekly and monthly |
+| Parasitic extraction (`kisi parasitics`) | MIT FastCap 2.0, FastHenry 3.0.1 (built from source) and analytic values on seven coupons, every accuracy preset; board windows to come | [parasitics.md](parasitics.md) | `parasitics/coupons.py` |
 | Channel export | ngspice on the exported circuits against kisi's S-parameters | `channel_export/compare.py`; results in [docs/research/channel-export.md](../docs/research/channel-export.md) | on changes of the export |
 
 ## Current accuracy
@@ -62,6 +63,7 @@ python3 validation/cst_xs/compare.py                      # the cross-section co
 python3 tools/corpus.py fetch && python3 tools/corpus.py compare target/release/kisi
 python3 validation/channel_export/compare.py target/release/kisi examples/Thunderscope_Rev5.3.kicad_pcb \
   --config web/samples/ts.kisi.json --out /tmp/export --lane SYNC_OUT_P --strict   # needs ngspice
+python3 validation/parasitics/coupons.py compare target/release/kisi --strict   # kisi parasitics on its coupons
 python3 validation/fdtd/make_viewer.py validation/via_ref dist/kisi-references-3d.html
 python3 validation/cst_xs/make_viewer.py validation/cst_xs dist/kisi-references-2d.html
 ```
@@ -77,4 +79,5 @@ repository. How to recompute them: [vias.md](vias.md#reproduce-and-extend), [cro
 | `cst_xs/` | the cross-section cases, the CST, full-wave and kisi results, the comparison |
 | `golden/`, `corpus/` | stored results of the example boards and of the corpus run |
 | `channel_export/` | the export check in ngspice and LTspice, the KiCad sheet check |
+| `parasitics/` | the coupons of `kisi parasitics`, the reference solvers' build, the stored references and results |
 | `*.json` (here) | the field solver's anchors for `tools/validate_field.sh`: Forstén's test suite, ThunderScope cross-sections, asymmetric striplines, the baseline |

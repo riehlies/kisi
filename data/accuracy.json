@@ -30,14 +30,14 @@
     "coax_p90_pct": 25.5
   },
   "parasitics": {
-    "about": "kisi parasitics (quasi-static extraction of a board window): typical deviations by accuracy preset and quantity. Provisional: from the coupons; the board windows of validation/parasitics.md replace them.",
+    "about": "kisi parasitics (quasi-static extraction of a board window): typical deviations by accuracy preset and quantity, from the coupons (the largest deviation of the preset over the coupons, rounded up). The board windows of validation/parasitics.md are still to come and may widen them.",
     "sources": [
-      {"kind": "kisi", "text": "validation/parasitics.md (coupons against analytic cases, FastCap 2.0 and FastHenry 3)."}
+      {"kind": "kisi", "text": "validation/parasitics.md, validation/parasitics/results/coupons.json (coupons.py compare): seven coupons against MIT FastCap 2.0 (open space, graded panels, extrapolated over panel halvings), FastHenry 3.0.1 (graded filaments) and analytic values. Capacitance of plates and strips (C11, C12): fast -16.6 ... +2.5 %, standard -7.8 ... -4.8 %, fine -8.8 ... -1.4 %; small couplings (drive-sense, the guard grounded or floating): fast -22.9 ... -16.9 %, standard -8.8 ... -5.7 %, fine -9.8 ... -7.5 % (kisi is low on every coupon at standard and fine). DC resistance: within 2.0 % at fast and standard, the buck loop +14.1 % at fine (its via junction differs from FastHenry's bars). Inductance: the buck loop -19 / -16 / +2.5 % (fast / standard / fine), the strips within 5.5 %: with copper only 2-4 cells wide the loop inductance depends on how the copper falls on the raster (-17 ... +3 % for cells of 0.13-0.27 mm), so all presets carry 20 %. AC resistance where the filaments resolve the skin depth within 12.5 %; above it -70 ... +1 % (flagged in the result)."}
     ],
-    "c_pct": {"fast": 10, "standard": 5, "fine": 3},
-    "c_small_coupling_pct": {"fast": 20, "standard": 10, "fine": 6},
-    "r_dc_pct": 5,
-    "l_pct": 6,
-    "r_ac_resolved_pct": 10
+    "c_pct": {"fast": 20, "standard": 8, "fine": 10},
+    "c_small_coupling_pct": {"fast": 25, "standard": 10, "fine": 10},
+    "r_dc_pct": {"fast": 5, "standard": 5, "fine": 15},
+    "l_pct": {"fast": 20, "standard": 20, "fine": 20},
+    "r_ac_resolved_pct": {"fast": 15, "standard": 15, "fine": 15}
   }
 }

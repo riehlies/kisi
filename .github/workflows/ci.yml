@@ -21,6 +21,10 @@
 #   export              the channel export (kisi export) in ngspice against kisi's S-parameters, scikit-rf reads
 #                       the Touchstone files (validation/channel_export/compare.py; the KiCad project check with
 #                       --kicad runs locally only)
+#   parasitics          kisi parasitics on its coupons against FastCap 2.0, FastHenry 3.0.1 and analytic values at every
+#                       accuracy preset (validation/parasitics/coupons.py: the stored results and data/accuracy.json);
+#                       the two solvers built from source at pinned commits (cached) and the stored references
+#                       recomputed with them
 #   refpage             the reference pages build (3D via cases, 2D cross-sections)
 #   docs                the documentation PDF builds (tools/docs_pdf.py; also the link and heading check of docs/)
 #   upstream            Forstén's solver in third_party/ is upstream's tree, unchanged
@@ -73,6 +77,7 @@ jobs:
       refpage: ${{ steps.c.outputs.refpage }}
       docs: ${{ steps.c.outputs.docs }}
       export: ${{ steps.c.outputs.export }}
+      parasitics: ${{ steps.c.outputs.parasitics }}
       upstream: ${{ steps.c.outputs.upstream }}
       kicad: ${{ steps.c.outputs.kicad }}
       full: ${{ steps.c.outputs.full }}
@@ -105,8 +110,9 @@ jobs:
       SOLVER: ${{ needs.changes.outputs.solver }}
       MODELS: ${{ needs.changes.outputs.models }}
       EXPORT: ${{ needs.changes.outputs.export }}
+      PARASITICS: ${{ needs.changes.outputs.parasitics }}
       FULL: ${{ needs.changes.outputs.full }}
-      BUILD: ${{ needs.changes.outputs.rust == 'true' || needs.changes.outputs.viewer == 'true' || needs.changes.outputs.advanced == 'true' || needs.changes.outputs.cli == 'true' || needs.changes.outputs.solver == 'true' || needs.changes.outputs.models == 'true' || needs.changes.outputs.export == 'true' }}
+      BUILD: ${{ needs.changes.outputs.rust == 'true' || needs.changes.outputs.viewer == 'true' || needs.changes.outputs.advanced == 'true' || needs.changes.outputs.cli == 'true' || needs.changes.outputs.solver == 'true' || needs.changes.outputs.models == 'true' || needs.changes.outputs.export == 'true' || needs.changes.outputs.parasitics == 'true' }}
       BUNDLES: ${{ needs.changes.outputs.viewer == 'true' || needs.changes.outputs.advanced == 'true' || needs.changes.outputs.cli == 'true' || needs.changes.outputs.solver == 'true' }}
       EXAMPLES: ${{ needs.changes.outputs.viewer == 'true' || needs.changes.outputs.advanced == 'true' || needs.changes.outputs.cli == 'true' || needs.changes.outputs.solver == 'true' || needs.changes.outputs.models == 'true' || needs.changes.outputs.export == 'true' }}
     steps:
@@ -215,6 +221,21 @@ jobs:
           python3 tools/golden.py boards target/release/kisi examples
           python3 tools/golden.py vias target/release/kisi
           python3 tools/golden.py viacase target/release/kisi-validate examples
+      - name: Reference solvers of the parasitics coupons (cache)
+        if: env.PARASITICS == 'true'
+        uses: actions/cache@v5
+        with:
+          path: ~/parasitics-solvers
+          key: parasitics-solvers-${{ runner.os }}-${{ hashFiles('validation/parasitics/build_solvers.sh') }}
+      - name: Parasitics coupons (FastCap 2.0, FastHenry 3.0.1, analytic; every accuracy preset)
+        if: env.PARASITICS == 'true'
+        timeout-minutes: 30
+        run: |
+          [ -x ~/parasitics-solvers/fasthenry ] || sh validation/parasitics/build_solvers.sh ~/parasitics-solvers
+          python3 -I validation/parasitics/coupons.py boards --check
+          python3 -I validation/parasitics/coupons.py compare target/release/kisi --strict
+          python3 -I validation/parasitics/coupons.py references --check \
+            --fastcap ~/parasitics-solvers/fastcap --fasthenry ~/parasitics-solvers/fasthenry
       # the install in its own step (package downloads varied a lot between runs); the KiCad project check
       # (compare.py --kicad, kicad-cli and ERC) runs locally only – the KiCad PPA download stalled too often in CI
       - name: Package cache (ngspice)

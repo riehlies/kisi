@@ -31,9 +31,9 @@ impl PerPreset {
 struct Table {
     c_pct: PerPreset,
     c_small_coupling_pct: PerPreset,
-    r_dc_pct: f64,
-    l_pct: f64,
-    r_ac_resolved_pct: f64,
+    r_dc_pct: PerPreset,
+    l_pct: PerPreset,
+    r_ac_resolved_pct: PerPreset,
 }
 
 #[derive(Deserialize)]
@@ -83,12 +83,12 @@ pub(crate) fn block(
         b["c_small_coupling_pct"] = json!(t.c_small_coupling_pct.of(level));
     }
     if galvanic {
-        b["r_dc_pct"] = json!(t.r_dc_pct);
-        b["l_pct"] = json!(t.l_pct);
+        b["r_dc_pct"] = json!(t.r_dc_pct.of(level));
+        b["l_pct"] = json!(t.l_pct.of(level));
     }
     if let (true, Some(f)) = (sweep, ac_resolved_hz) {
         b["r_ac"] = json!({
-            "pct": t.r_ac_resolved_pct, "resolved_to_hz": f,
+            "pct": t.r_ac_resolved_pct.of(level), "resolved_to_hz": f,
             "note": "R(f) above resolved_to_hz is too low: the filaments do not resolve the skin depth there",
         });
     }

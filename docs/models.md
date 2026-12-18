@@ -147,10 +147,26 @@ well below a tenth of the wavelength).
 - **Export:** a SPICE subcircuit (capacitance matrix and R–L network; the frequency-dependent R–L as a reduced
   passive network checked against the full solution), or the geometry as a FasterCap deck.
 
-Every result is an estimate with an `accuracy` block from `data/accuracy.json`; the numbers there are provisional
-until the validation on the example boards sets them. Known limits: AC resistance needs filaments finer than the
-skin depth and comes out low above the frequency the result reports (`accuracy.r_ac.resolved_to_hz`, with a
-warning); a grounded box (`--boundary grounded`) makes small couplings far too low.
+Every result is an estimate with an `accuracy` block from `data/accuracy.json`. On the coupons
+([validation/parasitics.md](../validation/parasitics.md): FastCap 2.0, FastHenry 3.0.1, analytic values; windows of
+the example boards are still to come) the typical deviations are:
+
+| Quantity | fast | standard (default) | fine |
+|---|---|---|---|
+| capacitance, self and large couplings | 20 % | 8 % | 10 % |
+| small couplings (below a tenth of the self capacitance) | 25 % | 10 % | 10 % |
+| DC resistance | 5 % | 5 % | 15 % |
+| inductance | 20 % | 20 % | 20 % |
+| AC resistance, up to `accuracy.r_ac.resolved_to_hz` | 15 % | 15 % | 15 % |
+
+Not usable as they come: **AC resistance above** the frequency the result reports (the filaments no longer resolve
+the skin depth; R comes out 25–70 % low at 10–100 MHz on the coupons, with a warning – on the coupons that frequency
+is about 70 kHz at `fast`, 250 kHz at `standard`, 2.5 MHz at `fine`); **small couplings with a grounded box**
+(`--boundary grounded`: 85 % low on the guard coupon, with a warning); **small couplings at `fast`** (20 % low).
+Capacitance comes out 5–10 % low at `standard` and `fine`; loop inductance depends on how copper only a few cells
+wide falls on the raster (−17 … +3 % on the buck-loop coupon). Real windows with planes on several layers can exceed
+the solvers' sizes (raster 96 000 cells, electric grid 400 000 voxels, 2 500 DC branches, 4 096 filaments); the
+command then says which limit and what to reduce.
 
 ## Lanes and the channel check
 - **Lanes:** `kisi_si::topology` follows nets through series resistors and AC-coupling capacitors from device to

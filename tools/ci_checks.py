@@ -52,6 +52,8 @@ GROUPS = {
                                "validation/fdtd/results/kisi_models.json", "tools/golden.py", "docs/examples/*"],
     # the channel export run in ngspice against kisi's S-parameters
     "export": CODE + BOARDS + ["validation/channel_export/*"],
+    # kisi parasitics on its coupons against FastCap, FastHenry and analytic values (validation/parasitics/coupons.py)
+    "parasitics": CODE + ["validation/parasitics/*"],
     # the reference pages: 3D via cases, 2D cross-sections
     "refpage": ["validation/via_ref/*", "validation/fdtd/make_viewer.py", "validation/fdtd/viewer_template.html",
                 "validation/fdtd/results/*", "validation/fdtd/via_cases/*", "validation/fdtd/sparam.py",

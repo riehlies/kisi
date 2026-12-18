@@ -131,6 +131,27 @@ three board vias with a 3D reference within 0.04–0.37 dB up to 12 GHz. An esti
 the via's cage. Known limit: a via whose inner-layer exit has one plane close and the other far or missing comes out too capacitive – on the three such references (X_s8x4, B_ts6_L1L3_stub, X_s8x2) the TDR minimum is 7.5–11 % low and the via's loss can be overestimated (X_s8x4 −0.4 against −0.1 dB at 20 GHz); no model change tried so far fixed them without moving the other vias ([validation/vias.md](../validation/vias.md)). A via whose path crosses a ground/supply plane pair that no return via bridges gets a warning.
 `--via-cavity` (finite plane pairs) and `--via-returns` (return groups per plane pair) are experimental options.
 
+## Parasitic extraction
+`kisi parasitics` (CLI only) computes R, L and C of a small rectangular window of the board – the copper around a
+few parts, a few millimetres to about 20 mm – for circuit simulation ([CLI](cli.md#parasitics)). It is local and
+quasi-static: no full-board extraction, no radiation or resonances of the board (a warning when the window is not
+well below a tenth of the wavelength).
+- **Copper:** the window's tracks, zones (clipped to it), pads and vias on the DC solver's square raster per copper
+  layer, with the copper fraction of every cell; via barrels with their plated annulus (25 µm by default).
+- **Capacitance (ES):** the Maxwell matrix of the selected pads by finite volumes in the layered dielectric – the
+  laminate only inside the window, air around it –, by default with an open boundary (graded air and a Robin
+  condition at the outer faces), the grid refined locally at copper edges; copper not selected floats.
+- **Resistance and inductance (MS, MQS):** the copper as a network of sheet branches (PEEC-like) with partial
+  inductances, at DC and per frequency with filaments through the thickness and across the width; port current
+  spread over SMD pads. With laminate loss: the admittance (EQS).
+- **Export:** a SPICE subcircuit (capacitance matrix and R–L network; the frequency-dependent R–L as a reduced
+  passive network checked against the full solution), or the geometry as a FasterCap deck.
+
+Every result is an estimate with an `accuracy` block from `data/accuracy.json`; the numbers there are provisional
+until the validation on the example boards sets them. Known limits: AC resistance needs filaments finer than the
+skin depth and comes out low above the frequency the result reports (`accuracy.r_ac.resolved_to_hz`, with a
+warning); a grounded box (`--boundary grounded`) makes small couplings far too low.
+
 ## Lanes and the channel check
 - **Lanes:** `kisi_si::topology` follows nets through series resistors and AC-coupling capacitors from device to
   device (or to a connector). Series parts and terminations carry package parasitics from

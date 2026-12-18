@@ -363,6 +363,7 @@ name = "kisi-core"
 version = "0.3.4"
 dependencies = [
  "kisi-board",
+ "kisi-parasitics",
  "kisi-pi",
  "kisi-si",
  "serde",

@@ -15,11 +15,13 @@ fn read(name: &str) -> String {
     std::fs::read_to_string(doc_path(name)).unwrap_or_else(|e| panic!("docs/{name}: {e}"))
 }
 
-/// Options that `commands::parse_args` accepts: the match arms `"--name" =>` in its source.
+/// Options that `commands::parse_args` accepts: the match arms `"--name" =>` in its source and in that of
+/// `kisi parasitics` (`kisi_parasitics::Args::set`).
 fn parsed_options() -> Vec<&'static str> {
-    let src = include_str!("../src/commands.rs");
+    let src = [include_str!("../src/commands.rs"), include_str!("../../kisi-parasitics/src/options.rs")];
     let v: Vec<&str> = src
-        .lines()
+        .iter()
+        .flat_map(|s| s.lines())
         .map(str::trim_start)
         .filter(|l| l.starts_with("\"--"))
         .filter_map(|l| l[1..].split_once("\" =>").map(|(o, _)| o))

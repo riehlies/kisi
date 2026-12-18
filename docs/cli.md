@@ -308,13 +308,13 @@ For validation and studies of one setting; each overrides what `--accuracy` chos
 
 | Option | Meaning |
 |---|---|
-| `--cell-mm MM` | the copper raster's cell (default: the window's longer side / 16, 0.1–0.5 mm; `fine` / 32, 0.05–0.5 mm). Two nets in one cell are an error that names the place |
+| `--cell-mm MM` | the copper raster's cell (default: the window's longer side / 16, 0.1–0.5 mm; `fine` / 24, 0.05–0.5 mm; halved, with a warning, until two nets no longer share a cell and every pad and barrel has cells of its own – down to 0.02 mm). Given, it is kept, and such a conflict is an error that names the place |
 | `--air-mm MM` | air around the window (default: open 2 × the longer side, grounded ¼ of it) |
-| `--refine-xy N` | 0–3 levels of local XY refinement of the open electric grid at copper edges (default `fast` 0, `standard` 1, `fine` 2; 0 for the lossy EQS solve, which is direct and complex and limited to 32 000 unknowns) |
+| `--refine-xy N` | 0–3 levels of local XY refinement of the open electric grid at copper edges (default `fast` 1, `standard` and `fine` 2, one level less – with a warning – where the grid would exceed 400 000 voxels; 0 for the lossy EQS solve, which is direct and complex and limited to 32 000 unknowns) |
 | `--check-convergence` | `es`: also solve the neighbouring refinement level and report the change of every entry, `model.electric.convergence.c_delta_f` |
 | `--plating-um UM` | via plating (default 25 µm, as the DC IR drop) |
 | `--filaments N` | filaments through the copper thickness (1–12, default 3) |
-| `--width-filaments N` | filaments across a branch (1–12; default `fast` 1, else 2) |
+| `--width-filaments N` | filaments across a branch (1–12; default `fast` 1, `standard` 2, `fine` 4) |
 | `--surface-filaments` | grade the filaments through the thickness towards the copper faces |
 | `--separate-filaments` | filaments with their own nodes, joined only at terminals and barrels (instead of sharing the raster nodes) |
 | `--filament-axis x\|y` | with `--separate-filaments`: the direction of the dominant current |

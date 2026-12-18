@@ -113,19 +113,41 @@ pub fn run(board: &Board, args: &Args, format: Option<&str>, out: Option<&str>) 
         s.boundary = Boundary::Open;
     }
     let plating = q.plating_um.unwrap_or(kisi_pi::pi::PiParams::default().plating_um);
-    let mesh = mesh::build(
-        &region,
-        board.stackup(),
-        s.cell,
-        plating,
-        s.contact == PortContact::Area,
-        s.refine > 0 || q.check_convergence,
-        s.spread_vias,
-    )?;
-    let ports = pairs
-        .iter()
-        .map(|&(a, b)| magnetic::Port::from_terminals(&mesh, find(a)?, find(b)?, s.contact))
-        .collect::<Result<Vec<_>, String>>()?;
+    // the raster, the ports and the electrodes; without --cell-mm the cell is halved until the window's copper
+    // resolves (two nets in one cell, a barrel or a pad without its own cells)
+    let preset_cell = s.cell;
+    let (mesh, ports, labels) = loop {
+        let built = mesh::build(
+            &region,
+            board.stackup(),
+            s.cell,
+            plating,
+            s.contact == PortContact::Area,
+            s.refine > 0 || q.check_convergence,
+            s.spread_vias,
+        )
+        .and_then(|mesh| {
+            let ports = pairs
+                .iter()
+                .map(|&(a, b)| magnetic::Port::from_terminals(&mesh, find(a)?, find(b)?, s.contact))
+                .collect::<Result<Vec<_>, String>>()?;
+            let labels =
+                (!selected.is_empty()).then(|| electric::Electrodes::from_terminals(&mesh, &selected)).transpose()?;
+            Ok((mesh, ports, labels))
+        });
+        match built {
+            Err(e) if q.cell_mm.is_none() && e.contains(mesh::FINER) && s.cell / 2.0 >= mesh::MIN_AUTO_CELL_MM => {
+                s.cell /= 2.0
+            }
+            other => break other?,
+        }
+    };
+    if s.cell < preset_cell {
+        warnings.push(json!(format!(
+            "the raster cell was reduced from {preset_cell:.4} to {:.4} mm to resolve the window's copper",
+            s.cell
+        )));
+    }
 
     result["model"] = json!({
         "accuracy": q.accuracy(), "bounds_mm": bounds, "cell_mm": s.cell,
@@ -176,8 +198,23 @@ pub fn run(board: &Board, args: &Args, format: Option<&str>, out: Option<&str>) 
     let mut electrodes = None;
     let mut output = None;
     if electric {
-        let labels = electric::Electrodes::from_terminals(&mesh, &selected)?;
-        let field = electric::Field::new(&mesh, s.air, s.boundary, s.refine)?;
+        let labels = match labels {
+            Some(labels) => labels,
+            None => electric::Electrodes::from_terminals(&mesh, &selected)?,
+        };
+        // a preset's refinement level comes down by one until the grid fits (--refine-xy is kept as given)
+        let field = loop {
+            match electric::Field::new(&mesh, s.air, s.boundary, s.refine) {
+                Err(e) if q.refine_xy.is_none() && s.refine > 0 && e.contains(electric::COARSER) => {
+                    s.refine -= 1;
+                    warnings.push(json!(format!(
+                        "the electric grid was refined at copper edges to level {} only (larger grids exceed its voxel limit); the accuracy is nearer that of a coarser preset",
+                        s.refine
+                    )));
+                }
+                other => break other?,
+            }
+        };
         result["electrodes"] = json!(labels.names);
         result["physical_reference_pad"] = json!(q.reference_pad);
         result["model"]["electric"] = json!({

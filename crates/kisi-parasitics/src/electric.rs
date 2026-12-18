@@ -14,6 +14,8 @@ mod bem;
 
 const MAX_DIRECT: usize = 32_000;
 const MAX_OPEN: usize = 400_000;
+/// The advice of the grid-size error (`run` lowers a preset's refinement level on it).
+pub(super) const COARSER: &str = "increase --cell-mm or reduce --bounds/--air-mm";
 
 #[derive(Clone, Copy, PartialEq)]
 struct Material {
@@ -188,8 +190,7 @@ impl Field {
         let splits = xy_refinement(mesh, levels);
         let stack_size = [splits[0].iter().sum::<usize>(), splits[1].iter().sum::<usize>()];
         let [nx, ny] = stack_size.map(|n| n.saturating_add(border.saturating_mul(2)));
-        let budget =
-            || format!("electric grid exceeds {max_voxels} voxels; increase --cell-mm or reduce --bounds/--air-mm");
+        let budget = || format!("electric grid exceeds {max_voxels} voxels; {}", COARSER);
         if nx.saturating_mul(ny) > max_voxels {
             return Err(budget());
         }

@@ -378,6 +378,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "kisi-parasitics"
+version = "0.3.4"
+dependencies = [
+ "kisi-board",
+ "kisi-pi",
+ "kisi-sparse",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "kisi-pi"
 version = "0.3.4"
 dependencies = [

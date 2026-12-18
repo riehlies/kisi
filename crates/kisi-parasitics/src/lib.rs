@@ -1,0 +1,439 @@
+//! kisi-parasitics: quasi-static R, L, C of a small window of a board (`kisi parasitics`).
+//!
+//! The copper of a rectangular window is put on a square raster per copper layer (`mesh`, the raster of
+//! the DC IR-drop solver in `kisi-pi`); on it:
+//!
+//! * `electric` – the Maxwell capacitance matrix of the selected pads (ES) by finite volumes in the layered
+//!   dielectric, open (graded air with a Robin condition, the default) or grounded box, local refinement at
+//!   copper edges; the complex admittance with laminate loss (EQS); FasterCap decks (`bem`);
+//! * `magnetic` – R and L between port pairs at DC (MS, the sheet branches as a PEEC-like network) and
+//!   R(f), L(f) with filaments through the thickness and across the width (MQS, dense or compressed with
+//!   GMRES), the reduction to a passive ladder for SPICE;
+//! * `spice` – the extracted matrices as a SPICE subcircuit;
+//! * `external` – the jobs and reports of external solvers (JKU FasterCap, Rust fasterhenry) run by the
+//!   front ends; `reference` – an external MQS sweep to check an export against.
+//!
+//! The command is `kisi_core::commands` (cargo feature `parasitics`); this crate parses its options
+//! (`options::Args`) and returns the result as JSON. Every result is an estimate with an `accuracy` block
+//! from `data/accuracy.json` (validation: `validation/parasitics.md`).
+
+mod accuracy;
+mod electric;
+mod external;
+mod magnetic;
+mod mesh;
+mod options;
+mod reference;
+mod region;
+mod spice;
+
+pub use external::{JobFile, SolverJob};
+pub use options::{Accuracy, Args, Boundary, ElectricBackend, FilamentAxis, MqsSolver, PortContact, Stage, ViaContact};
+pub use reference::MqsReference;
+pub use region::Window;
+
+use kisi_board::board::Board;
+use kisi_board::num::{Cx, C0};
+use options::port_pair;
+use serde_json::{json, Value};
+
+/// Run `kisi parasitics` on a board: the window's geometry, or the stage's matrices. `format` and `out`
+/// are the shared options of the CLI. A result with `_field_solver` asks the front end to run an external
+/// solver and to call again with its report in `Args::external_report`.
+pub fn run(board: &Board, args: &Args, format: Option<&str>, out: Option<&str>) -> Result<Value, String> {
+    let q = args;
+    q.validate(format, out)?;
+    let stage = q.stage();
+    let bounds = q.bounds.ok_or("parasitics needs --bounds XMIN,YMIN,XMAX,YMAX (mm)")?;
+
+    let pairs = q.ports.iter().map(|p| port_pair(p)).collect::<Result<Vec<_>, _>>()?;
+    if let Some(reference) = &q.mqs_reference_data {
+        reference.validate(&pairs, q.frequencies.as_ref().and_then(|fs| fs.last()).copied().unwrap_or(0.0))?;
+    } else if q.mqs_reference.is_some() {
+        return Err("MQS reference data was not loaded".into());
+    }
+    let mut pad_names = q.pads.clone();
+    for name in pairs.iter().flat_map(|&(a, b)| [a, b]) {
+        if !pad_names.iter().any(|p| p == name) && q.reference_pad.as_deref() != Some(name) {
+            pad_names.push(name.into());
+        }
+    }
+    let region = region::prepare(board, bounds, &pad_names, q.reference_pad.as_deref())?;
+    let mut warnings: Vec<Value> = board.warnings.iter().map(|w| json!(w)).collect();
+    let mut result = json!({
+        "stage": stage, "units": "mm", "estimated": true, "stackup": board.stackup(),
+    });
+    if stage == Stage::Geometry {
+        result["region"] = json!(region);
+        result["warnings"] = json!(warnings);
+        return Ok(result);
+    }
+
+    let find = |name| {
+        region
+            .terminals
+            .iter()
+            .chain(&region.reference_pad)
+            .find(|t| t.name == name)
+            .ok_or_else(|| format!("unknown terminal '{name}'"))
+    };
+    let mut selected = q.pads.iter().map(|s| find(s.as_str())).collect::<Result<Vec<_>, _>>()?;
+    if let Some(reference) = region.reference_pad.as_ref() {
+        if !selected.iter().any(|t| t.name == reference.name) {
+            selected.push(reference);
+        }
+    }
+    if selected.len() > 24 {
+        return Err("parasitics supports up to 24 selected electric pad labels per solve".into());
+    }
+    let layered_deck = stage == Stage::Export && format == Some("fastercap-layered");
+    let fastercap = layered_deck || (stage == Stage::Export && format == Some("fastercap"));
+    let external_cap = q.electric_solver == Some(ElectricBackend::Fastercap);
+    let mqs_spice = stage == Stage::Export && format == Some("mqs-spice");
+    if fastercap && !pairs.is_empty() {
+        return Err("FasterCap exports electric geometry; omit --port".into());
+    }
+    if (matches!(stage, Stage::Es | Stage::Eqs) || q.eqs_at_hz.is_some() || external_cap) && selected.is_empty() {
+        return Err("select at least one electrode with --pad or --reference-pad".into());
+    }
+    if matches!(stage, Stage::Ms | Stage::Mqs) && pairs.is_empty() {
+        return Err("select at least one galvanic terminal pair with --port PLUS,MINUS".into());
+    }
+    if stage == Stage::Export && selected.is_empty() && pairs.is_empty() && !fastercap {
+        return Err("select at least one --pad, --reference-pad or --port for SPICE export".into());
+    }
+    let [x0, y0, x1, y1] = bounds.0;
+    let extent = (x1 - x0).max(y1 - y0);
+    if !extent.is_finite() {
+        return Err("extraction window size must be finite".into());
+    }
+    let lossy = q.sigma_sm.unwrap_or(0.0) > 0.0 || board.stackup().dielectrics.iter().any(|d| d.loss_tangent > 0.0);
+    let mut s = q.settings(extent, lossy && (stage == Stage::Eqs || q.eqs_at_hz.is_some()));
+    if layered_deck || external_cap {
+        s.boundary = Boundary::Open;
+    }
+    let plating = q.plating_um.unwrap_or(kisi_pi::pi::PiParams::default().plating_um);
+    let mesh = mesh::build(
+        &region,
+        board.stackup(),
+        s.cell,
+        plating,
+        s.contact == PortContact::Area,
+        s.refine > 0 || q.check_convergence,
+        s.spread_vias,
+    )?;
+    let ports = pairs
+        .iter()
+        .map(|&(a, b)| magnetic::Port::from_terminals(&mesh, find(a)?, find(b)?, s.contact))
+        .collect::<Result<Vec<_>, String>>()?;
+
+    result["model"] = json!({
+        "accuracy": q.accuracy(), "bounds_mm": bounds, "cell_mm": s.cell,
+        "copper_cells": mesh.sites.len(), "islands": mesh.islands,
+        "via_plating_um": plating, "copper_resistivity_ohm_m": mesh.rho,
+        "cut_candidates": region.tracks.iter().filter(|x| x.extends_outside_window).count()
+            + region.zones.iter().filter(|x| x.extends_outside_window).count()
+            + region.pads.iter().filter(|x| x.extends_outside_window).count()
+            + region.vias.iter().filter(|x| x.extends_outside_window).count()
+    });
+    if let Some((budget, per_worker)) = q.worker_plan() {
+        result["model"]["worker_plan"] = json!({
+            "budget_mib": budget, "base_allowance_mib": 80, "per_worker_allowance_mib": per_worker,
+            "worker_limit": q.worker_limit(),
+        });
+        if budget < 80 + per_worker {
+            warnings.push(json!("the RAM budget is below the planning allowance for one worker; running serially"));
+        }
+    }
+    if !ports.is_empty() {
+        result["ports"] = json!(ports.iter().map(|p| [p.plus, p.minus]).collect::<Vec<_>>());
+        result["model"]["port_contact"] = json!(s.contact);
+        result["model"]["via_contact"] = json!(if s.spread_vias { "distributed annulus" } else { "centre" });
+        result["model"]["magnetic"] = json!(if q.volume_inductance {
+            "Copper sheet current graph with volume-integrated near partial inductances and explicit returns"
+        } else {
+            "Copper sheet current graph and regularised partial inductances; explicit copper returns only"
+        });
+    }
+    let to_pairs =
+        |a: &[Vec<Cx>]| a.iter().map(|row| row.iter().map(|x| [x.re, x.im]).collect::<Vec<_>>()).collect::<Vec<_>>();
+    let mut upper = q.eqs_at_hz.map_or(0.0, |f| 2.0 * f);
+    if let Some(freq) = q.frequencies.as_deref() {
+        result["frequencies_hz"] = json!(freq);
+        upper = upper.max(freq[freq.len() - 1]);
+    }
+    if upper > 0.0 {
+        let er = board.stackup().dielectrics.iter().map(|d| d.epsilon_r).fold(1.0, f64::max);
+        if upper * extent.hypot(board.stackup().total_thickness()) * mesh::MM * er.sqrt() > C0 / 10.0 {
+            warnings.push(json!(
+                "the window exceeds a tenth of the shortest wavelength; the quasi-static model may be inaccurate"
+            ));
+        }
+    }
+    let electric = matches!(stage, Stage::Es | Stage::Eqs | Stage::Export) && (!selected.is_empty() || fastercap);
+    let mut capacitance = None;
+    let mut eqs_model = None;
+    let mut electrodes = None;
+    let mut output = None;
+    if electric {
+        let labels = electric::Electrodes::from_terminals(&mesh, &selected)?;
+        let field = electric::Field::new(&mesh, s.air, s.boundary, s.refine)?;
+        result["electrodes"] = json!(labels.names);
+        result["physical_reference_pad"] = json!(q.reference_pad);
+        result["model"]["electric"] = json!({
+            "method": if layered_deck { "Raster conductor and dielectric interface panels" } else if fastercap {
+                "Raster conductor surfaces in homogeneous air"
+            } else { "Layered finite-volume electric field" },
+            "voxels_xyz": field.size(), "air_mm": s.air,
+            "xy_refinement_level": s.refine,
+            "outer_boundary": if fastercap { "infinity" } else if s.boundary == Boundary::Open {
+                "open approximation (graded air and monopole Robin boundary)"
+            } else { "zero potential on the bounding box" },
+            "unselected_islands": if fastercap { "included in conductor deck; set their boundary condition externally" } else { "floating, zero net terminal current or charge" }
+        });
+        if external_cap {
+            let Some(report) = &q.external_report else {
+                let deck = field.fastercap_layered(&labels, 1.0)?;
+                return Ok(json!({"_field_solver": SolverJob::fastercap(deck.files)}));
+            };
+            let (c, upstream) = external::capacitance(report, mesh.islands, labels.names.len())?;
+            result["model"]["electric"] = json!({
+                "method": "JKU FasterCap with layered conductor and dielectric panels",
+                "solver": "fastercap", "outer_boundary": "infinity", "xy_refinement_level": s.refine,
+                "unselected_islands": "floating, zero net terminal charge", "upstream": upstream,
+            });
+            result["c_maxwell_f"] =
+                json!(c.iter().map(|row| row.iter().map(|x| x.re).collect::<Vec<_>>()).collect::<Vec<_>>());
+            result["c_to_environment_f"] =
+                json!(c.iter().map(|row| row.iter().map(|x| x.re).sum::<f64>()).collect::<Vec<_>>());
+            capacitance = Some(c);
+        } else if layered_deck {
+            let deck = field.fastercap_layered(&labels, mesh::MM)?;
+            result["format"] = json!("fastercap-layered");
+            result["deck"] = json!("stackup.lst");
+            result["conductor_order"] = json!(deck.conductor_order);
+            let model = result["model"]["electric"].as_object_mut().unwrap();
+            model.remove("air_mm");
+            model.insert("conductor_panels".into(), json!(deck.conductor_panels));
+            model.insert("dielectric_panels".into(), json!(deck.dielectric_panels));
+            if let Some(dir) = out {
+                result["_files"] = json!({"dir": dir, "files": deck.files});
+            } else {
+                result["files"] = json!(deck.files);
+            }
+        } else if fastercap {
+            output = Some(("fastercap", field.fastercap(&labels)?));
+        } else if stage == Stage::Eqs {
+            let sigma = q.sigma_sm.unwrap_or(0.0);
+            let y = field.prepare(&labels).sweep(q.frequencies.as_deref().unwrap(), sigma, q.worker_limit())?;
+            result["model"]["laminate_conductivity_s_per_m"] = json!(sigma);
+            result["y_e_s"] = json!(y.iter().map(|m| to_pairs(m)).collect::<Vec<_>>());
+        } else if let Some(frequency) = q.eqs_at_hz {
+            let sigma = q.sigma_sm.unwrap_or(0.0);
+            let fit = spice::calibrate_eqs(&mut field.prepare(&labels), frequency, sigma)?;
+            result["model"]["laminate_conductivity_s_per_m"] = json!(sigma);
+            result["model"]["eqs_calibration"] = json!({
+                "reference_hz": frequency, "relaxation_s": fit.relaxation_s, "verification": fit.verification
+            });
+            if fit.verification.iter().any(|p| p.max_port_scaled_error > 0.05) {
+                warnings.push(json!("the calibrated EQS circuit exceeds 5 % port-scaled error at a checked frequency; see model.eqs_calibration.verification"));
+            }
+            if fit.relaxation_s.is_some()
+                && q.frequencies
+                    .as_ref()
+                    .is_some_and(|fs| fs.iter().any(|&f| f > 0.0 && !(0.5..=2.0).contains(&(f / frequency))))
+            {
+                warnings.push(json!("MQS samples extend beyond the checked AC band of the calibrated EQS circuit"));
+            }
+            eqs_model = Some(fit.network);
+        } else {
+            let c = field.prepare(&labels).solve(electric::Excitation::Static)?;
+            let matrix: Vec<Vec<f64>> = c.iter().map(|row| row.iter().map(|x| x.re).collect()).collect();
+            if q.check_convergence {
+                // the neighbouring refinement level: the coarser one, or the finer one from level 0
+                let other = if s.refine > 0 { s.refine - 1 } else { s.refine + 1 };
+                let field = electric::Field::new(&mesh, s.air, s.boundary, other)?;
+                let previous = field.prepare(&labels).solve(electric::Excitation::Static)?;
+                let delta: Vec<Vec<_>> = matrix
+                    .iter()
+                    .zip(&previous)
+                    .map(|(row, other)| row.iter().zip(other).map(|(this, other)| this - other.re).collect())
+                    .collect();
+                result["model"]["electric"]["convergence"] = json!({
+                    "other_level": other, "other_voxels_xyz": field.size(), "c_delta_f": delta,
+                });
+            }
+            if s.boundary == Boundary::Grounded && small_coupling(&matrix) {
+                warnings.push(json!("--boundary grounded: the box takes most of the fringing field, so couplings below a tenth of the self capacitance come out far too low (85–90 % on the guard coupon, validation/parasitics.md); use the open boundary"));
+            }
+            result["c_maxwell_f"] = json!(matrix);
+            result["c_to_environment_f"] = json!(matrix.iter().map(|row| row.iter().sum::<f64>()).collect::<Vec<_>>());
+            capacitance = Some(c);
+        }
+        electrodes = Some(labels);
+    }
+    let mut rl_model = None;
+    if matches!(stage, Stage::Ms | Stage::Export) && !mqs_spice && !ports.is_empty() {
+        let m = magnetic::dc(&mesh, &ports, q.volume_inductance)?;
+        result["r_dc_ohm"] = json!(m.r);
+        result["l_dc_h"] = json!(m.l);
+        rl_model = Some(m);
+    }
+    let layout = magnetic::FilamentLayout {
+        depth: s.depth,
+        width: s.width,
+        strands: q.separate_filaments.then(|| magnetic::StrandGrid {
+            axis: usize::from(q.filament_axis == Some(FilamentAxis::Y)),
+            length: q.length_filaments.unwrap_or(1),
+            graded_edges: q.edge_filaments,
+            via_bands: q.via_filaments.unwrap_or(0),
+        }),
+        surface: q.surface_filaments,
+        volume: q.volume_inductance,
+        far_angle: (q.mqs_solver == Some(MqsSolver::Compressed))
+            .then(|| q.mqs_far_angle.unwrap_or(magnetic::AUTO_FAR_ANGLE)),
+        auto: q.mqs_solver.is_none(),
+    };
+    let magnetic_sweep = stage == Stage::Mqs || mqs_spice;
+    if magnetic_sweep {
+        if let Some(strands) = layout.strands {
+            result["model"]["filament_nodes"] = json!("separate");
+            result["model"]["filament_axis"] = json!(q.filament_axis.unwrap_or(FilamentAxis::X));
+            result["model"]["length_filaments"] = json!(strands.length);
+            if strands.via_bands > 0 {
+                result["model"]["via_contact"] = json!("resolved annular sectors");
+                result["model"]["via_radial_bands"] = json!(strands.via_bands);
+            }
+            result["model"]["magnetic"] = json!(if layout.volume {
+                "Copper volume current graph with volume-integrated near partial inductances and explicit returns"
+            } else {
+                "Copper volume current graph and regularised partial inductances; explicit copper returns only"
+            });
+        } else {
+            result["model"]["filaments_per_sheet_branch"] = json!(layout.depth * layout.width);
+        }
+        result["model"]["filaments_through_thickness"] = json!(layout.depth);
+        result["model"]["filaments_across_width"] = json!(layout.width);
+        result["model"]["filament_layout"] = json!(if layout.surface { "surface" } else { "uniform" });
+        if q.edge_filaments {
+            result["model"]["filament_edge_grading"] = json!(true);
+        }
+        if let Some(angle) = layout.far_angle {
+            result["model"]["mqs_far_angle"] = json!(angle);
+        }
+    }
+    if q.mqs_solver == Some(MqsSolver::Fasterhenry) {
+        let frequencies = q.frequencies.as_deref().unwrap();
+        let projected = external::MagneticPorts::new(&mesh, &ports);
+        let Some(report) = &q.external_report else {
+            let job = projected.job(&mesh, frequencies, layout, q.edge_filaments, q.workers);
+            return Ok(json!({"_field_solver": job}));
+        };
+        let (matrices, upstream) = projected.response(report, frequencies)?;
+        result["model"]["mqs_solver"] = json!("fasterhenry");
+        result["model"]["magnetic"] = json!("fasterhenry PEEC on the copper sheet graph with explicit returns");
+        result["model"]["mqs_upstream"] = upstream;
+        result["z_rl_ohm"] = json!(matrices.iter().map(|m| to_pairs(m)).collect::<Vec<_>>());
+    } else if stage == Stage::Mqs {
+        let current_port = q.mqs_current_port.map(|n| n - 1);
+        let z =
+            magnetic::sweep(&mesh, &ports, q.frequencies.as_deref().unwrap(), layout, q.worker_limit(), current_port)?;
+        result["model"]["mqs_solver"] = json!(z.stats.solver);
+        result["model"]["mqs_coupling"] = json!(z.stats);
+        result["z_rl_ohm"] = json!(z.response.iter().map(|m| to_pairs(m)).collect::<Vec<_>>());
+        if let Some(currents) = z.currents {
+            result["mqs_currents"] = json!(currents);
+        }
+    }
+    if mqs_spice {
+        let frequencies = q.frequencies.as_deref().unwrap();
+        let m = magnetic::reduce(&mesh, &ports, frequencies, layout, q.mqs_reference_data.as_ref())?;
+        result["model"]["mqs_reduction"] = json!({
+            "filaments": m.stats.filaments, "loop_modes": m.modes, "mode_limit_reached": m.limited,
+            "checked_band_hz": [0.0, frequencies[frequencies.len() - 1]], "verification": m.verification
+        });
+        result["model"]["mqs_solver"] = json!(m.stats.solver);
+        result["model"]["mqs_coupling"] = json!(m.stats);
+        if m.verification.iter().any(|p| p.max_port_scaled_error > 0.01) {
+            warnings.push(json!("the reduced MQS model exceeds 1 % port-scaled error at a checked frequency; see model.mqs_reduction.verification"));
+        }
+        if let Some(reference) = m.reference {
+            if reference.samples.iter().any(|p| !p.within_tolerance) {
+                warnings.push(json!("MQS differs from the external field reference at one or more sampled frequencies; see model.mqs_reference.samples"));
+            }
+            result["model"]["mqs_reference"] = json!(reference);
+        }
+        rl_model = Some(m.rl);
+    }
+    let ac_resolved_hz =
+        magnetic_sweep.then(|| accuracy::skin_resolved_hz(&mesh, layout.depth, layout.width, mesh.rho));
+    if let (Some(limit), Some(f)) = (ac_resolved_hz, q.frequencies.as_deref().and_then(|f| f.last())) {
+        if *f > limit {
+            warnings.push(json!(format!(
+                "AC resistance above {} is not resolved: the filaments through the copper are thicker than the skin depth there; R(f) comes out too low (see accuracy.r_ac)",
+                accuracy::hz_text(limit)
+            )));
+        }
+    }
+    if stage == Stage::Export && !fastercap {
+        let electric_export = eqs_model
+            .as_ref()
+            .map(spice::Electric::Eqs)
+            .or_else(|| capacitance.as_deref().map(spice::Electric::Maxwell));
+        let c = electrodes.as_ref().zip(electric_export);
+        let (mut text, pins) = spice::netlist(&mesh, c, &ports, rl_model.as_ref())?;
+        if let Some(reference) = result["model"].get("mqs_reference") {
+            let samples = reference["samples"].as_array().unwrap();
+            let passed = samples.iter().filter(|sample| sample["within_tolerance"] == true).count();
+            let comment = format!(
+                "* MQS external reference: {} ({} of {} samples within tolerance; see extraction JSON)\n",
+                reference["source"].as_str().unwrap(),
+                passed,
+                samples.len()
+            );
+            text.insert_str(0, &comment);
+        }
+        result["subcircuit"] = json!("kisi_parasitics");
+        result["pin_order"] = json!(pins);
+        output = Some((if mqs_spice { "mqs-spice" } else { "spice" }, text));
+    }
+    if let Some((kind, text)) = output {
+        result["format"] = json!(kind);
+        if let Some(path) = out {
+            result["_write"] = json!({"path": path, "content": text});
+        } else {
+            result["netlist"] = json!(text);
+        }
+    }
+    result["accuracy"] = accuracy::block(q.accuracy(), electric, !ports.is_empty(), magnetic_sweep, ac_resolved_hz);
+    result["warnings"] = json!(warnings);
+    Ok(result)
+}
+
+/// Whether a Maxwell matrix has a coupling below a tenth of the smaller self capacitance.
+fn small_coupling(c: &[Vec<f64>]) -> bool {
+    (0..c.len()).any(|i| (0..i).any(|j| c[i][j].abs() < 0.1 * c[i][i].abs().min(c[j][j].abs())))
+}
+
+/// Solve frequency batches on up to `workers` threads, in the order of `frequencies`.
+fn frequency_batches<T: Send>(
+    frequencies: &[f64],
+    workers: usize,
+    solve: impl Fn(&[f64]) -> Result<Vec<T>, String> + Sync,
+) -> Result<Vec<T>, String> {
+    let workers = workers.min(std::thread::available_parallelism().map_or(1, usize::from));
+    if workers <= 1 || frequencies.len() <= 1 || cfg!(target_arch = "wasm32") {
+        return solve(frequencies);
+    }
+    let batches: Vec<_> = frequencies.chunks(frequencies.len().div_ceil(workers)).collect();
+    let solve = &solve;
+    let parts: Vec<_> = std::thread::scope(|scope| {
+        let handles: Vec<_> = batches.iter().map(|batch| scope.spawn(move || solve(batch))).collect();
+        handles.into_iter().map(|h| h.join().unwrap_or_else(|e| std::panic::resume_unwind(e))).collect()
+    });
+    let mut result = Vec::with_capacity(frequencies.len());
+    for part in parts {
+        result.extend(part?);
+    }
+    Ok(result)
+}

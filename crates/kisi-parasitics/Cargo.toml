@@ -1,0 +1,18 @@
+[package]
+name = "kisi-parasitics"
+description = "Quasi-static R, L, C extraction of a board window (kisi parasitics)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+kisi-board = { path = "../kisi-board" }
+kisi-pi = { path = "../kisi-pi" }
+kisi-sparse = { path = "../kisi-sparse" }
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+
+[lints]
+workspace = true

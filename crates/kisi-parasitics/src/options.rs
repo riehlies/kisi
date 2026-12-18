@@ -420,31 +420,20 @@ struct Preset {
 
 impl Preset {
     fn of(a: Accuracy) -> Self {
-        match a {
-            Accuracy::Fast => Preset {
-                cells_per_extent: 16.0,
-                min_cell_mm: 0.1,
-                refine_xy: 0,
-                filaments: 3,
-                width_filaments: 1,
-                port_contact: PortContact::Area,
-            },
-            Accuracy::Standard => Preset {
-                cells_per_extent: 16.0,
-                min_cell_mm: 0.1,
-                refine_xy: 1,
-                filaments: 3,
-                width_filaments: 2,
-                port_contact: PortContact::Area,
-            },
-            Accuracy::Fine => Preset {
-                cells_per_extent: 32.0,
-                min_cell_mm: 0.05,
-                refine_xy: 2,
-                filaments: 3,
-                width_filaments: 2,
-                port_contact: PortContact::Area,
-            },
+        // from the coupons (validation/parasitics.md): unrefined, copper that does not fall on the raster's
+        // lines is up to 20 % off; one level halves that, two bring the couplings to about 5 %
+        let (cells_per_extent, min_cell_mm, refine_xy, width_filaments) = match a {
+            Accuracy::Fast => (16.0, 0.1, 1, 1),
+            Accuracy::Standard => (16.0, 0.1, 2, 2),
+            Accuracy::Fine => (24.0, 0.05, 2, 4),
+        };
+        Preset {
+            cells_per_extent,
+            min_cell_mm,
+            refine_xy,
+            filaments: 3,
+            width_filaments,
+            port_contact: PortContact::Area,
         }
     }
 }

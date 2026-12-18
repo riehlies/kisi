@@ -10,6 +10,10 @@ use std::f64::consts::TAU;
 pub(super) const MM: f64 = 1e-3;
 const MAX_PLANE_CELLS: usize = 96_000;
 pub(super) const NONE: usize = usize::MAX;
+/// The advice in every error that a finer raster can resolve (`run` halves an automatic cell on it).
+pub(super) const FINER: &str = "reduce --cell-mm";
+/// The smallest cell the automatic refinement goes to (mm).
+pub(super) const MIN_AUTO_CELL_MM: f64 = 0.02;
 pub(super) type CopperShapes = BTreeMap<(usize, u32), Vec<Vec<P>>>;
 
 #[derive(Clone, Copy)]
@@ -138,13 +142,20 @@ fn closest_contacts(
             let i = candidates[xy];
             (w > 0.0 && i != NONE && sites[i].net == pad.net).then_some((i, f64::from(w)))
         });
-        let nearest = cells.clone().min_by(|&(a, _), &(b, _)| {
-            let distance = |i: usize| {
-                let xy = sites[i].xy;
-                let [x, y] = grid.center(xy % grid.nx, xy / grid.nx);
-                (x - pad.at[0]).powi(2) + (y - pad.at[1]).powi(2)
-            };
-            distance(a).total_cmp(&distance(b))
+        // the cell that holds the pad's centre (where a via in the pad has its barrel), else the nearest
+        let own = grid
+            .cell_of(pad.at)
+            .map(|(i, j)| candidates[i + grid.nx * j])
+            .filter(|&i| i != NONE && sites[i].net == pad.net && weights[sites[i].xy] > 0.0);
+        let nearest = own.map(|i| (i, 1.0)).or_else(|| {
+            cells.clone().min_by(|&(a, _), &(b, _)| {
+                let distance = |i: usize| {
+                    let xy = sites[i].xy;
+                    let [x, y] = grid.center(xy % grid.nx, xy / grid.nx);
+                    (x - pad.at[0]).powi(2) + (y - pad.at[1]).powi(2)
+                };
+                distance(a).total_cmp(&distance(b))
+            })
         });
         if let Some((i, _)) = nearest {
             result.push(Contact { site: i, area: if collect_area { cells.collect() } else { Vec::new() } });

@@ -227,20 +227,20 @@ validation, and every result says which level it used and how uncertain it is.
 - **Own 2D FEM + MQS solver in Rust** (an alternative to the full-wave backend): static P2 FEM for C and L plus an
   MQS solution for the conductor loss; from validation/cst_xs: pairs 0.4 → 0.04 % (the FDM's bias at narrow gaps),
   and a loss reference of its own (full-wave and the MQS check agree within 1 %, CST's lossy metal 4–23 % low).
-- **Parasitic extraction of a board window** (`kisi parasitics`, branch `feat/parasitics`, from the prototype
+- **Parasitic extraction of a board window** (`kisi parasitics`, branch `feat/parasitics-v3`, from the prototype
   `codex/parasitics-es`): R, L and C of a small rectangular window – the copper around a few parts, a few millimetres
   to about 20 mm – for circuit simulation, local and quasi-static: not full-board, not full-wave. CLI only (the
   crate `kisi-parasitics` behind the cargo feature `parasitics`; the viewer's engine stays without it). Done: the
   crate and command, open boundary and `--accuracy` presets, the coupons against FastCap 2.0 and FastHenry 3.0.1
-  built from source (`validation/parasitics.md`). Next:
-  - windows of ThunderScope and LibreVNA as the second validation layer (decks from the board geometry, kisi's DC
-    IR drop and 2D cross-sections as independent paths, convergence; `tools/golden.py parasitics`) and a smoke run
-    on the corpus. Real windows with planes on several layers exceed the solvers' sizes at the cell their clearances
-    need: a raster fine only where the copper needs it, and the compressed operator for the DC branches;
-  - AC resistance with filaments set from the skin depth at the highest frequency (graded at the copper faces and
-    edges), checked against FastHenry; until then the result warns above the frequency it resolves;
-  - the capacitance's bias (5–10 % low at `standard` and `fine`) and the loop inductance's dependence on the
-    raster's alignment.
+  built from source; an adaptive raster that solves real windows; AC resistance from the skin depth with the
+  volume kernel; six windows of ThunderScope and LibreVNA against decks from a separate reader of the board, the
+  IR-drop solver and the via ladder (C within 8 %, DC R within 10 %, L within 5 % at `standard`), a warning where
+  the window cuts a terminal's copper, the corpus smoke run (`validation/parasitics.md`). Next:
+  - the DC resistance of a return through drilled pads (+19 % on the buck coupon: where kisi's port current and
+    barrel meet a pad whose annulus is far below the finest cell);
+  - terminals at a via or a track end (`--port` takes pads only: the RF via's L cannot be asked for);
+  - AC resistance on real windows: the graded filaments exceed the MQS budget there and are capped (the U20 window
+    resolves it to 0.2 MHz); a check of R(f) on a board window against FastHenry with graded filaments.
 - **Crosstalk:** broadside coupling between layers (detected and listed so far), crossings of plane splits and
   edges (return path), via-to-via coupling through the cavity.
 - **PDN:** per-IC grid for all rails at once, regulator models beyond R + L (control-loop output impedance), the

@@ -98,7 +98,7 @@ function vcSave() {
   if (!S.scene || !S.full) return;
   try {
     if (S.check && !S.check.stale && S.check.gen === S.anGen && S.laneRes) vcPut("check", vcCheckKey(), { check: S.check, laneRes: S.laneRes, chStatus: S.chStatus });
-    if (S.piSolved) vcPut("dc", vcDcKey(), { piRes: new Map(S.piRes), piGround: new Map(S.piGround || []), groundWarn: S.groundWarn, loss: S.loss, piMs: S.piMs });
+    if (S.piSolved) vcPut("dc", vcDcKey(), { piRes: new Map(S.piRes), piGround: new Map(S.piGround || []), groundWarn: S.groundWarn, loss: S.loss, piPaths: S.piPaths, piMs: S.piMs });
     if (S.pdnSolved) vcPut("pdn", vcDcKey(), { pdnRes: new Map(S.pdnRes), pdnMs: S.pdnMs });
     if (S.therm && !S.therm.error) vcPut("therm", vcThermKey(), { therm: S.therm, thermLayer: S.thermLayer });
   } catch (e) { console.warn(e); }
@@ -142,7 +142,7 @@ async function stackupSwitched() {
         try { held = S.engine.piStored(); } catch (e) { held = null; }
         const rails = hit ? [...hit.piRes].filter(([, r]) => r.res).map(([n]) => n).sort() : [];
         if (hit && held && JSON.stringify(rails) === JSON.stringify([...held.rails].sort())) {
-          S.piRes = new Map(hit.piRes); S.piGround = new Map(hit.piGround); S.groundWarn = hit.groundWarn; S.loss = hit.loss; S.piMs = hit.piMs;
+          S.piRes = new Map(hit.piRes); S.piGround = new Map(hit.piGround); S.groundWarn = hit.groundWarn; S.loss = hit.loss; S.piPaths = hit.piPaths; S.piMs = hit.piMs;
           S.piImg = null; S.lossImg = null; dcHit = held; from.dc = "cache";
           thermReset();
         } else { stkIndicator("IR drop"); await solveAllRails(); from.dc = "computed"; }

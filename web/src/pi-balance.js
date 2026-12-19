@@ -46,14 +46,21 @@ function renderBalance() {
     const pad = `style="padding-left:${d * 16}px"`;
     rows.push(`<div class="t-rail" ${pad}><button data-rail="${esc(net)}" title="Show voltage drop of this rail">${esc(netShort(net))}</button><span class="t-num">${fmtSI(r.voltage, "V")} · ${fmtSI(r.i_total, "A")} · ${watts(Math.abs(r.voltage) * r.i_total)}</span></div>`);
     for (const { l, i } of loadsOn(net)) {
-      rows.push(`<div class="t-load" style="padding-left:${d * 16 + 12}px"><span>${part(l.refdes, net)} <span class="b">${esc(l.part)} · ${esc(l.basis || "")}${l.note ? " · " + esc(l.note) : ""}</span></span>
+      // DC voltage at the pins over the whole path (after step 2)
+      const p = typeof piPathOf === "function" && S.piSolved ? piPathOf(l.refdes, net) : null;
+      const pv = p && p.v_pins != null ? ` · <span class="t-pins" title="${esc(piPathText(p))}">${fmtSI(p.v_pins, "V", 5)} at the pins</span>` : "";
+      rows.push(`<div class="t-load" style="padding-left:${d * 16 + 12}px"><span>${part(l.refdes, net)} <span class="b">${esc(l.part)} · ${esc(l.basis || "")}${l.note ? " · " + esc(l.note) : ""}${pv}</span></span>
         <input type="text" inputmode="decimal" class="si-in" value="${esc(fmtSI(l.current, "A", 4))}" data-load="${i}" title="Current, e.g. 12 mA, 12m, 0.012 or 1.2e-5 (A)" aria-label="Current ${esc(l.refdes)} on ${esc(netLabel(net))}"></div>`);
     }
     for (const e of kids(net)) {
       // efficiency of the element (with its quiescent current); kisi's default when PI_REG gives none: an estimate
       const effEst = e.eff_estimate ? ` <span class="muted" title="No efficiency in the PI_REG field: kisi assumes ${fmt(100 * e.eff, 0)} %. Give the datasheet value at the expected load, e.g. “buck 90%”.">(estimate)</span>` : "";
-      const eff = e.kind === "pass" ? "" : e.p_in > 0 ? ` · η ${fmt(100 * e.p_out / e.p_in, 0)} %${effEst}` : e.eff_estimate ? ` · η ${fmt(100 * e.eff, 0)} %${effEst}` : "";
-      rows.push(`<div class="t-el" style="padding-left:${d * 16 + 12}px"><span>└ ${part(e.refdes, e.to, true)}${e.id !== e.refdes ? ` <span class="b">${esc(e.id)}</span>` : ""} ${esc(KIND_NAME[e.kind] || e.kind)} · ${esc(e.part)}${e.overload ? `<span class="chip-warn">${fmtSI(e.i_out, "A")} &gt; ${fmtSI(e.imax, "A")}</span>` : ""}</span><span class="t-num">loss ${watts(e.p_loss)}${eff}</span></div>`);
+      // the input at its pads (after step 2): an LDO's headroom, a pass element's I·R
+      const ein = S.piSolved && S.piPaths ? S.piPaths.elements.find((x) => x.id === e.id) : null;
+      const hr = ein && ein.headroom_v != null ? ` · <span class="${ein.headroom_v <= 0 ? "err" : ""}" title="input at its pads ${fmtSI(ein.v_pins, "V", 5)} minus its output: compare with the datasheet's dropout at this load">headroom ${fmtSI(ein.headroom_v, "V")}</span>` : "";
+      const ir = e.kind === "pass" && e.drop_v != null ? ` · I·R ${fmtSI(e.drop_v, "V")}` : "";
+      const eff = e.kind === "pass" ? ir : e.p_in > 0 ? ` · η ${fmt(100 * e.p_out / e.p_in, 0)} %${effEst}` : e.eff_estimate ? ` · η ${fmt(100 * e.eff, 0)} %${effEst}` : "";
+      rows.push(`<div class="t-el" style="padding-left:${d * 16 + 12}px"><span>└ ${part(e.refdes, e.to, true)}${e.id !== e.refdes ? ` <span class="b">${esc(e.id)}</span>` : ""} ${esc(KIND_NAME[e.kind] || e.kind)} · ${esc(e.part)}${e.overload ? `<span class="chip-warn">${fmtSI(e.i_out, "A")} &gt; ${fmtSI(e.imax, "A")}</span>` : ""}</span><span class="t-num">loss ${watts(e.p_loss)}${eff}${hr}</span></div>`);
       walk(e.to, d + 1);
     }
   };

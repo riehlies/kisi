@@ -54,10 +54,19 @@ const piEnginePut = (setup) => { try { S.engine.piSolve(setup, PI_PARAMS); } cat
 function computeLosses() {
   if (S.piSolved) for (const s of piEngineMissing()) piEnginePut(s);
   try { S.loss = S.engine.piLosses(null); } catch (e) { S.loss = { error: e.message }; }
+  // supply path of every load (regulator → copper → pass elements → pins) over the solved rails
+  try { S.piPaths = S.piTree ? S.engine.piPaths() : null; } catch (e) { S.piPaths = null; }
   S.lossImg = null;
   thermReset(); // the temperature follows from the losses
 }
 const piSetupOf = (net) => S.piSetups.get(net) || (S.piGround && S.piGround.get(net));
+// a load's supply path (kisi_core::chain::LoadPath) and its parts as text, for titles
+const piPathOf = (refdes, net) => S.piPaths && S.piPaths.loads.find((l) => l.refdes === refdes && l.net === net);
+function piPathText(p) {
+  if (!p || p.v_pins == null) return "";
+  const parts = p.parts.map((x) => `${x.kind === "pass" ? x.name + " I·R" : netShort(x.name) + " copper"} ${x.drop_v != null ? fmtSI(x.drop_v, "V") : "?"}`);
+  return `${p.source || "source"} ${fmtSI(p.v_source, "V", 4)} − ${parts.join(" − ")} = ${fmtSI(p.v_pins, "V", 5)} at the pins (drop ${fmtSI(p.drop_v, "V")}; ground return not included)`;
+}
 
 function initPi(defaults) {
   S.piRes = new Map(); S.piSetups = new Map(); S.piImg = null; S.piWarn = []; S.piDefaults = defaults;
@@ -240,7 +249,7 @@ function renderPiSide() {
   } else $("pi-origin").textContent = S.piSetups.size
     ? `${S.piSetups.size} rail${S.piSetups.size === 1 ? "" : "s"} configured. Loads: ${o || "none"}. Each rail needs a source and a load.`
     : "No loads defined. Set PI_LOAD/PI_SOURCE (or PI_REG) fields in KiCad, add them to the board's .kisi.json or enter them in the rail editor.";
-  $("pi-warn").innerHTML = S.piWarn.concat(S.groundWarn || []).map((w) => `<span class="err">${esc(w)}</span>`).join("<br>");
+  $("pi-warn").innerHTML = S.piWarn.concat(S.groundWarn || [], S.piSolved && S.piPaths ? S.piPaths.warnings : []).map((w) => `<span class="err">${esc(w)}</span>`).join("<br>");
   // rails list
   const rank = (r) => (S.piRes.get(r.name) && S.piRes.get(r.name).res ? 0 : S.piSetups.has(r.name) ? 1 : r.ground ? 3 : 2);
   const known = new Set(S.piNets.map((r) => r.name));
@@ -603,11 +612,16 @@ function renderPiDetail() {
   const gOff = new Map();
   for (const g of S.piRes.values()) if (g.res && g.res.ground) for (const l of g.res.loads) if (l.v_max != null) gOff.set(l.refdes, l.v_max * 1e3);
   const withG = gOff.size > 0;
+  // loads behind pass elements: the drop over the whole path from the regulator (copper of every rail, I·R)
+  const feed = S.treeRes && S.treeRes.elements.find((e) => e.kind === "pass" && e.to === x.net && S.treeRes.rails.some((r) => r.net === x.net && r.fed_by === e.id));
+  const withP = !!feed;
   const loads = x.loads.map((l) => {
     const drop = l.v_min != null ? (v0 - Math.abs(l.v_min)) * 1e3 : null;
-    const g = gOff.get(l.refdes);
-    return `<tr><td>${esc(l.refdes)}</td><td class="num">${fmtSI(l.current, "A")}</td><td class="num">${l.v_min != null ? fmtSI(l.v_min, "V", 5) : "–"}</td><td class="num">${drop != null ? fmtSI(drop * 1e-3, "V") : "not connected"}</td><td class="num">${drop != null ? fmtSig(drop / 10 / v0) : "–"}</td>${withG ? `<td class="num">${drop != null && g != null ? fmtSI((drop + g) * 1e-3, "V") : "–"}</td>` : ""}</tr>`;
+    const g = gOff.get(l.refdes), p = withP && piPathOf(l.refdes, x.net);
+    const pc = withP ? `<td class="num" title="${esc(piPathText(p))}">${p && p.drop_v != null ? fmtSI(p.drop_v, "V") : "–"}</td>` : "";
+    return `<tr><td>${esc(l.refdes)}</td><td class="num">${fmtSI(l.current, "A")}</td><td class="num">${l.v_min != null ? fmtSI(l.v_min, "V", 5) : "–"}</td><td class="num">${drop != null ? fmtSI(drop * 1e-3, "V") : "not connected"}</td><td class="num">${drop != null ? fmtSig(drop / 10 / v0) : "–"}</td>${pc}${withG ? `<td class="num">${drop != null && g != null ? fmtSI((drop + g) * 1e-3, "V") : "–"}</td>` : ""}</tr>`;
   }).join("");
+  const fedNote = feed ? `<div class="dstats"><span>Starts at ${fmtSI(x.voltage, "V", 5)}: the voltage at ${esc(feed.in_at)}'s input pads on ${esc(netShort(feed.from))} minus its I·R ${fmtSI(feed.drop_v, "V")} (${esc(feed.id)}, ${fmtSI(feed.r, "Ω")}). Path: hover a load's path drop.</span></div>` : "";
   const srcs = x.sources.map((s) => `${esc(s.refdes)} ${fmtSI(s.current, "A")}`).join(" · ");
   const vias = x.vias.slice(0, 3).map((v) => `${fmtSI(v.current, "A")} (drill ${fmt(v.drill, 2)} mm)`).join(" · ");
   const tabs = `<div class="tabs" role="tablist" aria-label="Rail view">${[["dc", "DC"], ["z", "Impedance Z(f)"]].map(([k, n]) => `<button role="tab" data-pt="${k}" aria-selected="${(S.piTab || "dc") === k}">${n}</button>`).join("")}</div>`;
@@ -620,7 +634,8 @@ function renderPiDetail() {
   if (S.piTab === "z") { box.innerHTML = head + `<div id="pdn-body"></div>`; wire(); renderPdn($("pdn-body"), S.piSetups.get(S.piRail)); return; }
   box.innerHTML = head + `
     <div class="dstats"><span>Load <b>${fmtSI(x.total_load, "A")}</b></span><span>Loss <b>${fmtSI(x.power_loss_w, "W")}</b></span><span>max. current density <b>${fmtSI(x.max_j, "A/mm²")}</b></span></div>
-    <div class="tablewrap"><table class="xs-table"><thead><tr><th>Load</th><th class="num">current</th><th class="num">V min</th><th class="num">drop</th><th class="num">%</th>${withG ? `<th class="num" title="rail drop plus the ground offset at the part (ground return)">incl. GND</th>` : ""}</tr></thead><tbody>${loads}</tbody></table></div>
+    <div class="tablewrap"><table class="xs-table"><thead><tr><th>Load</th><th class="num">current</th><th class="num">V min</th><th class="num">drop</th><th class="num">%</th>${withP ? `<th class="num" title="drop from the regulator over the whole path: the copper of every rail on the way and the I·R of the pass elements (hover for the parts)">path</th>` : ""}${withG ? `<th class="num" title="rail drop plus the ground offset at the part (ground return)">incl. GND</th>` : ""}</tr></thead><tbody>${loads}</tbody></table></div>
+    ${fedNote}
     <div class="dstats"><span>Sources: ${srcs || "–"}</span></div>
     <div class="dstats"><span>Highest-current vias: ${vias || "–"}</span></div>
     ${x.warnings.length ? `<div>${x.warnings.map((w) => `<div class="warn">${esc(w)}</div>`).join("")}</div>` : ""}`;

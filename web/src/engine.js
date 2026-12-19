@@ -104,6 +104,8 @@ class Engine {
   piClear() { this.k.kisi_pi_clear(); }
   piStored() { this.k.kisi_pi_stored(); return JSON.parse(this.out()); }
   piGround() { if (this.k.kisi_pi_ground() !== 0) throw new Error(this.out()); return JSON.parse(this.out()); }
+  // supply path of every load over the stored DC results (kisi_core::chain::Paths: loads, elements, warnings)
+  piPaths() { if (this.k.kisi_pi_paths() !== 0) throw new Error(this.out()); return JSON.parse(this.out()); }
   // losses of the stored DC results: {summary, flow, map, buf, layers, layerIdx, layerBuf} (buf: one plane
   // per copper layer of map.layers, then the components plane, W per mm² of board; layers: per copper layer
   // the rails on their own DC grids, their copper cells from `offset`: the index in the rail's grid in

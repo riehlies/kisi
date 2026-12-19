@@ -273,6 +273,13 @@ kisi parasitics board.kicad_pcb --bounds 10,20,16,24 --stage mqs --port C1.1,U1.
 kisi parasitics board.kicad_pcb --bounds 10,20,16,24 --stage export --pad U1.2 --port C1.1,U1.3 --out loop.lib
 ```
 
+**The window is the problem.** Copper outside `--bounds` does not exist for the solve: where the window cuts a
+plane, a pour or a track of an electrode's net or of a net that carries port current, the result is that of the
+copper inside it, and a larger window gives another one (the result warns and names the nets). On the board
+windows of the validation, 0.5 mm more on each side moved a node's capacitance by up to 85 % and the DC resistance
+of a ground return by up to 38 %. Draw the window around the whole node or current path where that matters, or
+read the result as that of the window.
+
 **Terminals.** `--pad REF.PAD` makes the copper island under a pad an electrode of the capacitance matrix (several
 pads on one island share a row; the other copper in the window floats); `--reference-pad REF.PAD` adds one more,
 named as the circuit's reference. `--port PLUS,MINUS` is a galvanic pair: current enters at the first pad and

@@ -37,6 +37,9 @@ use kisi_board::num::{Cx, C0};
 use options::port_pair;
 use serde_json::{json, Value};
 
+/// What one window cut showed on the board windows (validation/parasitics.md), for the warning of a cut net.
+const WINDOW_MARGIN_NOTE: &str = "0.5 mm more on each side moved C by up to 85 % and DC R by up to 38 %";
+
 /// Run `kisi parasitics` on a board: the window's geometry, or the stage's matrices. `format` and `out`
 /// are the shared options of the CLI. A result with `_field_solver` asks the front end to run an external
 /// solver and to call again with its report in `Args::external_report`.
@@ -175,6 +178,36 @@ pub fn run(board: &Board, args: &Args, format: Option<&str>, out: Option<&str>) 
             + region.pads.iter().filter(|x| x.extends_outside_window).count()
             + region.vias.iter().filter(|x| x.extends_outside_window).count()
     });
+    // copper of an electrode's net (not the reference's) or of a net that carries port current that the window
+    // cuts: the result is that of the copper inside the window, and a larger window gives another one
+    let terminal_net = |t: &region::Terminal| {
+        t.pad_indices.iter().find_map(|&i| region.pads.iter().find(|c| c.source_index == i).map(|c| c.geometry.net))
+    };
+    let reference_net = region.reference_pad.as_ref().and_then(terminal_net);
+    let mut cut_nets: Vec<u32> = selected
+        .iter()
+        .filter_map(|t| terminal_net(t))
+        .filter(|&n| Some(n) != reference_net)
+        .chain(interest.iter().copied())
+        .filter(|&n| {
+            region.tracks.iter().any(|x| x.extends_outside_window && x.geometry.net == n)
+                || region.zones.iter().any(|x| x.extends_outside_window && x.geometry.net == n)
+                || region.pads.iter().any(|x| x.extends_outside_window && x.geometry.net == n)
+                || region.vias.iter().any(|x| x.extends_outside_window && x.geometry.net == n)
+        })
+        .collect();
+    cut_nets.sort_unstable();
+    cut_nets.dedup();
+    if !cut_nets.is_empty() {
+        let names: Vec<&str> =
+            cut_nets.iter().map(|&n| board.nets.get(n as usize).map_or("?", |s| s.as_str())).collect();
+        warnings.push(json!(format!(
+            "the window cuts the copper of {}: the result is that of the copper inside it, and a larger window gives \
+             another one (on the board windows of validation/parasitics.md, {WINDOW_MARGIN_NOTE}); draw the window \
+             around the whole node or current path where that matters",
+            names.join(", ")
+        )));
+    }
     if let Some((budget, per_worker)) = q.worker_plan() {
         result["model"]["worker_plan"] = json!({
             "budget_mib": budget, "base_allowance_mib": 80, "per_worker_allowance_mib": per_worker,

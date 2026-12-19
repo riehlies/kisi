@@ -1,0 +1,272 @@
+{
+ "ts_u20_buck.es": {
+  "electrodes": [
+   [
+    "U20.2"
+   ],
+   [
+    "C9.2"
+   ],
+   [
+    "U20.1"
+   ]
+  ],
+  "c_maxwell_f": [
+   [
+    2.40186e-13,
+    -2.49529e-14,
+    -2.11236e-13
+   ],
+   [
+    -2.49529e-14,
+    4.34317e-12,
+    -4.27271e-12
+   ],
+   [
+    -2.11236e-13,
+    -4.27271e-12,
+    4.61974e-12
+   ]
+  ],
+  "warnings": [
+   "the window cuts the copper of Net-(U20-SW), +VUSB: the result is that of the copper inside it, and a larger window gives another one (on the board windows of validation/parasitics.md, 0.5 mm more on each side moved C by up to 85 % and DC R by up to 38 %); draw the window around the whole node or current path where that matters"
+  ],
+  "model": {
+   "cell_mm": 0.2125,
+   "copper_cells": 1911,
+   "islands": 20
+  }
+ },
+ "ts_u20_buck.ms": {
+  "r_dc_ohm": [
+   [
+    0.000434232,
+    0.0
+   ],
+   [
+    0.0,
+    0.00124649
+   ]
+  ],
+  "l_dc_h": [
+   [
+    3.84156e-10,
+    -2.56493e-10
+   ],
+   [
+    -2.56493e-10,
+    1.12801e-09
+   ]
+  ],
+  "warnings": [
+   "the window cuts the copper of GND, +VUSB: the result is that of the copper inside it, and a larger window gives another one (on the board windows of validation/parasitics.md, 0.5 mm more on each side moved C by up to 85 % and DC R by up to 38 %); draw the window around the whole node or current path where that matters"
+  ],
+  "model": {
+   "cell_mm": 0.2125,
+   "copper_cells": 6298,
+   "islands": 21
+  }
+ },
+ "ts_u14_ldo.ms": {
+  "r_dc_ohm": [
+   [
+    0.00123462,
+    0.0
+   ],
+   [
+    0.0,
+    0.00101662
+   ]
+  ],
+  "l_dc_h": [
+   [
+    7.45658e-10,
+    -1.89474e-10
+   ],
+   [
+    -1.89474e-10,
+    1.03132e-09
+   ]
+  ],
+  "warnings": [
+   "the window cuts the copper of +1V8_ACQ, GND: the result is that of the copper inside it, and a larger window gives another one (on the board windows of validation/parasitics.md, 0.5 mm more on each side moved C by up to 85 % and DC R by up to 38 %); draw the window around the whole node or current path where that matters"
+  ],
+  "model": {
+   "cell_mm": 0.375,
+   "copper_cells": 4241,
+   "islands": 20
+  }
+ },
+ "ts_atten.es": {
+  "electrodes": [
+   [
+    "R1024_1.1"
+   ],
+   [
+    "R1024_1.2"
+   ],
+   [
+    "C1024_1.2"
+   ],
+   [
+    "R1026_1.1"
+   ]
+  ],
+  "c_maxwell_f": [
+   [
+    5.38653e-13,
+    -7.70808e-15,
+    -9.81701e-15,
+    -5.13928e-13
+   ],
+   [
+    -7.70808e-15,
+    7.74991e-13,
+    -1.00783e-14,
+    -7.48656e-13
+   ],
+   [
+    -9.81701e-15,
+    -1.00783e-14,
+    5.87254e-13,
+    -5.62031e-13
+   ],
+   [
+    -5.13928e-13,
+    -7.48656e-13,
+    -5.62031e-13,
+    2.09735e-12
+   ]
+  ],
+  "warnings": [
+   "the window cuts the copper of /CH1/ATTEN_50X_OUT, /CH1/ATTEN_50X_IN: the result is that of the copper inside it, and a larger window gives another one (on the board windows of validation/parasitics.md, 0.5 mm more on each side moved C by up to 85 % and DC R by up to 38 %); draw the window around the whole node or current path where that matters"
+  ],
+  "model": {
+   "cell_mm": 0.375,
+   "copper_cells": 1514,
+   "islands": 9
+  }
+ },
+ "ts_bufin.es": {
+  "electrodes": [
+   [
+    "U1009_1.2"
+   ],
+   [
+    "U1009_1.11"
+   ],
+   [
+    "U1009_1.1"
+   ],
+   [
+    "U1009_1.5"
+   ],
+   [
+    "U1009_1.17"
+   ]
+  ],
+  "c_maxwell_f": [
+   [
+    7.79655e-13,
+    -4.69774e-17,
+    -1.10072e-14,
+    -1.66271e-15,
+    -7.57796e-13
+   ],
+   [
+    -4.69774e-17,
+    1.11399e-13,
+    -3.66831e-17,
+    -8.05272e-16,
+    -1.09084e-13
+   ],
+   [
+    -1.10072e-14,
+    -3.66831e-17,
+    3.87524e-13,
+    -1.04185e-15,
+    -3.72045e-13
+   ],
+   [
+    -1.66271e-15,
+    -8.05272e-16,
+    -1.04185e-15,
+    1.26955e-11,
+    -1.26484e-11
+   ],
+   [
+    -7.57796e-13,
+    -1.09084e-13,
+    -3.72045e-13,
+    -1.26484e-11,
+    1.41647e-11
+   ]
+  ],
+  "warnings": [
+   "the window cuts the copper of -5V, +5V, /CH1/BUF_OUT: the result is that of the copper inside it, and a larger window gives another one (on the board windows of validation/parasitics.md, 0.5 mm more on each side moved C by up to 85 % and DC R by up to 38 %); draw the window around the whole node or current path where that matters"
+  ],
+  "model": {
+   "cell_mm": 0.4375,
+   "copper_cells": 3489,
+   "islands": 30
+  }
+ },
+ "vna_lo1.ms": {
+  "r_dc_ohm": [
+   [
+    0.00182798,
+    0.0
+   ],
+   [
+    0.0,
+    0.000395272
+   ]
+  ],
+  "l_dc_h": [
+   [
+    1.00118e-09,
+    -3.88297e-11
+   ],
+   [
+    -3.88297e-11,
+    8.02206e-10
+   ]
+  ],
+  "warnings": [
+   "the window cuts the copper of GND, /1.LO/3V3_LDO1_LO1: the result is that of the copper inside it, and a larger window gives another one (on the board windows of validation/parasitics.md, 0.5 mm more on each side moved C by up to 85 % and DC R by up to 38 %); draw the window around the whole node or current path where that matters"
+  ],
+  "model": {
+   "cell_mm": 0.5,
+   "copper_cells": 4186,
+   "islands": 9
+  }
+ },
+ "vna_rf_via.es": {
+  "electrodes": [
+   [
+    "IC16.13"
+   ],
+   [
+    "IC16.12"
+   ]
+  ],
+  "c_maxwell_f": [
+   [
+    9.41441e-13,
+    -9.36611e-13
+   ],
+   [
+    -9.36611e-13,
+    1.13494e-12
+   ]
+  ],
+  "warnings": [
+   "the window cuts the copper of /Attenuator Amp Switches/RF_HBLB_PORT1: the result is that of the copper inside it, and a larger window gives another one (on the board windows of validation/parasitics.md, 0.5 mm more on each side moved C by up to 85 % and DC R by up to 38 %); draw the window around the whole node or current path where that matters"
+  ],
+  "model": {
+   "cell_mm": 0.25,
+   "copper_cells": 1421,
+   "islands": 10
+  }
+ }
+}

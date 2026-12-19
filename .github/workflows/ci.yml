@@ -24,7 +24,7 @@
 #   parasitics          kisi parasitics on its coupons against FastCap 2.0, FastHenry 3.0.1 and analytic values at every
 #                       accuracy preset (validation/parasitics/coupons.py: the stored results and data/accuracy.json);
 #                       the two solvers built from source at pinned commits (cached) and the stored references
-#                       recomputed with them
+#                       recomputed with them; kisi's stored results on the board windows (tools/golden.py parasitics)
 #   refpage             the reference pages build (3D via cases, 2D cross-sections)
 #   docs                the documentation PDF builds (tools/docs_pdf.py; also the link and heading check of docs/)
 #   upstream            Forstén's solver in third_party/ is upstream's tree, unchanged
@@ -114,7 +114,7 @@ jobs:
       FULL: ${{ needs.changes.outputs.full }}
       BUILD: ${{ needs.changes.outputs.rust == 'true' || needs.changes.outputs.viewer == 'true' || needs.changes.outputs.advanced == 'true' || needs.changes.outputs.cli == 'true' || needs.changes.outputs.solver == 'true' || needs.changes.outputs.models == 'true' || needs.changes.outputs.export == 'true' || needs.changes.outputs.parasitics == 'true' }}
       BUNDLES: ${{ needs.changes.outputs.viewer == 'true' || needs.changes.outputs.advanced == 'true' || needs.changes.outputs.cli == 'true' || needs.changes.outputs.solver == 'true' }}
-      EXAMPLES: ${{ needs.changes.outputs.viewer == 'true' || needs.changes.outputs.advanced == 'true' || needs.changes.outputs.cli == 'true' || needs.changes.outputs.solver == 'true' || needs.changes.outputs.models == 'true' || needs.changes.outputs.export == 'true' }}
+      EXAMPLES: ${{ needs.changes.outputs.viewer == 'true' || needs.changes.outputs.advanced == 'true' || needs.changes.outputs.cli == 'true' || needs.changes.outputs.solver == 'true' || needs.changes.outputs.models == 'true' || needs.changes.outputs.export == 'true' || needs.changes.outputs.parasitics == 'true' }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -236,6 +236,7 @@ jobs:
           python3 -I validation/parasitics/coupons.py compare target/release/kisi --strict
           python3 -I validation/parasitics/coupons.py references --check \
             --fastcap ~/parasitics-solvers/fastcap --fasthenry ~/parasitics-solvers/fasthenry
+          python3 tools/golden.py parasitics target/release/kisi examples
       # the install in its own step (package downloads varied a lot between runs); the KiCad project check
       # (compare.py --kicad, kicad-cli and ERC) runs locally only – the KiCad PPA download stalled too often in CI
       - name: Package cache (ngspice)

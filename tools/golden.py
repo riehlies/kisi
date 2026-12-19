@@ -12,6 +12,10 @@
       both boards (`kisi-validate via-case --sweep`): how many can be cut out, per board, per reason and per net
       class, against validation/golden/viacase.json; fails when a share of exportable vias drops (a rise asks for
       --update)
+  golden.py parasitics <kisi> <examples dir> [--update] [--only ts_atten,…]
+      `kisi parasitics` on the board windows of validation/parasitics/windows.py (ThunderScope, LibreVNA) at
+      `--accuracy standard`: the capacitance matrix (es) and the DC R and L matrices (ms) of every window,
+      against validation/golden/parasitics.json
   golden.py diff <stored.json> <new.json>
       compares two JSON files with the same rules
 
@@ -29,6 +33,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GOLDEN = os.path.join(ROOT, "validation", "golden")
 VIAS = os.path.join(ROOT, "validation", "fdtd", "results", "kisi_models.json")
 VIACASE = os.path.join(GOLDEN, "viacase.json")
+PARASITICS = os.path.join(GOLDEN, "parasitics.json")
 # board key, file stem, rail for the PDN analysis
 BOARDS = [("ts", "Thunderscope_Rev5.3", "+1V0"), ("vna", "VNA", "+3V3")]
 COMMANDS = {
@@ -235,6 +240,39 @@ def viacase(exe, ex, update):
     return len(bad) + len(better)
 
 
+def parasitics(kisi, ex, update, only):
+    """kisi parasitics on the validation windows (es and ms at standard)"""
+    sys.path.insert(0, os.path.join(ROOT, "validation", "parasitics"))
+    import windows
+    new, rows = {}, []
+    for name, w in windows.WINDOWS.items():
+        if only and name not in only:
+            continue
+        stages = (["es"] if "electrodes" in w else []) + (["ms"] if "ports" in w else [])
+        for stage in stages:
+            args = windows.kisi_args(name, w, stage, ["--accuracy", "standard"])
+            args[1] = os.path.relpath(os.path.join(ex, os.path.basename(args[1])), ROOT)
+            t0 = time.time()
+            r = subprocess.run([kisi] + args, capture_output=True, text=True, cwd=ROOT)
+            secs = time.time() - t0
+            out = json.loads(r.stdout) if r.stdout.strip().startswith("{") else {"error": r.stderr[-400:]}
+            keep = {k: out[k] for k in ("error", "electrodes", "c_maxwell_f", "r_dc_ohm", "l_dc_h", "warnings") if k in out}
+            keep["model"] = {k: out.get("model", {}).get(k) for k in ("cell_mm", "copper_cells", "islands")}
+            new[f"{name}.{stage}"] = norm(keep)
+            rows.append(f"| {name}.{stage} | {secs:.1f} s |")
+    summary(["### kisi parasitics on the board windows", "", "| window | time |", "|---|---|"] + rows)
+    stored = load(PARASITICS)
+    if only and stored:
+        stored = {k: v for k, v in stored.items() if k in new}
+    if update and only:
+        merged = load(PARASITICS) or {}
+        merged.update(new)
+        dump(merged, PARASITICS)
+        print("parasitics: stored")
+        return 0
+    return report("parasitics", stored, new, update, PARASITICS)
+
+
 def main():
     a = sys.argv[1:]
     update = "--update" in a
@@ -246,6 +284,8 @@ def main():
         bad = vias(os.path.abspath(pos[1]), update)
     elif pos[:1] == ["viacase"] and len(pos) == 3:
         bad = viacase(os.path.abspath(pos[1]), pos[2], update)
+    elif pos[:1] == ["parasitics"] and len(pos) == 3:
+        bad = parasitics(os.path.abspath(pos[1]), pos[2], update, only)
     elif pos[:1] == ["diff"] and len(pos) == 3:
         bad = report("diff", norm(load(pos[1])), norm(load(pos[2])), False, pos[1])
     else:

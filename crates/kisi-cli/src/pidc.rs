@@ -10,7 +10,10 @@
 //! the cell / 2^N raster (as fits in `--max-fine` unknowns, default 2 M), tracks narrower than 4 cells of
 //! the default raster as line conductors. `--auto N`: synthetic setups for the
 //! N largest supply pours of a board without a power configuration (the source the inductor – else connector,
-//! else IC – with the most pads on the net, the ICs on it as loads, 1 A split by pads).
+//! else IC – with the most pads on the net, the ICs on it as loads, 1 A split by pads). `--port PLUS,MINUS`
+//! (`REF.PAD` each, on one net): a single setup that draws 1 A at PLUS from the source MINUS, so that the drop
+//! in mV is the resistance between the two pads in mΩ – the DC reference of the board windows of `kisi
+//! parasitics` (validation/parasitics/windows.py, on a board cut to the window).
 
 use kisi_core::pi::{self, LoadSpec, PiParams, RailSetup, SourceSpec};
 use kisi_core::service::{self, Project};
@@ -75,6 +78,31 @@ fn auto_setups(board: &kisi_core::board::Board, n: usize) -> Vec<RailSetup> {
     out
 }
 
+/// `--port PLUS,MINUS`: 1 A drawn at the pad PLUS from the source pad MINUS, on their common net.
+fn port_setup(board: &kisi_core::board::Board, port: &str) -> RailSetup {
+    let pad = |name: &str| {
+        let (r, n) = name.rsplit_once('.').unwrap_or_else(|| die(&format!("--port: '{name}' is not REF.PAD")));
+        let p = board
+            .pads
+            .iter()
+            .find(|p| board.footprints[p.fp as usize].reference == r && p.number == n)
+            .unwrap_or_else(|| die(&format!("--port: pad '{name}' not found")));
+        (r.to_string(), n.to_string(), p.net)
+    };
+    let (plus, minus) = port.split_once(',').unwrap_or_else(|| die("--port PLUS,MINUS"));
+    let (a, b) = (pad(plus), pad(minus));
+    if a.2 != b.2 {
+        die("--port: the two pads are on different nets");
+    }
+    RailSetup {
+        net: board.nets[a.2 as usize].clone(),
+        voltage: 1.0,
+        sources: vec![SourceSpec { refdes: b.0, pads: vec![b.1] }],
+        loads: vec![LoadSpec { refdes: a.0, current: 1.0, pads: vec![a.1], origin: "port".into() }],
+        ground: false,
+    }
+}
+
 /// The reference drop (mV) of a rail in a `pi-refine` results file.
 fn stored_ref(file: &Value, rail: &str) -> Option<f64> {
     file["rails"].as_array()?.iter().find(|r| r["rail"] == rail)?["ref_drop_mv"].as_f64()
@@ -89,9 +117,12 @@ pub fn run(args: &[String]) {
         opt("--config").map(PathBuf::from).or_else(|| Some(service::config_path_for(&pcb)).filter(|p| p.is_file()))
     };
     let p = Project::load_with(&pcb, None, None, cfg.as_deref(), None).unwrap_or_else(|e| die(&e));
-    let setups: Vec<RailSetup> = match opt("--auto").and_then(|x| x.parse::<usize>().ok()) {
-        Some(n) => auto_setups(&p.board, n),
-        None => service::power_run(&p, None).unwrap_or_else(|e| die(&e)).solved.into_iter().map(|x| x.0).collect(),
+    let setups: Vec<RailSetup> = match (opt("--port"), opt("--auto").and_then(|x| x.parse::<usize>().ok())) {
+        (Some(port), _) => vec![port_setup(&p.board, &port)],
+        (None, Some(n)) => auto_setups(&p.board, n),
+        (None, None) => {
+            service::power_run(&p, None).unwrap_or_else(|e| die(&e)).solved.into_iter().map(|x| x.0).collect()
+        }
     };
     let want: Option<Vec<String>> = opt("--rails").map(|s| s.split(',').map(str::to_string).collect());
     let stored: Option<Value> = opt("--ref").map(|f| {

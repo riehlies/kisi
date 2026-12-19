@@ -108,49 +108,66 @@ pub fn run(board: &Board, args: &Args, format: Option<&str>, out: Option<&str>) 
         return Err("extraction window size must be finite".into());
     }
     let lossy = q.sigma_sm.unwrap_or(0.0) > 0.0 || board.stackup().dielectrics.iter().any(|d| d.loss_tangent > 0.0);
-    let mut s = q.settings(extent, lossy && (stage == Stage::Eqs || q.eqs_at_hz.is_some()));
+    let fastercap_deck = stage == Stage::Export && matches!(format, Some("fastercap" | "fastercap-layered"));
+    let electric = matches!(stage, Stage::Es | Stage::Eqs | Stage::Export) && (!selected.is_empty() || fastercap_deck);
+    let mut s = q.settings(extent, lossy && (stage == Stage::Eqs || q.eqs_at_hz.is_some()), electric);
     if layered_deck || external_cap {
         s.boundary = Boundary::Open;
     }
     let plating = q.plating_um.unwrap_or(kisi_pi::pi::PiParams::default().plating_um);
-    // the raster, the ports and the electrodes; without --cell-mm the cell is halved until the window's copper
-    // resolves (two nets in one cell, a barrel or a pad without its own cells)
-    let preset_cell = s.cell;
+    // the nets that carry port current: their edges and barrels are where the magnetic raster refines
+    let interest: std::collections::HashSet<u32> = pairs
+        .iter()
+        .flat_map(|&(a, b)| [a, b])
+        .filter_map(|name| find(name).ok())
+        .flat_map(|t| t.pad_indices.iter())
+        .filter_map(|&i| region.pads.iter().find(|c| c.source_index == i).map(|c| c.geometry.net))
+        .collect();
+    // the raster, the ports and the electrodes; without --raster-levels the raster is refined a level further
+    // until the window's copper resolves (a barrel or a pad without its own copper cells)
+    let preset_levels = s.levels;
     let (mesh, ports, labels) = loop {
-        let built = mesh::build(
-            &region,
-            board.stackup(),
-            s.cell,
-            plating,
-            s.contact == PortContact::Area,
-            s.refine > 0 || q.check_convergence,
-            s.spread_vias,
-        )
-        .and_then(|mesh| {
-            let ports = pairs
-                .iter()
-                .map(|&(a, b)| magnetic::Port::from_terminals(&mesh, find(a)?, find(b)?, s.contact))
-                .collect::<Result<Vec<_>, String>>()?;
-            let labels =
-                (!selected.is_empty()).then(|| electric::Electrodes::from_terminals(&mesh, &selected)).transpose()?;
-            Ok((mesh, ports, labels))
-        });
+        let spec = mesh::RasterSpec {
+            cell: s.cell,
+            levels: s.levels,
+            magnetic_levels: s.magnetic_levels,
+            interest: &interest,
+        };
+        let built =
+            mesh::build(&region, board.stackup(), &spec, plating, s.contact == PortContact::Area, s.spread_vias)
+                .and_then(|mesh| {
+                    let ports = pairs
+                        .iter()
+                        .map(|&(a, b)| magnetic::Port::from_terminals(&mesh, find(a)?, find(b)?, s.contact))
+                        .collect::<Result<Vec<_>, String>>()?;
+                    let labels = (!selected.is_empty())
+                        .then(|| electric::Electrodes::from_terminals(&mesh, &selected))
+                        .transpose()?;
+                    Ok((mesh, ports, labels))
+                });
         match built {
-            Err(e) if q.cell_mm.is_none() && e.contains(mesh::FINER) && s.cell / 2.0 >= mesh::MIN_AUTO_CELL_MM => {
-                s.cell /= 2.0
+            Err(e)
+                if q.raster_levels.is_none()
+                    && e.contains(mesh::FINER)
+                    && s.levels < mesh::MAX_AUTO_LEVELS
+                    && s.cell / f64::from(1u32 << (s.levels + 1)) >= mesh::MIN_AUTO_CELL_MM =>
+            {
+                s.levels += 1;
+                s.magnetic_levels += 1;
             }
             other => break other?,
         }
     };
-    if s.cell < preset_cell {
+    if s.levels > preset_levels {
         warnings.push(json!(format!(
-            "the raster cell was reduced from {preset_cell:.4} to {:.4} mm to resolve the window's copper",
-            s.cell
+            "the raster was refined to {} levels (finest cell {:.4} mm) to resolve the window's copper",
+            s.levels, mesh.fine.cell
         )));
     }
 
     result["model"] = json!({
         "accuracy": q.accuracy(), "bounds_mm": bounds, "cell_mm": s.cell,
+        "raster_levels": s.magnetic_levels, "finest_cell_mm": mesh.fine.cell,
         "copper_cells": mesh.sites.len(), "islands": mesh.islands,
         "via_plating_um": plating, "copper_resistivity_ohm_m": mesh.rho,
         "cut_candidates": region.tracks.iter().filter(|x| x.extends_outside_window).count()
@@ -192,7 +209,6 @@ pub fn run(board: &Board, args: &Args, format: Option<&str>, out: Option<&str>) 
             ));
         }
     }
-    let electric = matches!(stage, Stage::Es | Stage::Eqs | Stage::Export) && (!selected.is_empty() || fastercap);
     let mut capacitance = None;
     let mut eqs_model = None;
     let mut electrodes = None;
@@ -221,8 +237,8 @@ pub fn run(board: &Board, args: &Args, format: Option<&str>, out: Option<&str>) 
             "method": if layered_deck { "Raster conductor and dielectric interface panels" } else if fastercap {
                 "Raster conductor surfaces in homogeneous air"
             } else { "Layered finite-volume electric field" },
-            "voxels_xyz": field.size(), "air_mm": s.air,
-            "xy_refinement_level": s.refine,
+            "columns": field.size()[0], "z_slabs": field.size()[1], "voxels": field.size()[2], "air_mm": s.air,
+            "xy_refinement_level": field.levels,
             "outer_boundary": if fastercap { "infinity" } else if s.boundary == Boundary::Open {
                 "open approximation (graded air and monopole Robin boundary)"
             } else { "zero potential on the bounding box" },
@@ -236,7 +252,7 @@ pub fn run(board: &Board, args: &Args, format: Option<&str>, out: Option<&str>) 
             let (c, upstream) = external::capacitance(report, mesh.islands, labels.names.len())?;
             result["model"]["electric"] = json!({
                 "method": "JKU FasterCap with layered conductor and dielectric panels",
-                "solver": "fastercap", "outer_boundary": "infinity", "xy_refinement_level": s.refine,
+                "solver": "fastercap", "outer_boundary": "infinity", "xy_refinement_level": field.levels,
                 "unselected_islands": "floating, zero net terminal charge", "upstream": upstream,
             });
             result["c_maxwell_f"] =
@@ -297,7 +313,7 @@ pub fn run(board: &Board, args: &Args, format: Option<&str>, out: Option<&str>) 
                     .map(|(row, other)| row.iter().zip(other).map(|(this, other)| this - other.re).collect())
                     .collect();
                 result["model"]["electric"]["convergence"] = json!({
-                    "other_level": other, "other_voxels_xyz": field.size(), "c_delta_f": delta,
+                    "other_level": field.levels, "other_voxels": field.size()[2], "c_delta_f": delta,
                 });
             }
             if s.boundary == Boundary::Grounded && small_coupling(&matrix) {
@@ -402,8 +418,12 @@ pub fn run(board: &Board, args: &Args, format: Option<&str>, out: Option<&str>) 
         }
         rl_model = Some(m.rl);
     }
+    let mut port_islands = vec![false; mesh.islands];
+    for p in &ports {
+        port_islands[mesh.sites[p.a].island] = true;
+    }
     let ac_resolved_hz =
-        magnetic_sweep.then(|| accuracy::skin_resolved_hz(&mesh, layout.depth, layout.width, mesh.rho));
+        magnetic_sweep.then(|| accuracy::skin_resolved_hz(&mesh, layout.depth, layout.width, mesh.rho, &port_islands));
     if let (Some(limit), Some(f)) = (ac_resolved_hz, q.frequencies.as_deref().and_then(|f| f.last())) {
         if *f > limit {
             warnings.push(json!(format!(

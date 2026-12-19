@@ -1,7 +1,7 @@
 //! Wire formats for the optional external field solvers. Only CLI hosts launch processes.
 
 use crate::magnetic::{FilamentLayout, Matrix, Port};
-use crate::mesh::{Edge, Mesh, MM};
+use crate::mesh::{Mesh, MM};
 use kisi_board::num::Cx;
 use kisi_sparse::RealCholesky;
 use serde::{Deserialize, Serialize};
@@ -209,15 +209,14 @@ impl MagneticPorts {
             })
             .collect();
         let sigma = 1.0 / mesh.rho;
-        let occupied: BTreeSet<_> =
-            if edge_grading { mesh.sites.iter().map(|s| (s.layer, s.net, s.xy)).collect() } else { BTreeSet::new() };
         let (segments, subdivisions): (Vec<_>, Vec<_>) = mesh
             .edges
             .iter()
             .map(|edge| {
                 let (w, h, nw, nh, width_ratio, height_ratio) = if mesh.sites[edge.a].layer == mesh.sites[edge.b].layer
                 {
-                    let width_ratio = if edge_grading && exposed(mesh, &occupied, edge) { 2.0 } else { 1.0 };
+                    let width_ratio =
+                        if edge_grading && (mesh.exposed(edge.a) || mesh.exposed(edge.b)) { 2.0 } else { 1.0 };
                     (
                         edge.width,
                         edge.thickness,
@@ -283,18 +282,6 @@ impl MagneticPorts {
             .collect();
         Ok((matrices, report.provenance))
     }
-}
-
-fn exposed(mesh: &Mesh<'_>, occupied: &BTreeSet<(usize, u32, usize)>, edge: &Edge) -> bool {
-    let nx = mesh.grid.nx;
-    let along_x = mesh.sites[edge.a].xy / nx == mesh.sites[edge.b].xy / nx;
-    [edge.a, edge.b].into_iter().any(|i| {
-        let s = mesh.sites[i];
-        let [coord, limit, step] = if along_x { [s.xy / nx, mesh.grid.ny, nx] } else { [s.xy % nx, nx, 1] };
-        coord == 0
-            || coord + 1 == limit
-            || [s.xy - step, s.xy + step].into_iter().any(|xy| !occupied.contains(&(s.layer, s.net, xy)))
-    })
 }
 
 #[cfg(test)]

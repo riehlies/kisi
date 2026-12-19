@@ -12,11 +12,16 @@ mod krylov;
 mod strands;
 mod volume;
 
-const MAX_MS_BRANCHES: usize = 2_500;
+/// Branches of the DC (MS) solve: the conductance graph is sparse; up to `DENSE_MS_BRANCHES` the partial
+/// inductances are summed pair by pair, above it through the compressed operator (`far`).
+const MAX_MS_BRANCHES: usize = 200_000;
+const DENSE_MS_BRANCHES: usize = 3_000;
 const MAX_MQS_FILAMENTS: usize = 650;
 /// The far-field ratio of the compressed operator when it is chosen automatically (`--mqs-far-angle`).
 pub(super) const AUTO_FAR_ANGLE: f64 = 0.25;
-const MAX_COMPRESSED_FILAMENTS: usize = 4096;
+/// The far-field ratio the automatic choice widens to on large windows.
+const WIDE_FAR_ANGLE: f64 = 0.4;
+const MAX_COMPRESSED_FILAMENTS: usize = 400_000;
 
 pub(super) struct Port<'a> {
     pub plus: &'a str,
@@ -42,7 +47,7 @@ impl<'a> Port<'a> {
         };
         let (i, j) = (single(a)?, single(b)?);
         if i == j {
-            return Err(format!("port {},{} has one raster contact; reduce --cell-mm", a.name, b.name));
+            return Err(format!("port {},{} has one raster contact; {}", a.name, b.name, crate::mesh::FINER));
         }
         if mesh.sites[i].island != mesh.sites[j].island {
             return Err(format!("port {},{} has no galvanic path inside --bounds", a.name, b.name));
@@ -53,7 +58,7 @@ impl<'a> Port<'a> {
         let area = |t: &Terminal<'_>| mesh.pad_areas.get(&t.pad_indices[0]).filter(|_| contact == PortContact::Area);
         if let (Some(positive), Some(negative)) = (area(a), area(b)) {
             if positive.iter().any(|&(node, _)| negative.iter().any(|&(other, _)| node == other)) {
-                return Err("RL port pad areas overlap on the raster; reduce --cell-mm".into());
+                return Err(format!("RL port pad areas overlap on the raster; {}", crate::mesh::FINER));
             }
         }
         if area(a).is_some() || area(b).is_some() {
@@ -64,7 +69,11 @@ impl<'a> Port<'a> {
                     continue;
                 };
                 if area.iter().any(|&(node, _)| mesh.sites[node].island != mesh.sites[i].island) {
-                    return Err(format!("RL terminal '{}' spans separate copper islands; reduce --cell-mm", p.name));
+                    return Err(format!(
+                        "RL terminal '{}' spans separate copper islands; {}",
+                        p.name,
+                        crate::mesh::FINER
+                    ));
                 }
                 let total: f64 = area.iter().map(|(_, weight)| weight).sum();
                 injection.extend(area.iter().map(|&(node, weight)| (node, sign * weight / total)));
@@ -103,7 +112,7 @@ impl Filament {
     }
 
     fn new(mesh: &Mesh<'_>, edge: Edge, depth: Slice, lateral: Slice) -> Self {
-        let (mut a, mut b) = (mesh.point(edge.a), mesh.point(edge.b));
+        let (mut a, mut b) = (edge.from, edge.to);
         if lateral.centre != 0.0 {
             let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
             let scale = edge.width * lateral.centre / dx.hypot(dy);
@@ -217,9 +226,16 @@ fn slices(n: usize, surface: bool) -> impl Iterator<Item = Slice> {
     })
 }
 
-fn filaments<'a>(mesh: &'a Mesh<'_>, layout: FilamentLayout) -> impl Iterator<Item = Filament> + 'a {
+/// The filaments of every branch: `layout.depth` × `layout.width` on the sheet branches of islands that carry
+/// port current (`driven`), one on the others – they carry only induced currents, whose distribution
+/// across the sheet the raster resolves – and on barrels.
+fn filaments<'a>(
+    mesh: &'a Mesh<'_>,
+    layout: FilamentLayout,
+    driven: &'a [bool],
+) -> impl Iterator<Item = Filament> + 'a {
     mesh.edges.iter().flat_map(move |&e| {
-        let planar = mesh.sites[e.a].layer == mesh.sites[e.b].layer;
+        let planar = mesh.sites[e.a].layer == mesh.sites[e.b].layer && driven[mesh.sites[e.a].island];
         let depth = if planar { layout.depth } else { 1 };
         let width = if planar { layout.width } else { 1 };
         slices(depth, layout.surface)
@@ -276,51 +292,60 @@ pub(super) fn dc(mesh: &Mesh<'_>, ports: &[Port<'_>], volume: bool) -> Result<Rl
         .map(|e| Filament::new(mesh, e, Slice::WHOLE, Slice::WHOLE))
         .collect();
     if f.len() > MAX_MS_BRANCHES {
-        return Err(format!("MS branch count exceeds {MAX_MS_BRANCHES}; increase --cell-mm or reduce --bounds"));
+        return Err(format!(
+            "the DC (MS) solve of this window needs more than {MAX_MS_BRANCHES} copper branches; choose a smaller --bounds or a coarser --accuracy"
+        ));
     }
     let (indices, n) = voltage_indices(mesh, Some(&active));
     let mut stamps = Vec::new();
     for b in &f {
         for (a, c) in [(indices[b.a], indices[b.b]), (indices[b.b], indices[b.a])] {
             if a != NONE {
-                stamps.push((a, a, 1.0 / b.r, 0.0));
-                if c != NONE {
-                    stamps.push((a, c, -1.0 / b.r, 0.0));
+                stamps.push((a, a, 1.0 / b.r));
+                if c != NONE && a >= c {
+                    stamps.push((a, c, -1.0 / b.r));
                 }
             }
         }
     }
-    let lu = ComplexLu::new(n, &stamps).map_err(|e| format!("DC copper conductance factorisation failed ({e})"))?;
-    let rhs: Vec<_> = ports.iter().map(|p| source(n, &indices, p, 0, 1.0)).collect();
-    let v = lu.solve(&rhs).map_err(|e| format!("DC copper solve failed ({e})"))?;
-    let u: Vec<Vec<f64>> = v
+    let graph = kisi_sparse::RealCholesky::from_lower(n, stamps)
+        .map_err(|e| format!("DC copper conductance factorisation failed ({e})"))?;
+    let u: Vec<Vec<f64>> = ports
         .iter()
-        .map(|column| {
-            let voltage = |i: usize| if indices[i] == NONE { 0.0 } else { column[indices[i]].0 };
-            f.iter().map(|b| (voltage(b.a) - voltage(b.b)) / b.r).collect()
+        .map(|p| {
+            let rhs = source(n, &indices, p, 0, 1.0).into_iter().map(|v| v.0);
+            let v = graph.solve(rhs).map_err(|e| format!("DC copper solve failed ({e})"))?;
+            let voltage = |i: usize| if indices[i] == NONE { 0.0 } else { v[indices[i]] };
+            Ok(f.iter().map(|b| (voltage(b.a) - voltage(b.b)) / b.r).collect())
         })
-        .collect();
+        .collect::<Result<_, String>>()?;
 
-    // Project pair contributions directly onto the port matrix without storing a branch matrix.
+    // Project the partial inductances onto the ports' DC currents: pair by pair for small graphs, else
+    // with the hierarchical far-field operator of the MQS solve.
     let p = ports.len();
     let mut l = vec![vec![0.0; p]; p];
     let mut r = l.clone();
-    let mut lu = vec![vec![0.0; f.len()]; p];
-    for (i, a) in f.iter().enumerate() {
-        for (j, b) in f[..=i].iter().enumerate() {
-            let value = a.partial_l(b, volume);
-            for k in 0..p {
-                lu[k][i] += value * u[k][j];
-                if i != j {
-                    lu[k][j] += value * u[k][i];
+    let flux: Vec<Vec<f64>> = if f.len() <= DENSE_MS_BRANCHES {
+        let mut lu = vec![vec![0.0; f.len()]; p];
+        for (i, a) in f.iter().enumerate() {
+            for (j, b) in f[..=i].iter().enumerate() {
+                let value = a.partial_l(b, volume);
+                for k in 0..p {
+                    lu[k][i] += value * u[k][j];
+                    if i != j {
+                        lu[k][j] += value * u[k][i];
+                    }
                 }
             }
         }
-    }
+        lu
+    } else {
+        far::Coupling::product(&f, volume, AUTO_FAR_ANGLE, u.clone())?
+    };
     for i in 0..p {
         for j in 0..=i {
             let rij = f.iter().enumerate().map(|(k, b)| u[i][k] * b.r * u[j][k]).sum();
-            let lij = u[i].iter().zip(&lu[j]).map(|(a, b)| a * b).sum();
+            let lij = u[i].iter().zip(&flux[j]).map(|(a, b)| a * b).sum();
             r[i][j] = rij;
             r[j][i] = rij;
             l[i][j] = lij;
@@ -362,6 +387,8 @@ pub(super) struct MqsStats {
     pub filaments: usize,
     pub near_pairs: usize,
     pub far_blocks: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub far_angle: Option<f64>,
 }
 
 impl Dense {
@@ -439,7 +466,11 @@ impl Mqs {
         let (f, indices, nv) = if let Some(grid) = layout.strands {
             strands::build(mesh, ports, layout, grid, cap)?
         } else {
-            let f: Vec<_> = filaments(mesh, layout).take(cap + 1).collect();
+            let mut driven = vec![false; mesh.islands];
+            for p in ports {
+                driven[mesh.sites[p.a].island] = true;
+            }
+            let f: Vec<_> = filaments(mesh, layout, &driven).take(cap + 1).collect();
             if f.len() > cap {
                 return Err(format!("MQS needs more than {cap} filaments; use --mqs-solver compressed or reduce the window or filament count"));
             }
@@ -449,8 +480,17 @@ impl Mqs {
         let nf = f.len();
         let rhs = ports.iter().map(|p| source(nf + nv, &indices, p, nf, -1.0)).collect();
         let far_angle = layout.far_angle.or((layout.auto && nf > MAX_MQS_FILAMENTS).then_some(AUTO_FAR_ANGLE));
-        let operator = if let Some(angle) = far_angle {
-            Operator::Compressed(Box::new(compressed::Compressed::new(&f, &indices, nv, layout.volume, angle)?))
+        let operator = if let Some(mut angle) = far_angle {
+            // automatic: a wider far field when the near pairs exceed their budget at the default angle
+            let built = loop {
+                match compressed::Compressed::new(&f, &indices, nv, layout.volume, angle) {
+                    Err(e) if layout.auto && angle < WIDE_FAR_ANGLE && e.contains(far::BUDGET) => {
+                        angle = WIDE_FAR_ANGLE
+                    }
+                    other => break other?,
+                }
+            };
+            Operator::Compressed(Box::new(built))
         } else {
             Operator::Dense(Dense::new(&f, &indices, nv, layout.volume)?)
         };
@@ -485,7 +525,11 @@ impl Mqs {
             Operator::Dense(s) => ("dense", (s.inductance.len(), 0)),
             Operator::Compressed(s) => ("compressed", s.counts()),
         };
-        MqsStats { solver, filaments: self.filaments.len(), near_pairs, far_blocks }
+        let far_angle = match &self.operator {
+            Operator::Compressed(s) => Some(s.angle),
+            Operator::Dense(_) => None,
+        };
+        MqsStats { solver, filaments: self.filaments.len(), near_pairs, far_blocks, far_angle }
     }
 
     fn port_response(&self, ports: &[Port<'_>], columns: &[Vec<(f64, f64)>]) -> Matrix {

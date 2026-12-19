@@ -72,10 +72,10 @@ kisi <command> <board.kicad_pcb> [options] – JSON on stdout
                    subcircuit or a FasterCap deck)] [--frequencies HZ,… (mqs, eqs, mqs-spice)]
                    [--accuracy fast|standard|fine (default standard)] [--boundary open|grounded
                    (default open)] [--format spice|mqs-spice|fastercap|fastercap-layered] [--out PATH]
-                   expert (docs/cli.md): [--cell-mm MM] [--air-mm MM] [--refine-xy 0-3]
-                   [--check-convergence] [--plating-um UM] [--filaments N] [--width-filaments N]
-                   [--surface-filaments] [--separate-filaments] [--filament-axis x|y]
-                   [--length-filaments N] [--edge-filaments] [--via-filaments N]
+                   expert (docs/cli.md): [--cell-mm MM] [--raster-levels 0-6] [--air-mm MM]
+                   [--refine-xy 0-4] [--check-convergence] [--plating-um UM] [--filaments N]
+                   [--width-filaments N] [--surface-filaments] [--separate-filaments]
+                   [--filament-axis x|y] [--length-filaments N] [--edge-filaments] [--via-filaments N]
                    [--port-contact point|area] [--volume-inductance] [--via-contact centre|annulus]
                    [--mqs-solver dense|compressed|fasterhenry] [--mqs-far-angle RATIO]
                    [--mqs-current-port N] [--mqs-reference FILE] [--electric-solver
@@ -284,8 +284,9 @@ Complex numbers are `[re, im]`; matrices are rows of columns. `model` says how t
 cell, copper cells, islands, electric grid and boundary, filaments, solver, contacts) and `warnings` what limits
 it. `stackup_used` as in the other commands.
 
-**Accuracy.** `--accuracy fast|standard|fine` (default `standard`) chooses the raster cell, the local refinement of
-the electric grid at copper edges and the filaments of the magnetic solve together; `fine` takes several times
+**Accuracy.** `--accuracy fast|standard|fine` (default `standard`) chooses the raster cell, its local refinement
+(of the electric grid at copper edges, of the magnetic raster along the ports' copper) and the filaments of the
+magnetic solve together; `fine` takes several times
 longer. `--boundary open` (default) puts the window in open space (graded air around it, a Robin condition at the
 outer faces); `--boundary grounded` encloses it in a grounded box a little larger than the window, which takes
 most of the fringing field: small couplings (below a tenth of the self capacitance) then come out far too low, and
@@ -308,9 +309,10 @@ For validation and studies of one setting; each overrides what `--accuracy` chos
 
 | Option | Meaning |
 |---|---|
-| `--cell-mm MM` | the copper raster's cell (default: the window's longer side / 16, 0.1–0.5 mm; `fine` / 24, 0.05–0.5 mm; halved, with a warning, until two nets no longer share a cell and every pad and barrel has cells of its own – down to 0.02 mm). Given, it is kept, and such a conflict is an error that names the place |
+| `--cell-mm MM` | the copper raster's base cell (default: the window's longer side / 16, 0.1–0.5 mm; `fine` / 24, 0.05–0.5 mm) |
+| `--raster-levels N` | 0–6 halvings of the base cell where the magnetic raster refines – where two nets share a cell, along the edges of the nets that carry port current and around their barrels (default `fast` 1, `standard` and `fine` 2; 0: the uniform raster, which `--separate-filaments` needs). Not given, it grows by one level, with a warning, until every pad and barrel has copper cells of its own |
 | `--air-mm MM` | air around the window (default: open 2 × the longer side, grounded ¼ of it) |
-| `--refine-xy N` | 0–3 levels of local XY refinement of the open electric grid at copper edges (default `fast` 1, `standard` and `fine` 2, one level less – with a warning – where the grid would exceed 400 000 voxels; 0 for the lossy EQS solve, which is direct and complex and limited to 32 000 unknowns) |
+| `--refine-xy N` | 0–4 halvings of the base cell in the open electric grid at copper edges (default `fast` 2, `standard` 3, `fine` 4; one level less – with a warning – where the grid would exceed 3 000 000 voxels; 0 for the lossy EQS solve, which is direct and complex and limited to 32 000 unknowns) |
 | `--check-convergence` | `es`: also solve the neighbouring refinement level and report the change of every entry, `model.electric.convergence.c_delta_f` |
 | `--plating-um UM` | via plating (default 25 µm, as the DC IR drop) |
 | `--filaments N` | filaments through the copper thickness (1–12, default 3) |
@@ -324,8 +326,8 @@ For validation and studies of one setting; each overrides what `--accuracy` chos
 | `--port-contact point\|area` | port current into the pad's centre cell or spread over the pad's copper (default `area`; drilled pads always at the centre) |
 | `--via-contact centre\|annulus` | a via barrel joins the copper sheet at its centre cell or over its plated annulus (default `annulus`) |
 | `--volume-inductance` | partial inductances of nearby parallel branches integrated over their cross-sections (instead of the regularised line kernel) |
-| `--mqs-solver dense\|compressed\|fasterhenry` | the MQS operator: dense (up to 650 filaments), compressed far field with GMRES (up to 4096), or an installed fasterhenry; default dense, compressed above 650 filaments |
-| `--mqs-far-angle RATIO` | the compressed operator's far-field ratio (0–0.4, default 0.25; 0: every pair exact) |
+| `--mqs-solver dense\|compressed\|fasterhenry` | the MQS operator: dense (up to 650 filaments), compressed far field with GMRES (up to 400 000 filaments and 8 million near pairs), or an installed fasterhenry; default dense, compressed above 650 filaments |
+| `--mqs-far-angle RATIO` | the compressed operator's far-field ratio (0–0.4, default 0.25, widened to 0.4 where the near pairs exceed their budget; 0: every pair exact) |
 | `--mqs-current-port N` | `mqs`: the branch currents for 1 A into port N (`mqs_currents`) |
 | `--mqs-reference FILE` | `--format mqs-spice`: compare the MQS solution with an external impedance sweep (JSON: `source`, `ports`, `relative_tolerance`, `frequencies_hz`, `z_rl_ohm`) in `model.mqs_reference` |
 | `--electric-solver finite-volume\|fastercap` | `es` and the electric part of an export by an installed JKU FasterCap (6.4 or newer, `KISI_FASTERCAP`) on the layered deck instead of kisi's finite volumes |

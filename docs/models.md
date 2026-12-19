@@ -136,14 +136,22 @@ the via's cage. Known limit: a via whose inner-layer exit has one plane close an
 few parts, a few millimetres to about 20 mm – for circuit simulation ([CLI](cli.md#parasitics)). It is local and
 quasi-static: no full-board extraction, no radiation or resonances of the board (a warning when the window is not
 well below a tenth of the wavelength).
-- **Copper:** the window's tracks, zones (clipped to it), pads and vias on the DC solver's square raster per copper
-  layer, with the copper fraction of every cell; via barrels with their plated annulus (25 µm by default).
+- **Copper:** the window's tracks, zones (clipped to it), pads and vias on an adaptive square raster per copper
+  layer: base cells of about a sixteenth of the window, split as a quadtree where the copper needs it – where two
+  nets share a cell, along the edges of the copper that carries port current, around its barrels – with
+  neighbouring cells one level apart at most. Every cell holds the copper fraction and centroid of each net in it
+  (nets closer than the finest cell stay apart); planes and large fills keep their base cells. Via barrels with
+  their plated annulus (25 µm by default).
 - **Capacitance (ES):** the Maxwell matrix of the selected pads by finite volumes in the layered dielectric – the
   laminate only inside the window, air around it –, by default with an open boundary (graded air and a Robin
-  condition at the outer faces), the grid refined locally at copper edges; copper not selected floats.
+  condition at the outer faces); the grid's columns form a quadtree refined at copper edges, its layers are graded
+  towards the copper; copper not selected floats.
 - **Resistance and inductance (MS, MQS):** the copper as a network of sheet branches (PEEC-like) with partial
-  inductances, at DC and per frequency with filaments through the thickness and across the width; port current
-  spread over SMD pads. With laminate loss: the admittance (EQS).
+  inductances, each branch at its copper's centroid; at DC and per frequency with filaments through the thickness
+  and across the width on the copper that carries port current (one per branch on copper that only carries induced
+  currents); port current spread over SMD pads. Where a cell meets two of half its size, the branches meet at a
+  node in the middle of that side, so that the raster stays exact for a uniform current in either direction. With
+  laminate loss: the admittance (EQS).
 - **Export:** a SPICE subcircuit (capacitance matrix and R–L network; the frequency-dependent R–L as a reduced
   passive network checked against the full solution), or the geometry as a FasterCap deck.
 
@@ -153,20 +161,20 @@ the example boards are still to come) the typical deviations are:
 
 | Quantity | fast | standard (default) | fine |
 |---|---|---|---|
-| capacitance, self and large couplings | 20 % | 8 % | 10 % |
-| small couplings (below a tenth of the self capacitance) | 25 % | 10 % | 10 % |
-| DC resistance | 5 % | 5 % | 15 % |
-| inductance | 20 % | 20 % | 20 % |
+| capacitance, self and large couplings | 8 % | 8 % | 6 % |
+| small couplings (below a tenth of the self capacitance) | 10 % | 10 % | 8 % |
+| DC resistance | 12 % | 10 % | 10 % |
+| inductance | 12 % | 8 % | 8 % |
 | AC resistance, up to `accuracy.r_ac.resolved_to_hz` | 15 % | 15 % | 15 % |
 
 Not usable as they come: **AC resistance above** the frequency the result reports (the filaments no longer resolve
 the skin depth; R comes out 25–70 % low at 10–100 MHz on the coupons, with a warning – on the coupons that frequency
 is about 70 kHz at `fast`, 250 kHz at `standard`, 2.5 MHz at `fine`); **small couplings with a grounded box**
-(`--boundary grounded`: 85 % low on the guard coupon, with a warning); **small couplings at `fast`** (20 % low).
-Capacitance comes out 5–10 % low at `standard` and `fine`; loop inductance depends on how copper only a few cells
-wide falls on the raster (−17 … +3 % on the buck-loop coupon). Real windows with planes on several layers can exceed
-the solvers' sizes (raster 96 000 cells, electric grid 400 000 voxels, 2 500 DC branches, 4 096 filaments); the
-command then says which limit and what to reduce.
+(`--boundary grounded`: 85 % low on the guard coupon, with a warning). Capacitance tends to come out low (up to
+9 % on the coupons; the finite volumes under-resolve the charge at copper edges and converge from below); DC
+resistance of a loop through vias is about 10 % above FastHenry's, whose vias are bars joined to the strips' centre
+lines. The solvers' sizes (electric grid 3 000 000 voxels, 200 000 DC branches, 400 000 filaments with 8 million
+near pairs) suit windows of a few to about 10 mm; above them the command says which limit and what to reduce.
 
 ## Lanes and the channel check
 - **Lanes:** `kisi_si::topology` follows nets through series resistors and AC-coupling capacitors from device to

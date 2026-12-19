@@ -1,21 +1,21 @@
 //! Finite-volume Laplace and electroquasistatic solves on one layered grid.
 
 mod iterative;
-use crate::mesh::{Components, Mesh, Site, MM, NONE};
+use crate::mesh::{Components, Leaf, Mesh, MM, NONE};
 use crate::options::Boundary;
 use crate::region::Terminal;
 use iterative::RealPcg;
+use kisi_board::geom::P;
 use kisi_board::num::{Cx, EPS0};
-use kisi_pi::pi::{fill_fraction, Grid};
 use kisi_sparse::{ComplexLu, ComplexPattern, RealCholesky, SymbolicLu};
 use std::fmt::Write;
 
 mod bem;
 
 const MAX_DIRECT: usize = 32_000;
-const MAX_OPEN: usize = 400_000;
+const MAX_OPEN: usize = 3_000_000;
 /// The advice of the grid-size error (`run` lowers a preset's refinement level on it).
-pub(super) const COARSER: &str = "increase --cell-mm or reduce --bounds/--air-mm";
+pub(super) const COARSER: &str = "choose a smaller --bounds, a coarser --accuracy or a smaller --air-mm";
 
 #[derive(Clone, Copy, PartialEq)]
 struct Material {
@@ -54,8 +54,9 @@ impl Electrodes {
             let island = mesh.sites[pads[0]].island;
             if pads.iter().any(|&p| mesh.sites[p].island != island) {
                 return Err(format!(
-                    "pad '{}' maps to separate copper islands; refine the mesh or select individual pads",
-                    t.name
+                    "pad '{}' maps to separate copper islands; {}, or select individual pads",
+                    t.name,
+                    crate::mesh::FINER
                 ));
             }
             if islands[island] == NONE {
@@ -97,160 +98,248 @@ fn graded_air(padding: f64, first: f64, count: usize) -> Vec<f64> {
     result
 }
 
-struct Axis {
-    edges: Vec<f64>,
-    widths: Vec<f64>,
-}
-
-impl Axis {
-    fn new(origin: f64, widths: Vec<f64>) -> Self {
-        let mut edges = Vec::with_capacity(widths.len() + 1);
-        edges.push(origin);
-        for &d in &widths {
-            edges.push(edges.last().unwrap() + d);
-        }
-        Self { edges, widths }
+/// Cell heights of a dielectric slab: `first` at both faces (where the copper is), growing by `GROWTH`
+/// towards the middle, at most `largest`.
+fn graded_slab(height: f64, first: f64, largest: f64) -> Vec<f64> {
+    let mut half = Vec::new();
+    let (mut sum, mut d) = (0.0, first.min(height));
+    while sum + d < 0.5 * height - 1e-12 {
+        half.push(d);
+        sum += d;
+        d = (d * GROWTH).min(largest);
     }
-
-    fn centre(&self, i: usize) -> f64 {
-        self.edges[i] + 0.5 * self.widths[i]
-    }
-}
-
-/// Split the two coarse columns (or rows) adjoining each resolved copper edge.
-/// Keep a tensor grid so the same conservative face flux is used on either side.
-fn xy_refinement(mesh: &Mesh<'_>, levels: u8) -> [Vec<usize>; 2] {
-    let [nx, ny] = [mesh.grid.nx, mesh.grid.ny];
-    let mut splits = [vec![1; nx], vec![1; ny]];
-    if levels == 0 {
-        return splits;
-    }
-    let mut occupied = vec![NONE; nx * ny * mesh.stack.n()];
-    for (i, site) in mesh.sites.iter().enumerate() {
-        occupied[site.layer * nx * ny + site.xy] = i;
-    }
-    let count = 1 << levels;
-    for site in &mesh.sites {
-        let i = site.layer * nx * ny + site.xy;
-        let coords = [site.xy % nx, site.xy / nx];
-        for (axis, (step, n)) in [(1, nx), (nx, ny)].into_iter().enumerate() {
-            let coord = coords[axis];
-            for neighbour in [coord.checked_sub(1), (coord + 1 < n).then_some(coord + 1)] {
-                let other = neighbour.map_or(NONE, |j| occupied[i - coord * step + j * step]);
-                if other == NONE || mesh.sites[other].island != site.island || site.fill < 1.0 {
-                    splits[axis][coord] = count;
-                    if let Some(j) = neighbour {
-                        splits[axis][j] = count;
-                    }
-                }
-            }
+    // the middle cell takes the rest (between the two graded halves)
+    let middle = height - 2.0 * sum;
+    let mut cells = half.clone();
+    if middle > 1e-12 * height {
+        if middle > largest * 1.5 {
+            let n = (middle / largest).ceil() as usize;
+            cells.extend(std::iter::repeat_n(middle / n as f64, n));
+        } else {
+            cells.push(middle);
         }
     }
-    splits
+    cells.extend(half.iter().rev());
+    cells
 }
 
-/// Re-sample cut copper cells from the original KiCad polygons while retaining their galvanic island.
-fn cut_copper(mesh: &Mesh<'_>, site: &Site, count: usize) -> Vec<f32> {
-    let h = mesh.grid.cell;
-    let grid = Grid {
-        x0: mesh.grid.x0 + (site.xy % mesh.grid.nx) as f64 * h,
-        y0: mesh.grid.y0 + (site.xy / mesh.grid.nx) as f64 * h,
-        cell: h / count as f64,
-        nx: count,
-        ny: count,
-    };
-    let polygons: Vec<_> = mesh.copper_shapes[&(site.layer, site.net)].iter().map(Vec::as_slice).collect();
-    let mut fill = vec![0.0; count * count];
-    fill_fraction(&grid, &polygons, 4, &mut fill);
-    // Preserve a contact for very narrow features already resolved by the coarse topology.
-    if fill.iter().all(|&f| f < 0.5) {
-        let largest = fill.iter_mut().max_by(|a, b| a.total_cmp(b)).unwrap();
-        *largest = 0.5;
-    }
-    fill
+/// The number of graded air cells from `first` to `padding` that grow by `GROWTH` at most.
+fn air_cells(padding: f64, first: f64) -> usize {
+    let n = (1.0 + padding * (GROWTH - 1.0) / first).ln() / GROWTH.ln();
+    (n.ceil() as usize).clamp(8, 48)
+}
+
+/// Growth of graded cells in z (dielectrics) and xy (air around the window).
+const GROWTH: f64 = 1.5;
+/// The thinnest z cell next to copper, as a fraction of the finest xy cell of the electric grid.
+const Z_ASPECT: f64 = 0.25;
+
+/// One column of the electric grid: a quadtree leaf over the window and the air around it, in the grid's
+/// finest cells from `Field::origin`.
+#[derive(Clone, Copy)]
+struct Column {
+    i: u32,
+    j: u32,
+    span: u32,
+    /// inside the raster's region (the stackup's dielectrics), else air
+    stack: bool,
+}
+
+/// Two columns sharing a side: `a` below `b` along `axis`, the shared side over grid lines `lo..hi` across it.
+#[derive(Clone, Copy)]
+struct Adjacent {
+    a: u32,
+    b: u32,
+    axis: u8,
+    lo: u32,
+    hi: u32,
 }
 
 /// Optional island ownership of each voxel is shared by the PDE and FasterCap reference export.
 pub(super) struct Field {
     slabs: Vec<Slab>,
-    xy: [Axis; 2],
-    border: usize,
+    columns: Vec<Column>,
+    adjacent: Vec<Adjacent>,
+    /// per adjacency between two small columns of a 2:1 side: the large column and the conductance (per
+    /// unit height, in units of the medium) its face gives up
+    compensation: Vec<Vec<(u32, f64)>>,
+    /// sides of columns on the outer boundary of the grid: (column, axis, on its high side)
+    exterior: Vec<(u32, u8, bool)>,
+    centre: [f64; 3],
+    origin: P,
+    /// the finest cell (mm)
+    h: f64,
     boundary: Boundary,
+    /// per voxel (`z * columns + column`): the copper island, or NONE
     metal: Vec<usize>,
-    stack_nx: usize,
-    stack_ny: usize,
+    /// halvings of the base cell at copper edges
+    pub levels: u8,
 }
 
 impl Field {
     pub fn new(mesh: &Mesh<'_>, air_mm: f64, boundary: Boundary, levels: u8) -> Result<Self, String> {
-        let h = mesh.grid.cell;
         let open = boundary == Boundary::Open;
+        let base_span = mesh.base_span;
+        let levels = levels.min(base_span.trailing_zeros() as u8);
+        // the electric grid's unit: its finest cell, `unit` cells of the raster's finest grid
+        let unit = base_span >> levels;
+        let h = mesh.fine.cell * unit as f64;
+        let base = (base_span / unit) as u32;
+        let (rx, ry) = (mesh.fine.nx / unit, mesh.fine.ny / unit);
         let max_voxels = if open { MAX_OPEN } else { MAX_DIRECT };
-        let border = if open { 7 } else { (air_mm / h).ceil() as usize };
-        let splits = xy_refinement(mesh, levels);
-        let stack_size = [splits[0].iter().sum::<usize>(), splits[1].iter().sum::<usize>()];
-        let [nx, ny] = stack_size.map(|n| n.saturating_add(border.saturating_mul(2)));
         let budget = || format!("electric grid exceeds {max_voxels} voxels; {}", COARSER);
-        if nx.saturating_mul(ny) > max_voxels {
+        // the air around the window: open – graded columns up to 8 base cells; grounded – base cells
+        let root = if open { base * 8 } else { base };
+        let air_units = (air_mm / h).ceil() as usize;
+        let pad = air_units.div_ceil(root as usize) * root as usize;
+        let [nx, ny] = [rx, ry].map(|n| (n + 2 * pad).div_ceil(root as usize) * root as usize);
+        if nx.saturating_mul(ny) > 64_000_000 {
             return Err(budget());
         }
-        let air_xy = if open { graded_air(air_mm, h, border) } else { vec![h; border] };
-        let pad_xy = air_xy.iter().sum::<f64>();
-        let xy = std::array::from_fn(|axis| {
-            let origin = [mesh.grid.x0, mesh.grid.y0][axis];
-            let core = splits[axis].iter().flat_map(|&n| std::iter::repeat_n(h / n as f64, n));
-            let widths = air_xy.iter().rev().copied().chain(core).chain(air_xy.iter().copied());
-            Axis::new(origin - pad_xy, widths.collect())
-        });
-        let air_z = if open {
-            graded_air(air_mm, h / (4 << levels) as f64, 8)
-        } else {
-            let n = (air_mm / h).ceil() as usize;
-            if nx.saturating_mul(ny).saturating_mul(n) > max_voxels {
-                return Err(budget());
+        let origin = [mesh.fine.x0 - pad as f64 * h, mesh.fine.y0 - pad as f64 * h];
+        let inside = |l: Leaf| {
+            let (i, j, s) = (l.i as usize, l.j as usize, l.span as usize);
+            i + s > pad && i < pad + rx && j + s > pad && j < pad + ry
+        };
+        let groups: Vec<Vec<&crate::mesh::Coverage>> =
+            (0..mesh.stack.n()).map(|l| mesh.coverage.iter().filter(|c| c.layer == l).collect()).collect();
+        // fine-grid rectangle of an electric leaf, clamped to the raster (None outside it)
+        let fine_rect = |i: isize, j: isize, s: isize| {
+            let lo = |v: isize, n: usize| ((v - pad as isize).max(0) as usize * unit).min(n * unit);
+            let (ia, ja) = (lo(i, rx), lo(j, ry));
+            let (ib, jb) = (lo(i + s, rx), lo(j + s, ry));
+            (ia < ib && ja < jb).then_some((ia, ja, ib, jb))
+        };
+        let plating = mesh.barrels.first().map_or(0.0, |b| b.thickness);
+        let barrels: Vec<(P, f64)> =
+            mesh.barrels.iter().zip(&mesh.barrel_centres).map(|(b, &at)| (at, 0.5 * b.width + plating)).collect();
+        let split = |l: Leaf| {
+            if !inside(l) {
+                return false;
             }
-            vec![air_mm / n as f64; n]
+            if l.span > base {
+                return true;
+            }
+            // copper edges in the leaf or within half its side
+            let half = (l.span / 2) as isize;
+            if let Some((ia, ja, ib, jb)) =
+                fine_rect(l.i as isize - half, l.j as isize - half, l.span as isize + 2 * half)
+            {
+                let area = ((ib - ia) * (jb - ja)) as f64;
+                for layer in &groups {
+                    let mut present = 0;
+                    for c in layer {
+                        let s = c.rect(ia, ja, ib, jb);
+                        if s > 1e-9 * area {
+                            present += 1;
+                            if present > 1 || s < (1.0 - 1e-9) * area {
+                                return true;
+                            }
+                        }
+                    }
+                }
+            }
+            let size = f64::from(l.span) * h;
+            let [cx, cy] = [
+                origin[0] + (f64::from(l.i) + 0.5 * f64::from(l.span)) * h,
+                origin[1] + (f64::from(l.j) + 0.5 * f64::from(l.span)) * h,
+            ];
+            barrels.iter().any(|&(at, r)| {
+                size > r && (cx - at[0]).abs() <= 0.5 * size + r && (cy - at[1]).abs() <= 0.5 * size + r
+            })
+        };
+        let roots: Vec<Leaf> = (0..ny / root as usize)
+            .flat_map(|j| (0..nx / root as usize).map(move |i| (i, j)))
+            .map(|(i, j)| Leaf { i: i as u32 * root, j: j as u32 * root, span: root })
+            .collect();
+        let tree = crate::mesh::Tree::build(nx, ny, &roots, 1, split);
+        let columns: Vec<Column> =
+            tree.leaves.iter().map(|&l| Column { i: l.i, j: l.j, span: l.span, stack: inside(l) }).collect();
+        let mut adjacent = Vec::new();
+        let mut exterior = Vec::new();
+        for (k, &l) in tree.leaves.iter().enumerate() {
+            for dir in 0..4 {
+                let (axis, high) = (dir / 2, dir % 2 == 1);
+                let sides = crate::mesh::side(&tree.owner, nx, ny, l, dir);
+                if sides.is_empty() {
+                    exterior.push((k as u32, axis as u8, high));
+                    continue;
+                }
+                if !high {
+                    continue;
+                }
+                let start = if axis == 0 { l.j } else { l.i };
+                let mut along = start;
+                for (n, shared) in sides {
+                    adjacent.push(Adjacent { a: k as u32, b: n, axis: axis as u8, lo: along, hi: along + shared });
+                    along += shared;
+                }
+            }
+        }
+        // 2:1 sides: the face between the two small columns gives up the path through the large one
+        // (as the magnetic raster's face nodes, mesh::lateral_edges): B–s1 and B–s2 in series, per unit height
+        let index: std::collections::HashMap<(u32, u32), usize> =
+            adjacent.iter().enumerate().map(|(k, a)| ((a.a, a.b), k)).collect();
+        let mut compensation = vec![Vec::new(); adjacent.len()];
+        for (k, &l) in tree.leaves.iter().enumerate() {
+            for dir in 0..4 {
+                let sides = crate::mesh::side(&tree.owner, nx, ny, l, dir);
+                let [(n1, _), (n2, _)] = sides[..] else { continue };
+                // n1 lies below n2 along the side
+                if let Some(&face) = index.get(&(n1, n2)) {
+                    // each small column shares half of B's side at 3/4 of B's side from its centre
+                    let g = 0.5 / 0.75;
+                    compensation[face].push((k as u32, 0.5 * g));
+                }
+            }
+        }
+
+        // z: graded air, the mask, copper slabs and the dielectrics graded towards the copper
+        let first = if open { h * Z_ASPECT } else { h };
+        let air_z = if open {
+            graded_air(air_mm, first, air_cells(air_mm, first))
+        } else {
+            vec![air_mm / air_units.max(1) as f64; air_units.max(1)]
         };
         let mut slabs = Vec::new();
         let mut z = -air_mm - mesh.stack.mask_top.as_ref().map_or(0.0, |m| m.thickness);
-        let mut add = |height: f64, material: Material, copper: Option<usize>, n: usize| -> Result<(), String> {
-            if !height.is_finite()
-                || height < 0.0
-                || !material.er.is_finite()
-                || material.er < 1.0
-                || !material.loss.is_finite()
-                || material.loss < 0.0
-            {
+        let ncol = columns.len();
+        let mut add = |cells: Vec<f64>, material: Material, copper: Option<usize>| -> Result<(), String> {
+            if !material.er.is_finite() || material.er < 1.0 || !material.loss.is_finite() || material.loss < 0.0 {
                 return Err("invalid thickness or permittivity in stackup".into());
             }
-            if height == 0.0 {
-                return Ok(());
-            }
-            if nx.saturating_mul(ny).saturating_mul(slabs.len().saturating_add(n)) > max_voxels {
-                return Err(budget());
-            }
-            let dz = height / n as f64;
-            for _ in 0..n {
+            for dz in cells {
+                if !dz.is_finite() || dz < 0.0 {
+                    return Err("invalid thickness or permittivity in stackup".into());
+                }
+                if dz == 0.0 {
+                    continue;
+                }
+                if ncol.saturating_mul(slabs.len() + 1) > max_voxels {
+                    return Err(budget());
+                }
                 slabs.push(Slab { start: z, height: dz, material, copper });
                 z += dz;
             }
             Ok(())
         };
         let stack = mesh.stack;
-        let subdivisions = |height: f64| (height / if open { h / (4 << levels) as f64 } else { h }).ceil() as usize;
+        let largest = if open { mesh.base_cell() } else { h };
+        let cells = |height: f64| {
+            if open {
+                graded_slab(height, first, largest)
+            } else {
+                let n = (height / h).ceil().max(1.0) as usize;
+                vec![height / n as f64; n]
+            }
+        };
         let laminate = |i: usize| {
             stack.dielectrics.get(i).map_or(AIR, |d| Material { er: d.epsilon_r, loss: d.loss_tangent, laminate: true })
         };
         let mask = |er| Material { er, ..AIR };
-        if open {
-            for &dz in air_z.iter().rev() {
-                add(dz, AIR, None, 1)?;
-            }
-        } else {
-            add(air_mm, AIR, None, air_z.len())?;
-        }
+        add(air_z.iter().rev().copied().collect(), AIR, None)?;
         if let Some(m) = &stack.mask_top {
-            add(m.thickness, mask(m.epsilon_r), None, subdivisions(m.thickness))?;
+            add(cells(m.thickness), mask(m.epsilon_r), None)?;
         }
         for (i, layer) in stack.copper.iter().enumerate() {
             let mat = if i == 0 {
@@ -260,95 +349,192 @@ impl Field {
             } else {
                 laminate(i - 1)
             };
-            add(layer.thickness, mat, Some(i), 1)?;
+            if !layer.thickness.is_finite() || layer.thickness <= 0.0 {
+                return Err("invalid thickness or permittivity in stackup".into());
+            }
+            add(vec![layer.thickness], mat, Some(i))?;
             if let Some(d) = stack.dielectrics.get(i) {
-                add(d.thickness, laminate(i), None, subdivisions(d.thickness))?;
+                add(cells(d.thickness), laminate(i), None)?;
             }
         }
         if let Some(m) = &stack.mask_bottom {
-            add(m.thickness, mask(m.epsilon_r), None, subdivisions(m.thickness))?;
+            add(cells(m.thickness), mask(m.epsilon_r), None)?;
         }
-        if open {
-            for dz in air_z {
-                add(dz, AIR, None, 1)?;
-            }
-        } else {
-            add(air_mm, AIR, None, air_z.len())?;
-        }
+        add(air_z, AIR, None)?;
 
-        let mut metal = vec![NONE; nx * ny * slabs.len()];
-        let starts = splits.each_ref().map(|counts| {
-            let mut offsets = vec![border];
-            for &n in counts {
-                offsets.push(offsets.last().unwrap() + n);
-            }
-            offsets
-        });
-        let coords = |xy| {
-            let [x, y] = [xy % mesh.grid.nx, xy / mesh.grid.nx];
-            [starts[0][x]..starts[0][x + 1], starts[1][y]..starts[1][y + 1]]
-        };
+        // copper: the net with the most copper in a column, where it covers half of it, on its island
+        let mut metal = vec![NONE; ncol * slabs.len()];
         let mut copper_slabs = vec![0; stack.n()];
         for (k, slab) in slabs.iter().enumerate() {
             if let Some(l) = slab.copper {
                 copper_slabs[l] = k;
             }
         }
-        let barrel_cells: std::collections::BTreeSet<_> =
-            mesh.barrels.iter().flat_map(|e| [e.a, e.b].map(|i| (mesh.sites[i].layer, mesh.sites[i].xy))).collect();
-        for s in &mesh.sites {
-            let [xs, ys] = coords(s.xy);
-            let cut = levels > 0 && s.fill < 1.0 && !barrel_cells.contains(&(s.layer, s.xy));
-            let fill = cut.then(|| cut_copper(mesh, s, xs.len()));
-            for (j, y) in ys.enumerate() {
-                for (i, x) in xs.clone().enumerate() {
-                    if fill.as_ref().is_none_or(|f| f[j * xs.len() + i] >= 0.5) {
-                        metal[(copper_slabs[s.layer] * ny + y) * nx + x] = s.island;
-                    }
+        for (c, &l) in tree.leaves.iter().enumerate() {
+            let Some((ia, ja, ib, jb)) = fine_rect(l.i as isize, l.j as isize, l.span as isize).filter(|_| inside(l))
+            else {
+                continue;
+            };
+            let area = ((ib - ia) * (jb - ja)) as f64;
+            for (layer, groups) in groups.iter().enumerate() {
+                let best = groups
+                    .iter()
+                    .map(|g| (g.rect(ia, ja, ib, jb), g.net))
+                    .max_by(|a, b| a.0.total_cmp(&b.0))
+                    .filter(|&(s, _)| s >= 0.5 * area);
+                let Some((_, net)) = best else { continue };
+                let island = island_in(mesh, layer, net, (ia, ja, ib, jb));
+                if let Some(island) = island {
+                    metal[copper_slabs[layer] * ncol + c] = island;
                 }
             }
         }
-        // Keep the existing barrel footprint and connections under XY subdivision.
-        for barrel in &mesh.barrels {
+        // plated barrels: the columns within the barrel, at least the one holding its centre
+        for (barrel, &(at, r)) in mesh.barrels.iter().zip(&barrels) {
             let (a, b) = (mesh.sites[barrel.a], mesh.sites[barrel.b]);
-            let [xs, ys] = coords(a.xy);
-            for k in
-                copper_slabs[a.layer].min(copper_slabs[b.layer]) + 1..copper_slabs[a.layer].max(copper_slabs[b.layer])
-            {
-                for y in ys.clone() {
-                    for x in xs.clone() {
-                        let v = &mut metal[(k * ny + y) * nx + x];
-                        if *v != NONE && *v != a.island {
-                            return Err(
-                                "a plated barrel and another island occupy the same electric voxel; reduce --cell-mm"
-                                    .into(),
-                            );
-                        }
-                        *v = a.island;
+            let (za, zb) = (copper_slabs[a.layer], copper_slabs[b.layer]);
+            let corner = |c: &Column| {
+                [c.i, c.j]
+                    .map(|k| f64::from(k) * h)
+                    .map(|v| v)
+                    .into_iter()
+                    .zip(origin)
+                    .map(|(v, o)| v + o)
+                    .collect::<Vec<_>>()
+            };
+            let holds = |c: &Column| {
+                let (p, s) = (corner(c), f64::from(c.span) * h);
+                at[0] >= p[0] && at[0] < p[0] + s && at[1] >= p[1] && at[1] < p[1] + s
+            };
+            let within = |c: &Column| {
+                let (p, s) = (corner(c), f64::from(c.span) * h);
+                (p[0] + 0.5 * s - at[0]).hypot(p[1] + 0.5 * s - at[1]) <= r
+            };
+            for (k, _) in columns.iter().enumerate().filter(|(_, c)| holds(c) || within(c)) {
+                for z in za.min(zb) + 1..za.max(zb) {
+                    let v = &mut metal[z * ncol + k];
+                    if *v != NONE && *v != a.island {
+                        return Err(format!(
+                            "a plated barrel and another island occupy the same electric voxel; {}",
+                            crate::mesh::FINER
+                        ));
                     }
+                    *v = a.island;
                 }
             }
         }
-        Ok(Self { slabs, xy, border, boundary, metal, stack_nx: stack_size[0], stack_ny: stack_size[1] })
+        let [x1, y1] = [origin[0] + nx as f64 * h, origin[1] + ny as f64 * h];
+        let last = slabs.last().unwrap();
+        let centre =
+            [0.5 * (origin[0] + x1), 0.5 * (origin[1] + y1), 0.5 * (slabs[0].start + last.start + last.height)];
+        Ok(Self { slabs, columns, adjacent, compensation, exterior, centre, origin, h, boundary, metal, levels })
     }
 
+    /// Columns, z slabs and voxels.
     pub fn size(&self) -> [usize; 3] {
-        [self.xy[0].widths.len(), self.xy[1].widths.len(), self.slabs.len()]
+        let (c, z) = (self.columns.len(), self.slabs.len());
+        [c, z, c * z]
     }
 
-    fn media(&self, x: usize, y: usize, material: usize) -> usize {
-        if (self.border..self.border + self.stack_nx).contains(&x)
-            && (self.border..self.border + self.stack_ny).contains(&y)
-        {
+    /// The coordinate of grid line `k` along `axis` (mm).
+    fn x(&self, k: u32, axis: usize) -> f64 {
+        self.origin[axis] + f64::from(k) * self.h
+    }
+
+    fn material_of(&self, column: usize, material: usize) -> usize {
+        if self.columns[column].stack {
             material
         } else {
             0
         }
     }
 
-    fn index(&self, [x, y, z]: [usize; 3]) -> usize {
-        let [nx, ny, _] = self.size();
-        (z * ny + y) * nx + x
+    /// Every face of the grid once: `f(a, b, axis, a_low, lo, hi)` – the voxel `a`, the voxel across the face
+    /// (None on the outer boundary), whether the face is on `a`'s high side, and the face's rectangle (mm;
+    /// `lo[axis] == hi[axis]`); `widths` are the extents of `a` and `b` along `axis`.
+    fn faces(&self, mut f: impl FnMut(FaceRef)) {
+        let nc = self.columns.len();
+        let nz = self.slabs.len();
+        for z in 0..nz {
+            let slab = self.slabs[z];
+            let (z0, z1) = (slab.start, slab.start + slab.height);
+            for (k, c) in self.columns.iter().enumerate() {
+                let v = z * nc + k;
+                let lo = [self.x(c.i, 0), self.x(c.j, 1), z1];
+                let hi = [self.x(c.i + c.span, 0), self.x(c.j + c.span, 1), z1];
+                if z + 1 < nz {
+                    let next = self.slabs[z + 1].height;
+                    f(FaceRef {
+                        a: v,
+                        b: Some(v + nc),
+                        axis: 2,
+                        high: true,
+                        lo,
+                        hi,
+                        widths: [slab.height, next],
+                        adjacency: None,
+                    });
+                } else {
+                    f(FaceRef {
+                        a: v,
+                        b: None,
+                        axis: 2,
+                        high: true,
+                        lo,
+                        hi,
+                        widths: [slab.height, 0.0],
+                        adjacency: None,
+                    });
+                }
+                if z == 0 {
+                    let (mut lo, mut hi) = (lo, hi);
+                    lo[2] = z0;
+                    hi[2] = z0;
+                    f(FaceRef {
+                        a: v,
+                        b: None,
+                        axis: 2,
+                        high: false,
+                        lo,
+                        hi,
+                        widths: [slab.height, 0.0],
+                        adjacency: None,
+                    });
+                }
+            }
+            for (k, adj) in self.adjacent.iter().enumerate() {
+                let (a, b) = (&self.columns[adj.a as usize], &self.columns[adj.b as usize]);
+                let axis = adj.axis as usize;
+                let plane = self.x([a.i, a.j][axis] + a.span, axis);
+                let mut lo = [0.0; 3];
+                let mut hi = [0.0; 3];
+                lo[axis] = plane;
+                hi[axis] = plane;
+                lo[1 - axis] = self.x(adj.lo, 1 - axis);
+                hi[1 - axis] = self.x(adj.hi, 1 - axis);
+                lo[2] = z0;
+                hi[2] = z1;
+                let (va, vb) = (z * nc + adj.a as usize, z * nc + adj.b as usize);
+                let widths = [a.span, b.span].map(|s| f64::from(s) * self.h);
+                f(FaceRef { a: va, b: Some(vb), axis, high: true, lo, hi, widths, adjacency: Some(k) });
+            }
+            for &(k, axis, high) in &self.exterior {
+                let c = &self.columns[k as usize];
+                let axis = axis as usize;
+                let plane = self.x([c.i, c.j][axis] + if high { c.span } else { 0 }, axis);
+                let mut lo = [self.x(c.i, 0), self.x(c.j, 1), z0];
+                let mut hi = [self.x(c.i + c.span, 0), self.x(c.j + c.span, 1), z1];
+                lo[axis] = plane;
+                hi[axis] = plane;
+                let widths = [f64::from(c.span) * self.h, 0.0];
+                f(FaceRef { a: z * nc + k as usize, b: None, axis, high, lo, hi, widths, adjacency: None });
+            }
+        }
+    }
+
+    fn voxel_material(&self, v: usize, ids: &[usize]) -> usize {
+        let nc = self.columns.len();
+        self.material_of(v % nc, ids[v / nc])
     }
 
     pub fn prepare(&self, electrodes: &Electrodes) -> ElectricSolver {
@@ -368,14 +554,6 @@ impl Field {
                 }
             })
             .collect();
-
-        let [nx, ny, nz] = self.size();
-        let last_slab = self.slabs.last().unwrap();
-        let midpoint = [
-            (self.xy[0].edges[0] + self.xy[0].edges[nx]) / 2.0,
-            (self.xy[1].edges[0] + self.xy[1].edges[ny]) / 2.0,
-            (self.slabs[0].start + last_slab.start + last_slab.height) / 2.0,
-        ];
         let mut materials = vec![AIR];
         let material_ids: Vec<_> = self
             .slabs
@@ -389,59 +567,53 @@ impl Field {
                 }
             })
             .collect();
-        let capacity = 3 * self.metal.len() + nx * ny + nx * nz + ny * nz;
-        let mut faces = Vec::with_capacity(capacity);
-        for z in 0..nz {
-            let slab = self.slabs[z];
-            for y in 0..ny {
-                for x in 0..nx {
-                    let a = self.index([x, y, z]);
-                    let ma = self.media(x, y, material_ids[z]);
-                    let widths = [self.xy[0].widths[x], self.xy[1].widths[y], slab.height];
-                    for (axis, (coord, limit)) in [(x, nx), (y, ny), (z, nz)].into_iter().enumerate() {
-                        let area = MM * widths[(axis + 1) % 3] * widths[(axis + 2) % 3];
-                        let distance = 0.5 * widths[axis];
-                        let first = HalfFace { material: ma, metric: area / distance };
-                        for (exterior, sign) in [(coord == 0, -1.0), (coord + 1 == limit, 1.0)] {
-                            if exterior {
-                                let mut exterior_length = 0.0;
-                                if self.boundary == Boundary::Open {
-                                    // Match the normal derivative of a decaying 1/r field on the outer face.
-                                    let mut radial =
-                                        [self.xy[0].centre(x), self.xy[1].centre(y), slab.start + 0.5 * slab.height];
-                                    for (r, c) in radial.iter_mut().zip(midpoint) {
-                                        *r -= c;
-                                    }
-                                    radial[axis] += sign * distance;
-                                    exterior_length = radial.iter().map(|r| r * r).sum::<f64>() / radial[axis].abs();
-                                }
-                                let first = HalfFace { material: ma, metric: area / (distance + exterior_length) };
-                                faces.push(Face { a: nodes[a], b: env, first, second: None });
-                            }
-                        }
-                        if coord + 1 == limit {
-                            continue;
-                        }
-                        let mut q = [x, y, z];
-                        q[axis] += 1;
-                        let b = self.index(q);
-                        if nodes[a] == nodes[b] {
-                            continue;
-                        }
-                        let mb = self.media(q[0], q[1], material_ids[q[2]]);
-                        let db = 0.5 * if axis == 2 { self.slabs[z + 1].height } else { self.xy[axis].widths[q[axis]] };
-                        let second = HalfFace { material: mb, metric: area / db };
-                        let (first, second) = match (self.metal[a] != NONE, self.metal[b] != NONE) {
-                            (true, false) => (second, None),
-                            (false, true) => (first, None),
-                            _ if ma == mb => (HalfFace { material: ma, metric: area / (distance + db) }, None),
-                            _ => (first, Some(second)),
-                        };
-                        faces.push(Face { a: nodes[a], b: nodes[b], first, second });
-                    }
+        let mut faces = Vec::with_capacity(3 * self.metal.len());
+        self.faces(|face| {
+            let axis = face.axis;
+            let (u, w) = ((axis + 1) % 3, (axis + 2) % 3);
+            let area = MM * (face.hi[u] - face.lo[u]) * (face.hi[w] - face.lo[w]);
+            let a = face.a;
+            let ma = self.voxel_material(a, &material_ids);
+            let distance = 0.5 * face.widths[0];
+            let first = HalfFace { material: ma, metric: area / distance };
+            let Some(b) = face.b else {
+                let mut exterior_length = 0.0;
+                if self.boundary == Boundary::Open {
+                    // Match the normal derivative of a decaying 1/r field on the outer face.
+                    let mut radial: [f64; 3] =
+                        std::array::from_fn(|k| 0.5 * (face.lo[k] + face.hi[k]) - self.centre[k]);
+                    radial[axis] = radial[axis].abs().max(1e-12);
+                    exterior_length = radial.iter().map(|r| r * r).sum::<f64>() / radial[axis];
                 }
+                let first = HalfFace { material: ma, metric: area / (distance + exterior_length) };
+                faces.push(Face { a: nodes[a], b: env, first, second: None });
+                return;
+            };
+            if nodes[a] == nodes[b] {
+                return;
             }
-        }
+            let mb = self.voxel_material(b, &material_ids);
+            let db = 0.5 * face.widths[1];
+            let second = HalfFace { material: mb, metric: area / db };
+            let (first, second) = match (self.metal[a] != NONE, self.metal[b] != NONE) {
+                (true, false) => (second, None),
+                (false, true) => (first, None),
+                _ if ma == mb => {
+                    let mut metric = area / (distance + db);
+                    let height = face.hi[2] - face.lo[2];
+                    let nc = self.columns.len();
+                    for &(big, g) in face.adjacency.map_or(&[][..], |k| &self.compensation[k][..]) {
+                        let v = (a / nc) * nc + big as usize;
+                        if self.metal[v] == NONE && self.voxel_material(v, &material_ids) == ma {
+                            metric = (metric - MM * height * g).max(0.1 * metric);
+                        }
+                    }
+                    (HalfFace { material: ma, metric }, None)
+                }
+                _ => (first, Some(second)),
+            };
+            faces.push(Face { a: nodes[a], b: nodes[b], first, second });
+        });
         let unknown: Vec<_> = (0..last).map(|i| if i <= m { NONE } else { i - m - 1 }).collect();
         ElectricSolver { grid: ElectricGrid { electrodes: m, faces, unknown, materials }, factor: None }
     }
@@ -449,61 +621,86 @@ impl Field {
     /// Closed conductor panels in an infinite homogeneous medium (air), in FasterCap units (m).
     pub fn fastercap(&self, electrodes: &Electrodes) -> Result<String, String> {
         let mut deck = String::from("0 Kisi raster conductor panels (m); homogeneous air reference\n");
-        let size = self.size();
-        for z in 0..size[2] {
-            for y in 0..size[1] {
-                for x in 0..size[0] {
-                    let pos = [x, y, z];
-                    let island = self.metal[self.index(pos)];
-                    if island == NONE {
-                        continue;
-                    }
-                    let name = electrodes.islands[island] + 1;
-                    let lo = [self.xy[0].edges[x], self.xy[1].edges[y], self.slabs[z].start];
-                    let hi = [self.xy[0].edges[x + 1], self.xy[1].edges[y + 1], lo[2] + self.slabs[z].height];
-                    for axis in 0..3 {
-                        for high in [false, true] {
-                            let mut q = pos;
-                            let other = if high {
-                                q[axis] += 1;
-                                (q[axis] < size[axis]).then(|| self.metal[self.index(q)])
-                            } else {
-                                q[axis].checked_sub(1).map(|p| {
-                                    q[axis] = p;
-                                    self.metal[self.index(q)]
-                                })
-                            };
-                            if other == Some(island) {
-                                continue;
-                            }
-                            if other.is_some_and(|o| o != NONE) {
-                                return Err(
-                                    "two raster electrodes share a face in the FasterCap deck; reduce --cell-mm".into(),
-                                );
-                            }
-                            let (u, v) = ((axis + 1) % 3, (axis + 2) % 3);
-                            let mut panel = [[0.0; 3]; 4];
-                            let mut corners = [(false, false), (true, false), (true, true), (false, true)];
-                            if !high {
-                                corners.reverse();
-                            }
-                            for (point, (s, t)) in panel.iter_mut().zip(corners) {
-                                point[axis] = if high { hi[axis] } else { lo[axis] };
-                                point[u] = if s { hi[u] } else { lo[u] };
-                                point[v] = if t { hi[v] } else { lo[v] };
-                            }
-                            write!(deck, "Q {name}").unwrap();
-                            for value in panel.into_iter().flatten() {
-                                write!(deck, " {:.12e}", value * MM).unwrap();
-                            }
-                            deck.push('\n');
-                        }
-                    }
-                }
+        let mut error = None;
+        self.faces(|face| {
+            let ia = self.metal[face.a];
+            let ib = face.b.map_or(NONE, |b| self.metal[b]);
+            if ia == ib {
+                return;
             }
+            if ia != NONE && ib != NONE {
+                error =
+                    Some(format!("two raster electrodes share a face in the FasterCap deck; {}", crate::mesh::FINER));
+                return;
+            }
+            let (island, high) = if ia != NONE { (ia, face.high) } else { (ib, !face.high) };
+            let name = electrodes.islands[island] + 1;
+            panel(&mut deck, name, face.axis, face.lo, face.hi, high, MM);
+        });
+        match error {
+            Some(e) => Err(e),
+            None => Ok(deck),
         }
-        Ok(deck)
     }
+}
+
+/// One face of the electric grid (`Field::faces`).
+struct FaceRef {
+    a: usize,
+    b: Option<usize>,
+    axis: usize,
+    high: bool,
+    lo: [f64; 3],
+    hi: [f64; 3],
+    widths: [f64; 2],
+    /// the lateral adjacency it belongs to
+    adjacency: Option<usize>,
+}
+
+/// A FastCap quadrilateral on the plane `lo[axis]`, its normal along +axis when `high`.
+pub(super) fn panel(file: &mut String, id: usize, axis: usize, lo: [f64; 3], hi: [f64; 3], high: bool, scale: f64) {
+    let (u, v) = ((axis + 1) % 3, (axis + 2) % 3);
+    let mut corners = [(false, false), (true, false), (true, true), (false, true)];
+    if !high {
+        corners.reverse();
+    }
+    write!(file, "Q {id}").unwrap();
+    for (s, t) in corners {
+        let mut p = lo;
+        if s {
+            p[u] = hi[u];
+        }
+        if t {
+            p[v] = hi[v];
+        }
+        for value in p {
+            write!(file, " {:.12e}", value * scale).unwrap();
+        }
+    }
+    file.push('\n');
+}
+
+/// The island of `net` on `layer` within a rectangle of the raster's finest grid: at its centre if there,
+/// else the first site of the net found in it.
+fn island_in(mesh: &Mesh<'_>, layer: usize, net: u32, (ia, ja, ib, jb): (usize, usize, usize, usize)) -> Option<usize> {
+    let find = |i: usize, j: usize| {
+        mesh.sites_of(mesh.leaf_at(layer, i, j)).find(|&s| mesh.sites[s].net == net).map(|s| mesh.sites[s].island)
+    };
+    find((ia + ib) / 2, (ja + jb) / 2).or_else(|| {
+        let mut j = ja;
+        while j < jb {
+            let mut i = ia;
+            while i < ib {
+                if let Some(island) = find(i, j) {
+                    return Some(island);
+                }
+                i += mesh.leaves[mesh.leaf_at(layer, i, j)].span as usize
+                    - (i - mesh.leaves[mesh.leaf_at(layer, i, j)].i as usize);
+            }
+            j += 1;
+        }
+        None
+    })
 }
 
 #[derive(Clone, Copy)]
@@ -587,7 +784,16 @@ impl ElectricGrid {
                 (y.abs() > 0.0).then_some((f.a, f.b, y))
             })
             .collect();
-        if faces.len() == self.faces.len() {
+        // islands without a voxel of their own (copper below the electric grid's resolution) have no face
+        let mut touched = vec![false; n];
+        for &(a, b, _) in &faces {
+            touched[a] = true;
+            touched[b] = true;
+        }
+        if (0..m).any(|i| !touched[i]) {
+            return Err(format!("a selected electrode has no copper on the electric grid; {}", crate::mesh::FINER));
+        }
+        if faces.len() == self.faces.len() && touched.iter().all(|&t| t) {
             return dirichlet(m, n - m - 1, &self.unknown, &faces, scale, factor);
         }
         // At DC air can disconnect parts of the field. A component with zero or one fixed voltage

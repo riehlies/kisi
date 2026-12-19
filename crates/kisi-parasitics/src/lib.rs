@@ -38,7 +38,9 @@ use options::port_pair;
 use serde_json::{json, Value};
 
 /// What one window cut showed on the board windows (validation/parasitics.md), for the warning of a cut net.
-const WINDOW_MARGIN_NOTE: &str = "0.5 mm more on each side moved C by up to 85 % and DC R by up to 38 %";
+const WINDOW_MARGIN_NOTE: &str = "0.5 mm more on each side moved the capacitance of a cut node by 8–85 % (40-fold \
+     where its plane came in) and the DC resistance of a cut ground return by 13–38 %, nodes and paths wholly \
+     inside by less than 0.5 %";
 
 /// Run `kisi parasitics` on a board: the window's geometry, or the stage's matrices. `format` and `out`
 /// are the shared options of the CLI. A result with `_field_solver` asks the front end to run an external

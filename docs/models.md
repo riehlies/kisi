@@ -157,26 +157,40 @@ well below a tenth of the wavelength).
 - **Export:** a SPICE subcircuit (capacitance matrix and R–L network; the frequency-dependent R–L as a reduced
   passive network checked against the full solution), or the geometry as a FasterCap deck.
 
-Every result is an estimate with an `accuracy` block from `data/accuracy.json`. On the coupons
-([validation/parasitics.md](../validation/parasitics.md): FastCap 2.0, FastHenry 3.0.1, analytic values; windows of
-the example boards are still to come) the typical deviations are:
+Every result is an estimate with an `accuracy` block from `data/accuracy.json`. On the coupons and six windows of
+the example boards ([validation/parasitics.md](../validation/parasitics.md): FastCap 2.0, FastHenry 3.0.1 and
+kisi's DC IR-drop solver on decks built by a separate reader of the board, analytic values) the typical deviations
+are:
 
 | Quantity | fast | standard (default) | fine |
 |---|---|---|---|
 | capacitance, self and large couplings | 8 % | 8 % | 6 % |
-| small couplings (below a tenth of the self capacitance) | 10 % | 10 % | 8 % |
-| DC resistance | 12 % | 10 % | 10 % |
-| inductance | 12 % | 5 % | 5 % |
+| small couplings (below a tenth of the self capacitance), where they are resolved | 20 % | 20 % | 20 % |
+| DC resistance | 12 % | 10 % | 12 % |
+| inductance (DC; at `standard` also 1 MHz) | 12 % | 5 % | 5 % |
 | AC resistance, up to `accuracy.r_ac.resolved_to_hz` | 15 % | 10 % | 15 % |
 
-Not usable as they come: **AC resistance above** the frequency the result reports (the filaments no longer resolve
-the skin depth; R comes out far too low, with a warning – on the coupons that frequency is about 0.7 MHz at `fast`,
-60–110 MHz at `standard`, about 100 MHz at `fine`; on a window of planes that exceeds the MQS budget much lower);
-**small couplings with a grounded box** (`--boundary grounded`: 85 % low on the guard coupon, with a warning). Capacitance tends to come out low (up to
-9 % on the coupons; the finite volumes under-resolve the charge at copper edges and converge from below); DC
-resistance of a loop through vias is about 10 % above FastHenry's, whose vias are bars joined to the strips' centre
-lines. The solvers' sizes (electric grid 3 000 000 voxels, 200 000 DC branches, 400 000 filaments with 40 million
-near pairs) suit windows of a few to about 10 mm; above them the command says which limit and what to reduce.
+What these numbers assume:
+- **The window is the problem.** Copper outside `--bounds` does not exist for the solve. A node or a current path
+  that the window cuts gives the window's value, not the board's (a warning names the nets): on the board windows,
+  0.5 mm more on each side moved the capacitance of a cut node by 8–85 % and the DC resistance of a cut ground
+  return by 13–38 %, while nodes and paths wholly inside moved by less than 0.5 %.
+- **R and L hold for kisi's port contact:** the current spread over an SMD pad by area (`--port-contact area`). On
+  the short paths of a hot loop, where the current enters a pad matters as much as the copper: on the board
+  windows, a soldered (equipotential) terminal gives 12–33 % less R and 14–50 % less L, a point contact at the pad's
+  centre 27–123 % more R and 1–29 % more L (FastHenry on the same copper).
+
+Not usable as they come: **small couplings of a few fF and less next to large nodes** (neither kisi nor the
+reference resolves them: FastCap's own two rasters differ by 18–255 % there); **AC resistance above** the frequency
+the result reports (the filaments no longer resolve the skin depth; R comes out far too low, with a warning – on the
+coupons that frequency is about 0.7 MHz at `fast`, 60–110 MHz at `standard`, about 100 MHz at `fine`; on a window
+of planes that exceeds the MQS budget much lower); **small couplings with a grounded box** (`--boundary grounded`:
+85 % low on the guard coupon, with a warning; on the board windows it moves self capacitances by −5 … −31 %).
+Capacitance tends to come out low on the coupons (up to 9 %; the finite volumes under-resolve the charge at copper
+edges), within ±8 % on the board windows. The DC resistance of a loop returning through plated pads is about 10 %
+high (the coupon's buck loop: its return through two drilled pads +19 %). The solvers' sizes (electric grid
+3 000 000 voxels, 200 000 DC branches, 400 000 filaments with 40 million near pairs) suit windows of a few to
+about 10 mm; above them the command says which limit and what to reduce.
 
 ## Lanes and the channel check
 - **Lanes:** `kisi_si::topology` follows nets through series resistors and AC-coupling capacitors from device to

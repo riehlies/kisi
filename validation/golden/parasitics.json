@@ -29,7 +29,7 @@
    ]
   ],
   "warnings": [
-   "the window cuts the copper of Net-(U20-SW), +VUSB: the result is that of the copper inside it, and a larger window gives another one (on the board windows of validation/parasitics.md, 0.5 mm more on each side moved C by up to 85 % and DC R by up to 38 %); draw the window around the whole node or current path where that matters"
+   "the window cuts the copper of Net-(U20-SW), +VUSB: the result is that of the copper inside it, and a larger window gives another one (on the board windows of validation/parasitics.md, 0.5 mm more on each side moved the capacitance of a cut node by 8–85 % (40-fold where its plane came in) and the DC resistance of a cut ground return by 13–38 %, nodes and paths wholly inside by less than 0.5 %); draw the window around the whole node or current path where that matters"
   ],
   "model": {
    "cell_mm": 0.2125,
@@ -59,7 +59,7 @@
    ]
   ],
   "warnings": [
-   "the window cuts the copper of GND, +VUSB: the result is that of the copper inside it, and a larger window gives another one (on the board windows of validation/parasitics.md, 0.5 mm more on each side moved C by up to 85 % and DC R by up to 38 %); draw the window around the whole node or current path where that matters"
+   "the window cuts the copper of GND, +VUSB: the result is that of the copper inside it, and a larger window gives another one (on the board windows of validation/parasitics.md, 0.5 mm more on each side moved the capacitance of a cut node by 8–85 % (40-fold where its plane came in) and the DC resistance of a cut ground return by 13–38 %, nodes and paths wholly inside by less than 0.5 %); draw the window around the whole node or current path where that matters"
   ],
   "model": {
    "cell_mm": 0.2125,
@@ -89,7 +89,7 @@
    ]
   ],
   "warnings": [
-   "the window cuts the copper of +1V8_ACQ, GND: the result is that of the copper inside it, and a larger window gives another one (on the board windows of validation/parasitics.md, 0.5 mm more on each side moved C by up to 85 % and DC R by up to 38 %); draw the window around the whole node or current path where that matters"
+   "the window cuts the copper of +1V8_ACQ, GND: the result is that of the copper inside it, and a larger window gives another one (on the board windows of validation/parasitics.md, 0.5 mm more on each side moved the capacitance of a cut node by 8–85 % (40-fold where its plane came in) and the DC resistance of a cut ground return by 13–38 %, nodes and paths wholly inside by less than 0.5 %); draw the window around the whole node or current path where that matters"
   ],
   "model": {
    "cell_mm": 0.375,
@@ -139,7 +139,7 @@
    ]
   ],
   "warnings": [
-   "the window cuts the copper of /CH1/ATTEN_50X_OUT, /CH1/ATTEN_50X_IN: the result is that of the copper inside it, and a larger window gives another one (on the board windows of validation/parasitics.md, 0.5 mm more on each side moved C by up to 85 % and DC R by up to 38 %); draw the window around the whole node or current path where that matters"
+   "the window cuts the copper of /CH1/ATTEN_50X_OUT, /CH1/ATTEN_50X_IN: the result is that of the copper inside it, and a larger window gives another one (on the board windows of validation/parasitics.md, 0.5 mm more on each side moved the capacitance of a cut node by 8–85 % (40-fold where its plane came in) and the DC resistance of a cut ground return by 13–38 %, nodes and paths wholly inside by less than 0.5 %); draw the window around the whole node or current path where that matters"
   ],
   "model": {
    "cell_mm": 0.375,
@@ -203,7 +203,7 @@
    ]
   ],
   "warnings": [
-   "the window cuts the copper of -5V, +5V, /CH1/BUF_OUT: the result is that of the copper inside it, and a larger window gives another one (on the board windows of validation/parasitics.md, 0.5 mm more on each side moved C by up to 85 % and DC R by up to 38 %); draw the window around the whole node or current path where that matters"
+   "the window cuts the copper of -5V, +5V, /CH1/BUF_OUT: the result is that of the copper inside it, and a larger window gives another one (on the board windows of validation/parasitics.md, 0.5 mm more on each side moved the capacitance of a cut node by 8–85 % (40-fold where its plane came in) and the DC resistance of a cut ground return by 13–38 %, nodes and paths wholly inside by less than 0.5 %); draw the window around the whole node or current path where that matters"
   ],
   "model": {
    "cell_mm": 0.4375,
@@ -233,7 +233,7 @@
    ]
   ],
   "warnings": [
-   "the window cuts the copper of GND, /1.LO/3V3_LDO1_LO1: the result is that of the copper inside it, and a larger window gives another one (on the board windows of validation/parasitics.md, 0.5 mm more on each side moved C by up to 85 % and DC R by up to 38 %); draw the window around the whole node or current path where that matters"
+   "the window cuts the copper of GND, /1.LO/3V3_LDO1_LO1: the result is that of the copper inside it, and a larger window gives another one (on the board windows of validation/parasitics.md, 0.5 mm more on each side moved the capacitance of a cut node by 8–85 % (40-fold where its plane came in) and the DC resistance of a cut ground return by 13–38 %, nodes and paths wholly inside by less than 0.5 %); draw the window around the whole node or current path where that matters"
   ],
   "model": {
    "cell_mm": 0.5,
@@ -261,7 +261,7 @@
    ]
   ],
   "warnings": [
-   "the window cuts the copper of /Attenuator Amp Switches/RF_HBLB_PORT1: the result is that of the copper inside it, and a larger window gives another one (on the board windows of validation/parasitics.md, 0.5 mm more on each side moved C by up to 85 % and DC R by up to 38 %); draw the window around the whole node or current path where that matters"
+   "the window cuts the copper of /Attenuator Amp Switches/RF_HBLB_PORT1: the result is that of the copper inside it, and a larger window gives another one (on the board windows of validation/parasitics.md, 0.5 mm more on each side moved the capacitance of a cut node by 8–85 % (40-fold where its plane came in) and the DC resistance of a cut ground return by 13–38 %, nodes and paths wholly inside by less than 0.5 %); draw the window around the whole node or current path where that matters"
   ],
   "model": {
    "cell_mm": 0.25,

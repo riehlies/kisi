@@ -276,9 +276,10 @@ kisi parasitics board.kicad_pcb --bounds 10,20,16,24 --stage export --pad U1.2 -
 **The window is the problem.** Copper outside `--bounds` does not exist for the solve: where the window cuts a
 plane, a pour or a track of an electrode's net or of a net that carries port current, the result is that of the
 copper inside it, and a larger window gives another one (the result warns and names the nets). On the board
-windows of the validation, 0.5 mm more on each side moved a node's capacitance by up to 85 % and the DC resistance
-of a ground return by up to 38 %. Draw the window around the whole node or current path where that matters, or
-read the result as that of the window.
+windows of the validation, 0.5 mm more on each side moved the capacitance of a cut node by 8–85 % (40-fold where
+the node's plane came into the window) and the DC resistance of a cut ground return by 13–38 %; nodes and paths
+wholly inside the window moved by less than 0.5 %. Draw the window around the whole node or current path where
+that matters, or read the result as that of the window.
 
 **Terminals.** `--pad REF.PAD` makes the copper island under a pad an electrode of the capacitance matrix (several
 pads on one island share a row; the other copper in the window floats); `--reference-pad REF.PAD` adds one more,

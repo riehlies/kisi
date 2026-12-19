@@ -43,35 +43,54 @@ up to which kisi's filaments resolve the skin depth, which the result flags):
 
 | Coupon | Quantity | fast | standard | fine |
 |---|---|---|---|---|
-| air_plates | C11 / C12 | +2.0 / +2.5 | −4.9 / −4.8 | −1.7 / −1.4 |
-| fr4_plates | C11 / C12 | +2.1 / +2.3 | −5.6 / −5.5 | −2.1 / −2.0 |
-| air_guard | C11 | −14.2 | −4.8 | −6.1 |
-| air_guard | C13 guard grounded / floating | −18.0 / −22.4 | −5.7 / −6.4 | −7.5 / −8.0 |
-| fr4_guard | C11 | −16.6 | −7.8 | −8.8 |
-| fr4_guard | C13 guard grounded / floating | −16.9 / −22.9 | −7.5 / −8.8 | −8.9 / −9.8 |
+| air_plates | C11 / C12 | −4.7 / −4.8 | +0.3 / +0.5 | −0.6 / −0.5 |
+| fr4_plates | C11 / C12 | −5.6 / −5.6 | −0.4 / −0.2 | −1.2 / −1.1 |
+| air_guard | C11 | −3.7 | −4.4 | −2.4 |
+| air_guard | C13 guard grounded / floating | −3.8 / −5.3 | −5.3 / −6.3 | −2.8 / −3.2 |
+| fr4_guard | C11 | −7.2 | −7.8 | −5.7 |
+| fr4_guard | C13 guard grounded / floating | −6.0 / −8.5 | −7.3 / −9.0 | −5.1 / −6.0 |
 | plated_via | R barrel | 0.0 | 0.0 | 0.0 |
-| strips | R11 DC | 0.0 | 0.0 | −3.2 |
-| strips | L11 / L12 at 1 MHz | −5.4 / +1.0 | −2.6 / +0.3 | −1.3 / +0.2 |
-| strips | R11 at 10 MHz | −32.7 ¹ | −24.3 ¹ | −13.8 ¹ |
-| buck_loop | R DC | +2.0 | +2.0 | +14.1 |
-| buck_loop | L at 1 MHz / 100 MHz | −19.1 / −15.3 | −16.1 / −13.1 | −0.4 / +2.5 |
-| buck_loop | R at 10 / 100 MHz | −26.9 ¹ / −57.4 ¹ | −22.7 ¹ / −45.3 ¹ | −6.2 ¹ / −33.6 ¹ |
+| strips | R11 DC | 0.0 | 0.0 | −3.7 |
+| strips | L11 / L12 at 1 MHz | −5.4 / +1.0 | −2.6 / +0.3 | −2.1 / +1.4 |
+| strips | R11 at 10 MHz | −32.7 ¹ | −24.3 ¹ | −14.1 ¹ |
+| buck_loop | R DC | +11.0 | +9.3 | +9.2 |
+| buck_loop | L at 1 MHz / 100 MHz | −9.9 / −6.2 | −4.7 / −3.0 | −3.5 / −4.8 |
+| buck_loop | R at 10 / 100 MHz | −14.7 ¹ / −52.0 ¹ | −3.9 ¹ / −29.6 ¹ | +6.9 ¹ / +90.3 ¹ |
 
-The skin depth is resolved up to 62–70 kHz at `fast`, 250–280 kHz at `standard` and 2.2–2.5 MHz at `fine` on these
-coupons; where it is, R is within 3.5 % (strips) and 12.5 % (buck loop at `fine`, 1 MHz).
+The skin depth is resolved up to 62–70 kHz at `fast`, 0.28–1.0 MHz at `standard` and 2.2–2.5 MHz at `fine` on these
+coupons; where it is, R is within 8.1 %.
+
+**The raster.** Since phase 2 the copper lies on an adaptive raster (docs/models.md): base cells of a sixteenth of
+the window, split where two nets share a cell, along the edges of the copper that carries port current and around
+its barrels (`--raster-levels`), and the electric grid's columns split at every copper edge (`--refine-xy`). Two
+details of that raster matter for the numbers above:
+* **Where a cell meets two of half its size**, two-point branches to both would let a current along that side
+  cross the large cell without a filament (a straight strip refined at its edges came out 5–11 % low in R and in
+  its mutual inductance). The magnetic raster puts a node in the middle of such a side instead, the electric grid
+  takes the conductance of that path off the face between the two small cells; both are then exact for a uniform
+  field along the side, and the strip converges (R 2.01 / 1.92 / 1.91 mΩ at 1 / 2 / 3 levels, 1.89 mΩ on a uniform
+  0.0625 mm raster; L12 within 1.7 % of it at every level).
+* **Every branch lies at its copper's centroid** across the shared side, so copper that falls between raster lines
+  keeps its position: the buck loop on uniform rasters of 0.125–0.3 mm is −9.9 … +1.7 % (−17 … +3 % before).
 
 What the coupons show:
-* **Capacitance comes out low** at `standard` and `fine`, by 5–10 % on every coupon; unrefined (`--refine-xy 0`),
-  copper whose edges do not fall on the raster's lines was up to 17 % high. Refining a third level does not remove
-  the bias (the air guard at level 3: −6 / −7 %). The cause is open.
+* **Capacitance comes out low**, by up to 9 %, and converges from below: on raster-aligned plates the finite volumes
+  give −4.2 / −2.4 / −1.1 % (C12) at cells of 0.25 / 0.125 / 0.0625 mm, a rate of about h^0.6, the charge at the copper's
+  edges that the grid does not resolve. Three causes were found and removed: the open boundary's air above and
+  below the board grew by a factor of about 3 per cell (now 1.5: +1.5–2 % on the strips), the electric grid
+  over-conducted at 2:1 faces (above), and the cell of the copper edges was set by the window (now down to an
+  eighth (`standard`) or a sixteenth (`fine`) of the base cell). Left are the edge charge and the rasterised copper
+  edge (a cell is copper when it is half filled: ±½ finest cell per edge). The outer boundary is not a cause: the
+  air around the window from 6 to 48 mm moves the guard coupon's C by less than 1 %. The FR4 guard comes out 2–3 %
+  below the air guard, within its reference's uncertainty (1.5–2 %).
 * **The outer boundary matters most for small couplings:** a grounded box (`--boundary grounded`, ¼ of the window
   around it) gives the drive–sense coupling 84–85 % too low with the guard grounded and 57–67 % with it floating,
   the self capacitances 25–31 % high; the open boundary is the default.
-* **Loop inductance depends on how the copper falls on the raster** when the copper is only 2–4 cells wide: the
-  buck loop at cells of 0.25 / 0.125 mm (on the copper's edges) −2 / −4 %, at 0.13–0.27 mm off them −17 … −7 %, and
-  `fine` lands within 2.5 % by its cell of 0.18 mm. Every preset therefore carries 20 % for L.
-* **DC resistance** is exact where the current path is the raster's (strips, barrel); the buck loop's +2 … +14 % is
-  the via junction, which FastHenry models as bars.
+* **DC resistance** is exact where the current path is the raster's (strips, barrel); the buck loop's +9 … +11 % is
+  the via junction: refined further, kisi converges to +8.5 % (4.05 against 3.73 mΩ) – its plated annulus joins pad
+  and strip, FastHenry's bars join the strips' centre lines.
+* **Loop inductance** of the buck loop converges to −5 % of FastHenry's (1.35 nH at DC on a 0.03 mm raster); at
+  `standard` it is −4.7 % at 1 MHz.
 * **AC resistance** needs filaments finer than the skin depth across the width as well as through the thickness;
   the criterion kisi reports is conservative (R was within 2 % at 3.6 times the frequency it names on the strips).
 

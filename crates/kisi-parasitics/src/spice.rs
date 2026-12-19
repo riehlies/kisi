@@ -54,7 +54,7 @@ pub(super) fn netlist(
     let mut named_site = HashMap::new();
     for (&name, &site) in &terminal_sites {
         if named_site.insert(site, name).is_some() {
-            return Err("two exported RL pins share a copper cell; reduce --cell-mm".into());
+            return Err(format!("two exported RL pins share a copper cell; {}", crate::mesh::FINER));
         }
         let island = mesh.sites[site].island;
         let root = forest.root(by_name[name]);

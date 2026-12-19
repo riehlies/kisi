@@ -4,7 +4,9 @@ use super::{dot, Filament};
 use kisi_board::num::{Cx, MU0};
 
 const LEAF: usize = 16;
-const MAX_NEAR_PAIRS: usize = 1_500_000;
+const MAX_NEAR_PAIRS: usize = 8_000_000;
+/// The text of the error when the near pairs exceed their budget.
+pub(super) const BUDGET: &str = "near-pair budget";
 const ZERO: Cx = Cx::new(0.0, 0.0);
 const QUADRATIC: [(usize, usize); 6] = [(0, 0), (0, 1), (0, 2), (1, 1), (1, 2), (2, 2)];
 type Coefficients = [Cx; 11];
@@ -62,10 +64,40 @@ pub(super) struct Coupling {
     active: Vec<usize>,
     scale: Vec<f64>,
     volume: bool,
+    /// near pairs applied at once to these real vectors instead of being stored (`Coupling::product`)
+    stream: Option<(Vec<Vec<f64>>, Vec<Vec<f64>>)>,
 }
 
 impl Coupling {
+    /// The operator applied once to real vectors (the DC currents of the ports): its near pairs are summed
+    /// as they are found, so their number is not bounded by the stored operator's budget.
+    pub fn product(f: &[Filament], volume: bool, angle: f64, inputs: Vec<Vec<f64>>) -> Result<Vec<Vec<f64>>, String> {
+        let ones = vec![1.0; f.len()];
+        let outputs = vec![vec![0.0; f.len()]; inputs.len()];
+        let coupling = Self::build(f, &ones, volume, angle, Some((inputs, outputs)))?;
+        let (inputs, mut outputs) = coupling.stream.clone().unwrap();
+        let mut far = vec![ZERO; f.len()];
+        for (input, output) in inputs.iter().zip(&mut outputs) {
+            let x: Vec<_> = input.iter().map(|&v| Cx::new(v, 0.0)).collect();
+            coupling.apply(f, &x, &mut far);
+            for (o, v) in output.iter_mut().zip(&far) {
+                *o += v.re;
+            }
+        }
+        Ok(outputs)
+    }
+
     pub fn new(f: &[Filament], weights: &[f64], volume: bool, angle: f64) -> Result<Self, String> {
+        Self::build(f, weights, volume, angle, None)
+    }
+
+    fn build(
+        f: &[Filament],
+        weights: &[f64],
+        volume: bool,
+        angle: f64,
+        stream: Option<(Vec<Vec<f64>>, Vec<Vec<f64>>)>,
+    ) -> Result<Self, String> {
         let oblique: Vec<_> = f.iter().map(|c| c.dl.iter().filter(|&&d| d != 0.0).count() > 1).collect();
         let groups: [Vec<usize>; 3] = std::array::from_fn(|axis| {
             f.iter().enumerate().filter(|(i, c)| !oblique[*i] && c.dl[axis] != 0.0).map(|(i, _)| i).collect()
@@ -78,6 +110,7 @@ impl Coupling {
             active: Vec::new(),
             scale: f.iter().zip(weights).map(|(c, r)| c.dl.iter().sum::<f64>() / r).collect(),
             volume,
+            stream,
         };
         for ids in groups.into_iter().filter(|ids| !ids.is_empty()) {
             let start = result.order.len();
@@ -172,6 +205,16 @@ impl Coupling {
     }
 
     fn push_near(&mut self, f: &[Filament], weights: &[f64], i: usize, j: usize) -> Result<(), String> {
+        if let Some((inputs, outputs)) = &mut self.stream {
+            let value = f[i].partial_l(&f[j], self.volume);
+            for (input, output) in inputs.iter().zip(outputs.iter_mut()) {
+                output[i] += value * input[j];
+                if i != j {
+                    output[j] += value * input[i];
+                }
+            }
+            return Ok(());
+        }
         if self.near.len() == MAX_NEAR_PAIRS {
             return Err("compressed MQS exceeded its near-pair budget; reduce the window or filament count".into());
         }

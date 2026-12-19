@@ -26,6 +26,7 @@ pub struct Args {
     pub cell_mm: Option<f64>,
     pub air_mm: Option<f64>,
     pub refine_xy: Option<u8>,
+    pub raster_levels: Option<u32>,
     pub check_convergence: bool,
     pub plating_um: Option<f64>,
     pub filaments: Option<usize>,
@@ -105,7 +106,8 @@ impl Args {
             "--boundary" => self.boundary = Some(value()?.parse()?),
             "--cell-mm" => self.cell_mm = Some(real(value()?)?),
             "--air-mm" => self.air_mm = Some(real(value()?)?),
-            "--refine-xy" => self.refine_xy = Some(number(flag, &value()?, "an integer from 0 through 3")?),
+            "--refine-xy" => self.refine_xy = Some(number(flag, &value()?, "an integer from 0 through 4")?),
+            "--raster-levels" => self.raster_levels = Some(number(flag, &value()?, "an integer from 0 through 6")?),
             "--check-convergence" => self.check_convergence = true,
             "--plating-um" => self.plating_um = Some(real(value()?)?),
             "--filaments" => self.filaments = Some(int(value()?)?),
@@ -197,8 +199,11 @@ impl Args {
         {
             return Err("--mqs-solver fasterhenry applies to --stage mqs with its own filament and coupling model; omit --separate-filaments, --volume-inductance, --mqs-current-port and --ram-budget-mib".into());
         }
-        if self.refine_xy.is_some_and(|n| n > 3) {
-            return Err("--refine-xy needs an integer from 0 through 3".into());
+        if self.refine_xy.is_some_and(|n| n > 4) {
+            return Err("--refine-xy needs an integer from 0 through 4".into());
+        }
+        if self.raster_levels.is_some_and(|n| n > 6) {
+            return Err("--raster-levels needs an integer from 0 through 6".into());
         }
         if self.refine_xy.is_some_and(|n| n > 0) && grounded {
             return Err("--refine-xy needs the open boundary".into());
@@ -292,9 +297,15 @@ impl Args {
         if (self.workers.is_some() || self.ram_budget_mib.is_some()) && !matches!(stage, Stage::Mqs | Stage::Eqs) {
             return Err("--workers and --ram-budget-mib require --stage mqs or eqs".into());
         }
-        if stage == Stage::Geometry && (self.cell_mm.is_some() || self.plating_um.is_some() || self.accuracy.is_some())
+        if stage == Stage::Geometry
+            && (self.cell_mm.is_some()
+                || self.plating_um.is_some()
+                || self.accuracy.is_some()
+                || self.raster_levels.is_some())
         {
-            return Err("--accuracy, --cell-mm and --plating-um require a solver or export stage".into());
+            return Err(
+                "--accuracy, --cell-mm, --raster-levels and --plating-um require a solver or export stage".into()
+            );
         }
         for (name, value) in [("--cell-mm", self.cell_mm), ("--air-mm", self.air_mm), ("--plating-um", self.plating_um)]
         {
@@ -378,22 +389,29 @@ impl Args {
     /// The settings of a run: the preset's values, each overridden by its expert option.
     /// `complex`: the electric solve is the lossy EQS one (complex and direct, at most 32 000 unknowns), which
     /// is not refined unless `--refine-xy` asks for it.
-    pub(crate) fn settings(&self, extent_mm: f64, complex: bool) -> Settings {
+    /// `electric`: the run solves the electric field (its refinement sets the raster's depth too).
+    pub(crate) fn settings(&self, extent_mm: f64, complex: bool, electric: bool) -> Settings {
         let p = Preset::of(self.accuracy());
         let cell = self.cell_mm.unwrap_or((extent_mm / p.cells_per_extent).clamp(p.min_cell_mm, 0.5));
         let boundary = self.boundary();
+        let refine = match boundary {
+            Boundary::Grounded => 0,
+            _ if complex => self.refine_xy.unwrap_or(0),
+            _ => self.refine_xy.unwrap_or(p.refine_xy),
+        };
+        // --separate-filaments works on the uniform raster
+        let magnetic = self.raster_levels.unwrap_or(if self.separate_filaments { 0 } else { p.raster_levels });
+        let electric_levels = if electric { u32::from(refine) + u32::from(self.check_convergence) } else { 0 };
         Settings {
             cell,
+            levels: magnetic.max(electric_levels),
+            magnetic_levels: magnetic,
             boundary,
             air: self.air_mm.unwrap_or(match boundary {
                 Boundary::Grounded => (extent_mm * 0.25).max(cell * 2.0),
                 Boundary::Open => (extent_mm * 2.0).max(cell * 8.0),
             }),
-            refine: match boundary {
-                Boundary::Grounded => 0,
-                _ if complex => self.refine_xy.unwrap_or(0),
-                _ => self.refine_xy.unwrap_or(p.refine_xy),
-            },
+            refine,
             depth: self.filaments.unwrap_or(p.filaments),
             width: self.width_filaments.unwrap_or(p.width_filaments),
             contact: self.port_contact.unwrap_or(p.port_contact),
@@ -412,6 +430,8 @@ struct Preset {
     min_cell_mm: f64,
     /// local XY refinement of the open electric grid at copper edges (`--refine-xy`)
     refine_xy: u8,
+    /// halvings of the base cell where the magnetic raster refines (`--raster-levels`)
+    raster_levels: u32,
     /// filaments through the copper thickness and across a branch's width (`--filaments`, `--width-filaments`)
     filaments: usize,
     width_filaments: usize,
@@ -422,15 +442,16 @@ impl Preset {
     fn of(a: Accuracy) -> Self {
         // from the coupons (validation/parasitics.md): unrefined, copper that does not fall on the raster's
         // lines is up to 20 % off; one level halves that, two bring the couplings to about 5 %
-        let (cells_per_extent, min_cell_mm, refine_xy, width_filaments) = match a {
-            Accuracy::Fast => (16.0, 0.1, 1, 1),
-            Accuracy::Standard => (16.0, 0.1, 2, 2),
-            Accuracy::Fine => (24.0, 0.05, 2, 4),
+        let (cells_per_extent, min_cell_mm, refine_xy, raster_levels, width_filaments) = match a {
+            Accuracy::Fast => (16.0, 0.1, 2, 1, 1),
+            Accuracy::Standard => (16.0, 0.1, 3, 2, 2),
+            Accuracy::Fine => (24.0, 0.05, 4, 2, 4),
         };
         Preset {
             cells_per_extent,
             min_cell_mm,
             refine_xy,
+            raster_levels,
             filaments: 3,
             width_filaments,
             port_contact: PortContact::Area,
@@ -440,7 +461,11 @@ impl Preset {
 
 /// The resolved settings of a run.
 pub(crate) struct Settings {
+    /// the base cell (mm)
     pub cell: f64,
+    /// halvings of the base cell on the finest grid, and where the magnetic raster refines
+    pub levels: u32,
+    pub magnetic_levels: u32,
     pub boundary: Boundary,
     pub air: f64,
     pub refine: u8,

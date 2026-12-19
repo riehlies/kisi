@@ -11,6 +11,8 @@ pub(super) struct Compressed {
     graph: RealCholesky,
     weights: Vec<f64>,
     n: usize,
+    /// the far-field ratio it was built with
+    pub angle: f64,
 }
 
 impl Compressed {
@@ -25,7 +27,7 @@ impl Compressed {
         let graph = RealCholesky::from_lower(n, stamps)
             .map_err(|e| format!("compressed MQS graph factorisation failed ({e})"))?;
         let coupling = Coupling::new(f, &weights, volume, angle)?;
-        Ok(Self { coupling, graph, weights, n })
+        Ok(Self { coupling, graph, weights, n, angle })
     }
 
     pub fn counts(&self) -> (usize, usize) {

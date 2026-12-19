@@ -57,12 +57,16 @@ pub(super) fn build(
     settings: super::StrandGrid,
     limit: usize,
 ) -> Result<(Vec<Filament>, Vec<usize>, usize), String> {
-    let h = mesh.grid.cell;
+    if !mesh.uniform() {
+        return Err("--separate-filaments needs the uniform raster (--raster-levels 0)".into());
+    }
+    let h = mesh.fine.cell;
     let length = settings.length;
     let width = layout.width;
     let at = |i: usize| {
         let s = mesh.sites[i];
-        let xy = [s.xy % mesh.grid.nx, s.xy / mesh.grid.nx];
+        let l = mesh.leaves[s.leaf];
+        let xy = [l.i as usize, l.j as usize];
         (s.layer, xy[1 - settings.axis], xy[settings.axis] * length)
     };
     let mut tied = vec![false; mesh.sites.len()];
@@ -91,7 +95,7 @@ pub(super) fn build(
         return Err(format!("separate MQS needs more than {limit} branches; reduce the window or subdivision counts"));
     }
     for (i, site) in mesh.sites.iter().enumerate() {
-        columns.insert(
+        let previous = columns.insert(
             at(i),
             Column {
                 site: Some(i),
@@ -103,6 +107,9 @@ pub(super) fn build(
                 tied: tied[i],
             },
         );
+        if previous.is_some() {
+            return Err("two nets share a raster cell; --separate-filaments needs a smaller --cell-mm".into());
+        }
     }
     for e in &mesh.edges {
         let ((layer, row, a), (other_layer, other_row, b)) = (at(e.a), at(e.b));
@@ -173,7 +180,7 @@ pub(super) fn build(
         }
     };
     let position = |(layer, row, station): Key, w: Slice, z: Slice| {
-        let base = [mesh.grid.x0, mesh.grid.y0];
+        let base = [mesh.fine.x0, mesh.fine.y0];
         let mut p = [0.0; 3];
         p[settings.axis] = base[settings.axis] + dl * station as f64 + 0.5 * h;
         p[1 - settings.axis] = base[1 - settings.axis] + h * (row as f64 + 0.5 + w.centre);

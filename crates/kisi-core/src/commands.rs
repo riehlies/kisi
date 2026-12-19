@@ -78,10 +78,10 @@ pub const HELP: &str = "kisi <command> <board.kicad_pcb> [options] – JSON on s
                    subcircuit or a FasterCap deck)] [--frequencies HZ,… (mqs, eqs, mqs-spice)]
                    [--accuracy fast|standard|fine (default standard)] [--boundary open|grounded
                    (default open)] [--format spice|mqs-spice|fastercap|fastercap-layered] [--out PATH]
-                   expert (docs/cli.md): [--cell-mm MM] [--air-mm MM] [--refine-xy 0-3]
-                   [--check-convergence] [--plating-um UM] [--filaments N] [--width-filaments N]
-                   [--surface-filaments] [--separate-filaments] [--filament-axis x|y]
-                   [--length-filaments N] [--edge-filaments] [--via-filaments N]
+                   expert (docs/cli.md): [--cell-mm MM] [--raster-levels 0-6] [--air-mm MM]
+                   [--refine-xy 0-4] [--check-convergence] [--plating-um UM] [--filaments N]
+                   [--width-filaments N] [--surface-filaments] [--separate-filaments]
+                   [--filament-axis x|y] [--length-filaments N] [--edge-filaments] [--via-filaments N]
                    [--port-contact point|area] [--volume-inductance] [--via-contact centre|annulus]
                    [--mqs-solver dense|compressed|fasterhenry] [--mqs-far-angle RATIO]
                    [--mqs-current-port N] [--mqs-reference FILE] [--electric-solver

@@ -144,6 +144,6 @@ impl RealPcg {
                 previous = 0.0;
             }
         }
-        Err("electric iterative solve did not reach its residual tolerance; increase --cell-mm".into())
+        Err("electric iterative solve did not reach its residual tolerance; choose a coarser --accuracy or a smaller --bounds".into())
     }
 }

@@ -32,12 +32,12 @@
   "parasitics": {
     "about": "kisi parasitics (quasi-static extraction of a board window): typical deviations by accuracy preset and quantity, from the coupons (the largest deviation of the preset over the coupons, rounded up). The board windows of validation/parasitics.md are still to come and may widen them.",
     "sources": [
-      {"kind": "kisi", "text": "validation/parasitics.md, validation/parasitics/results/coupons.json (coupons.py compare): seven coupons against MIT FastCap 2.0 (open space, graded panels, extrapolated over panel halvings), FastHenry 3.0.1 (graded filaments) and analytic values. Capacitance of plates and strips (C11, C12): fast -16.6 ... +2.5 %, standard -7.8 ... -4.8 %, fine -8.8 ... -1.4 %; small couplings (drive-sense, the guard grounded or floating): fast -22.9 ... -16.9 %, standard -8.8 ... -5.7 %, fine -9.8 ... -7.5 % (kisi is low on every coupon at standard and fine). DC resistance: within 2.0 % at fast and standard, the buck loop +14.1 % at fine (its via junction differs from FastHenry's bars). Inductance: the buck loop -19 / -16 / +2.5 % (fast / standard / fine), the strips within 5.5 %: with copper only 2-4 cells wide the loop inductance depends on how the copper falls on the raster (-17 ... +3 % for cells of 0.13-0.27 mm), so all presets carry 20 %. AC resistance where the filaments resolve the skin depth within 12.5 %; above it -70 ... +1 % (flagged in the result)."}
+      {"kind": "kisi", "text": "validation/parasitics.md, validation/parasitics/results/coupons.json (coupons.py compare): seven coupons against MIT FastCap 2.0 (open space, graded panels, extrapolated over panel halvings), FastHenry 3.0.1 (graded filaments) and analytic values, on the adaptive raster. Capacitance of plates and strips (C11, C12): fast -7.2 ... -3.7 %, standard -7.8 ... +0.5 %, fine -5.7 ... -0.5 %; small couplings (drive-sense, the guard grounded or floating): fast -8.5 ... -3.8 %, standard -9.0 ... -5.3 %, fine -6.0 ... -2.8 % (kisi converges from below: the finite volumes under-resolve the charge at copper edges; the FR4 guard is 2-3 % lower than the air guard, within its reference's 1.5-2 %). DC resistance: the strips and the barrel within 3.7 %, the buck loop +9 ... +11 % at every preset (kisi's converged value is +8.5 %: its via junction, plated annulus into pad and strip, against FastHenry's bars to the strips' centre lines). Inductance: the buck loop -9.9 / -4.7 / -3.5 % (fast / standard / fine, at 1 MHz; -6.2 ... -2.9 % at 10-100 MHz), the strips within 5.5 %; uniform rasters of 0.125-0.3 mm put the buck loop at -9.9 ... +1.7 %. AC resistance where the filaments resolve the skin depth within 8.1 %; above it far too low (flagged in the result)."}
     ],
-    "c_pct": {"fast": 20, "standard": 8, "fine": 10},
-    "c_small_coupling_pct": {"fast": 25, "standard": 10, "fine": 10},
-    "r_dc_pct": {"fast": 5, "standard": 5, "fine": 15},
-    "l_pct": {"fast": 20, "standard": 20, "fine": 20},
+    "c_pct": {"fast": 8, "standard": 8, "fine": 6},
+    "c_small_coupling_pct": {"fast": 10, "standard": 10, "fine": 8},
+    "r_dc_pct": {"fast": 12, "standard": 10, "fine": 10},
+    "l_pct": {"fast": 12, "standard": 8, "fine": 8},
     "r_ac_resolved_pct": {"fast": 15, "standard": 15, "fine": 15}
   }
 }

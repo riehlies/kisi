@@ -49,8 +49,10 @@ pub struct Args {
     pub eqs_at_hz: Option<f64>,
     pub workers: Option<usize>,
     pub ram_budget_mib: Option<usize>,
-    /// Filled by the front ends: the file of `--mqs-reference`, the report of an external solver run.
+    /// Filled by the front ends: the file of `--mqs-reference`, the report of an external solver run, and –
+    /// for a batch of a sweep split over workers – the sweep's highest frequency, which grades the filaments.
     pub mqs_reference_data: Option<MqsReference>,
+    pub skin_at_hz: Option<f64>,
     pub external_report: Option<serde_json::Value>,
 }
 
@@ -284,8 +286,8 @@ impl Args {
             if self.mqs_solver != Some(MqsSolver::Compressed) {
                 return Err("--mqs-far-angle requires --mqs-solver compressed".into());
             }
-            if !(0.0..=0.4).contains(&angle) {
-                return Err("--mqs-far-angle needs a number from 0 through 0.4".into());
+            if !(0.0..=0.7).contains(&angle) {
+                return Err("--mqs-far-angle needs a number from 0 through 0.7".into());
             }
         }
         if self.workers == Some(0) {
@@ -413,6 +415,9 @@ impl Args {
             }),
             refine,
             depth: self.filaments.unwrap_or(p.filaments),
+            max_depth: p.max_depth,
+            max_edge: p.max_edge,
+            volume: self.volume_inductance || p.volume,
             width: self.width_filaments.unwrap_or(p.width_filaments),
             contact: self.port_contact.unwrap_or(p.port_contact),
             // a barrel joins the sheet over its plated annulus (with ports; sectors with --via-filaments)
@@ -432,6 +437,11 @@ struct Preset {
     refine_xy: u8,
     /// halvings of the base cell where the magnetic raster refines (`--raster-levels`)
     raster_levels: u32,
+    /// the most filaments the skin depth grades through the copper and across a branch at a copper edge
+    max_depth: usize,
+    max_edge: usize,
+    /// partial inductances of near filaments integrated over their cross-sections (`--volume-inductance`)
+    volume: bool,
     /// filaments through the copper thickness and across a branch's width (`--filaments`, `--width-filaments`)
     filaments: usize,
     width_filaments: usize,
@@ -442,16 +452,23 @@ impl Preset {
     fn of(a: Accuracy) -> Self {
         // from the coupons (validation/parasitics.md): unrefined, copper that does not fall on the raster's
         // lines is up to 20 % off; one level halves that, two bring the couplings to about 5 %
-        let (cells_per_extent, min_cell_mm, refine_xy, raster_levels, width_filaments) = match a {
-            Accuracy::Fast => (16.0, 0.1, 2, 1, 1),
-            Accuracy::Standard => (16.0, 0.1, 3, 2, 2),
-            Accuracy::Fine => (24.0, 0.05, 4, 2, 4),
+        let (cells_per_extent, min_cell_mm, refine_xy, raster_levels, width_filaments, max_depth, max_edge) = match a {
+            Accuracy::Fast => (16.0, 0.1, 2, 1, 1, 3, 2),
+            Accuracy::Standard => (16.0, 0.1, 3, 2, 2, 6, 6),
+            Accuracy::Fine => (24.0, 0.05, 4, 2, 4, 8, 8),
         };
+        // the regularised line kernel softens the coupling of filaments closer than their own size, which
+        // hides most of the skin and proximity effect (the strips' R at 100 MHz −40 % at `standard`; with the
+        // volume kernel −0.6 %, validation/parasitics.md)
+        let volume = a != Accuracy::Fast;
         Preset {
             cells_per_extent,
             min_cell_mm,
             refine_xy,
             raster_levels,
+            max_depth,
+            max_edge,
+            volume,
             filaments: 3,
             width_filaments,
             port_contact: PortContact::Area,
@@ -471,6 +488,9 @@ pub(crate) struct Settings {
     pub refine: u8,
     pub depth: usize,
     pub width: usize,
+    pub max_depth: usize,
+    pub max_edge: usize,
+    pub volume: bool,
     pub contact: PortContact,
     pub spread_vias: bool,
 }

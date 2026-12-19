@@ -300,8 +300,9 @@ magnetic solve together; `fine` takes several times
 longer. `--boundary open` (default) puts the window in open space (graded air around it, a Robin condition at the
 outer faces); `--boundary grounded` encloses it in a grounded box a little larger than the window, which takes
 most of the fringing field: small couplings (below a tenth of the self capacitance) then come out far too low, and
-the result warns. AC resistance needs filaments finer than the skin depth: `accuracy.r_ac.resolved_to_hz` is the
-frequency up to which they are, and above it the result warns that R(f) is too low.
+the result warns. AC resistance needs filaments finer than the skin depth: they are graded from it at the highest
+frequency, `accuracy.r_ac.resolved_to_hz` is the frequency up to which they resolve it, and above it the result warns
+that R(f) is too low.
 
 | Option | Meaning |
 |---|---|
@@ -325,8 +326,8 @@ For validation and studies of one setting; each overrides what `--accuracy` chos
 | `--refine-xy N` | 0–4 halvings of the base cell in the open electric grid at copper edges (default `fast` 2, `standard` 3, `fine` 4; one level less – with a warning – where the grid would exceed 3 000 000 voxels; 0 for the lossy EQS solve, which is direct and complex and limited to 32 000 unknowns) |
 | `--check-convergence` | `es`: also solve the neighbouring refinement level and report the change of every entry, `model.electric.convergence.c_delta_f` |
 | `--plating-um UM` | via plating (default 25 µm, as the DC IR drop) |
-| `--filaments N` | filaments through the copper thickness (1–12, default 3) |
-| `--width-filaments N` | filaments across a branch (1–12; default `fast` 1, `standard` 2, `fine` 4) |
+| `--filaments N` | filaments through the copper thickness (1–12; default: graded towards both faces from the skin depth at the highest frequency, 3 up to `fast` 3, `standard` 6, `fine` 8) |
+| `--width-filaments N` | filaments across a branch (1–12; default: one, and at an exposed copper edge graded towards it from the skin depth, `fast` 1–2, `standard` 2–6, `fine` 4–8). Where a window's filaments exceed the MQS budget the graded counts are capped (3 and 2) with a warning |
 | `--surface-filaments` | grade the filaments through the thickness towards the copper faces |
 | `--separate-filaments` | filaments with their own nodes, joined only at terminals and barrels (instead of sharing the raster nodes) |
 | `--filament-axis x\|y` | with `--separate-filaments`: the direction of the dominant current |
@@ -335,9 +336,9 @@ For validation and studies of one setting; each overrides what `--accuracy` chos
 | `--via-filaments N` | with `--separate-filaments`: each barrel as 16 sectors in N radial bands (1–4) |
 | `--port-contact point\|area` | port current into the pad's centre cell or spread over the pad's copper (default `area`; drilled pads always at the centre) |
 | `--via-contact centre\|annulus` | a via barrel joins the copper sheet at its centre cell or over its plated annulus (default `annulus`) |
-| `--volume-inductance` | partial inductances of nearby parallel branches integrated over their cross-sections (instead of the regularised line kernel) |
-| `--mqs-solver dense\|compressed\|fasterhenry` | the MQS operator: dense (up to 650 filaments), compressed far field with GMRES (up to 400 000 filaments and 8 million near pairs), or an installed fasterhenry; default dense, compressed above 650 filaments |
-| `--mqs-far-angle RATIO` | the compressed operator's far-field ratio (0–0.4, default 0.25, widened to 0.4 where the near pairs exceed their budget; 0: every pair exact) |
+| `--volume-inductance` | partial inductances of nearby parallel branches integrated over their cross-sections instead of the regularised line kernel (default at `standard` and `fine`; the line kernel hides most of the skin and proximity effect) |
+| `--mqs-solver dense\|compressed\|fasterhenry` | the MQS operator: dense (up to 650 filaments), compressed far field with GMRES (up to 400 000 filaments and 40 million near pairs), or an installed fasterhenry; default dense, compressed above 650 filaments |
+| `--mqs-far-angle RATIO` | the compressed operator's far-field ratio (0–0.7, default 0.25, widened to 0.7 where the near pairs exceed their budget; 0: every pair exact) |
 | `--mqs-current-port N` | `mqs`: the branch currents for 1 A into port N (`mqs_currents`) |
 | `--mqs-reference FILE` | `--format mqs-spice`: compare the MQS solution with an external impedance sweep (JSON: `source`, `ports`, `relative_tolerance`, `frequencies_hz`, `z_rl_ohm`) in `model.mqs_reference` |
 | `--electric-solver finite-volume\|fastercap` | `es` and the electric part of an export by an installed JKU FasterCap (6.4 or newer, `KISI_FASTERCAP`) on the layered deck instead of kisi's finite volumes |

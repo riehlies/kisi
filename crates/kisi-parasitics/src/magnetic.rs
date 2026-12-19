@@ -19,8 +19,11 @@ const DENSE_MS_BRANCHES: usize = 3_000;
 const MAX_MQS_FILAMENTS: usize = 650;
 /// The far-field ratio of the compressed operator when it is chosen automatically (`--mqs-far-angle`).
 pub(super) const AUTO_FAR_ANGLE: f64 = 0.25;
+/// With the volume kernel: pairs nearer than this many times their longest side are integrated over their
+/// cross-sections, farther ones take the line kernel.
+const VOLUME_RANGE: f64 = 2.0;
 /// The far-field ratio the automatic choice widens to on large windows.
-const WIDE_FAR_ANGLE: f64 = 0.4;
+const WIDE_FAR_ANGLE: f64 = 0.7;
 const MAX_COMPRESSED_FILAMENTS: usize = 400_000;
 
 pub(super) struct Port<'a> {
@@ -159,7 +162,7 @@ impl Filament {
         if volume {
             let d = std::array::from_fn(|i| self.pos[1][i] - b.pos[1][i]);
             let scale = self.dimensions.into_iter().chain(b.dimensions).fold(0.0, f64::max);
-            if dot(d, d) < (4.0 * scale).powi(2) {
+            if dot(d, d) < (VOLUME_RANGE * scale).powi(2) {
                 let axis = self.dl.iter().position(|&x| x != 0.0).unwrap();
                 return prefactor * axial.signum() * volume::parallel(self.dimensions, b.dimensions, d, axis);
             }
@@ -201,6 +204,95 @@ pub(super) struct FilamentLayout {
     /// no solver chosen: dense up to its filament limit, compressed (far angle 0.25) above it
     pub auto: bool,
     pub strands: Option<StrandGrid>,
+    /// the filaments from the skin depth at the highest frequency (`Skin`), where no count was given
+    pub skin: Option<Skin>,
+}
+
+/// Filaments graded from the skin depth δ at the highest frequency: through the copper towards both faces
+/// (`depth` … `max_depth` filaments, the outer ones no thicker than δ where the cap allows), and across
+/// a branch towards an exposed copper edge (`width` … `max_edge`, the edge one no wider than δ).
+#[derive(Clone, Copy)]
+pub(super) struct Skin {
+    pub delta_mm: f64,
+    pub depth: bool,
+    pub edge: bool,
+    pub max_depth: usize,
+    pub max_edge: usize,
+}
+
+impl FilamentLayout {
+    /// The slices through the thickness and across the width of a sheet branch.
+    fn sheet(&self, e: &Edge) -> (Vec<Slice>, Vec<Slice>) {
+        let mut depth = (self.depth, if self.surface { Grading::Both } else { Grading::None });
+        // from the skin depth, a branch away from copper edges has one filament across: the raster's cells
+        // carry the current's distribution across the sheet
+        let mut width = (if self.skin.is_some_and(|s| s.edge) { 1 } else { self.width }, Grading::None);
+        if let Some(skin) = self.skin {
+            let d = skin.delta_mm;
+            if skin.depth && e.thickness > d {
+                // symmetric cosine grading: the outer slice is about t·π²/(4n²)
+                let n = (0.5 * std::f64::consts::PI * (e.thickness / d).sqrt()).ceil() as usize;
+                depth = (n.clamp(self.depth, skin.max_depth.max(self.depth)), Grading::Both);
+            }
+            let grading = match e.exposed {
+                [true, true] => Grading::Both,
+                [true, false] => Grading::Low,
+                [false, true] => Grading::High,
+                [false, false] => Grading::None,
+            };
+            if skin.edge && grading != Grading::None && e.width > d {
+                // one-sided cosine: the edge slice is about w·π²/(8n²); both sides as through the thickness
+                let k = if grading == Grading::Both { 0.5 } else { 1.0 / 8f64.sqrt() };
+                let n = (k * std::f64::consts::PI * (e.width / d).sqrt()).ceil() as usize;
+                width = (n.clamp(self.width, skin.max_edge.max(self.width)), grading);
+            }
+        }
+        (graded(depth.0, depth.1).collect(), graded(width.0, width.1).collect())
+    }
+
+    /// The largest outer slice of the sheet branches in `edges` (mm): through the thickness, and across the
+    /// width at an exposed copper edge (else of the branch).
+    pub fn outer_slice(&self, edges: impl Iterator<Item = Edge>) -> f64 {
+        edges.fold(0.0, |worst, e| {
+            let (z, w) = self.sheet(&e);
+            let outer = |s: &[Slice], [low, high]: [bool; 2]| {
+                let (a, b) = (s[0].fraction, s[s.len() - 1].fraction);
+                match (low, high) {
+                    (true, true) => a.max(b),
+                    (true, false) => a,
+                    (false, true) => b,
+                    _ => 0.0,
+                }
+            };
+            worst.max(outer(&z, [true; 2]) * e.thickness).max(outer(&w, e.exposed) * e.width)
+        })
+    }
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Grading {
+    None,
+    /// finer towards the slice at −0.5 (the low lateral side), the high one, or both
+    Low,
+    High,
+    Both,
+}
+
+fn graded(n: usize, grading: Grading) -> impl Iterator<Item = Slice> {
+    let edge = move |i: usize| {
+        let t = i as f64 / n as f64;
+        let h = std::f64::consts::FRAC_PI_2;
+        match grading {
+            Grading::None => t,
+            Grading::Both => 0.5 - 0.5 * (std::f64::consts::PI * t).cos(),
+            Grading::Low => 1.0 - (h * t).cos(),
+            Grading::High => (h * t).sin(),
+        }
+    };
+    (0..n).map(move |i| {
+        let (start, end) = (edge(i), edge(i + 1));
+        Slice { centre: (start + end) / 2.0 - 0.5, fraction: end - start }
+    })
 }
 
 #[derive(Clone, Copy)]
@@ -236,10 +328,8 @@ fn filaments<'a>(
 ) -> impl Iterator<Item = Filament> + 'a {
     mesh.edges.iter().flat_map(move |&e| {
         let planar = mesh.sites[e.a].layer == mesh.sites[e.b].layer && driven[mesh.sites[e.a].island];
-        let depth = if planar { layout.depth } else { 1 };
-        let width = if planar { layout.width } else { 1 };
-        slices(depth, layout.surface)
-            .flat_map(move |z| slices(width, false).map(move |xy| Filament::new(mesh, e, z, xy)))
+        let (depth, width) = if planar { layout.sheet(&e) } else { (vec![Slice::WHOLE], vec![Slice::WHOLE]) };
+        depth.into_iter().flat_map(move |z| width.clone().into_iter().map(move |xy| Filament::new(mesh, e, z, xy)))
     })
 }
 
@@ -358,6 +448,8 @@ pub(super) fn dc(mesh: &Mesh<'_>, ports: &[Port<'_>], volume: bool) -> Result<Rl
 pub(super) type Matrix = Vec<Vec<Cx>>;
 
 struct Mqs {
+    /// the layout of the filaments (as asked, or capped to fit the near-pair budget)
+    layout: FilamentLayout,
     filaments: Vec<Filament>,
     operator: Operator,
     indices: Vec<usize>,
@@ -461,7 +553,25 @@ impl Dense {
 }
 
 impl Mqs {
-    fn new(mesh: &Mesh<'_>, ports: &[Port<'_>], layout: FilamentLayout) -> Result<Self, String> {
+    /// The system; where the near pairs exceed their budget, filaments graded from the skin depth are
+    /// capped further (at most 3 through the copper and 2 across an edge branch), then left to the preset.
+    fn new(mesh: &Mesh<'_>, ports: &[Port<'_>], mut layout: FilamentLayout) -> Result<Self, String> {
+        loop {
+            match Self::with_layout(mesh, ports, layout) {
+                Err(e) if e.contains(far::BUDGET) && layout.skin.is_some() => {
+                    let skin = layout.skin.unwrap();
+                    layout.skin = (skin.max_depth > 3 || skin.max_edge > 2).then_some(Skin {
+                        max_depth: skin.max_depth.min(3),
+                        max_edge: skin.max_edge.min(2),
+                        ..skin
+                    });
+                }
+                other => return other,
+            }
+        }
+    }
+
+    fn with_layout(mesh: &Mesh<'_>, ports: &[Port<'_>], layout: FilamentLayout) -> Result<Self, String> {
         let cap = if layout.far_angle.is_some() || layout.auto { MAX_COMPRESSED_FILAMENTS } else { MAX_MQS_FILAMENTS };
         let (f, indices, nv) = if let Some(grid) = layout.strands {
             strands::build(mesh, ports, layout, grid, cap)?
@@ -494,7 +604,7 @@ impl Mqs {
         } else {
             Operator::Dense(Dense::new(&f, &indices, nv, layout.volume)?)
         };
-        Ok(Self { filaments: f, operator, indices, rhs })
+        Ok(Self { filaments: f, operator, indices, rhs, layout })
     }
 
     fn excite(&self, frequency: f64, factor: &mut MqsFactor) -> Result<Vec<Vec<(f64, f64)>>, String> {
@@ -559,6 +669,7 @@ impl Mqs {
 }
 
 pub(super) struct Sweep {
+    pub layout: FilamentLayout,
     pub response: Vec<Matrix>,
     pub stats: MqsStats,
     pub currents: Option<CurrentTrace>,
@@ -616,7 +727,7 @@ pub(super) fn sweep(
         branches: system.filaments.iter().map(CurrentBranch::from).collect(),
         currents_a: traces.into_iter().flatten().collect(),
     });
-    Ok(Sweep { response, stats: system.stats(), currents })
+    Ok(Sweep { layout: system.layout, response, stats: system.stats(), currents })
 }
 
 /// Roundoff correction for current snapshots. The forest fixes the port/loop divergence without
@@ -675,6 +786,7 @@ impl CurrentForest {
 }
 
 pub(super) struct Reduced<'a> {
+    pub layout: FilamentLayout,
     pub rl: RlMatrix,
     pub modes: usize,
     pub stats: MqsStats,
@@ -840,7 +952,7 @@ pub(super) fn reduce<'a>(
             Ok(Check { frequency_hz, sampled, max_absolute_error_ohm, max_port_scaled_error })
         })
         .collect::<Result<_, String>>()?;
-    Ok(Reduced { rl, modes, stats: system.stats(), limited, verification, reference })
+    Ok(Reduced { layout: system.layout, rl, modes, stats: system.stats(), limited, verification, reference })
 }
 
 impl RlMatrix {

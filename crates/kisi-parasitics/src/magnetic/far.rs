@@ -4,7 +4,7 @@ use super::{dot, Filament};
 use kisi_board::num::{Cx, MU0};
 
 const LEAF: usize = 16;
-const MAX_NEAR_PAIRS: usize = 8_000_000;
+const MAX_NEAR_PAIRS: usize = 40_000_000;
 /// The text of the error when the near pairs exceed their budget.
 pub(super) const BUDGET: &str = "near-pair budget";
 const ZERO: Cx = Cx::new(0.0, 0.0);
@@ -50,10 +50,11 @@ impl FarPair {
     }
 }
 
+/// A near pair; its value in single precision (the operator is applied in GMRES to a 1e-6 tolerance).
 struct NearPair {
     a: u32,
     b: u32,
-    value: f64,
+    value: f32,
 }
 
 pub(super) struct Coupling {
@@ -66,6 +67,9 @@ pub(super) struct Coupling {
     volume: bool,
     /// near pairs applied at once to these real vectors instead of being stored (`Coupling::product`)
     stream: Option<(Vec<Vec<f64>>, Vec<Vec<f64>>)>,
+    /// with the volume kernel: the far field starts this many times the longest filament side apart (4; 2 at
+    /// the wide far-field ratio of large windows)
+    separation: f64,
 }
 
 impl Coupling {
@@ -111,6 +115,7 @@ impl Coupling {
             scale: f.iter().zip(weights).map(|(c, r)| c.dl.iter().sum::<f64>() / r).collect(),
             volume,
             stream,
+            separation: if angle > 0.3 { 2.0 } else { 4.0 },
         };
         for ids in groups.into_iter().filter(|ids| !ids.is_empty()) {
             let start = result.order.len();
@@ -173,7 +178,10 @@ impl Coupling {
         let d = std::array::from_fn(|j| x.centre[j] - y.centre[j]);
         let dist = dot(d, d).sqrt();
         let extent = x.radius + y.radius;
-        if a != b && extent < angle * dist && (!self.volume || dist - extent > 4.0 * x.longest.max(y.longest)) {
+        if a != b
+            && extent < angle * dist
+            && (!self.volume || dist - extent > self.separation * x.longest.max(y.longest))
+        {
             let k = MU0 / (4.0 * std::f64::consts::PI * dist);
             let u = d.map(|p| p / dist);
             let slope = u.map(|p| -k * p / dist);
@@ -221,7 +229,7 @@ impl Coupling {
         self.near.push(NearPair {
             a: i as u32,
             b: j as u32,
-            value: f[i].partial_l(&f[j], self.volume) / (weights[i] * weights[j]),
+            value: (f[i].partial_l(&f[j], self.volume) / (weights[i] * weights[j])) as f32,
         });
         Ok(())
     }
@@ -246,9 +254,9 @@ impl Coupling {
         output.fill(ZERO);
         for p in &self.near {
             let (i, j) = (p.a as usize, p.b as usize);
-            output[i] = output[i] + input[j].scale(p.value);
+            output[i] = output[i] + input[j].scale(f64::from(p.value));
             if i != j {
-                output[j] = output[j] + input[i].scale(p.value);
+                output[j] = output[j] + input[i].scale(f64::from(p.value));
             }
         }
         let mut moments = vec![[ZERO; 11]; self.clusters.len()];

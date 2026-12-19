@@ -73,6 +73,9 @@ pub(super) struct Edge {
     /// vertical between its layers' midplanes.
     pub from: [f64; 3],
     pub to: [f64; 3],
+    /// a sheet branch's sides without copper of its net beyond them: on the right and left of `from` → `to`
+    /// (the sides the filaments across the width slice towards: −½ and +½)
+    pub exposed: [bool; 2],
 }
 
 /// The copper of one net on one layer on the finest grid: a summed-area table over its bounding box.
@@ -681,6 +684,7 @@ pub(super) fn build<'a>(
             area: std::f64::consts::PI * plating * (d + plating),
             from: [at[0], at[1], za],
             to: [at[0], at[1], zb],
+            exposed: [false; 2],
         };
         barrels.push(e);
         barrel_centres.push(at);
@@ -879,7 +883,16 @@ fn lateral_edges(mesh: &mut Mesh<'_>) -> Vec<Edge> {
                 to[axis] = at[axis];
                 from[t] = lateral;
                 to[t] = lateral;
-                edges.push(Edge { a: b, b: m, width, thickness, area: width * thickness, from, to });
+                edges.push(Edge {
+                    a: b,
+                    b: m,
+                    width,
+                    thickness,
+                    area: width * thickness,
+                    from,
+                    to,
+                    exposed: [false; 2],
+                });
                 // m–s1 and m–s2: the half cells of s1 and s2 along the side
                 for (s, c) in [(s1, c1), (s2, c2)] {
                     let site = mesh.sites[s];
@@ -893,7 +906,16 @@ fn lateral_edges(mesh: &mut Mesh<'_>) -> Vec<Edge> {
                     to[t] = c[t];
                     from[axis] = lateral;
                     to[axis] = lateral;
-                    edges.push(Edge { a: m, b: s, width, thickness, area: width * thickness, from, to });
+                    edges.push(Edge {
+                        a: m,
+                        b: s,
+                        width,
+                        thickness,
+                        area: width * thickness,
+                        from,
+                        to,
+                        exposed: [false; 2],
+                    });
                 }
             }
         }
@@ -943,13 +965,47 @@ fn lateral_edges(mesh: &mut Mesh<'_>) -> Vec<Edge> {
                     to[axis] = cb[axis];
                     from[t] = lateral;
                     to[t] = lateral;
-                    edges.push(Edge { a, b, width, thickness, area: width * thickness, from, to });
+                    edges.push(Edge { a, b, width, thickness, area: width * thickness, from, to, exposed: [false; 2] });
                 }
             }
         }
     }
     mesh.sites.extend(virtual_sites);
+    mark_exposed(mesh, &mut edges);
     edges
+}
+
+/// Whether the copper of a sheet branch's net ends at either side of its current channel: less than half
+/// of a finest cell's band just beyond the channel's side holds copper of the net (beyond the raster's region
+/// the copper continues).
+fn mark_exposed(mesh: &Mesh<'_>, edges: &mut [Edge]) {
+    let groups: HashMap<(usize, u32), &Coverage> = mesh.coverage.iter().map(|c| ((c.layer, c.net), c)).collect();
+    let h = mesh.fine.cell;
+    let origin = [mesh.fine.x0, mesh.fine.y0];
+    let limit = [mesh.fine.nx, mesh.fine.ny];
+    for e in edges.iter_mut() {
+        let s = mesh.sites[e.a];
+        let Some(c) = groups.get(&(s.layer, s.net)) else { continue };
+        let axis = usize::from(e.from[0] == e.to[0]);
+        let t = 1 - axis;
+        let (a0, a1) = (e.from[axis].min(e.to[axis]), e.from[axis].max(e.to[axis]));
+        let cell = |v: f64, k: usize| ((v - origin[k]) / h).floor();
+        let (i0, i1) = (cell(a0, axis).max(0.0) as usize, (cell(a1, axis).max(0.0) as usize + 1).min(limit[axis]));
+        let band = |side: f64| {
+            let edge = e.from[t] + side * 0.5 * e.width;
+            let j = cell(edge + side * 0.5 * h, t);
+            if j < 0.0 || j as usize >= limit[t] || i0 >= i1 {
+                return false;
+            }
+            let j = j as usize;
+            let copper = if axis == 0 { c.rect(i0, j, i1, j + 1) } else { c.rect(j, i0, j + 1, i1) };
+            copper < 0.5 * (i1 - i0) as f64
+        };
+        let (low, high) = (band(-1.0), band(1.0));
+        // the filaments' +½ side lies to the left of from → to: +t for a branch along +x, −t along +y
+        let positive = if axis == 0 { e.to[0] > e.from[0] } else { e.to[1] < e.from[1] };
+        e.exposed = if positive { [low, high] } else { [high, low] };
+    }
 }
 
 fn series(a: f64, b: f64) -> f64 {

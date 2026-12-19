@@ -219,7 +219,7 @@ class Board:
         at = nums(kid(p, "at"))
         px, py = rot(at[0], at[1], frot)
         x, y = fx + px, fy + py
-        prot = at[2] if len(at) > 2 else frot   # KiCad 6+: the pad's angle on the board
+        prot = at[2] if len(at) > 2 else 0.0   # KiCad 6+: the pad's angle on the board (none: 0)
         w, h = nums(kid(p, "size"), 2)
         net = self.net_id(kid(p, "net"))
         layers = kid(p, "layers")[1:]

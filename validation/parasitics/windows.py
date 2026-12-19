@@ -38,7 +38,7 @@ WINDOWS = {
         "board": "ts", "bounds": [180.5, 117.7, 183.5, 121.1],
         "about": "ThunderScope U20 (TPS62A02 buck, +VUSB to +1V0): the input loop C9 – U20 VIN/PGND, drawn tight "
                  "(3 × 3.4 mm) around C9 and U20 pins 1–3; the switch node's capacitance",
-        "ports": ["C9.2,U20.3", "U20.1,C9.1"], "loop": True, "frequencies": [0, 1e6],
+        "ports": ["C9.2,U20.3", "U20.1,C9.1"], "loop": True, "frequencies": [0, 1e6], "fasthenry_f": [1e3, 1e6],
         "electrodes": ["U20.2", "C9.2"], "reference": "U20.1",
     },
     "ts_u14_ldo": {
@@ -133,7 +133,7 @@ def references(fastcap, fasthenry, validate, only, force):
             for h in w.get("fasthenry_h", FASTHENRY_H):
                 r = None
                 for contact in ("pad", "centre", "area"):
-                    for f in FASTHENRY_F if contact == "pad" else FASTHENRY_F[:1]:
+                    for f in w.get("fasthenry_f", FASTHENRY_F) if contact == "area" else FASTHENRY_F[:1]:
                         key = f"{h:g} {contact} {f:g}"
                         if key in runs and not force:
                             continue

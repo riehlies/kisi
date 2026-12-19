@@ -7,6 +7,10 @@
 //! current of every rail and element, the losses of every regulator, the
 //! power of every component and, as a by-product, the source/load setup of
 //! every rail for the IR-drop solver (`pi::solve_rail`).
+//!
+//! A pass element (ferrite, shunt, load switch, 0 Ω link) passes its output current through unchanged and
+//! drops I·R: its output rail sits at its input rail's voltage minus I·R (the drop of the copper before it
+//! joins in `chain`, once the input rail's DC drop is solved); regulators set their output voltage again.
 
 use crate::board::Board;
 use crate::pi::{find_net, LoadSpec, RailSetup, SourceSpec};
@@ -100,11 +104,27 @@ pub struct ElemFlow {
     pub p_loss: f64,
     pub imax: Option<f64>,
     pub overload: bool,
+    /// series resistance of a pass element (Ω), 0 for the others
+    pub r: f64,
+    /// I·R of a pass element (V, magnitude), None for the others
+    pub drop_v: Option<f64>,
+    /// the part whose pads carry the input / output current (`in=` / `out=`, else the element's part)
+    pub in_at: String,
+    pub out_at: String,
     /// efficiency used for a switching converter (None for inputs, LDOs and pass elements)
     pub eff: Option<f64>,
     /// the efficiency is kisi's default (none given): an estimate
     pub eff_estimate: bool,
     pub note: String,
+}
+
+/// A load of the tree with its load point (`at`: the parts whose pads take its current).
+#[derive(Debug, Clone, Serialize)]
+pub struct LoadFlow {
+    pub refdes: String,
+    pub net: String,
+    pub current: f64,
+    pub at: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -132,6 +152,8 @@ pub struct TreeResult {
     pub setups: Vec<RailSetup>,
     /// board spelling of the net of every spec load (same order as `TreeSpec::loads`)
     pub load_nets: Vec<String>,
+    /// the loads with their load points (same order as `TreeSpec::loads`)
+    pub loads: Vec<LoadFlow>,
     pub warnings: Vec<String>,
 }
 
@@ -179,26 +201,45 @@ pub fn solve_tree(spec: &TreeSpec, board: Option<&Board>) -> Result<TreeResult, 
         warnings.push(format!("net '{m}' not on the board"));
     }
 
-    // voltages: explicit, then inherited through pass elements
+    // voltages: explicit; a pass element's output rail takes its input's voltage minus I·R (with the
+    // currents, below) – a voltage given for it (name, `@V`) only stands when its input has none
     let mut volt: HashMap<String, f64> = rails_v.iter().cloned().collect();
-    for _ in 0..elems.len() + 1 {
-        let mut changed = false;
-        for (e, from, to) in &elems {
-            if e.kind == "pass" {
-                if let Some(f) = from {
-                    if let (Some(&v), false) = (volt.get(f), volt.contains_key(to)) {
-                        volt.insert(to.clone(), v);
-                        changed = true;
-                    }
-                }
-            }
-        }
-        if !changed {
-            break;
+    let pass_idx: Vec<usize> =
+        elems.iter().enumerate().filter(|(_, (e, f, _))| e.kind == "pass" && f.is_some()).map(|(i, _)| i).collect();
+    let mut given: HashMap<String, f64> = HashMap::new();
+    for &i in &pass_idx {
+        if let Some(v) = volt.remove(&elems[i].2) {
+            given.insert(elems[i].2.clone(), v);
         }
     }
-    let v_of =
-        |n: &str| -> Result<f64, String> { volt.get(n).copied().ok_or_else(|| format!("voltage of '{n}' missing")) };
+    // pass outputs from their inputs at the output currents `cur`; the largest change (V)
+    let propagate = |volt: &mut HashMap<String, f64>, cur: &HashMap<String, f64>| -> f64 {
+        let mut dmax: f64 = 0.0;
+        for _ in 0..pass_idx.len() + 1 {
+            let mut changed = false;
+            for &i in &pass_idx {
+                let (e, from, to) = &elems[i];
+                let Some(&vin) = from.as_ref().and_then(|f| volt.get(f)) else { continue };
+                let i_out = cur.get(to).copied().unwrap_or(0.0);
+                // the magnitude drops (negative rails too)
+                let v = vin - vin.signum() * i_out * e.r;
+                let d = volt.get(to).map_or(f64::INFINITY, |&o| (o - v).abs());
+                if d > 1e-15 {
+                    volt.insert(to.clone(), v);
+                    dmax = dmax.max(d);
+                    changed = true;
+                }
+            }
+            if !changed {
+                break;
+            }
+        }
+        dmax
+    };
+    propagate(&mut volt, &HashMap::new());
+    for (n, v) in &given {
+        volt.entry(n.clone()).or_insert(*v);
+    }
 
     // feeding element per rail, children per rail
     let mut fed: HashMap<String, usize> = HashMap::new();
@@ -227,10 +268,8 @@ pub fn solve_tree(spec: &TreeSpec, board: Option<&Board>) -> Result<TreeResult, 
     // element input current from its output current
     let i_in_of = |e: &ElemSpec, v_in: f64, v_out: f64, i_out: f64| -> f64 {
         match e.kind.as_str() {
-            "input" => i_out,
-            // the I²R loss of a pass element shows up as extra input current
-            // at the nominal voltage, so the balance stays exact
-            "pass" => i_out + i_out * i_out * e.r / v_in.abs().max(1e-9),
+            // a pass element passes its current; its I²R is the difference of the voltages
+            "input" | "pass" => i_out,
             "ldo" => i_out + e.iq,
             _ => {
                 let eff = e.eff.unwrap_or(DEFAULT_EFF).clamp(0.05, 1.0);
@@ -293,10 +332,37 @@ pub fn solve_tree(spec: &TreeSpec, board: Option<&Board>) -> Result<TreeResult, 
             }
         }
     }
-    for n in &nets {
-        rail_current(n, &elems, &children, &direct, &volt, &i_in_of, &mut memo, &mut stack, &mut elem_in)?;
+    // currents at the voltages, the pass outputs' voltages at the currents (a switching converter behind a
+    // pass element draws more at its lower input voltage): a few rounds
+    for _ in 0..50 {
+        memo.clear();
+        elem_in.clear();
+        for n in &nets {
+            rail_current(n, &elems, &children, &direct, &volt, &i_in_of, &mut memo, &mut stack, &mut elem_in)?;
+        }
+        if propagate(&mut volt, &memo) < 1e-12 {
+            break;
+        }
+    }
+    for &i in &pass_idx {
+        let (e, from, to) = &elems[i];
+        if let (Some(&g), Some(f)) = (given.get(to), from.as_ref()) {
+            let vin = volt.get(f).copied().unwrap_or(g);
+            // a nominal that the pass elements before it explain is no contradiction; a wrong kind
+            // (`+5V > +3V3 pass` for an LDO) is
+            if (g - vin).abs() > 0.1 * vin.abs() + 1e-9 {
+                warnings.push(format!(
+                    "{to}: {} V given, but {} (pass) feeds it from {f} – it takes {f}'s voltage minus I·R ({:.4} V)",
+                    field_num(g),
+                    elem_id(e),
+                    volt.get(to).copied().unwrap_or(vin)
+                ));
+            }
+        }
     }
 
+    let v_of =
+        |n: &str| -> Result<f64, String> { volt.get(n).copied().ok_or_else(|| format!("voltage of '{n}' missing")) };
     // element flows
     let mut eflows = Vec::new();
     let mut p_input = 0.0;
@@ -342,6 +408,10 @@ pub fn solve_tree(spec: &TreeSpec, board: Option<&Board>) -> Result<TreeResult, 
             p_loss,
             imax: e.imax,
             overload,
+            r: if e.kind == "pass" { e.r } else { 0.0 },
+            drop_v: (e.kind == "pass").then_some(i_out * e.r),
+            in_at: e.in_ref.clone().unwrap_or_else(|| e.refdes.clone()),
+            out_at: e.out_ref.clone().unwrap_or_else(|| e.refdes.clone()),
             eff: is_switching(&e.kind).then(|| e.eff.unwrap_or(DEFAULT_EFF).clamp(0.05, 1.0)),
             eff_estimate: is_switching(&e.kind) && e.eff.is_none(),
             note: e.note.clone(),
@@ -474,6 +544,20 @@ pub fn solve_tree(spec: &TreeSpec, board: Option<&Board>) -> Result<TreeResult, 
         });
     }
 
+    // parents before children: a pass element's output rail needs its input rail solved first (`chain`)
+    setups.sort_by_key(|s| depth.get(&s.net).copied().unwrap_or(usize::MAX));
+    let load_flows = loads
+        .iter()
+        .map(|(l, net)| LoadFlow {
+            refdes: l.refdes.clone(),
+            net: net.clone(),
+            current: l.current,
+            at: match &l.at {
+                Some(a) => a.split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect(),
+                None => vec![l.refdes.clone()],
+            },
+        })
+        .collect();
     Ok(TreeResult {
         name: spec.name.clone(),
         note: spec.note.clone(),
@@ -485,6 +569,7 @@ pub fn solve_tree(spec: &TreeSpec, board: Option<&Board>) -> Result<TreeResult, 
         p_losses,
         setups,
         load_nets: loads.iter().map(|(_, n)| n.clone()).collect(),
+        loads: load_flows,
         warnings,
     })
 }
@@ -541,8 +626,39 @@ mod tests {
         let s5 = r.setups.iter().find(|s| s.net == "5V").unwrap();
         assert_eq!(s5.sources[0].refdes, "U1");
         assert_eq!(s5.loads.len(), 3);
-        // pass element inherits the voltage
-        assert_eq!(r.rails.iter().find(|x| x.net == "VIN_R").unwrap().voltage, 12.0);
+        // pass element: its input current passes through, its output is the input's voltage minus I·R, its loss I²R
+        let vr = r.rails.iter().find(|x| x.net == "VIN_R").unwrap();
+        let r1 = r.elements.iter().find(|e| e.id == "R1").unwrap();
+        assert_eq!(r1.i_in, r1.i_out);
+        assert!((vr.voltage - (12.0 - 0.01 * vr.i_total)).abs() < 1e-12, "{}", vr.voltage);
+        assert!((r1.p_loss - vr.i_total * vr.i_total * 0.01).abs() < 1e-12);
+        assert!((r1.drop_v.unwrap() - 0.01 * vr.i_total).abs() < 1e-15);
+        // U1 draws its input at the lower voltage
+        let u1 = r.elements.iter().find(|e| e.id == "U1").unwrap();
+        assert!((u1.i_in - 5.0 * u1.i_out / (0.9 * vr.voltage)).abs() < 1e-12);
+        // setups in tree order: VIN before VIN_R before 5V before 3V3
+        let pos = |n: &str| r.setups.iter().position(|s| s.net == n).unwrap();
+        assert!(pos("VIN") < pos("VIN_R") && pos("VIN_R") < pos("5V") && pos("5V") < pos("3V3"));
+    }
+
+    /// A voltage given for a pass element's output gives way to its input's minus I·R, with a warning when it
+    /// contradicts it (a pass element where an LDO was meant); a negative rail drops in magnitude.
+    #[test]
+    fn pass_output_voltage() {
+        let s: TreeSpec = serde_json::from_str(
+            r#"{"rails": [{"net":"5V","voltage":5},{"net":"3V3","voltage":3.3},{"net":"5VF","voltage":5},{"net":"-5V","voltage":-5}],
+            "elements": [{"refdes":"J1","kind":"input","to":"5V"},{"refdes":"FB1","kind":"pass","from":"5V","to":"3V3","r":1},
+              {"refdes":"FB2","kind":"pass","from":"5V","to":"5VF","r":1},
+              {"refdes":"J2","kind":"input","to":"-5V"},{"refdes":"FB3","kind":"pass","from":"-5V","to":"-5VF","r":1}],
+            "loads": [{"refdes":"A","net":"3V3","current":0.1},{"refdes":"B","net":"5VF","current":0.2},{"refdes":"C","net":"-5VF","current":0.1}]}"#,
+        )
+        .unwrap();
+        let r = solve_tree(&s, None).unwrap();
+        let v = |n: &str| r.rails.iter().find(|x| x.net == n).unwrap().voltage;
+        assert!((v("3V3") - 4.9).abs() < 1e-12 && (v("5VF") - 4.8).abs() < 1e-12 && (v("-5VF") + 4.9).abs() < 1e-12);
+        assert_eq!(r.warnings.iter().filter(|w| w.contains("(pass) feeds it")).count(), 1, "{:?}", r.warnings);
+        assert!(r.warnings[0].starts_with("3V3: 3.3 V given, but FB1"));
+        assert!((r.p_input - r.p_loads - r.p_losses).abs() < 1e-12);
     }
 
     #[test]

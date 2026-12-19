@@ -163,6 +163,16 @@ part, copper loss per rail and layer) and `flow` (power from the inputs through 
 `--pdn RAIL` adds the impedance Z(f) of one rail against its target. Regulators flagged `efficiency_estimate` use
 kisi's default of 85 %.
 
+`rails[].voltage` is the source voltage a rail is solved from: the regulator's output, or for a rail behind a pass
+element the DC voltage at the element's input pads minus I·R (rails are solved parents first,
+[models](models.md#power)). `supply_paths` (with a power tree): `loads[]` – per load `ref`, `rail`, `current_a`,
+`source` (the regulator or input at the head of its path) and `v_source`, `v_pins` (the worst DC voltage at its
+pins over the whole path), `drop_mv` and `parts` (in path order: `copper` – a rail's drop from its source to the
+next part, `pass` – a pass element's I·R; each `name` and `drop_mv`); `elements[]` – per regulator and pass
+element its input `rail`, `v_rail` (the tree's voltage), `v_pins` (at its input pads) and, for an LDO,
+`headroom_v` (input at the pads minus output; a warning when it is not positive). The ground return is not in
+these drops: its `max_offset_mv` adds to them.
+
 Every rail (and the ground return) has `vias`: the vias and plated holes that carry at least 1 µA – `count` (vias),
 `plated_holes`, `over_capacity` and `plated_holes_over_capacity` (current above the capacity estimate),
 `barrel_loss_mw` (their barrels' I²R, part of the rail's copper loss), `most_loaded` (the via with the highest

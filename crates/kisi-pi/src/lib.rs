@@ -2,6 +2,7 @@
 //!
 //! * `pi`   – DC IR drop on a rasterised multi-layer copper network, rails from fields
 //! * `tree` – regulator chains and power balance
+//! * `chain` – the supply path of every load: DC voltage through the rails' copper and the pass elements
 //! * `pdn`  – AC impedance of a rail (lumped model and plane grid model)
 //! * `pdn_ic` – PDN seen from every IC: AC grid over all layers, capacitor loop inductances, targets, recommendations
 //! * `losses` – ground return, losses per part / rail / layer, loss map, power flow
@@ -11,6 +12,7 @@
 pub use kisi_board::{board, geom, load_pcb, num, package};
 
 pub mod cavity_modal;
+pub mod chain;
 pub mod field_syntax;
 pub mod losses;
 pub mod pdn;

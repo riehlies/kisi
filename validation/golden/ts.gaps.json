@@ -18,25 +18,25 @@
    "issue": "14 part(s) dissipate 0.1 W or more without thermal data (field PI_THERMAL): `kisi thermal` estimates their junction temperature from package defaults and assumes Tj max 125 °C.",
    "items": [
     {
-     "heat_w": 0.718,
+     "heat_w": 0.713,
      "package_default": "qfn",
      "ref": "U6",
      "value": "HMCAD1520"
     },
     {
-     "heat_w": 0.534,
+     "heat_w": 0.533,
      "package_default": "qfn",
      "ref": "U7",
      "value": "ZL30260LDG1"
     },
     {
-     "heat_w": 0.391,
+     "heat_w": 0.383,
      "package_default": "qfn",
      "ref": "U14",
      "value": "TPS7A9101"
     },
     {
-     "heat_w": 0.378,
+     "heat_w": 0.377,
      "package_default": "sot",
      "ref": "U9",
      "value": "NCP161ASN330T1G"
@@ -66,7 +66,7 @@
      "value": "BUF802"
     },
     {
-     "heat_w": 0.337,
+     "heat_w": 0.325,
      "package_default": "qfn",
      "ref": "U15",
      "value": "TPS7A9101"

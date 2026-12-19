@@ -591,8 +591,21 @@ pub extern "C" fn kisi_pi_solve(p: *const u8, n: usize) -> i32 {
     let mut bufs: Option<(Vec<f32>, Vec<f32>, kisi_core::pi::PiResult)> = None;
     let rc = with_board(|b| {
         let v: serde_json::Value = serde_json::from_str(&txt).map_err(|e| e.to_string())?;
-        let setup: kisi_core::pi::RailSetup = serde_json::from_value(v["setup"].clone()).map_err(|e| e.to_string())?;
+        let mut setup: kisi_core::pi::RailSetup =
+            serde_json::from_value(v["setup"].clone()).map_err(|e| e.to_string())?;
         let params: kisi_core::pi::PiParams = serde_json::from_value(v["params"].clone()).unwrap_or_default();
+        // a rail behind a pass element starts at the voltage at its input pads (stored result of its input
+        // rail, solved first) minus I·R
+        if !setup.ground {
+            ST.with(|st| {
+                let st = st.borrow();
+                if let Some(t) = st.tree.as_ref() {
+                    if let Some(x) = kisi_core::chain::source_voltage(t, &setup.net, &|n| st.pi_store.get(n)) {
+                        setup.voltage = x;
+                    }
+                }
+            });
+        }
         let mut r = kisi_core::pi::solve_rail(b, &setup, &params)?;
         let out = serde_json::to_string(&r).unwrap();
         let (vb, jb) = (std::mem::take(&mut r.v), std::mem::take(&mut r.j));
@@ -642,6 +655,17 @@ pub extern "C" fn kisi_pi_tree(p: *const u8, n: usize) -> i32 {
     });
     ST.with(|st| st.borrow_mut().tree = tree);
     rc
+}
+
+/// The supply path of every load of the last power tree over the stored DC results, and the input of every
+/// element at its pads: `chain::Paths` {loads, elements, warnings}.
+#[no_mangle]
+pub extern "C" fn kisi_pi_paths() -> i32 {
+    reply(ST.with(|st| -> Result<String, String> {
+        let st = st.borrow();
+        let t = st.tree.as_ref().ok_or("no power tree")?;
+        Ok(serde_json::to_string(&kisi_core::chain::paths(t, &|n| st.pi_store.get(n))).unwrap())
+    }))
 }
 
 /// Forget the stored DC results (before all rails are solved again).
@@ -807,6 +831,7 @@ pub extern "C" fn kisi_pi_thermal_rail(p: *const u8, n: usize) -> i32 {
         let params: kisi_core::pi::PiParams = serde_json::from_value(v["params"].clone()).unwrap_or_default();
         let th = st.thermal.as_ref().ok_or("no temperature estimate")?;
         let base = st.pi_store.get(&setup.net).ok_or_else(|| format!("{}: no DC result", setup.net))?;
+        let setup = kisi_core::pi::RailSetup { voltage: base.voltage, ..setup }; // as solved (pass elements)
         Ok(serde_json::to_string(&kisi_core::thermal::rail_at_temperature(b, &setup, base, th, &params)).unwrap())
     }))
 }

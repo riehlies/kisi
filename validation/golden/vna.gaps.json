@@ -401,43 +401,43 @@
    "issue": "11 part(s) dissipate 0.1 W or more without thermal data (field PI_THERMAL): `kisi thermal` estimates their junction temperature from package defaults and assumes Tj max 125 °C.",
    "items": [
     {
-     "heat_w": 0.566,
+     "heat_w": 0.556,
      "package_default": "qfn",
      "ref": "IC1",
      "value": "MIC2253"
     },
     {
-     "heat_w": 0.261,
+     "heat_w": 0.26,
      "package_default": "qfp",
      "ref": "U2",
      "value": "XC6SLX9-TQG144"
     },
     {
-     "heat_w": 0.248,
+     "heat_w": 0.242,
      "package_default": "qfn",
      "ref": "IC6",
      "value": "LDL212PU50R"
     },
     {
-     "heat_w": 0.182,
+     "heat_w": 0.18,
      "package_default": "qfn",
      "ref": "IC15",
      "value": "TRF37A73"
     },
     {
-     "heat_w": 0.15,
+     "heat_w": 0.148,
      "package_default": "qfn",
      "ref": "IC3",
      "value": "LDL212PU50R"
     },
     {
-     "heat_w": 0.15,
+     "heat_w": 0.148,
      "package_default": "qfn",
      "ref": "IC4",
      "value": "LDL212PU50R"
     },
     {
-     "heat_w": 0.15,
+     "heat_w": 0.148,
      "package_default": "qfn",
      "ref": "IC5",
      "value": "LDL212PU50R"
@@ -449,13 +449,13 @@
      "value": "SI5351C"
     },
     {
-     "heat_w": 0.12,
+     "heat_w": 0.114,
      "package_default": "power",
      "ref": "IC19",
      "value": "AP2114H"
     },
     {
-     "heat_w": 0.12,
+     "heat_w": 0.114,
      "package_default": "power",
      "ref": "IC8",
      "value": "AP2114H"

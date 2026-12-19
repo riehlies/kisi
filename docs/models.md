@@ -173,7 +173,20 @@ connector.
   motor supply of overlapping wide tracks); see [Validation](#validation).
 - **Power tree and losses:** from `PI_REG`/`PI_LOAD`. The power a load draws counts as heat in the part (an
   estimate), regulator losses on the regulator, copper loss is I²R from the DC solutions. A switching regulator
-  without an efficiency gets 85 % (an estimate, marked).
+  without an efficiency gets 85 % (an estimate, marked). A pass element (ferrite, shunt, load switch, 0 Ω link)
+  passes its current through (input current = output current) and drops I·R: in the tree its output rail sits at
+  its input rail's voltage minus I·R, its loss is I²R (once, on the part), and the loads behind it draw their
+  power at that lower voltage – so input power = loads + losses stays exact. A voltage given for a pass element's
+  output (name or `@V`) gives way to this one; a warning names it when it differs by more than 10 %.
+- **Supply path:** the rails are solved parents first. A rail behind a pass element starts at the DC voltage
+  solved at the element's input pads on the rail before it, minus I·R, so chains of pass elements cascade; a
+  regulator sets its output voltage again. Per load, `kisi power` (`supply_paths`) and the viewer give the
+  worst voltage at its pins over the whole path from its regulator or input, the drop, and its parts: the copper
+  of every rail on the way and the I·R of every pass element. Per element the input at its pads; for an LDO the
+  headroom (input at the pads minus output), a warning when it is not positive – kisi has no dropout data, so
+  compare the headroom with the datasheet's dropout at that load. Not included: the ground return. Its offset at
+  a part (the ground return's solution, `max_offset_mv`) adds to the drop, as before. Load currents do not
+  change with the voltage (constant-current loads).
 - **Via barrels:** a barrel's loss is the I²R of its plating, cross-section π·(d − t)·t (plating t inside the
   drilled hole d). The temperature takes it as heat on its two contact cells, half each; the losses map leaves it
   out of the layers and the sums (half of it on one cell would read as a power density that grows with 1/cell²)

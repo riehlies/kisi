@@ -1134,6 +1134,8 @@ pub struct PowerRun {
     pub solved: Vec<(crate::pi::RailSetup, crate::pi::PiResult)>,
     /// JSON row per rail (also the ones that failed)
     pub rails: Vec<Value>,
+    /// the supply path of every load of the tree (`chain::paths`)
+    pub paths: Option<crate::chain::Paths>,
     pub warnings: Vec<String>,
     pub params: crate::pi::PiParams,
 }
@@ -1185,14 +1187,22 @@ pub fn power_run(p: &Project, tree: Option<crate::tree::TreeSpec>) -> Result<Pow
             json!({"rail": r.net, "voltage": r.voltage, "load_a": r.total_load, "max_drop_mv": r.max_drop_mv, "copper_loss_mw": r.power_loss_w * 1e3, "max_j_a_mm2": r.max_j, "vias": vias, "warnings": warnings})
         }
     };
-    for s in &setups {
-        match crate::pi::solve_rail(&p.board, s, &params) {
+    // in tree order: a rail behind a pass element starts at the voltage solved at its input pads minus I·R
+    let all = crate::chain::solve_rails(&p.board, tree_res.as_ref(), &setups, &params);
+    let setups: Vec<crate::pi::RailSetup> = all.iter().map(|x| x.0.clone()).collect();
+    for (s, res) in all {
+        match res {
             Ok(r) => {
                 rails.push(rail_json(&r));
-                solved.push((s.clone(), r));
+                solved.push((s, r));
             }
             Err(e) => rails.push(json!({"rail": s.net, "error": e})),
         }
+    }
+    let paths =
+        tree_res.as_ref().map(|t| crate::chain::paths(t, &|n| solved.iter().find(|x| x.0.net == n).map(|x| &x.1)));
+    if let Some(pt) = &paths {
+        warnings.extend(pt.warnings.iter().cloned());
     }
     // ground return (needs the regulator chain: who returns how much current)
     if let Some(t) = &tree_res {
@@ -1208,7 +1218,7 @@ pub fn power_run(p: &Project, tree: Option<crate::tree::TreeSpec>) -> Result<Pow
             }
         }
     }
-    Ok(PowerRun { source, tree: tree_res, balance, setups, solved, rails, warnings, params })
+    Ok(PowerRun { source, tree: tree_res, balance, setups, solved, rails, paths, warnings, params })
 }
 
 /// How many vias per rail `kisi power` lists (`rails[].vias.highest_current`).
@@ -1336,9 +1346,27 @@ pub fn power_from(p: &Project, run: &PowerRun, pdn_rail: Option<&str>) -> Result
         }
         None => None,
     };
+    let paths = run.paths.as_ref().map(supply_paths_json);
     Ok(
-        json!({"tree_source": run.source, "balance": run.balance, "rails": run.rails, "via_capacity": via_capacity_note(run.params.plating_um), "losses": losses, "flow": flow, "pdn": pdn, "warnings": run.warnings}),
+        json!({"tree_source": run.source, "balance": run.balance, "rails": run.rails, "supply_paths": paths, "via_capacity": via_capacity_note(run.params.plating_um), "losses": losses, "flow": flow, "pdn": pdn, "warnings": run.warnings}),
     )
+}
+
+/// `supply_paths` of `kisi power`: per load the DC voltage at its pins over the whole path from its regulator
+/// (or input) and the parts of the drop; per element its input at the pads (LDOs: the headroom).
+pub fn supply_paths_json(pt: &crate::chain::Paths) -> Value {
+    let mv = |x: Option<f64>| x.map(|v| v * 1e3);
+    json!({
+        "note": "v_pins: the worst DC voltage at the pins over the whole path – the regulator's (or input's) voltage minus the copper drop of every rail on the way and the I·R of every pass element (ferrite, shunt, load switch); parts: in path order. The ground return is not included: its offset at the part (rails[] with ground_return, max_offset_mv) adds to drop_mv. headroom_v of an LDO: its input at the pads minus its output voltage – compare with the datasheet's dropout at this load (kisi has no dropout data).",
+        "loads": pt.loads.iter().map(|l| json!({
+            "ref": l.refdes, "rail": l.net, "current_a": l.current, "source": l.source, "v_source": l.v_source,
+            "v_pins": l.v_pins, "drop_mv": mv(l.drop_v),
+            "parts": l.parts.iter().map(|x| json!({"kind": x.kind, "name": x.name, "drop_mv": mv(x.drop_v)})).collect::<Vec<_>>(),
+        })).collect::<Vec<_>>(),
+        "elements": pt.elements.iter().map(|e| json!({
+            "id": e.id, "kind": e.kind, "rail": e.rail, "v_rail": e.v_rail, "v_pins": e.v_pins, "headroom_v": e.headroom_v,
+        })).collect::<Vec<_>>(),
+    })
 }
 
 /// Temperature estimate: the power analysis, the board's temperature from its losses

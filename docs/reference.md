@@ -93,7 +93,7 @@ case-sensitive.
 | `PI_REG` | `+12V input` | supply input (a connector): source of the power tree and of the IR drop |
 | | `+12V > +5V buck 90% 3A out=L3` | switching regulator: efficiency, rated output current, the part that carries the output |
 | | `+5V > +3V3 ldo iq=2mA 1A` | linear regulator with its quiescent (ground) current |
-| | `+3V3 > +3V3A pass r=0.05` | ferrite, 0 Ω link or shunt with its series resistance (Ω) |
+| | `+3V3 > +3V3A pass r=0.05` | ferrite, 0 Ω link, load switch or shunt with its series resistance (Ω): its output rail takes the input's voltage minus I·R |
 | | `+5V > VCORE@0.9V buck 85% id=U4A` | rail without a voltage in its name; one IC with several channels: entries separated by `;`, each with its own `id=` |
 | | `+3V3 > "/Sensors/IMU VDD" pass r=0.5` | net name with spaces (hierarchical name) in double quotes, also `"/Power/VDD CORE"@0.9V` |
 | `PI_LOAD` | `+1V0=2.5A, +1V8=300mA` or `+1V0=2W` | load current (or power) per rail |
@@ -112,7 +112,8 @@ also be written `->` or `→`.
   with an input rail is a `buck`, one without is an `input`.
 - **values:** efficiency `90%` (or `eff=0.9`) – without one, a switching regulator gets kisi's default of 85 %,
   marked as an estimate everywhere; rated output current `3A`, `500mA` (or `imax=`); `iq=1mA` quiescent current
-  drawn from the input; `r=10m` series resistance of a pass element (Ω); `out=L3` / `in=…` the part whose pads
+  drawn from the input; `r=10m` series resistance of a pass element (Ω) – it passes its output current through and
+  drops I·R ([supply path](models.md#power)), `PI_SERIES` `rdc=` stays the PDN's value; `out=L3` / `in=…` the part whose pads
   carry the output / input current (an inductor or diode), if not the regulator itself; `id=U4A` a unique id when
   one part has several channels; `part=…` a part name for the lists.
 - **voltages:** from the net name (`+3V3`, `1V8`, `-5V`), else `NAME@<V>V` wherever the rail appears.

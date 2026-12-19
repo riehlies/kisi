@@ -1,0 +1,2814 @@
+{
+ "udimm-ddr5-tester": {
+  "windows": [
+   {
+    "size_mm": [
+     5.0,
+     5.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 1.51,
+     "peak_mb_at_least": 460,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 1,
+     "seconds": 1.41,
+     "peak_mb_at_least": 461,
+     "status": "error",
+     "error": "port … has no galvanic path inside --bounds"
+    }
+   },
+   {
+    "size_mm": [
+     12.0,
+     12.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 1.49,
+     "peak_mb_at_least": 461,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 0,
+     "seconds": 22.32,
+     "peak_mb_at_least": 465,
+     "status": "ok",
+     "model": {
+      "cell_mm": 0.5,
+      "copper_cells": 42712,
+      "islands": 87,
+      "raster_levels": 2
+     },
+     "warnings": 1
+    }
+   },
+   {
+    "size_mm": [
+     3.0,
+     3.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 1.75,
+     "peak_mb_at_least": 465,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 1,
+     "seconds": 1.52,
+     "peak_mb_at_least": 465,
+     "status": "error",
+     "error": "port … has no galvanic path inside --bounds"
+    }
+   }
+  ]
+ },
+ "dc-scm-osm-l-carrier-card": {
+  "windows": [
+   {
+    "size_mm": [
+     5.0,
+     5.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 2.22,
+     "peak_mb_at_least": 896,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 0,
+     "seconds": 2.48,
+     "peak_mb_at_least": 896,
+     "status": "ok",
+     "model": {
+      "cell_mm": 0.3125,
+      "copper_cells": 3449,
+      "islands": 63,
+      "raster_levels": 2
+     },
+     "warnings": 0
+    }
+   },
+   {
+    "size_mm": [
+     12.0,
+     12.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 1.59,
+     "peak_mb_at_least": 896,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 0,
+     "seconds": 11.07,
+     "peak_mb_at_least": 896,
+     "status": "ok",
+     "model": {
+      "cell_mm": 0.5,
+      "copper_cells": 18976,
+      "islands": 78,
+      "raster_levels": 2
+     },
+     "warnings": 1
+    }
+   },
+   {
+    "size_mm": [
+     3.0,
+     3.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 1.7,
+     "peak_mb_at_least": 896,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 0,
+     "seconds": 2.98,
+     "peak_mb_at_least": 896,
+     "status": "ok",
+     "model": {
+      "cell_mm": 0.1875,
+      "copper_cells": 3750,
+      "islands": 17,
+      "raster_levels": 2
+     },
+     "warnings": 1
+    }
+   }
+  ]
+ },
+ "osm-l-bmc-som": {
+  "windows": [
+   {
+    "size_mm": [
+     5.0,
+     5.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 1.65,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 0,
+     "seconds": 2.46,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": 0.3125,
+      "copper_cells": 8659,
+      "islands": 94,
+      "raster_levels": 2
+     },
+     "warnings": 1
+    }
+   },
+   {
+    "size_mm": [
+     12.0,
+     12.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 1.74,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 0,
+     "seconds": 14.61,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": 0.5,
+      "copper_cells": 31803,
+      "islands": 204,
+      "raster_levels": 2
+     },
+     "warnings": 1
+    }
+   },
+   {
+    "size_mm": [
+     3.0,
+     3.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 1.58,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 0,
+     "seconds": 2.01,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": 0.1875,
+      "copper_cells": 5022,
+      "islands": 44,
+      "raster_levels": 2
+     },
+     "warnings": 1
+    }
+   }
+  ]
+ },
+ "hdmi-mipi-bridge": {
+  "windows": [
+   {
+    "size_mm": [
+     5.0,
+     5.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.47,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 1,
+     "seconds": 0.5,
+     "peak_mb_at_least": 952,
+     "status": "error",
+     "error": "port … has no galvanic path inside --bounds"
+    }
+   },
+   {
+    "size_mm": [
+     12.0,
+     12.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.52,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 0,
+     "seconds": 3.63,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": 0.5,
+      "copper_cells": 11867,
+      "islands": 69,
+      "raster_levels": 2
+     },
+     "warnings": 1
+    }
+   },
+   {
+    "size_mm": [
+     3.0,
+     3.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.44,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 1,
+     "seconds": 0.43,
+     "peak_mb_at_least": 952,
+     "status": "error",
+     "error": "port … has no galvanic path inside --bounds"
+    }
+   }
+  ]
+ },
+ "scalenode-cm4-baseboard": {
+  "windows": [
+   {
+    "size_mm": [
+     5.0,
+     5.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.46,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 0,
+     "seconds": 1.59,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": 0.3125,
+      "copper_cells": 3252,
+      "islands": 32,
+      "raster_levels": 2
+     },
+     "warnings": 1
+    }
+   },
+   {
+    "size_mm": [
+     12.0,
+     12.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.59,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 1,
+     "seconds": 0.64,
+     "peak_mb_at_least": 952,
+     "status": "error",
+     "error": "port … has no galvanic path inside --bounds"
+    }
+   },
+   {
+    "size_mm": [
+     3.0,
+     3.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.55,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "status": "no port pair in the window"
+    }
+   }
+  ]
+ },
+ "cm4-baseboard-lvds-adapter": {
+  "windows": [
+   {
+    "size_mm": [
+     5.0,
+     5.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.38,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "status": "no port pair in the window"
+    }
+   },
+   {
+    "size_mm": [
+     12.0,
+     12.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.34,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 0,
+     "seconds": 1.46,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": 0.5,
+      "copper_cells": 8692,
+      "islands": 61,
+      "raster_levels": 2
+     },
+     "warnings": 1
+    }
+   },
+   {
+    "size_mm": [
+     3.0,
+     3.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.35,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 0,
+     "seconds": 1.09,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": 0.1875,
+      "copper_cells": 2356,
+      "islands": 3,
+      "raster_levels": 2
+     },
+     "warnings": 1
+    }
+   }
+  ]
+ },
+ "cynthion-hardware": {
+  "windows": [
+   {
+    "size_mm": [
+     5.0,
+     5.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.27,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 0,
+     "seconds": 3.88,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": 0.3125,
+      "copper_cells": 8557,
+      "islands": 7,
+      "raster_levels": 2
+     },
+     "warnings": 1
+    }
+   },
+   {
+    "size_mm": [
+     12.0,
+     12.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.28,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 0,
+     "seconds": 7.09,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": 0.5,
+      "copper_cells": 23382,
+      "islands": 175,
+      "raster_levels": 2
+     },
+     "warnings": 1
+    }
+   },
+   {
+    "size_mm": [
+     3.0,
+     3.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.23,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 1,
+     "seconds": 0.24,
+     "peak_mb_at_least": 952,
+     "status": "error",
+     "error": "port … has no galvanic path inside --bounds"
+    }
+   }
+  ]
+ },
+ "butterstick-hardware": {
+  "windows": [
+   {
+    "size_mm": [
+     5.0,
+     5.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.72,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 0,
+     "seconds": 3.28,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": 0.3125,
+      "copper_cells": 10480,
+      "islands": 47,
+      "raster_levels": 2
+     },
+     "warnings": 1
+    }
+   },
+   {
+    "size_mm": [
+     12.0,
+     12.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.77,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 0,
+     "seconds": 10.01,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": 0.5,
+      "copper_cells": 35743,
+      "islands": 220,
+      "raster_levels": 2
+     },
+     "warnings": 1
+    }
+   },
+   {
+    "size_mm": [
+     3.0,
+     3.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.65,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 0,
+     "seconds": 3.7,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": 0.1875,
+      "copper_cells": 8121,
+      "islands": 10,
+      "raster_levels": 2
+     },
+     "warnings": 1
+    }
+   }
+  ]
+ },
+ "latentred": {
+  "windows": [
+   {
+    "size_mm": [
+     5.0,
+     5.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.5,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 0,
+     "seconds": 6.88,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": 0.3125,
+      "copper_cells": 12951,
+      "islands": 83,
+      "raster_levels": 2
+     },
+     "warnings": 1
+    }
+   },
+   {
+    "size_mm": [
+     12.0,
+     12.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.57,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 0,
+     "seconds": 18.43,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": 0.5,
+      "copper_cells": 32509,
+      "islands": 53,
+      "raster_levels": 2
+     },
+     "warnings": 1
+    }
+   },
+   {
+    "size_mm": [
+     3.0,
+     3.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.43,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 0,
+     "seconds": 3.78,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": 0.1875,
+      "copper_cells": 6514,
+      "islands": 12,
+      "raster_levels": 2
+     },
+     "warnings": 1
+    }
+   }
+  ]
+ },
+ "halpi2-hardware": {
+  "windows": [
+   {
+    "size_mm": [
+     5.0,
+     5.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.84,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 0,
+     "seconds": 3.12,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": 0.3125,
+      "copper_cells": 6029,
+      "islands": 30,
+      "raster_levels": 2
+     },
+     "warnings": 1
+    }
+   },
+   {
+    "size_mm": [
+     12.0,
+     12.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.71,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 0,
+     "seconds": 6.53,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": 0.5,
+      "copper_cells": 14341,
+      "islands": 57,
+      "raster_levels": 2
+     },
+     "warnings": 1
+    }
+   },
+   {
+    "size_mm": [
+     3.0,
+     3.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.72,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "status": "no port pair in the window"
+    }
+   }
+  ]
+ },
+ "gamebub": {
+  "windows": [
+   {
+    "size_mm": [
+     5.0,
+     5.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.29,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 0,
+     "seconds": 5.26,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": 0.3125,
+      "copper_cells": 7320,
+      "islands": 6,
+      "raster_levels": 2
+     },
+     "warnings": 1
+    }
+   },
+   {
+    "size_mm": [
+     12.0,
+     12.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.33,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 0,
+     "seconds": 6.02,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": 0.5,
+      "copper_cells": 17486,
+      "islands": 173,
+      "raster_levels": 2
+     },
+     "warnings": 1
+    }
+   },
+   {
+    "size_mm": [
+     3.0,
+     3.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.33,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 0,
+     "seconds": 1.04,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": 0.1875,
+      "copper_cells": 2472,
+      "islands": 14,
+      "raster_levels": 2
+     },
+     "warnings": 1
+    }
+   }
+  ]
+ },
+ "ulx4m-ls": {
+  "windows": [
+   {
+    "size_mm": [
+     5.0,
+     5.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 2.28,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "status": "no port pair in the window"
+    }
+   },
+   {
+    "size_mm": [
+     12.0,
+     12.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 2.07,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "status": "no port pair in the window"
+    }
+   }
+  ]
+ },
+ "librevna": {
+  "windows": [
+   {
+    "size_mm": [
+     5.0,
+     5.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.58,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "status": "no port pair in the window"
+    }
+   },
+   {
+    "size_mm": [
+     12.0,
+     12.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.67,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "status": "no port pair in the window"
+    }
+   },
+   {
+    "size_mm": [
+     3.0,
+     3.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.64,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "status": "no port pair in the window"
+    }
+   }
+  ]
+ },
+ "marble": {
+  "windows": [
+   {
+    "size_mm": [
+     5.0,
+     5.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 2.58,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 0,
+     "seconds": 6.38,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": 0.3125,
+      "copper_cells": 11281,
+      "islands": 35,
+      "raster_levels": 2
+     },
+     "warnings": 1
+    }
+   },
+   {
+    "size_mm": [
+     12.0,
+     12.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 2.64,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 1,
+     "seconds": 2.52,
+     "peak_mb_at_least": 952,
+     "status": "error",
+     "error": "port … has no galvanic path inside --bounds"
+    }
+   },
+   {
+    "size_mm": [
+     3.0,
+     3.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 2.5,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 1,
+     "seconds": 2.73,
+     "peak_mb_at_least": 952,
+     "status": "error",
+     "error": "port … has no galvanic path inside --bounds"
+    }
+   }
+  ]
+ },
+ "zynq-som": {
+  "windows": [
+   {
+    "size_mm": [
+     5.0,
+     5.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.39,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 0,
+     "seconds": 5.84,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": 0.3125,
+      "copper_cells": 12496,
+      "islands": 12,
+      "raster_levels": 2
+     },
+     "warnings": 1
+    }
+   },
+   {
+    "size_mm": [
+     12.0,
+     12.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.55,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 0,
+     "seconds": 11.51,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": 0.5,
+      "copper_cells": 35364,
+      "islands": 194,
+      "raster_levels": 2
+     },
+     "warnings": 1
+    }
+   },
+   {
+    "size_mm": [
+     3.0,
+     3.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.47,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 0,
+     "seconds": 2.31,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": 0.1875,
+      "copper_cells": 6398,
+      "islands": 55,
+      "raster_levels": 2
+     },
+     "warnings": 1
+    }
+   }
+  ]
+ },
+ "jabr-cm5-carrier": {
+  "windows": [
+   {
+    "size_mm": [
+     5.0,
+     5.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.25,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "status": "no port pair in the window"
+    }
+   },
+   {
+    "size_mm": [
+     12.0,
+     12.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.22,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "status": "no port pair in the window"
+    }
+   },
+   {
+    "size_mm": [
+     3.0,
+     3.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.22,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "status": "no port pair in the window"
+    }
+   }
+  ]
+ },
+ "esp32-p4-pc": {
+  "windows": [
+   {
+    "size_mm": [
+     5.0,
+     5.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.36,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 0,
+     "seconds": 1.11,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": 0.3125,
+      "copper_cells": 2058,
+      "islands": 3,
+      "raster_levels": 2
+     },
+     "warnings": 1
+    }
+   },
+   {
+    "size_mm": [
+     12.0,
+     12.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.36,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 0,
+     "seconds": 3.61,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": 0.5,
+      "copper_cells": 10444,
+      "islands": 115,
+      "raster_levels": 2
+     },
+     "warnings": 1
+    }
+   },
+   {
+    "size_mm": [
+     3.0,
+     3.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.29,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 0,
+     "seconds": 1.32,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": 0.1875,
+      "copper_cells": 2206,
+      "islands": 9,
+      "raster_levels": 2
+     },
+     "warnings": 1
+    }
+   }
+  ]
+ },
+ "kimchi-micro": {
+  "windows": [
+   {
+    "size_mm": [
+     5.0,
+     5.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.63,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 1
+    },
+    "ms": {
+     "exit": 0,
+     "seconds": 2.87,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": 0.3125,
+      "copper_cells": 11876,
+      "islands": 55,
+      "raster_levels": 2
+     },
+     "warnings": 2
+    }
+   },
+   {
+    "size_mm": [
+     12.0,
+     12.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.66,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 1
+    },
+    "ms": {
+     "exit": 0,
+     "seconds": 10.52,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": 0.5,
+      "copper_cells": 41256,
+      "islands": 194,
+      "raster_levels": 2
+     },
+     "warnings": 2
+    }
+   },
+   {
+    "size_mm": [
+     3.0,
+     3.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.43,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 1
+    },
+    "ms": {
+     "exit": 0,
+     "seconds": 1.33,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": 0.1875,
+      "copper_cells": 5709,
+      "islands": 25,
+      "raster_levels": 2
+     },
+     "warnings": 2
+    }
+   }
+  ]
+ },
+ "aper-oculus": {
+  "windows": [
+   {
+    "size_mm": [
+     5.0,
+     5.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.8,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 1,
+     "seconds": 0.8,
+     "peak_mb_at_least": 952,
+     "status": "error",
+     "error": "port … has no galvanic path inside --bounds"
+    }
+   },
+   {
+    "size_mm": [
+     12.0,
+     12.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.8,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 1,
+     "seconds": 0.83,
+     "peak_mb_at_least": 952,
+     "status": "error",
+     "error": "port … has no galvanic path inside --bounds"
+    }
+   },
+   {
+    "size_mm": [
+     3.0,
+     3.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.72,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "status": "no port pair in the window"
+    }
+   }
+  ]
+ },
+ "bitaxe": {
+  "windows": [
+   {
+    "size_mm": [
+     5.0,
+     5.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.11,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "status": "no port pair in the window"
+    }
+   },
+   {
+    "size_mm": [
+     12.0,
+     12.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.11,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 0,
+     "seconds": 0.68,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": 0.5,
+      "copper_cells": 4152,
+      "islands": 25,
+      "raster_levels": 2
+     },
+     "warnings": 1
+    }
+   },
+   {
+    "size_mm": [
+     3.0,
+     3.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.07,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "status": "no port pair in the window"
+    }
+   }
+  ]
+ },
+ "moteus": {
+  "windows": [
+   {
+    "size_mm": [
+     5.0,
+     5.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.12,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "status": "no port pair in the window"
+    }
+   },
+   {
+    "size_mm": [
+     12.0,
+     12.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.16,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 0,
+     "seconds": 1.38,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": 0.5,
+      "copper_cells": 10638,
+      "islands": 66,
+      "raster_levels": 2
+     },
+     "warnings": 1
+    }
+   },
+   {
+    "size_mm": [
+     3.0,
+     3.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.16,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 0,
+     "seconds": 0.66,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": 0.1875,
+      "copper_cells": 2978,
+      "islands": 21,
+      "raster_levels": 2
+     },
+     "warnings": 1
+    }
+   }
+  ]
+ },
+ "bms-c1": {
+  "windows": [
+   {
+    "size_mm": [
+     5.0,
+     5.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.13,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "status": "no port pair in the window"
+    }
+   },
+   {
+    "size_mm": [
+     12.0,
+     12.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.17,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 0,
+     "seconds": 4.34,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": 0.5,
+      "copper_cells": 8731,
+      "islands": 40,
+      "raster_levels": 2
+     },
+     "warnings": 1
+    }
+   },
+   {
+    "size_mm": [
+     3.0,
+     3.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.15,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "status": "no port pair in the window"
+    }
+   }
+  ]
+ },
+ "emberone00-pcb": {
+  "windows": [
+   {
+    "size_mm": [
+     5.0,
+     5.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.32,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "status": "no port pair in the window"
+    }
+   },
+   {
+    "size_mm": [
+     12.0,
+     12.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.33,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 0,
+     "seconds": 1.3,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": 0.5,
+      "copper_cells": 5879,
+      "islands": 59,
+      "raster_levels": 2
+     },
+     "warnings": 1
+    }
+   },
+   {
+    "size_mm": [
+     3.0,
+     3.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.19,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "status": "no port pair in the window"
+    }
+   }
+  ]
+ },
+ "hackrf-pro": {
+  "windows": [
+   {
+    "size_mm": [
+     5.0,
+     5.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.26,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 0,
+     "seconds": 1.4,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": 0.3125,
+      "copper_cells": 7164,
+      "islands": 19,
+      "raster_levels": 2
+     },
+     "warnings": 1
+    }
+   },
+   {
+    "size_mm": [
+     12.0,
+     12.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.23,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 0,
+     "seconds": 3.44,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": 0.5,
+      "copper_cells": 23213,
+      "islands": 165,
+      "raster_levels": 2
+     },
+     "warnings": 1
+    }
+   },
+   {
+    "size_mm": [
+     3.0,
+     3.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.22,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 0,
+     "seconds": 0.52,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": 0.1875,
+      "copper_cells": 2548,
+      "islands": 15,
+      "raster_levels": 2
+     },
+     "warnings": 1
+    }
+   }
+  ]
+ },
+ "ping-dev-kit": {
+  "windows": [
+   {
+    "size_mm": [
+     5.0,
+     5.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.21,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 1,
+     "seconds": 0.21,
+     "peak_mb_at_least": 952,
+     "status": "error",
+     "error": "port … has no galvanic path inside --bounds"
+    }
+   },
+   {
+    "size_mm": [
+     12.0,
+     12.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.21,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 0,
+     "seconds": 3.23,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": 0.5,
+      "copper_cells": 17850,
+      "islands": 163,
+      "raster_levels": 2
+     },
+     "warnings": 1
+    }
+   },
+   {
+    "size_mm": [
+     3.0,
+     3.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.21,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 0,
+     "seconds": 0.22,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": 0.1875,
+      "copper_cells": 1097,
+      "islands": 70,
+      "raster_levels": 2
+     },
+     "warnings": 1
+    }
+   }
+  ]
+ },
+ "icepi-zero": {
+  "windows": [
+   {
+    "size_mm": [
+     5.0,
+     5.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.09,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 0,
+     "seconds": 0.9,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": 0.3125,
+      "copper_cells": 4769,
+      "islands": 8,
+      "raster_levels": 2
+     },
+     "warnings": 1
+    }
+   },
+   {
+    "size_mm": [
+     12.0,
+     12.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.09,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 0,
+     "seconds": 1.39,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": 0.5,
+      "copper_cells": 12330,
+      "islands": 231,
+      "raster_levels": 2
+     },
+     "warnings": 1
+    }
+   },
+   {
+    "size_mm": [
+     3.0,
+     3.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.08,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 0,
+     "seconds": 0.42,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": 0.1875,
+      "copper_cells": 2566,
+      "islands": 15,
+      "raster_levels": 2
+     },
+     "warnings": 1
+    }
+   }
+  ]
+ },
+ "kthfs-dcdc": {
+  "windows": [
+   {
+    "size_mm": [
+     5.0,
+     5.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.05,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "status": "no port pair in the window"
+    }
+   },
+   {
+    "size_mm": [
+     12.0,
+     12.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.05,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 1,
+     "seconds": 0.05,
+     "peak_mb_at_least": 952,
+     "status": "error",
+     "error": "port … has no galvanic path inside --bounds"
+    }
+   },
+   {
+    "size_mm": [
+     3.0,
+     3.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.04,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "status": "no port pair in the window"
+    }
+   }
+  ]
+ },
+ "hackrf": {
+  "windows": [
+   {
+    "size_mm": [
+     5.0,
+     5.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.12,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "status": "no port pair in the window"
+    }
+   },
+   {
+    "size_mm": [
+     12.0,
+     12.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.12,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "status": "no port pair in the window"
+    }
+   },
+   {
+    "size_mm": [
+     3.0,
+     3.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.12,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "status": "no port pair in the window"
+    }
+   }
+  ]
+ },
+ "ottercast-audio-v2": {
+  "windows": [
+   {
+    "size_mm": [
+     5.0,
+     5.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.09,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 1
+    },
+    "ms": {
+     "exit": 1,
+     "seconds": 0.09,
+     "peak_mb_at_least": 952,
+     "status": "error",
+     "error": "port … has no galvanic path inside --bounds"
+    }
+   },
+   {
+    "size_mm": [
+     12.0,
+     12.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.09,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 1
+    },
+    "ms": {
+     "exit": 1,
+     "seconds": 0.11,
+     "peak_mb_at_least": 952,
+     "status": "error",
+     "error": "port … has no galvanic path inside --bounds"
+    }
+   },
+   {
+    "size_mm": [
+     3.0,
+     3.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.08,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 1
+    },
+    "ms": {
+     "exit": 0,
+     "seconds": 0.5,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": 0.1875,
+      "copper_cells": 3814,
+      "islands": 15,
+      "raster_levels": 2
+     },
+     "warnings": 2
+    }
+   }
+  ]
+ },
+ "kicad-make": {
+  "windows": [
+   {
+    "size_mm": [
+     5.0,
+     5.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.04,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "status": "no port pair in the window"
+    }
+   },
+   {
+    "size_mm": [
+     12.0,
+     12.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.04,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 1,
+     "seconds": 0.05,
+     "peak_mb_at_least": 952,
+     "status": "error",
+     "error": "port … has no galvanic path inside --bounds"
+    }
+   },
+   {
+    "size_mm": [
+     3.0,
+     3.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.04,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 0,
+     "seconds": 0.08,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": 0.1875,
+      "copper_cells": 3390,
+      "islands": 16,
+      "raster_levels": 2
+     },
+     "warnings": 1
+    }
+   }
+  ]
+ },
+ "usb-3-switcher": {
+  "windows": [
+   {
+    "size_mm": [
+     5.0,
+     5.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.11,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "status": "no port pair in the window"
+    }
+   },
+   {
+    "size_mm": [
+     12.0,
+     12.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.12,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 0,
+     "seconds": 0.47,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": 0.5,
+      "copper_cells": 5985,
+      "islands": 71,
+      "raster_levels": 2
+     },
+     "warnings": 1
+    }
+   },
+   {
+    "size_mm": [
+     3.0,
+     3.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.11,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 0
+    },
+    "ms": {
+     "exit": 1,
+     "seconds": 0.11,
+     "peak_mb_at_least": 952,
+     "status": "error",
+     "error": "port … has no galvanic path inside --bounds"
+    }
+   }
+  ]
+ },
+ "openrx": {
+  "windows": [
+   {
+    "size_mm": [
+     5.0,
+     5.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.03,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 1
+    },
+    "ms": {
+     "exit": 0,
+     "seconds": 1.62,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": 0.3125,
+      "copper_cells": 6754,
+      "islands": 52,
+      "raster_levels": 2
+     },
+     "warnings": 2
+    }
+   },
+   {
+    "size_mm": [
+     12.0,
+     12.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.04,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 1
+    },
+    "ms": {
+     "exit": 0,
+     "seconds": 6.11,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": 0.5,
+      "copper_cells": 20632,
+      "islands": 72,
+      "raster_levels": 2
+     },
+     "warnings": 2
+    }
+   },
+   {
+    "size_mm": [
+     3.0,
+     3.0
+    ],
+    "geometry": {
+     "exit": 0,
+     "seconds": 0.03,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": null,
+      "copper_cells": null,
+      "islands": null,
+      "raster_levels": null
+     },
+     "warnings": 1
+    },
+    "ms": {
+     "exit": 0,
+     "seconds": 0.79,
+     "peak_mb_at_least": 952,
+     "status": "ok",
+     "model": {
+      "cell_mm": 0.1875,
+      "copper_cells": 3863,
+      "islands": 20,
+      "raster_levels": 2
+     },
+     "warnings": 2
+    }
+   }
+  ]
+ }
+}

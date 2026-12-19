@@ -8,8 +8,8 @@ windows of the example boards, and a smoke run on the corpus. The accuracy every
 | Layer | What | State |
 |---|---|---|
 | Coupons | seven coupons against MIT FastCap 2.0, FastHenry 3.0.1 and analytic values, every accuracy preset | below; in CI |
-| Board windows | windows of ThunderScope and LibreVNA against decks built from the board geometry, kisi's DC IR drop and 2D cross-sections, and their own convergence | to come |
-| Robustness | `--stage geometry` and `ms` on windows of the corpus boards | to come |
+| Board windows | six windows of ThunderScope and LibreVNA against FastCap and FastHenry decks from a separate reader of the board, kisi's DC IR drop and via ladder, and their own convergence | below; kisi's results in CI (`tools/golden.py parasitics`) |
+| Robustness | `--stage geometry` and `ms` on 95 windows of the 32 corpus boards | below |
 
 ## Coupons
 
@@ -87,9 +87,16 @@ What the coupons show:
 * **The outer boundary matters most for small couplings:** a grounded box (`--boundary grounded`, ¼ of the window
   around it) gives the drive–sense coupling 84–85 % too low with the guard grounded and 57–67 % with it floating,
   the self capacitances 25–31 % high; the open boundary is the default.
-* **DC resistance** is exact where the current path is the raster's (strips, barrel); the buck loop's +9 … +11 % is
-  the via junction: refined further, kisi converges to +8.5 % (4.05 against 3.73 mΩ) – its plated annulus joins pad
-  and strip, FastHenry's bars join the strips' centre lines.
+* **DC resistance** is exact where the current path is the raster's (strips, barrel). The buck loop's +9 … +11 %
+  is not FastHenry's bar vias: a deck of the coupon's own raster with ring vias (eight plated segments around the
+  drill, joined by a ring and spokes to pad and strip at every layer, `parasitics/ref_decks.py`) and kisi's
+  contact (the current spread over the SMD pads by area, the drilled pads at the barrel) gives 3.70 mΩ at 0.05 and
+  0.025 mm, the bar deck 3.73 mΩ. Port by port, the forward strip agrees (kisi 1.88–1.92, FastHenry 1.87–1.89
+  mΩ); the excess is all in the return through the two plated pads (kisi 2.16–2.22, FastHenry 1.82–1.84 mΩ,
+  +19 %), whose annulus (25 µm) is far below kisi's finest cell: where kisi's port current and barrel meet the
+  drilled pad. Not resolved in this phase. Where the port current enters matters as much as the via: the same
+  ring deck gives 3.61 mΩ with the SMD pads as soldered (equipotential) terminals and 4.13–4.26 mΩ with point
+  contacts at their centres.
 * **Loop inductance** of the buck loop with the line kernel converges to −5 % of FastHenry's (1.35 nH at DC on a
   0.03 mm raster); with the volume kernel (`standard`, `fine`) it is −1.4 % at 1 MHz.
 * **AC resistance** needs two things. Filaments finer than the skin depth at the copper's faces and edges: kisi
@@ -113,10 +120,178 @@ from the model and the discretisation, not from the solver.
 
 ## Board windows
 
-To come: four to six windows of ThunderScope and LibreVNA (`tools/fetch_examples.sh`), each against reference decks
-built from the board geometry by a separate script, against kisi's own independent paths (DC IR drop, 2D
-cross-sections, εA/d of plane pairs) and with its convergence in cell, margin and boundary; results in
-`validation/golden/` (`tools/golden.py parasitics`).
+Six windows of ThunderScope Rev5.3 and LibreVNA (`tools/fetch_examples.sh`), defined once in
+`parasitics/windows.py`: two hot loops (the U20 buck's input loop, the U14 LDO's output loop), an LDO's supply path
+to its filter (LibreVNA LO1), two high-impedance analog nodes (the CH1 attenuator, the CH1 buffer input) and an RF
+via with its return vias (the 3D reference case `BV_vna_rf_hblb1` of [vias.md](vias.md)). The U20 window is drawn
+tight (3 × 3.4 mm) around C9 and U20; the LO1 window starts at C82, since IC19's output pin is two pad instances (pin
+and tab), which kisi refuses as a port.
+
+**References.** A separate reader of the board (`parasitics/kicad_window.py`: its own s-expression parser, pad
+shapes, zones' fills and a raster of cell centres with its own copper islands; nothing of kisi's parser or raster)
+writes the decks (`parasitics/ref_decks.py`):
+* **FastCap 2.0** – the conductors' surfaces on rasters of 0.05 and 0.035 mm (the attenuator 0.05 / 0.025, the
+  buffer 0.07 / 0.05: 0.035 mm needs about 5 GB), panels merged up to 0.1 mm away from edges, the dielectric
+  interfaces of kisi's model (laminates and masks only inside the window, air around; permittivities within 1 %
+  merged), barrels as solid cylinders of the drill; the islands not selected float (eliminated from the full
+  matrix with zero charge). The value is extrapolated to first order in the raster; the step is the reference's
+  uncertainty (±). FastCap puts a panel into the cube of its centroid: panels larger than the finest cube gave
+  wrong couplings (two 4 mm plates 0.2 mm apart, panels up to 0.4 mm: −62 % at its automatic six levels, −1.3 %
+  at four), so panels stay below 0.1 mm and the depth keeps the cubes larger. On the coupons the deck is within
+  0.5 % in air, −1.0 / −0.3 % (FR4 plates) and −6.0 / −2.8 % (FR4 guard) at 0.05 / 0.025 mm (extrapolated +0.4 %).
+* **FastHenry 3.0.1** – the copper of the port islands as square blocks (0.05 mm at copper edges, pads and barrels,
+  up to 0.8 mm inside planes; LO1 0.07 mm), a segment between two blocks that share a side, as wide as that side;
+  vias as eight plated segments around the drill, joined at every layer by a ring and spokes to pad and sheet; one
+  filament through the copper. Three port contacts: kisi's (`area`: the current spread over an SMD pad by area,
+  emulated by 1 µm arms of a conductance proportional to the area whose resistance is subtracted; a drilled pad at
+  its barrel), `pad` (the pad's copper one node: a soldered terminal) and `centre` (a point at the pad's centre).
+  At 1 kHz (DC), the U20 loop also at 1 MHz; no preconditioner (the same matrices to 1e-6 on the buck coupon, 4 ×
+  faster). The blocks against a uniform 0.025 mm mesh on the buck coupon: R −1.0 %, L within 0.1 %.
+* **kisi's IR-drop solver** (`kisi-validate pi-dc --port PLUS,MINUS`: 1 A between the two pads) on the board cut to
+  the window by the same reader (tracks and fills clipped, the vias and pads whose centres lie inside), at its own
+  cell and refined twice (`--fine 2`, the value given). Its contacts lie between `pad` and `area`.
+* The RF via also against **kisi's other models**: the via ladder's Laplace capacitances
+  (`kisi-validate via-geom` on `via_ref/BV_vna_rf_hblb1/ladder_geom.json`: 416 fF) plus C′ × length of the traces in
+  the window from the line model of the same case (F.Cu 48.7 Ω, εeff 3.23, 1.57 mm; In2.Cu 50.0 Ω, εeff 4.47,
+  2.22 mm: 193 + 313 fF), together 922 fF.
+
+kisi at every preset; its convergence: the base cell ×0.7 and ×1.4 (`--cell-mm`), the window 0.5 mm larger on each
+side, the outer boundary (`--air-mm` doubled, `--boundary grounded`). Results: `parasitics/results/
+windows_references.json`, `windows_kisi.json`; tables: `windows.py report`; kisi's results at `standard` are also
+stored results (`validation/golden/parasitics.json`, `tools/golden.py parasitics`, in CI). R and L below are against
+FastHenry with kisi's `area` contact (the `pad` and `centre` values in brackets); capacitances against FastCap.
+
+### `ts_u20_buck`
+
+ThunderScope U20 (TPS62A02 buck, +VUSB to +1V0): the input loop C9 – U20 VIN/PGND, drawn tight (3 × 3.4 mm) around C9 and U20 pins 1–3; the switch node's capacitance; window 180.5, 117.7, 183.5, 121.1.
+
+| quantity | reference | fast | standard | fine | cell ×0.7 / ×1.4 |
+|---|---|---|---|---|---|
+| C U20.2 | 236 fF ±0.6 % | -2.8 % | +1.8 % | +2.5 % | +1.2 % / +4.9 % |
+| C C9.2 | 4394 fF ±0.3 % | -3.1 % | -1.2 % | -1.3 % | +0.2 % / +1.1 % |
+| C U20.2–C9.2 | 26.49 fF ±14.0 % | -6.7 % | -5.8 % | -7.4 % | +2.2 % / +5.8 % |
+| C U20.2–U20.1 | 205 fF ±1.4 % | -1.9 % | +3.0 % | +4.1 % | +1.1 % / +5.0 % |
+| C C9.2–U20.1 | 4329 fF ±0.3 % | -3.2 % | -1.3 % | -1.4 % | +0.2 % / +1.1 % |
+| R C9.2,U20.3 (DC) | 0.4362 mΩ (pad 0.3139, centre 0.7488); IR drop 0.4246 | -1.1 % | -0.5 % | -1.1 % | -0.3 % / +5.3 % |
+| L C9.2,U20.3 (DC) | 0.4046 nH (pad 0.2075, centre 0.4359) | -10.9 % | -5.0 % | -3.4 % | +1.3 % / +0.2 % |
+| R U20.1,C9.1 (DC) | 1.212 mΩ (pad 1.061, centre 1.536); IR drop 1.056 | +2.1 % | +2.9 % | -0.5 % | -2.9 % / -0.1 % |
+| L U20.1,C9.1 (DC) | 1.129 nH (pad 0.841, centre 1.145) | -4.6 % | -0.0 % | -0.2 % | -0.1 % / +0.1 % |
+| R loop (DC) | 1.648 mΩ (pad 1.375, centre 2.285) | +1.2 % | +2.0 % | -0.7 % | -2.2 % / +1.3 % |
+| L loop (DC) | 1.004 nH (pad 0.7612, centre 1.083) | -6.9 % | -0.5 % | -0.1 % | +0.3 % / +0.5 % |
+| L C9.2,U20.3 (1e6) | 0.3408 nH | – | -5.1 % | – | – |
+| L U20.1,C9.1 (1e6) | 0.9882 nH | – | -0.3 % | – | – |
+| L loop (1e6) | 0.7476 nH | – | -0.2 % | – | – |
+
+### `ts_u14_ldo`
+
+ThunderScope U14 (LDO, +2V5_R_ACQ to +1V8_ACQ): output pin to the output capacitor C117 and back on GND, with C118 beside it; window 150, 96.1, 156, 99.2.
+
+| quantity | reference | fast | standard | fine | cell ×0.7 / ×1.4 |
+|---|---|---|---|---|---|
+| R U14.1,C117.2 (DC) | 1.167 mΩ (pad 0.7921, centre 1.634); IR drop 1.177 | -9.1 % | +5.8 % | +0.8 % | -5.3 % / -4.6 % |
+| L U14.1,C117.2 (DC) | 0.7493 nH (pad 0.4367, centre 0.8273) | -12.2 % | -0.5 % | -1.4 % | -0.5 % / +0.4 % |
+| R C117.1,U14.4 (DC) | 0.9626 mΩ (pad 0.8046, centre 1.327); IR drop 0.8266 | +2.4 % | +5.6 % | +6.8 % | -0.7 % / +0.6 % |
+| L C117.1,U14.4 (DC) | 0.9956 nH (pad 0.859, centre 1.042) | -3.4 % | +3.6 % | +3.6 % | -0.2 % / +0.2 % |
+| R loop (DC) | 2.129 mΩ (pad 1.597, centre 2.961) | -3.9 % | +5.7 % | +3.5 % | -3.2 % / -2.3 % |
+| L loop (DC) | 1.362 nH (pad 1.048, centre 1.503) | -8.6 % | +2.6 % | +2.1 % | -0.2 % / +0.4 % |
+
+### `ts_atten`
+
+ThunderScope CH1 50× compensated attenuator (R1024, C1024, C1021, R1026, C1023): its three nodes; window 112, 61.5, 117.5, 67.5.
+
+| quantity | reference | fast | standard | fine | cell ×0.7 / ×1.4 |
+|---|---|---|---|---|---|
+| C R1024_1.1 | 539.4 fF ±1.6 % | -5.6 % | -0.1 % | +1.8 % | +0.9 % / -1.5 % |
+| C R1024_1.2 | 816.6 fF ±1.3 % | +1.1 % | -5.1 % | -2.4 % | +4.2 % / -1.7 % |
+| C C1024_1.2 | 636 fF ±2.4 % | -5.5 % | -7.7 % | -5.2 % | +1.1 % / -0.2 % |
+| C R1024_1.1–R1024_1.2 (small) | 7.447 fF ±3.6 % | -2.2 % | +3.5 % | +1.2 % | +0.9 % / -9.0 % |
+| C R1024_1.1–C1024_1.2 (small) | 11.9 fF ±11.4 % | -16.2 % | -17.5 % | -20.4 % | +0.4 % / +3.9 % |
+| C R1024_1.1–R1026_1.1 | 513.8 fF ±2.1 % | -5.6 % | +0.0 % | +2.1 % | +0.9 % / -1.5 % |
+| C R1024_1.2–C1024_1.2 (small) | 11.17 fF ±4.2 % | -6.7 % | -9.8 % | -6.9 % | -2.7 % / +1.6 % |
+| C R1024_1.2–R1026_1.1 | 796.9 fF ±1.3 % | +0.2 % | -6.0 % | -3.4 % | +4.3 % / -1.7 % |
+| C C1024_1.2–R1026_1.1 | 605.4 fF ±2.1 % | -5.0 % | -7.2 % | -4.6 % | +1.2 % / -0.3 % |
+
+### `ts_bufin`
+
+ThunderScope CH1 buffer U1009: BUF_IN (C1030, R1038, U1009 pin 2) and its small couplings to BUF_OUT and the ±5 V supplies; window 120.5, 62.5, 127.5, 69.
+
+| quantity | reference | fast | standard | fine | cell ×0.7 / ×1.4 |
+|---|---|---|---|---|---|
+| C U1009_1.2 | 791.1 fF ±5.1 % | -3.4 % | -1.4 % | -0.9 % | +0.7 % / -0.6 % |
+| C U1009_1.11 | 105.2 fF ±9.5 % | +8.0 % | +5.9 % | +4.3 % | +2.8 % / -3.6 % |
+| C U1009_1.1 | 371.6 fF ±8.3 % | -0.3 % | +4.3 % | +4.5 % | +0.8 % / -2.0 % |
+| C U1009_1.5 | 1.274e+04 fF ±1.9 % | -1.8 % | -0.3 % | +1.1 % | +1.5 % / -0.6 % |
+| C U1009_1.2–U1009_1.11 (small) | 0.04196 fF ±22.9 % | +12.3 % | +11.9 % | +10.4 % | +1.7 % / -2.3 % |
+| C U1009_1.2–U1009_1.1 (small) | 3.257 fF ±255.3 % | +253.3 % | +237.9 % | +227.6 % | +0.2 % / -4.0 % |
+| C U1009_1.2–U1009_1.5 (small) | 1.682 fF ±9.3 % | -4.7 % | -1.1 % | +0.1 % | +4.0 % / +3.6 % |
+| C U1009_1.2–U1009_1.17 | 798.9 fF ±1.5 % | -7.1 % | -5.1 % | -4.5 % | +0.7 % / -0.5 % |
+| C U1009_1.11–U1009_1.1 (small) | 0.03241 fF ±18.1 % | +7.5 % | +13.2 % | +12.1 % | +2.3 % / -4.6 % |
+| C U1009_1.11–U1009_1.5 (small) | 0.9196 fF ±2.8 % | -13.6 % | -12.4 % | -12.1 % | +7.3 % / -0.2 % |
+| C U1009_1.11–U1009_1.17 | 104.7 fF ±7.7 % | +6.3 % | +4.2 % | +2.5 % | +2.8 % / -3.7 % |
+| C U1009_1.1–U1009_1.5 (small) | 0.8965 fF ±13.9 % | +3.3 % | +16.2 % | +18.9 % | +1.9 % / -0.7 % |
+| C U1009_1.1–U1009_1.17 | 367.8 fF ±4.9 % | -3.5 % | +1.2 % | +1.5 % | +0.8 % / -1.9 % |
+| C U1009_1.5–U1009_1.17 | 1.271e+04 fF ±1.7 % | -2.0 % | -0.5 % | +0.9 % | +1.5 % / -0.6 % |
+
+### `vna_lo1`
+
+LibreVNA LO1 supply filter: from the output capacitor C82 of IC19 (LDO) to the filter inductor L28 (towards IC21), and C82's GND back to IC19 (IC19's output pin cannot be a port: it is two pad instances, pin and tab); window 159.5, 108.6, 168.5, 113.2.
+
+| quantity | reference | fast | standard | fine | cell ×0.7 / ×1.4 |
+|---|---|---|---|---|---|
+| R C82.1,L28.1 (DC) | 1.689 mΩ (pad 1.224, centre 2.15); IR drop 1.469 | +12.2 % | +8.2 % | +11.8 % | +3.6 % / +0.0 % |
+| L C82.1,L28.1 (DC) | 1.002 nH (pad 0.5812, centre 1.088) | -7.5 % | -0.1 % | +1.0 % | +0.2 % / +0.0 % |
+| R C82.2,IC19.1 (DC) | 0.3911 mΩ (pad 0.2619, centre 0.8707); IR drop 0.3453 | -2.0 % | +1.1 % | +1.2 % | -1.4 % / +0.0 % |
+| L C82.2,IC19.1 (DC) | 0.8229 nH (pad 0.413, centre 1.059) | -8.6 % | -2.5 % | -1.1 % | +0.6 % / +0.0 % |
+
+### `vna_rf_via`
+
+LibreVNA RF_HBLB_PORT1: IC16 pin 13, the F.Cu trace, the via to In2.Cu with its stub and twelve GND vias around it (the 3D reference case BV_vna_rf_hblb1, validation/vias.md); window 143, 130, 147, 133.2.
+
+| quantity | reference | fast | standard | fine | cell ×0.7 / ×1.4 |
+|---|---|---|---|---|---|
+| C IC16.13 | 943.2 fF ±1.9 % | -2.1 % | -0.2 % | +0.4 % | +0.5 % / +0.4 % |
+| C IC16.13–IC16.12 | 938.5 fF ±1.9 % | -2.2 % | -0.2 % | +0.3 % | +0.5 % / +0.4 % |
+
+**Verdicts.**
+* `ts_u20_buck`: capacitances within 3 % at `standard` (the switch node 236 fF, +1.8 %), the SW–VIN coupling −6 %
+  against a reference of ±14 %. R within 3 %, L within 5 % at `standard` and `fine` (the loop within 2 %); `fast`
+  5–11 % low in L. L at 1 MHz (MQS; the planes' eddy currents take a quarter off the DC value) within 5.1 %. The IR-drop solver agrees
+  with kisi on the VIN side (+2 %) and is 15 % lower on the ground return, as its contacts are nearer `pad` there.
+  The contact is the largest uncertainty of this loop: `pad` and `centre` span 0.31–0.75 mΩ on the VIN side.
+* `ts_u14_ldo`: R within 6 %, L within 4 % at `standard` (loop +5.7 % / +2.6 %); `fast` up to 12 % off. The IR-drop
+  solver confirms the output side (1.18 against 1.17 mΩ).
+* `ts_atten`: self capacitances −0.1 … −7.7 % at `standard`, −5.2 … +1.8 % at `fine`; the couplings between the three
+  nodes (7–12 fF) within 10 %, except input–middle node (11.9 fF, −17 %, reference ±11 %).
+* `ts_bufin`: BUF_IN 791 fF within 1.4 %, its couplings to −5 V (1.7 fF) within 2 %; BUF_OUT and +5 V within 6 %.
+  The couplings of BUF_IN to BUF_OUT (0.04 fF) and +5 V (3 fF) are resolved by neither solver: FastCap's two
+  rasters differ by 23 % and 255 %. Not usable.
+* `vna_lo1`: L within 2.5 % at `standard`, R +8 % (C82 to L28) and +1 %.
+* `vna_rf_via`: 943 fF; kisi −0.2 % at `standard`, the ladder with the line model −2.2 %. Its L needs a terminal at
+  the via or a track end, which `--port` (pads only) does not have.
+
+**What the windows show.**
+* **The window is the problem.** The window 0.5 mm larger moved what it cuts and left the rest: the capacitance of
+  cut nodes by 8–85 % (the +5 V node in the buffer window 40-fold, where its plane came in), the DC resistance of
+  cut ground returns by 13–38 % and their L by 5–24 %; nodes and paths wholly inside (the attenuator's middle node,
+  BUF_IN, the LO1 supply path) by less than 0.5 %. kisi now warns where the window cuts a terminal's copper.
+* **The contact decides short paths.** Between kisi's area contact and a soldered terminal R differs by 12–33 %, L
+  by 14–50 %; a point contact adds 27–123 % to R. kisi's numbers are for the current spread over the pads.
+* **Discretisation** is not the limit: ×0.7 / ×1.4 of the cell moves capacitances by up to 5 % (a 0.9 fF coupling
+  by 7 %), R by up to 5 %, L by up to 1.3 %; doubling the air changes nothing (below 0.5 %).
+* **The grounded box** (`--boundary grounded`) takes 5–31 % off self capacitances on the board windows.
+
+## Robustness
+
+`parasitics/corpus_smoke.py` on the 32 boards of the weekly corpus (`tools/corpus.py fetch`), three windows each
+(5 × 5 and 12 × 12 mm around the footprint with the most pads, 3 × 3 mm at the two-pad part nearest to it; 95
+windows), `--stage geometry` and `--stage ms` with a port between two pads of the net with the most pads in the
+window (`parasitics/results/corpus_smoke.json`, no board content stored):
+* no crash, no panic, no output that is not JSON, no timeout; every window's geometry stage succeeds;
+* `ms`: 53 solved (up to 22 s on a 12 × 12 mm window, at most 0.95 GB), 16 refused with "port … has no galvanic
+  path inside --bounds" (the two pads are joined only outside the window: the expected, clear answer), 26 without a
+  pad pair to try; no solver budget was exceeded.
+* The corpus showed two weaknesses of the validation's own reader, fixed: KiCad 10's nets by name and boards
+  without a stackup.
 
 ## Reproduce
 
@@ -131,5 +306,19 @@ python3 validation/parasitics/coupons.py references --check \
   --fastcap /tmp/solvers/fastcap --fasthenry /tmp/solvers/fasthenry           # the references again (about 4 min)
 ```
 
-An intended change of kisi's results: `compare … --update`, commit `parasitics/results/coupons.json` and, where the
-numbers move beyond them, `data/accuracy.json`.
+The board windows (numpy, scipy and matplotlib; the example boards from `tools/fetch_examples.sh`):
+
+```sh
+cargo build --release -p kisi-cli
+python3 validation/parasitics/windows.py kisi target/release/kisi               # kisi, presets and convergence (about 30 min)
+python3 validation/parasitics/windows.py references --fastcap /tmp/solvers/fastcap \
+  --fasthenry /tmp/solvers/fasthenry --kisi-validate target/release/kisi-validate  # the references (about 2.5 h, up to 4 GB)
+python3 validation/parasitics/windows.py report                                 # the tables above
+python3 validation/parasitics/windows.py summary                                # per preset and quantity (data/accuracy.json)
+python3 tools/golden.py parasitics target/release/kisi examples                 # kisi's stored results (in CI)
+python3 tools/corpus.py fetch && python3 validation/parasitics/corpus_smoke.py target/release/kisi   # robustness
+```
+
+An intended change of kisi's results: `compare … --update` and `golden.py parasitics … --update`, commit
+`parasitics/results/coupons.json`, `validation/golden/parasitics.json` and, where the numbers move beyond them,
+`data/accuracy.json`.

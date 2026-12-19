@@ -51,14 +51,15 @@ up to which kisi's filaments resolve the skin depth, which the result flags):
 | fr4_guard | C13 guard grounded / floating | −6.0 / −8.5 | −7.3 / −9.0 | −5.1 / −6.0 |
 | plated_via | R barrel | 0.0 | 0.0 | 0.0 |
 | strips | R11 DC | 0.0 | 0.0 | −3.7 |
-| strips | L11 / L12 at 1 MHz | −5.4 / +1.0 | −2.6 / +0.3 | −2.1 / +1.4 |
-| strips | R11 at 10 MHz | −32.7 ¹ | −24.3 ¹ | −14.1 ¹ |
+| strips | L11 / L12 at 1 MHz | −3.6 / +0.4 | 0.0 / 0.0 | −1.7 / +1.4 |
+| strips | R11 at 10 / 100 MHz | −23.5 ¹ / −61.8 ¹ | −1.1 / −0.6 ¹ | −4.1 / +0.2 |
 | buck_loop | R DC | +11.0 | +9.3 | +9.2 |
-| buck_loop | L at 1 MHz / 100 MHz | −9.9 / −6.2 | −4.7 / −3.0 | −3.5 / −4.8 |
-| buck_loop | R at 10 / 100 MHz | −14.7 ¹ / −52.0 ¹ | −3.9 ¹ / −29.6 ¹ | +6.9 ¹ / +90.3 ¹ |
+| buck_loop | L at 1 MHz / 100 MHz | −8.8 / −5.9 | −1.4 / −0.4 | −1.4 / −1.3 |
+| buck_loop | R at 1 / 10 / 100 MHz | +8.0 ¹ / −8.5 ¹ / −49.5 ¹ | +8.1 / +0.2 / +2.7 | +7.9 / +5.9 / +12.6 |
 
-The skin depth is resolved up to 62–70 kHz at `fast`, 0.28–1.0 MHz at `standard` and 2.2–2.5 MHz at `fine` on these
-coupons; where it is, R is within 8.1 %.
+The skin depth is resolved up to 0.7–0.8 MHz at `fast`, 60–110 MHz at `standard` and 105–108 MHz at `fine` on these
+coupons (the filaments are graded from it at 100 MHz); where it is, R is within 8.1 % at `standard` (the buck
+loop's +8 % at 1 MHz is its DC junction, below) and 12.6 % at `fine`.
 
 **The raster.** Since phase 2 the copper lies on an adaptive raster (docs/models.md): base cells of a sixteenth of
 the window, split where two nets share a cell, along the edges of the copper that carries port current and around
@@ -89,10 +90,21 @@ What the coupons show:
 * **DC resistance** is exact where the current path is the raster's (strips, barrel); the buck loop's +9 … +11 % is
   the via junction: refined further, kisi converges to +8.5 % (4.05 against 3.73 mΩ) – its plated annulus joins pad
   and strip, FastHenry's bars join the strips' centre lines.
-* **Loop inductance** of the buck loop converges to −5 % of FastHenry's (1.35 nH at DC on a 0.03 mm raster); at
-  `standard` it is −4.7 % at 1 MHz.
-* **AC resistance** needs filaments finer than the skin depth across the width as well as through the thickness;
-  the criterion kisi reports is conservative (R was within 2 % at 3.6 times the frequency it names on the strips).
+* **Loop inductance** of the buck loop with the line kernel converges to −5 % of FastHenry's (1.35 nH at DC on a
+  0.03 mm raster); with the volume kernel (`standard`, `fine`) it is −1.4 % at 1 MHz.
+* **AC resistance** needs two things. Filaments finer than the skin depth at the copper's faces and edges: kisi
+  grades them from the skin depth at the highest frequency, through the thickness towards both faces and across a
+  branch towards an exposed copper edge (`fast` at most 3 and 2, `standard` 6 and 6, `fine` 8 and 8; one across a
+  branch away from edges). And partial inductances that tell neighbouring filaments apart: the regularised line
+  kernel of phase 1 softens the coupling of filaments closer than their own size, which hid most of the skin and
+  proximity effect – the strips at `standard` came out −24 / −53 % at 10 / 100 MHz with the old filaments, −15 /
+  −40 % with the graded ones, and −1.1 / −0.6 % with the volume kernel (the partial inductance of two bars
+  integrated over their cross-sections, now the default at `standard` and `fine`; it also moves the buck loop's L
+  from −4.7 to −1.4 %). `fast` keeps the line kernel and three filaments. The criterion kisi reports is the largest
+  outer filament against the skin depth. On real windows the graded filaments can exceed the MQS budget (40
+  million near pairs): the counts are then capped (3 and 2) with a warning, and the resolved frequency drops – the
+  ThunderScope U20 window at `standard` (6 × 8 mm, planes of both port nets on four layers) solves in 5 min and
+  580 MB, resolved to 0.2 MHz.
 
 Not carried over from the prototype: its studies of single options (separate filaments, edge grading, volume
 kernel, via sectors, resource benchmarks) – the options stay, their numbers are in the branch `codex/parasitics-es` –

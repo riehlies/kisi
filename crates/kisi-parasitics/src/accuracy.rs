@@ -1,7 +1,6 @@
 //! The `accuracy` block of every result: typical deviations of the extraction from its validation
 //! (`data/accuracy.json`, section `parasitics`; `validation/parasitics.md`), by preset and quantity.
 
-use crate::mesh::Mesh;
 use crate::options::Accuracy;
 use kisi_board::num::MU0;
 use serde::Deserialize;
@@ -46,18 +45,12 @@ fn table() -> &'static Table {
     &T.get_or_init(|| serde_json::from_str(ACCURACY_JSON).expect("data/accuracy.json: parasitics")).parasitics
 }
 
-/// The frequency up to which the filaments resolve the skin depth: the largest filament dimension (the
-/// thickest copper over the filaments through it, the widest branch over the filaments across it) equals the
-/// skin depth δ = √(ρ / (π f μ0)) there. Above it the current crowding at the copper faces and edges is
-/// not resolved and R(f) comes out low.
-/// The branches counted are those of the islands that carry port current (`islands`).
-pub(crate) fn skin_resolved_hz(mesh: &Mesh<'_>, depth: usize, width: usize, rho: f64, islands: &[bool]) -> f64 {
-    let planar = mesh.edges.iter().filter(|e| {
-        let (a, b) = (mesh.sites[e.a], mesh.sites[e.b]);
-        a.layer == b.layer && islands[a.island]
-    });
-    let (thickest, widest) = planar.fold((0.0, 0.0), |(t, w): (f64, f64), e| (t.max(e.thickness), w.max(e.width)));
-    let size = (thickest / depth as f64).max(widest / width as f64) * crate::mesh::MM;
+/// The frequency up to which the filaments resolve the skin depth: where δ = √(ρ / (π f μ0)) equals the
+/// largest outer filament (mm; `FilamentLayout::outer_slice`: through the copper, and across a branch at an
+/// exposed copper edge). Above it the current crowding at the copper faces and edges is not resolved and
+/// R(f) comes out low.
+pub(crate) fn skin_resolved_hz(outer_mm: f64, rho: f64) -> f64 {
+    let size = outer_mm * crate::mesh::MM;
     rho / (std::f64::consts::PI * MU0 * size * size)
 }
 

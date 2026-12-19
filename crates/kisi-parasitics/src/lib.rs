@@ -188,7 +188,7 @@ pub fn run(board: &Board, args: &Args, format: Option<&str>, out: Option<&str>) 
         result["ports"] = json!(ports.iter().map(|p| [p.plus, p.minus]).collect::<Vec<_>>());
         result["model"]["port_contact"] = json!(s.contact);
         result["model"]["via_contact"] = json!(if s.spread_vias { "distributed annulus" } else { "centre" });
-        result["model"]["magnetic"] = json!(if q.volume_inductance {
+        result["model"]["magnetic"] = json!(if s.volume {
             "Copper sheet current graph with volume-integrated near partial inductances and explicit returns"
         } else {
             "Copper sheet current graph and regularised partial inductances; explicit copper returns only"
@@ -327,7 +327,7 @@ pub fn run(board: &Board, args: &Args, format: Option<&str>, out: Option<&str>) 
     }
     let mut rl_model = None;
     if matches!(stage, Stage::Ms | Stage::Export) && !mqs_spice && !ports.is_empty() {
-        let m = magnetic::dc(&mesh, &ports, q.volume_inductance)?;
+        let m = magnetic::dc(&mesh, &ports, s.volume)?;
         result["r_dc_ohm"] = json!(m.r);
         result["l_dc_h"] = json!(m.l);
         rl_model = Some(m);
@@ -342,11 +342,25 @@ pub fn run(board: &Board, args: &Args, format: Option<&str>, out: Option<&str>) 
             via_bands: q.via_filaments.unwrap_or(0),
         }),
         surface: q.surface_filaments,
-        volume: q.volume_inductance,
+        volume: s.volume,
         far_angle: (q.mqs_solver == Some(MqsSolver::Compressed))
             .then(|| q.mqs_far_angle.unwrap_or(magnetic::AUTO_FAR_ANGLE)),
         auto: q.mqs_solver.is_none(),
+        skin: None,
     };
+    let mut layout = layout;
+    let top = q.skin_at_hz.or_else(|| q.frequencies.as_deref().and_then(|f| f.last()).copied()).unwrap_or(0.0);
+    if top > 0.0 && !q.separate_filaments && q.mqs_solver != Some(MqsSolver::Fasterhenry) {
+        let delta_mm = (mesh.rho / (std::f64::consts::PI * top * kisi_board::num::MU0)).sqrt() / mesh::MM;
+        layout.skin = Some(magnetic::Skin {
+            delta_mm,
+            depth: q.filaments.is_none() && !q.surface_filaments,
+            edge: q.width_filaments.is_none(),
+            max_depth: s.max_depth,
+            max_edge: s.max_edge,
+        });
+    }
+    let mut used = layout;
     let magnetic_sweep = stage == Stage::Mqs || mqs_spice;
     if magnetic_sweep {
         if let Some(strands) = layout.strands {
@@ -368,6 +382,12 @@ pub fn run(board: &Board, args: &Args, format: Option<&str>, out: Option<&str>) 
         result["model"]["filaments_through_thickness"] = json!(layout.depth);
         result["model"]["filaments_across_width"] = json!(layout.width);
         result["model"]["filament_layout"] = json!(if layout.surface { "surface" } else { "uniform" });
+        if let Some(skin) = layout.skin {
+            result["model"]["filament_layout"] = json!("graded from the skin depth at the highest frequency");
+            result["model"]["skin_depth_mm"] = json!(skin.delta_mm);
+            result["model"]["filament_caps"] =
+                json!({"through_thickness": skin.max_depth, "at_copper_edges": skin.max_edge});
+        }
         if q.edge_filaments {
             result["model"]["filament_edge_grading"] = json!(true);
         }
@@ -391,6 +411,7 @@ pub fn run(board: &Board, args: &Args, format: Option<&str>, out: Option<&str>) 
         let current_port = q.mqs_current_port.map(|n| n - 1);
         let z =
             magnetic::sweep(&mesh, &ports, q.frequencies.as_deref().unwrap(), layout, q.worker_limit(), current_port)?;
+        used = z.layout;
         result["model"]["mqs_solver"] = json!(z.stats.solver);
         result["model"]["mqs_coupling"] = json!(z.stats);
         result["z_rl_ohm"] = json!(z.response.iter().map(|m| to_pairs(m)).collect::<Vec<_>>());
@@ -401,6 +422,7 @@ pub fn run(board: &Board, args: &Args, format: Option<&str>, out: Option<&str>) 
     if mqs_spice {
         let frequencies = q.frequencies.as_deref().unwrap();
         let m = magnetic::reduce(&mesh, &ports, frequencies, layout, q.mqs_reference_data.as_ref())?;
+        used = m.layout;
         result["model"]["mqs_reduction"] = json!({
             "filaments": m.stats.filaments, "loop_modes": m.modes, "mode_limit_reached": m.limited,
             "checked_band_hz": [0.0, frequencies[frequencies.len() - 1]], "verification": m.verification
@@ -418,16 +440,28 @@ pub fn run(board: &Board, args: &Args, format: Option<&str>, out: Option<&str>) 
         }
         rl_model = Some(m.rl);
     }
+    let caps = |l: &magnetic::FilamentLayout| l.skin.map(|s| (s.max_depth, s.max_edge));
+    if caps(&used) != caps(&layout) {
+        result["model"]["filament_caps"] =
+            json!(used.skin.map(|s| json!({"through_thickness": s.max_depth, "at_copper_edges": s.max_edge})));
+        warnings.push(json!("the window needs more filaments than the MQS solve's budget: those graded from the skin depth were capped (model.filament_caps); AC resistance is resolved to a lower frequency (accuracy.r_ac)"));
+    }
+    let layout = used;
     let mut port_islands = vec![false; mesh.islands];
     for p in &ports {
         port_islands[mesh.sites[p.a].island] = true;
     }
-    let ac_resolved_hz =
-        magnetic_sweep.then(|| accuracy::skin_resolved_hz(&mesh, layout.depth, layout.width, mesh.rho, &port_islands));
+    let ac_resolved_hz = magnetic_sweep.then(|| {
+        let driven = mesh.edges.iter().copied().filter(|e| {
+            let (a, b) = (mesh.sites[e.a], mesh.sites[e.b]);
+            a.layer == b.layer && port_islands[a.island]
+        });
+        accuracy::skin_resolved_hz(layout.outer_slice(driven), mesh.rho)
+    });
     if let (Some(limit), Some(f)) = (ac_resolved_hz, q.frequencies.as_deref().and_then(|f| f.last())) {
         if *f > limit {
             warnings.push(json!(format!(
-                "AC resistance above {} is not resolved: the filaments through the copper are thicker than the skin depth there; R(f) comes out too low (see accuracy.r_ac)",
+                "AC resistance above {} is not resolved: the outer filaments (through the copper, or across a branch at a copper edge) are larger than the skin depth there; R(f) comes out too low (see accuracy.r_ac)",
                 accuracy::hz_text(limit)
             )));
         }

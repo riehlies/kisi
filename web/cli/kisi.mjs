@@ -220,7 +220,8 @@ async function parasiticsSweep(eng, inputs, opts) {
   const jobs = [];
   try {
     for (let i = 0; i < frequencies.length; i += size) {
-      const batch = { ...q, workers: 1, frequencies: frequencies.slice(i, i + size) };
+      // every batch grades its filaments from the sweep's highest frequency
+      const batch = { ...q, workers: 1, frequencies: frequencies.slice(i, i + size), skin_at_hz: frequencies[frequencies.length - 1] };
       const data = { ...inputs, opts: { ...opts, parasitics: batch } };
       const worker = new Worker(SWEEP_WORKER, { eval: true, workerData: { module: eng.mod, inputs: data } });
       workers.push(worker);

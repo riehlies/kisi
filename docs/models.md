@@ -147,9 +147,11 @@ well below a tenth of the wavelength).
   condition at the outer faces); the grid's columns form a quadtree refined at copper edges, its layers are graded
   towards the copper; copper not selected floats.
 - **Resistance and inductance (MS, MQS):** the copper as a network of sheet branches (PEEC-like) with partial
-  inductances, each branch at its copper's centroid; at DC and per frequency with filaments through the thickness
-  and across the width on the copper that carries port current (one per branch on copper that only carries induced
-  currents); port current spread over SMD pads. Where a cell meets two of half its size, the branches meet at a
+  inductances (integrated over the filaments' cross-sections where they are near, at `standard` and `fine`), each
+  branch at its copper's centroid; at DC and per frequency with filaments graded from the skin depth at the highest
+  frequency – through the thickness towards both faces, across a branch towards an exposed copper edge – on the
+  copper that carries port current (one per branch on copper that only carries induced currents); port current
+  spread over SMD pads. Where a cell meets two of half its size, the branches meet at a
   node in the middle of that side, so that the raster stays exact for a uniform current in either direction. With
   laminate loss: the admittance (EQS).
 - **Export:** a SPICE subcircuit (capacitance matrix and R–L network; the frequency-dependent R–L as a reduced
@@ -164,16 +166,16 @@ the example boards are still to come) the typical deviations are:
 | capacitance, self and large couplings | 8 % | 8 % | 6 % |
 | small couplings (below a tenth of the self capacitance) | 10 % | 10 % | 8 % |
 | DC resistance | 12 % | 10 % | 10 % |
-| inductance | 12 % | 8 % | 8 % |
-| AC resistance, up to `accuracy.r_ac.resolved_to_hz` | 15 % | 15 % | 15 % |
+| inductance | 12 % | 5 % | 5 % |
+| AC resistance, up to `accuracy.r_ac.resolved_to_hz` | 15 % | 10 % | 15 % |
 
 Not usable as they come: **AC resistance above** the frequency the result reports (the filaments no longer resolve
-the skin depth; R comes out 25–70 % low at 10–100 MHz on the coupons, with a warning – on the coupons that frequency
-is about 70 kHz at `fast`, 250 kHz at `standard`, 2.5 MHz at `fine`); **small couplings with a grounded box**
-(`--boundary grounded`: 85 % low on the guard coupon, with a warning). Capacitance tends to come out low (up to
+the skin depth; R comes out far too low, with a warning – on the coupons that frequency is about 0.7 MHz at `fast`,
+60–110 MHz at `standard`, about 100 MHz at `fine`; on a window of planes that exceeds the MQS budget much lower);
+**small couplings with a grounded box** (`--boundary grounded`: 85 % low on the guard coupon, with a warning). Capacitance tends to come out low (up to
 9 % on the coupons; the finite volumes under-resolve the charge at copper edges and converge from below); DC
 resistance of a loop through vias is about 10 % above FastHenry's, whose vias are bars joined to the strips' centre
-lines. The solvers' sizes (electric grid 3 000 000 voxels, 200 000 DC branches, 400 000 filaments with 8 million
+lines. The solvers' sizes (electric grid 3 000 000 voxels, 200 000 DC branches, 400 000 filaments with 40 million
 near pairs) suit windows of a few to about 10 mm; above them the command says which limit and what to reduce.
 
 ## Lanes and the channel check

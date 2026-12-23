@@ -69,6 +69,11 @@ pub struct ElemSpec {
     /// LDO: dropout voltage at `imax` (V), scaled linearly with the load current (an approximation)
     #[serde(skip_serializing_if = "Option::is_none")]
     pub dropout: Option<f64>,
+    /// output impedance for the PDN: series R (Ω) and L (H); `None`: the defaults of `PdnParams` (an estimate)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub zout: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lout: Option<f64>,
     /// component whose pads carry the input / output current, if not `refdes`
     /// (e.g. the inductor of a buck converter)
     pub in_ref: Option<String>,
@@ -741,7 +746,7 @@ pub fn solve_tree(spec: &TreeSpec, board: Option<&Board>) -> Result<TreeResult, 
         setups.push(RailSetup {
             net: n.clone(),
             voltage: volt.get(n).copied().unwrap_or(0.0),
-            sources: vec![SourceSpec { refdes: src, pads: vec![] }],
+            sources: vec![SourceSpec { refdes: src, pads: vec![], zout: fe.zout, lout: fe.lout }],
             loads: ls,
             ground: false,
         });
@@ -939,7 +944,7 @@ mod tests {
 //   +3V3 > "/Sensors/IMU VDD" pass r=0.5  net name with spaces (hierarchical name): in quotes
 //
 //   +12V > +3V3 buck eff=78%@20mA,91%@0.5A,88%@2A 3A ilim=4A   efficiency curve over the load, current limit
-//   +5V > +3V3 ldo 500mA dropout=0.25V                       dropout at the rated current
+//   +5V > +3V3 ldo 500mA dropout=0.25V zout=5m lout=50n        dropout at the rated current, output R and L (PDN)
 //
 // '>' may also be written '->' or '→'. Values: 90% / 0.9, 3A / 500mA, iq=1mA,
 // r=10m (Ω; without it the part's PI_SERIES r), in=/out=<refdes>, part=<text>. Loads come from PI_LOAD
@@ -1034,6 +1039,8 @@ pub fn parse_reg_entry(refdes: &str, part: &str, entry: &str) -> Result<(ElemSpe
                 }
                 "ilim" => el.ilim = Some(checked("ilim", v, parse_amps(v), false)?),
                 "dropout" => el.dropout = Some(checked("dropout", v, crate::pdn_ic::si(v), true)?),
+                "zout" => el.zout = Some(checked("zout", v, parse_ohms(v), false)?),
+                "lout" => el.lout = Some(checked("lout", v, crate::pdn_ic::si(v), true)?),
                 "eff" if v.contains('@') => el.eff_curve = parse_eff_curve(v)?,
                 "imax" => el.imax = parse_amps(v),
                 "eff" => {
@@ -1294,6 +1301,12 @@ pub fn spec_to_fields(spec: &TreeSpec) -> Vec<(String, String, String)> {
         if let Some(x) = e.ilim {
             t.push_str(&format!(" ilim={}", field_amps(x)));
         }
+        if let Some(x) = e.zout {
+            t.push_str(&format!(" zout={}", field_num(x)));
+        }
+        if let Some(x) = e.lout {
+            t.push_str(&format!(" lout={}n", field_num(x * 1e9)));
+        }
         if let Some(x) = &e.in_ref {
             t.push_str(&format!(" in={x}"));
         }
@@ -1344,7 +1357,7 @@ mod field_tests {
         let mut b = crate::load_pcb(pcb).unwrap();
         let fields = [
             ("J1", "PI_REG", "+12V input; VBAT@3.7V input"),
-            ("U1", "PI_REG", "+12V > VSYS@5V buck 91% 3A iq=12.5u; +12V > VC@1V buck eff=78%@20mA,91%@0.5A ilim=4A; +12V > VD@11V ldo 1A dropout=0.25V; +12V > VE pass r=0"),
+            ("U1", "PI_REG", "+12V > VSYS@5V buck 91% 3A iq=12.5u; +12V > VC@1V buck eff=78%@20mA,91%@0.5A ilim=4A zout=2.5m lout=22.5n; +12V > VD@11V ldo 1A dropout=0.25V; +12V > VE pass r=0"),
             ("U2", "PI_REG", "VSYS > +3V3 buck 88% 600mA out=L2 id=U2-BUCK; VSYS > +1V8 ldo iq=2mA 150mA"),
             ("FB1", "PI_REG", "+3V3 > \"/Power/IMU VDD\" pass r=0.5"),
             ("U5", "PI_LOAD", "\"/Power/IMU VDD\"=0.9mA"),
@@ -1377,7 +1390,7 @@ mod field_tests {
         let get = |r: &str, n: &str| out.iter().find(|x| x.0 == r && x.1 == n).map(|x| x.2.as_str());
         let u1 = get("U1", "PI_REG").unwrap();
         assert!(u1.starts_with("+12V > VSYS@5V buck 91% 3A iq=12.5uA; "));
-        assert!(u1.contains("buck eff=78%@20mA,91%@500mA ilim=4A;"), "{u1}");
+        assert!(u1.contains("buck eff=78%@20mA,91%@500mA ilim=4A zout=0.0025 lout=22.5n;"), "{u1}");
         assert!(u1.contains("ldo 1A dropout=0.25V;") && u1.ends_with("pass r=0"), "{u1}");
         assert_eq!(get("FB1", "PI_REG"), Some("+3V3 > \"/Power/IMU VDD\" pass r=0.5"));
         assert_eq!(get("U6", "PI_LOAD"), Some("+3V3=120mA, +1V8=2.5mA@U2"));
@@ -1425,9 +1438,11 @@ mod field_tests {
         assert!(e.from.is_none() && e.to == "/In/VBUS 1" && e.kind == "input");
         assert!(parse_reg_entry("FB3", "", "+3V3 > \"/06 Peripherals/IMU_VDD pass").is_err());
         assert!(parse_reg_entry("U8", "", "+5V > +3V3 ldo foo").is_err());
-        // dropout, current limit
-        let (e, _) = parse_reg_entry("U5", "", "+5V > +3V3 ldo 500mA dropout=250mV ilim=0.8A").unwrap();
+        // dropout, current limit, output impedance
+        let (e, _) =
+            parse_reg_entry("U5", "", "+5V > +3V3 ldo 500mA dropout=250mV ilim=0.8A zout=5m lout=50n").unwrap();
         assert_eq!((e.dropout, e.ilim), (Some(0.25), Some(0.8)));
+        assert!((e.zout.unwrap() - 5e-3).abs() < 1e-15 && (e.lout.unwrap() - 50e-9).abs() < 1e-20);
         // one efficiency in every form
         for v in ["90%", "eff=90%", "eff=0.9", "eff=90"] {
             let (e, _) = parse_reg_entry("U3", "", &format!("+12V > +5V buck {v}")).unwrap();
@@ -1438,6 +1453,10 @@ mod field_tests {
             "dropout=-1",
             "ilim=0",
             "ilim=",
+            "zout=0",
+            "zout=-2m",
+            "zout=nan",
+            "lout=x",
             "eff=90%@",
             "eff=90%@0A",
             "eff=120%@1A",

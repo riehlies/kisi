@@ -35,6 +35,11 @@ pub struct SourceSpec {
     pub refdes: String,
     /// pad numbers; empty = all pads of the component on the rail
     pub pads: Vec<String>,
+    /// regulator output for the PDN: series R (Ω) and L (H); `None`: the defaults of `pdn::PdnParams`
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub zout: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lout: Option<f64>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -413,7 +418,7 @@ pub fn rails_from_fields(board: &Board) -> (Vec<RailSetup>, Vec<String>) {
             if let Some((volts, 'V')) = val.and_then(parse_quantity) {
                 rails[i].voltage = volts;
             }
-            rails[i].sources.push(SourceSpec { refdes: fp.reference.clone(), pads: vec![] });
+            rails[i].sources.push(SourceSpec { refdes: fp.reference.clone(), pads: vec![], ..Default::default() });
         }
     }
     for fp in &board.footprints {
@@ -2055,21 +2060,21 @@ mod tests {
             RailSetup {
                 net: "+3V3".into(),
                 voltage: 3.3,
-                sources: vec![SourceSpec { refdes: "J1".into(), pads: vec![] }],
+                sources: vec![SourceSpec { refdes: "J1".into(), pads: vec![], ..Default::default() }],
                 loads: vec![LoadSpec { refdes: "U1".into(), current: 0.12, pads: vec![], origin: "user".into() }],
                 ground: false,
             },
             RailSetup {
                 net: "VCORE".into(),
                 voltage: 0.9,
-                sources: vec![SourceSpec { refdes: "J1".into(), pads: vec!["2".into()] }],
+                sources: vec![SourceSpec { refdes: "J1".into(), pads: vec!["2".into()], ..Default::default() }],
                 loads: vec![LoadSpec { refdes: "U1".into(), current: 1.5, pads: vec![], origin: "field".into() }],
                 ground: false,
             },
             RailSetup {
                 net: "/A B/VDD 1".into(),
                 voltage: 1.8,
-                sources: vec![SourceSpec { refdes: "J1".into(), pads: vec![] }],
+                sources: vec![SourceSpec { refdes: "J1".into(), pads: vec![], ..Default::default() }],
                 loads: vec![LoadSpec { refdes: "U1".into(), current: 0.002, pads: vec![], origin: "user".into() }],
                 ground: false,
             },

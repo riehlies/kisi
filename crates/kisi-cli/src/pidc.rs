@@ -59,7 +59,7 @@ fn auto_setups(board: &kisi_core::board::Board, n: usize) -> Vec<RailSetup> {
         out.push(RailSetup {
             net: pn.name.clone(),
             voltage: pn.voltage.filter(|v| *v != 0.0).unwrap_or(1.0),
-            sources: vec![SourceSpec { refdes: src.0.clone(), pads: vec![] }],
+            sources: vec![SourceSpec { refdes: src.0.clone(), pads: vec![], ..Default::default() }],
             loads: loads
                 .iter()
                 .map(|x| LoadSpec {
@@ -97,7 +97,7 @@ fn port_setup(board: &kisi_core::board::Board, port: &str) -> RailSetup {
     RailSetup {
         net: board.nets[a.2 as usize].clone(),
         voltage: 1.0,
-        sources: vec![SourceSpec { refdes: b.0, pads: vec![b.1] }],
+        sources: vec![SourceSpec { refdes: b.0, pads: vec![b.1], ..Default::default() }],
         loads: vec![LoadSpec { refdes: a.0, current: 1.0, pads: vec![a.1], origin: "port".into() }],
         ground: false,
     }

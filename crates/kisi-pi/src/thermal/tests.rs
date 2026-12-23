@@ -453,7 +453,7 @@ fn part_models_and_electro_thermal() {
     let setup = RailSetup {
         net: "GND".into(),
         voltage: 3.3,
-        sources: vec![crate::pi::SourceSpec { refdes: "J1".into(), pads: vec![] }],
+        sources: vec![crate::pi::SourceSpec { refdes: "J1".into(), pads: vec![], ..Default::default() }],
         loads: vec![crate::pi::LoadSpec { refdes: "U9".into(), current: 1.0, pads: vec![], origin: "test".into() }],
         ground: false,
     };

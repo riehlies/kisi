@@ -10,7 +10,7 @@
 use crate::board::Board;
 use crate::geom::{self, P};
 use crate::num::{Cx, C0, EPS0, MU0};
-use crate::pi::{find_net, is_ground_name, RailSetup};
+use crate::pi::{find_net, is_ground_name, RailSetup, SourceSpec};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::f64::consts::PI;
@@ -55,6 +55,31 @@ impl Default for PdnParams {
     }
 }
 
+/// A regulator output in the PDN: series R (Ω) and L (H), given by PI_REG `zout=` / `lout=` or kisi's
+/// defaults (`PdnParams::vrm_r`, `vrm_l`: estimates).
+#[derive(Debug, Clone, Serialize)]
+pub struct VrmModel {
+    pub refdes: String,
+    pub net: String,
+    pub r: f64,
+    pub l: f64,
+    pub r_estimate: bool,
+    pub l_estimate: bool,
+}
+
+impl PdnParams {
+    pub fn vrm(&self, src: &SourceSpec, net: &str) -> VrmModel {
+        VrmModel {
+            refdes: src.refdes.clone(),
+            net: net.to_string(),
+            r: src.zout.unwrap_or(self.vrm_r),
+            l: src.lout.unwrap_or(self.vrm_l),
+            r_estimate: src.zout.is_none(),
+            l_estimate: src.lout.is_none(),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct CapInfo {
     pub refdes: String,
@@ -91,6 +116,8 @@ pub struct PdnResult {
     pub z: Vec<f64>,
     /// |Z| without decoupling capacitors (VRM + plane only)
     pub z_bare: Vec<f64>,
+    /// the regulator (the rail's first source) as modelled
+    pub vrm: VrmModel,
     pub caps: Vec<CapInfo>,
     pub planes: Vec<PlanePair>,
     pub c_plane: f64,
@@ -365,6 +392,8 @@ pub fn pdn(board: &Board, setup: &RailSetup, p: &PdnParams) -> Result<PdnResult,
     }
     caps.sort_by(|a, b| b.c.partial_cmp(&a.c).unwrap());
 
+    // the regulator of the lumped model: the rail's first source
+    let vrm = p.vrm(&setup.sources.first().cloned().unwrap_or_default(), board.net_name(net));
     // frequency sweep (log)
     let n = p.npts.max(20);
     let freq: Vec<f64> = (0..n).map(|i| p.fmin * (p.fmax / p.fmin).powf(i as f64 / (n - 1) as f64)).collect();
@@ -372,7 +401,7 @@ pub fn pdn(board: &Board, setup: &RailSetup, p: &PdnParams) -> Result<PdnResult,
     let mut z_bare = Vec::with_capacity(n);
     for &f in &freq {
         let w = 2.0 * PI * f;
-        let y_vrm = Cx::new(p.vrm_r, w * p.vrm_l).inv();
+        let y_vrm = Cx::new(vrm.r, w * vrm.l).inv();
         let y_plane = Cx::new(w * c_plane * tand.unwrap_or(0.02), w * c_plane);
         let mut y = y_vrm + y_plane;
         z_bare.push(y.inv().abs());
@@ -399,7 +428,8 @@ pub fn pdn(board: &Board, setup: &RailSetup, p: &PdnParams) -> Result<PdnResult,
                         pads.iter().map(|q| q[0]).sum::<f64>() / pads.len() as f64,
                         pads.iter().map(|q| q[1]).sum::<f64>() / pads.len() as f64,
                     ];
-                    shunts.push(Shunt { at: c, r: p.vrm_r, l: p.vrm_l, c: None });
+                    let m = p.vrm(src, board.net_name(net));
+                    shunts.push(Shunt { at: c, r: m.r, l: m.l, c: None });
                 }
             }
         }
@@ -465,6 +495,7 @@ pub fn pdn(board: &Board, setup: &RailSetup, p: &PdnParams) -> Result<PdnResult,
         freq,
         z,
         z_bare,
+        vrm,
         caps,
         planes,
         c_plane,

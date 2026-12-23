@@ -1525,6 +1525,7 @@ pub fn pdn_ic_json(r: &crate::pdn_ic::IcPdnResult) -> Value {
         .collect();
     json!({
         "ics": ports, "capacitors": r.caps.len(), "capacitor_flags": flagged, "regulators": r.regulators,
+        "regulator_models": r.vrm.iter().map(|m| json!({"ref": m.refdes, "net": m.net, "zout_ohm": m.r, "lout_nh": nh(m.l), "zout_estimate": m.r_estimate, "lout_estimate": m.l_estimate})).collect::<Vec<_>>(),
         "domain": r.domain.iter().map(|d| json!({"net": d.net, "voltage": d.voltage, "capacitors": d.caps, "c_total_uf": (d.c_total * 1e8).round() / 100.0, "ics": d.ics, "regulators": d.regulators})).collect::<Vec<_>>(),
         "series_parts": r.series.iter().map(|x| json!({"ref": x.refdes, "value": x.value, "kind": x.kind, "from": x.from, "to": x.to, "r_ohm": x.r, "l_nh": nh(x.l), "lp_nh": x.lp.map(nh), "rp_ohm": x.rp, "z_100mhz_ohm": (x.z100 * 10.0).round() / 10.0, "source": x.source})).collect::<Vec<_>>(),
         "domain_ends": r.boundary,

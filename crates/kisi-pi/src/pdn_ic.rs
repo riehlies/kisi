@@ -709,6 +709,8 @@ pub struct IcPdnResult {
     pub layers: Vec<u16>,
     pub nodes: usize,
     pub regulators: Vec<String>,
+    /// how each regulator output is modelled (R + L)
+    pub vrm: Vec<crate::pdn::VrmModel>,
     /// nets of the rail domain: the rail and the nets behind series parts, up to the regulators
     pub domain: Vec<DomainNet>,
     /// series parts inside the domain
@@ -1441,6 +1443,7 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
     // regulators: the sources of the domain nets that are not series parts inside the domain
     let part_refs: std::collections::HashSet<&str> = series.iter().map(|x| x.refdes.as_str()).collect();
     let mut regulators = Vec::new();
+    let mut vrm = Vec::new();
     let mut reg_by_net: Vec<Vec<String>> = vec![Vec::new(); nd];
     for (ni, &dn) in dom.iter().enumerate() {
         let Some(s) = setup_of(dn) else { continue };
@@ -1463,7 +1466,9 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
                 continue;
             }
             let id = add_group(&mut model, &nodes);
-            model.shunts.push((id, Shunt::Vrm { r: p.vrm_r, l: p.vrm_l }));
+            let m = p.vrm(src, board.net_name(dn));
+            model.shunts.push((id, Shunt::Vrm { r: m.r, l: m.l }));
+            vrm.push(m);
             if !regulators.contains(&src.refdes) {
                 regulators.push(src.refdes.clone());
             }
@@ -2141,6 +2146,7 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
         layers: layers.iter().map(|&l| l as u16).collect(),
         nodes: n,
         regulators,
+        vrm,
         domain: dom
             .iter()
             .enumerate()
@@ -2345,10 +2351,55 @@ mod grid_tests {
         RailSetup {
             net: "+3V3".into(),
             voltage: 3.3,
-            sources: vec![SourceSpec { refdes: "U2".into(), pads: vec![] }],
+            sources: vec![SourceSpec { refdes: "U2".into(), pads: vec![], ..Default::default() }],
             loads: vec![LoadSpec { refdes: "U1".into(), current: 1.0, pads: vec![], origin: "field".into() }],
             ground: false,
         }
+    }
+
+    /// `zout=` / `lout=` of the regulator replace the 2 mΩ / 20 nH: at 1 kHz the rail sees its R more, the
+    /// defaults stay and are marked as estimates.
+    #[test]
+    fn regulator_output_impedance() {
+        let b = board("");
+        let p = PdnParams { ic_cells: 2000, ..Default::default() };
+        let mut s = setup();
+        let r0 = pdn_ic(&b, &s, &[], &p).unwrap();
+        assert_eq!((r0.vrm[0].r, r0.vrm[0].l, r0.vrm[0].r_estimate, r0.vrm[0].l_estimate), (2e-3, 20e-9, true, true));
+        s.sources[0].zout = Some(50e-3);
+        let r1 = pdn_ic(&b, &s, &[], &p).unwrap();
+        assert_eq!((r1.vrm[0].r, r1.vrm[0].l_estimate, r1.vrm[0].r_estimate), (50e-3, true, false));
+        let dz = r1.ports[0].z[0] - r0.ports[0].z[0];
+        assert!((dz - 48e-3).abs() < 1e-3, "{dz}");
+        // the lumped model: |R + jωL| at 1 kHz without the capacitors (0.06 S at most)
+        s.sources[0].lout = Some(2e-6);
+        let l = crate::pdn::pdn(&b, &s, &p).unwrap();
+        let want = 50e-3f64.hypot(2.0 * PI * l.freq[0] * 2e-6);
+        assert!((l.z_bare[0] - want).abs() < 1e-3 * want, "{} vs {want}", l.z_bare[0]);
+        assert_eq!((l.vrm.refdes.as_str(), l.vrm.l, l.vrm.l_estimate), ("U2", 2e-6, false));
+        // each rail keeps its own: the values travel from the PI_REG entry through the tree to the rail's source
+        let spec = crate::tree::TreeSpec {
+            rails: vec![
+                crate::tree::RailV { net: "A".into(), voltage: 5.0 },
+                crate::tree::RailV { net: "B".into(), voltage: 3.3 },
+            ],
+            elements: vec![
+                crate::tree::parse_reg_entry("J1", "", "A input").unwrap().0,
+                crate::tree::parse_reg_entry("U1", "", "A > B ldo zout=5m lout=50n").unwrap().0,
+            ],
+            loads: vec![crate::tree::LoadDef {
+                refdes: "U2".into(),
+                net: "B".into(),
+                current: 0.1,
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
+        let t = crate::tree::solve_tree(&spec, None).unwrap();
+        let src = |n: &str| t.setups.iter().find(|s| s.net == n).unwrap().sources[0].clone();
+        assert_eq!((src("A").zout, src("A").lout), (None, None));
+        let m = p.vrm(&src("B"), "B");
+        assert!((m.r - 5e-3).abs() < 1e-15 && (m.l - 50e-9).abs() < 1e-20 && !m.r_estimate);
     }
 
     #[test]
@@ -2432,7 +2483,7 @@ mod grid_tests {
         let s = RailSetup {
             net: "+3V3".into(),
             voltage: 3.3,
-            sources: vec![SourceSpec { refdes: "U2".into(), pads: vec![] }],
+            sources: vec![SourceSpec { refdes: "U2".into(), pads: vec![], ..Default::default() }],
             loads: vec![LoadSpec { refdes: "U1".into(), current: 1.0, pads: vec![], origin: "field".into() }],
             ground: false,
         };
@@ -2501,14 +2552,14 @@ mod grid_tests {
         let main = RailSetup {
             net: "+3V3".into(),
             voltage: 3.3,
-            sources: vec![SourceSpec { refdes: "U2".into(), pads: vec!["1".into()] }],
+            sources: vec![SourceSpec { refdes: "U2".into(), pads: vec!["1".into()], ..Default::default() }],
             loads: vec![],
             ground: false,
         };
         let filt = RailSetup {
             net: "+3V3A".into(),
             voltage: 3.3,
-            sources: vec![SourceSpec { refdes: "FB1".into(), pads: vec![] }],
+            sources: vec![SourceSpec { refdes: "FB1".into(), pads: vec![], ..Default::default() }],
             loads: vec![LoadSpec { refdes: "U1".into(), current: 0.2, pads: vec![], origin: "field".into() }],
             ground: false,
         };

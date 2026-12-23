@@ -7238,6 +7238,7 @@
  "supply_paths": {
   "elements": [
    {
+    "headroom": "no dropout data",
     "headroom_v": 0.991967,
     "id": "IC6",
     "kind": "ldo",
@@ -7246,6 +7247,7 @@
     "v_rail": 6.0
    },
    {
+    "headroom": "no dropout data",
     "headroom_v": 3.14909,
     "id": "IC30",
     "kind": "ldo",
@@ -7358,6 +7360,7 @@
     "v_rail": 5.0
    },
    {
+    "headroom": "no dropout data",
     "headroom_v": 0.993355,
     "id": "IC4",
     "kind": "ldo",
@@ -7390,6 +7393,7 @@
     "v_rail": 3.28883
    },
    {
+    "headroom": "no dropout data",
     "headroom_v": 3.14738,
     "id": "IC34",
     "kind": "ldo",
@@ -7422,6 +7426,7 @@
     "v_rail": 3.3
    },
    {
+    "headroom": "no dropout data",
     "headroom_v": 1.61403,
     "id": "IC20",
     "kind": "ldo",
@@ -7470,6 +7475,7 @@
     "v_rail": 4.95031
    },
    {
+    "headroom": "no dropout data",
     "headroom_v": 1.61675,
     "id": "IC9",
     "kind": "ldo",
@@ -7478,6 +7484,7 @@
     "v_rail": 4.91831
    },
    {
+    "headroom": "no dropout data",
     "headroom_v": 0.986017,
     "id": "IC5",
     "kind": "ldo",
@@ -7518,6 +7525,7 @@
     "v_rail": 4.95031
    },
    {
+    "headroom": "no dropout data",
     "headroom_v": 1.61752,
     "id": "IC8",
     "kind": "ldo",
@@ -7526,6 +7534,7 @@
     "v_rail": 4.91831
    },
    {
+    "headroom": "no dropout data",
     "headroom_v": 3.14661,
     "id": "IC25",
     "kind": "ldo",
@@ -7566,6 +7575,7 @@
     "v_rail": 3.3
    },
    {
+    "headroom": "no dropout data",
     "headroom_v": 0.98654,
     "id": "IC3",
     "kind": "ldo",
@@ -7606,6 +7616,7 @@
     "v_rail": 5.0
    },
    {
+    "headroom": "no dropout data",
     "headroom_v": 1.61429,
     "id": "IC19",
     "kind": "ldo",
@@ -8790,7 +8801,7 @@
     "v_source": 3.3
    }
   ],
-  "note": "v_pins: the worst DC voltage at the pins over the whole path – the regulator's (or input's) voltage minus the copper drop of every rail on the way and the I·R of every pass element (ferrite, shunt, load switch); parts: in path order. The ground return is not included: its offset at the part (rails[] with ground_return, max_offset_mv) adds to drop_mv. headroom_v of an LDO: its input at the pads minus its output voltage – compare with the datasheet's dropout at this load (kisi has no dropout data)."
+  "note": "v_pins: the worst DC voltage at the pins over the whole path – the regulator's (or input's) voltage minus the copper drop of every rail on the way and the I·R of every pass element (ferrite, shunt, load switch); parts: in path order. The ground return is not included: its offset at the part (rails[] with ground_return, max_offset_mv) adds to drop_mv. headroom_v of an LDO: its input at the pads minus its output voltage; headroom: the verdict against dropout_v, the dropout at this load (PI_REG dropout= at the rated current, scaled linearly with the load: an approximation) – ok, too little (shortfall_v) or no dropout data (compare with the datasheet)."
  },
  "tree_source": "PI_REG fields",
  "variant": {

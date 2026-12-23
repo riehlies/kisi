@@ -122,6 +122,80 @@ fn issue_4_ferrite_in_the_path() {
     assert!(r.paths.warnings.is_empty(), "{:?}", r.paths.warnings);
 }
 
+/// Issue #4 with the ferrite's resistance in one place: `pass` without r= takes PI_SERIES rdc=, the same
+/// 3.2443 V; a `pass r=` wins, two different values are a warning that names both; the ratings.
+#[test]
+fn pass_resistance_from_pi_series() {
+    let (l1, l2) = (18.21, 16.16);
+    let fb = l1 + 1.0;
+    let mk = |pass: &str, series: &str, i: &str| {
+        let reg = format!("+3V3 > \"{UWB}\" pass{pass}");
+        let load = format!("\"{UWB}\"={i}");
+        board(
+            &["+3V3", UWB],
+            &[
+                ("J1", 0.0, &[("PI_REG", "+3V3 input")], &[(0.0, 1)]),
+                ("FB501", fb, &[("PI_REG", reg.as_str()), ("PI_SERIES", series)], &[(-1.0, 1), (1.0, 2)]),
+                ("U501", fb + 1.0 + l2, &[("PI_LOAD", load.as_str())], &[(0.0, 2)]),
+            ],
+            &[(0.0, l1, 1), (fb + 1.0, fb + 1.0 + l2, 2)],
+        )
+    };
+    let r = run(&mk("", "z100=120 rdc=0.095 irated=2A p=0.1W", "500mA"));
+    let e = r.elem("FB501");
+    assert_eq!((e.r, e.r_from), (0.095, Some("PI_SERIES")));
+    assert!((r.path("U501").v_pins.unwrap() - 3.2443).abs() < 0.1e-3);
+    // 25 % of the rated current: a note on the bead's impedance, no warning; 23.75 mW of 100 mW
+    let st = |r: &Run| r.tree.ratings.iter().map(|x| (x.key, x.status)).collect::<Vec<_>>();
+    assert_eq!(st(&r), vec![("irated", "note"), ("p", "ok")]);
+    assert!(r.tree.ratings[0].text.contains("not derated") && r.tree.warnings.is_empty());
+    assert!((r.tree.ratings[1].value.unwrap() - 0.02375).abs() < 1e-12);
+    // overload: warnings
+    let r = run(&mk("", "rdc=0.095 irated=0.4A isat=0.6 irms=0.45 p=20mW", "500mA"));
+    assert_eq!(st(&r), vec![("irated", "over"), ("isat", "ok"), ("irms", "over"), ("p", "over")]);
+    assert_eq!(r.tree.warnings.len(), 3, "{:?}", r.tree.warnings);
+    // both values: pass r= wins; the same value is no contradiction
+    let r = run(&mk(" r=0.1", "rdc=0.095", "500mA"));
+    assert_eq!((r.elem("FB501").r, r.elem("FB501").r_from), (0.1, Some("PI_REG")));
+    assert!(
+        r.tree.warnings.len() == 1 && r.tree.warnings[0].contains("0.1 Ω") && r.tree.warnings[0].contains("0.095 Ω")
+    );
+    assert!(run(&mk(" r=95m", "rdc=0.095", "500mA")).tree.warnings.is_empty());
+    // an explicit 0 wins too
+    let r = run(&mk(" r=0", "rdc=0.095", "500mA"));
+    assert_eq!((r.elem("FB501").r, r.tree.warnings.len()), (0.0, 1));
+    // no resistance anywhere: 0 Ω as before, a power rating cannot be checked
+    let r = run(&mk("", "p=0.1W", "500mA"));
+    assert_eq!((r.elem("FB501").r, r.elem("FB501").r_from, st(&r)), (0.0, None, vec![("p", "not checked")]));
+}
+
+/// The inductor of a buck (`out=`): its ratings against the output current.
+#[test]
+fn inductor_ratings() {
+    let b = board(
+        &["+5V", "SW", "+1V8"],
+        &[
+            ("J1", 0.0, &[("PI_REG", "+5V input")], &[(0.0, 1)]),
+            ("U1", 11.0, &[("PI_REG", "+5V > +1V8 buck 90% 3A ilim=2.5A out=L1")], &[(-1.0, 1), (1.0, 2)]),
+            ("L1", 20.0, &[("PI_SERIES", "l=2.2u dcr=30m isat=3.2A irms=1.5A p=0.1W")], &[(-1.0, 2), (1.0, 3)]),
+            ("U2", 31.0, &[("PI_LOAD", "+1V8=2A")], &[(0.0, 3)]),
+        ],
+        &[(0.0, 10.0, 1), (12.0, 19.0, 2), (21.0, 31.0, 3)],
+    );
+    let r = run(&b);
+    let st: Vec<_> = r.tree.ratings.iter().map(|x| (x.refdes.as_str(), x.id.as_str(), x.key, x.status)).collect();
+    assert_eq!(
+        st,
+        vec![
+            ("U1", "U1", "ilim", "ok"),
+            ("L1", "U1", "isat", "ok"),
+            ("L1", "U1", "irms", "over"),
+            ("L1", "U1", "p", "over")
+        ]
+    );
+    assert!((r.tree.ratings[3].value.unwrap() - 4.0 * 0.03).abs() < 1e-12);
+}
+
 /// Two ferrites in a row: each rail starts at the voltage at the next element's input pad minus its I·R.
 #[test]
 fn chain_of_two_ferrites() {
@@ -158,23 +232,25 @@ fn chain_of_two_ferrites() {
 }
 
 /// A ferrite feeding an LDO: the LDO's input sees the cascaded voltage (headroom), its output starts the
-/// path again; a headroom below zero is a warning.
+/// path again; a headroom below zero is a warning. With `dropout=` (at the rated 500 mA, scaled to the
+/// 300 mA load) the headroom at the cascaded input voltage gets a verdict.
 #[test]
 fn ferrite_feeding_an_ldo() {
-    let mk = |r_fb: &str| {
+    let mk = |r_fb: &str, ldo: &str| {
+        let ldo = format!("LDO_IN > +3V0 ldo iq=1mA{ldo}");
         let reg = format!("+3V3 > LDO_IN pass r={r_fb}");
         board(
             &["+3V3", "LDO_IN", "+3V0"],
             &[
                 ("J1", 0.0, &[("PI_REG", "+3V3 input")], &[(0.0, 1)]),
                 ("FB1", 11.0, &[("PI_REG", reg.as_str())], &[(-1.0, 1), (1.0, 2)]),
-                ("U2", 21.0, &[("PI_REG", "LDO_IN > +3V0 ldo iq=1mA")], &[(-1.0, 2), (1.0, 3)]),
+                ("U2", 21.0, &[("PI_REG", ldo.as_str())], &[(-1.0, 2), (1.0, 3)]),
                 ("U3", 32.0, &[("PI_LOAD", "+3V0=300mA")], &[(0.0, 3)]),
             ],
             &[(0.0, 10.0, 1), (12.0, 20.0, 2), (22.0, 32.0, 3)],
         )
     };
-    let r = run(&mk("0.5"));
+    let r = run(&mk("0.5", ""));
     let fb = r.elem("FB1");
     assert!((fb.i_in - 0.301).abs() < 1e-12 && (fb.drop_v.unwrap() - 0.1505).abs() < 1e-12);
     let u2 = r.paths.elements.iter().find(|e| e.id == "U2").unwrap();
@@ -186,9 +262,28 @@ fn ferrite_feeding_an_ldo() {
     assert!(v_in < 3.3 - 0.1505 && v_in > 3.3 - 0.1505 - 0.02, "{v_in}");
     assert!((u2.headroom_v.unwrap() - (v_in - 3.0)).abs() < 1e-12);
     assert!(r.paths.warnings.is_empty());
+    assert_eq!((u2.verdict, u2.dropout_v, u2.shortfall_v), (Some("no dropout data"), None, None));
+    let h = u2.headroom_v.unwrap(); // about 0.14 V
+    let ldo = |r: &Run| r.paths.elements.iter().find(|e| e.id == "U2").unwrap().clone();
+    // 0.2 V at 500 mA: 0.12 V at 300 mA, enough
+    let r = run(&mk("0.5", " 500mA dropout=0.2V"));
+    let u2 = ldo(&r);
+    assert_eq!((u2.verdict, u2.shortfall_v), (Some("ok"), None));
+    assert!((u2.dropout_v.unwrap() - 0.12).abs() < 1e-12 && r.paths.warnings.is_empty());
+    // 0.3 V at 500 mA: 0.18 V at 300 mA; the tree's voltages (without copper) do not decide it, the pads do
+    let r = run(&mk("0.5", " 500mA dropout=300mV"));
+    let u2 = ldo(&r);
+    assert_eq!(u2.verdict, Some("too little"));
+    assert!((u2.shortfall_v.unwrap() - (0.18 - h)).abs() < 1e-9, "{u2:?}");
+    assert!(r.paths.warnings.len() == 1 && r.paths.warnings[0].contains("too little"), "{:?}", r.paths.warnings);
+    // without the rated current the dropout is not scaled, and the warning says so
+    let r = run(&mk("0.5", " dropout=0.2"));
+    assert_eq!((ldo(&r).verdict, ldo(&r).dropout_v), (Some("too little"), Some(0.2)));
+    assert!(r.paths.warnings[0].contains("not scaled"));
     // 1 Ω: 0.301 V across the ferrite leaves the LDO below its output
-    let r = run(&mk("1"));
+    let r = run(&mk("1", ""));
     let u2 = r.paths.elements.iter().find(|e| e.id == "U2").unwrap();
     assert!(u2.headroom_v.unwrap() < 0.0);
+    assert_eq!((u2.verdict, u2.shortfall_v), (Some("too little"), Some(-u2.headroom_v.unwrap())));
     assert!(r.paths.warnings.iter().any(|w| w.starts_with("U2 (LDO)")), "{:?}", r.paths.warnings);
 }

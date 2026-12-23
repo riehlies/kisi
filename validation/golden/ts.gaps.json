@@ -121,12 +121,62 @@
     },
     "to": "fields[] (name PI_THERMAL)"
    }
+  },
+  {
+   "affects": [
+    "LDO headroom"
+   ],
+   "area": "power",
+   "id": "ldo-dropout",
+   "issue": "3 LDO(s) with less than 1.5 V between input and output rail have no dropout voltage in PI_REG: kisi reports their headroom without a verdict.",
+   "items": [
+    {
+     "from": "+5V3_R_LDO",
+     "headroom_v": 0.3,
+     "id": "U15",
+     "ref": "U15",
+     "to": "+5V"
+    },
+    {
+     "from": "+1V8_R_LDO",
+     "headroom_v": 0.6,
+     "id": "U22",
+     "ref": "U22",
+     "to": "+1V2_MGT"
+    },
+    {
+     "from": "+2V5_R_ACQ",
+     "headroom_v": 0.7,
+     "id": "U14",
+     "ref": "U14",
+     "to": "+1V8_ACQ"
+    }
+   ],
+   "priority": "low",
+   "views": [
+    "power"
+   ],
+   "where_to_find": "Regulator datasheet: dropout voltage at the rated output current (maximum, else typical – say which in the note).",
+   "write": {
+    "example": {
+     "name": "PI_REG",
+     "ref": "U15",
+     "source": {
+      "document": "regulator datasheet",
+      "kind": "datasheet",
+      "note": "dropout at 500 mA, maximum",
+      "page": "…"
+     },
+     "value": "+3V3 > +3V0 ldo 500mA dropout=0.25V"
+    },
+    "to": "fields[] (PI_REG on the regulator: dropout= at the rated current)"
+   }
   }
  ],
  "how": "Fill the gaps in <board>.kisi.json next to the board (format: see `kisi config-template`), every value with a source; then run `kisi config-check <board>` and `kisi gaps <board>` again. Gaps marked 'not kisi.json' are fixes in KiCad.",
  "summary": {
   "high": 0,
-  "low": 1,
+  "low": 2,
   "medium": 0
  },
  "variant": {
@@ -209,7 +259,7 @@
   "power": {
    "applicable": true,
    "high": 0,
-   "low": 1,
+   "low": 2,
    "medium": 0,
    "state": "ready",
    "why": "36 supply rail(s)"

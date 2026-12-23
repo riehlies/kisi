@@ -5488,6 +5488,7 @@
     "v_rail": 5.0
    },
    {
+    "headroom": "no dropout data",
     "headroom_v": 0.283625,
     "id": "U15",
     "kind": "ldo",
@@ -5496,6 +5497,7 @@
     "v_rail": 5.28929
    },
    {
+    "headroom": "no dropout data",
     "headroom_v": 0.594658,
     "id": "U22",
     "kind": "ldo",
@@ -5528,6 +5530,7 @@
     "v_rail": 5.28385
    },
    {
+    "headroom": "no dropout data",
     "headroom_v": 0.685686,
     "id": "U14",
     "kind": "ldo",
@@ -5536,6 +5539,7 @@
     "v_rail": 2.48844
    },
    {
+    "headroom": "no dropout data",
     "headroom_v": 1.69331,
     "id": "U16",
     "kind": "ldo",
@@ -5568,6 +5572,7 @@
     "v_rail": 5.0
    },
    {
+    "headroom": "no dropout data",
     "headroom_v": 1.68842,
     "id": "U9",
     "kind": "ldo",
@@ -6914,7 +6919,7 @@
     "v_source": 3.3
    }
   ],
-  "note": "v_pins: the worst DC voltage at the pins over the whole path – the regulator's (or input's) voltage minus the copper drop of every rail on the way and the I·R of every pass element (ferrite, shunt, load switch); parts: in path order. The ground return is not included: its offset at the part (rails[] with ground_return, max_offset_mv) adds to drop_mv. headroom_v of an LDO: its input at the pads minus its output voltage – compare with the datasheet's dropout at this load (kisi has no dropout data)."
+  "note": "v_pins: the worst DC voltage at the pins over the whole path – the regulator's (or input's) voltage minus the copper drop of every rail on the way and the I·R of every pass element (ferrite, shunt, load switch); parts: in path order. The ground return is not included: its offset at the part (rails[] with ground_return, max_offset_mv) adds to drop_mv. headroom_v of an LDO: its input at the pads minus its output voltage; headroom: the verdict against dropout_v, the dropout at this load (PI_REG dropout= at the rated current, scaled linearly with the load: an approximation) – ok, too little (shortfall_v) or no dropout data (compare with the datasheet)."
  },
  "tree_source": "PI_REG fields",
  "variant": {

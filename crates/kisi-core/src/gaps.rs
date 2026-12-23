@@ -27,6 +27,7 @@ pub const GAP_AFFECTS: &[(&str, &[&str])] = &[
     ("rails-without-voltage", &["power budget", "DC IR drop", "PDN"]),
     ("rails-without-source", &["DC IR drop", "power budget"]),
     ("regulator-efficiency", &["power budget", "regulator losses", "input current"]),
+    ("ldo-dropout", &["LDO headroom"]),
     ("ic-loads", &["DC IR drop", "power budget", "PDN target impedance"]),
     ("cap-ratings", &["PDN impedance", "decoupling recommendations"]),
     ("bead-ratings", &["PDN impedance per IC", "filter resonances"]),
@@ -50,6 +51,7 @@ pub const AFFECT_VIEWS: &[(&str, &str)] = &[
     ("power budget", "power"),
     ("regulator loading", "power"),
     ("regulator losses", "power"),
+    ("LDO headroom", "power"),
     ("input current", "power"),
     ("DC IR drop", "power"),
     ("PDN", "power"),
@@ -75,6 +77,9 @@ pub fn gap_views(id: &str) -> (&'static [&'static str], Vec<&'static str>) {
         .collect();
     (affects, v)
 }
+
+/// `ldo-dropout` lists LDOs whose rails lie closer than this (V, nominal): most LDOs drop less at full load.
+const LDO_HEADROOM_HINT_V: f64 = 1.5;
 
 /// A gap. Items of gaps that mix categories carry their own `views` (a dielectric with only a default
 /// tanδ matters for loss and eye, not for the impedance); the gap's categories are then those of its
@@ -476,7 +481,7 @@ pub fn gaps(p: &Project, profiles: &Profiles) -> Value {
     let no_eff: Vec<Value> = tree
         .iter()
         .flat_map(|t| t.0.elements.iter())
-        .filter(|e| crate::tree::is_switching(&e.kind) && e.eff.is_none())
+        .filter(|e| crate::tree::is_switching(&e.kind) && e.eff.is_none() && e.eff_curve.is_empty())
         .map(|e| {
             let f = b.footprints.iter().find(|f| f.reference == e.refdes);
             part_json(json!({"ref": e.refdes, "id": if e.id.is_empty() { &e.refdes } else { &e.id }, "kind": e.kind, "from": e.from, "to": e.to}), f)
@@ -588,7 +593,10 @@ pub fn gaps(p: &Project, profiles: &Profiles) -> Value {
         if f.dnp
             || !bead
             || !rail_names.contains(b.net_name(pad.net))
-            || f.prop("PI_SERIES").is_some()
+            // a field with nothing but ratings (irated=, p=) says nothing about the impedance
+            || f.prop("PI_SERIES").is_some_and(|v| {
+                crate::pdn_ic::parse_pi_series(v).map_or(true, |s| [s.r, s.l, s.z100, s.rp, s.lp, s.cp].iter().any(|x| x.is_some()))
+            })
             || crate::pdn_ic::bead_z100(&f.value).is_some()
             || !seen_b.insert(f.reference.clone())
         {
@@ -622,6 +630,31 @@ pub fn gaps(p: &Project, profiles: &Profiles) -> Value {
         ));
     }
     out.extend(thermal_gap(p));
+    // LDOs with little headroom and no dropout voltage: a hint, only where the dropout can matter
+    let no_dropout: Vec<Value> = tree
+        .iter()
+        .flat_map(|t| t.0.elements.iter().map(move |e| (&t.0, e)))
+        .filter(|(_, e)| e.kind == "ldo" && e.dropout.is_none())
+        .filter_map(|(s, e)| {
+            let v = |n: &str| s.rails.iter().find(|r| r.net == n).map(|r| r.voltage.abs()).filter(|v| *v > 0.0);
+            let h = v(e.from.as_deref()?)? - v(&e.to)?;
+            let f = b.footprints.iter().find(|f| f.reference == e.refdes);
+            (h < LDO_HEADROOM_HINT_V).then(|| {
+                part_json(json!({"ref": e.refdes, "id": if e.id.is_empty() { &e.refdes } else { &e.id }, "from": e.from, "to": e.to, "headroom_v": (h * 1e3).round() / 1e3}), f)
+            })
+        })
+        .collect();
+    if !no_dropout.is_empty() {
+        out.push(gap(
+            "ldo-dropout",
+            "low",
+            "power",
+            format!("{} LDO(s) with less than {LDO_HEADROOM_HINT_V} V between input and output rail have no dropout voltage in PI_REG: kisi reports their headroom without a verdict.", no_dropout.len()),
+            "Regulator datasheet: dropout voltage at the rated output current (maximum, else typical – say which in the note).",
+            json!({"to": "fields[] (PI_REG on the regulator: dropout= at the rated current)", "example": {"ref": no_dropout[0]["ref"], "name": "PI_REG", "value": "+3V3 > +3V0 ldo 500mA dropout=0.25V", "source": {"kind": "datasheet", "document": "regulator datasheet", "page": "…", "note": "dropout at 500 mA, maximum"}}}),
+            no_dropout,
+        ));
+    }
 
     let rank = |v: &Value| match v["priority"].as_str() {
         Some("high") => 0,
@@ -994,6 +1027,26 @@ mod tests {
         );
         assert!(gap_of(&v, "regulator-efficiency").is_none());
         assert!(gap_of(&v2, "rails-without-voltage").is_none(), "{:#}", v2["gaps"]);
+    }
+
+    /// The dropout hint: an LDO with little headroom and no dropout=, not one with plenty or with the value; an
+    /// efficiency curve closes the efficiency gap.
+    #[test]
+    fn ldo_dropout_hint() {
+        let reg = |v: &str| {
+            run(
+                r#"(property "PI_REG" "+5V input")"#,
+                r#"(property "PI_REG" "+5V > VSYS pass")"#,
+                &format!(r#"(property "PI_REG" "{v}")"#),
+            )
+        };
+        assert!(gap_of(&reg("VSYS > +3V3 ldo 600mA"), "ldo-dropout").is_none(), "1.7 V between the rails");
+        let v = reg("VSYS@4.5V > +3V3 ldo 600mA");
+        let g = gap_of(&v, "ldo-dropout").expect("1.2 V between the rails");
+        assert_eq!((g["priority"].as_str(), g["items"].as_array().unwrap().len()), (Some("low"), 1));
+        assert_eq!(g["items"][0]["headroom_v"], 1.2);
+        assert!(gap_of(&reg("VSYS@4.5V > +3V3 ldo 600mA dropout=0.2V"), "ldo-dropout").is_none());
+        assert!(gap_of(&reg("VSYS > +3V3 buck eff=80%@10mA,92%@0.5A 600mA"), "regulator-efficiency").is_none());
     }
 
     /// Every word of GAP_AFFECTS has a category, and every gap id in this file has an entry.

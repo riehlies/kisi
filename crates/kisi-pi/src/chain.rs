@@ -106,9 +106,26 @@ pub struct ElemInput {
     pub v_rail: f64,
     /// the worst DC voltage at the input pads (the rail's copper and the pass elements before it included)
     pub v_pins: Option<f64>,
-    /// LDO: the input at its pads minus its output voltage (kisi has no dropout data: compare with the
-    /// datasheet's dropout at this load)
+    /// LDO: the input at its pads minus its output voltage
     pub headroom_v: Option<f64>,
+    /// LDO: its dropout voltage at this load (PI_REG `dropout=`, `ElemFlow::dropout_v`)
+    pub dropout_v: Option<f64>,
+    /// LDO: the headroom against the dropout (`headroom_verdict`): "ok", "too little", "no dropout data"
+    pub verdict: Option<&'static str>,
+    /// "too little": what is missing (V; without dropout data at least the voltage below the output)
+    pub shortfall_v: Option<f64>,
+}
+
+/// An LDO's headroom against its dropout voltage at the load: the verdict and, for too little, the shortfall
+/// (V). Without dropout data only an input at or below the output is a verdict.
+pub fn headroom_verdict(headroom_v: f64, dropout_v: Option<f64>) -> (&'static str, Option<f64>) {
+    let short = dropout_v.unwrap_or(0.0) - headroom_v;
+    match dropout_v {
+        _ if headroom_v <= 0.0 => ("too little", Some(short)),
+        None => ("no dropout data", None),
+        Some(_) if short > 0.0 => ("too little", Some(short)),
+        Some(_) => ("ok", None),
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Default)]
@@ -176,6 +193,20 @@ pub fn paths<'r>(tree: &TreeResult, solved: &dyn Fn(&str) -> Option<&'r PiResult
                 crate::tree::field_num(e.v_out)
             ));
         }
+        let dropout_v = e.dropout_v;
+        let (verdict, shortfall_v) = headroom_v.map(|h| headroom_verdict(h, dropout_v)).unzip();
+        let shortfall_v = shortfall_v.flatten();
+        if let (Some(h), Some(d), Some(s)) = (headroom_v.filter(|h| *h > 0.0), dropout_v, shortfall_v) {
+            out.warnings.push(format!(
+                "{} (LDO): headroom {:.1} mV at its input pads, dropout {:.1} mV at {:.3} A{} – {:.1} mV too little, no regulation",
+                e.id,
+                h * 1e3,
+                d * 1e3,
+                e.i_out,
+                if e.dropout_unscaled { " (not scaled: no rated current)" } else { "" },
+                s * 1e3
+            ));
+        }
         out.elements.push(ElemInput {
             id: e.id.clone(),
             kind: e.kind.clone(),
@@ -183,6 +214,9 @@ pub fn paths<'r>(tree: &TreeResult, solved: &dyn Fn(&str) -> Option<&'r PiResult
             rail: from,
             v_pins,
             headroom_v,
+            dropout_v,
+            verdict,
+            shortfall_v,
         });
     }
     out

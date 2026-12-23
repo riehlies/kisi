@@ -58,7 +58,8 @@ patterns, [reference](reference.md#target-impedance-from-net-class-names)), or i
 | `power-tree` | medium | P | no regulator chain (`PI_REG`): no budget, no regulator load check | `fields`: `PI_REG` |
 | `rails-without-voltage` | medium | P | supply rails (found by name, pin name or a field) without a known voltage | `NAME@<V>V` in a `PI_REG` entry |
 | `rails-without-source` | medium | P | supply rails without a source: no IR drop | `PI_REG` (input or regulator output), else `PI_SOURCE` |
-| `regulator-efficiency` | low | P | switching regulators without an efficiency: 85 % assumed | `PI_REG` (`buck 90%`) |
+| `regulator-efficiency` | low | P | switching regulators without an efficiency: 85 % assumed | `PI_REG` (`buck 90%`, or a curve `eff=78%@20mA,91%@0.5A`) |
+| `ldo-dropout` | low | P | LDOs with less than 1.5 V between their rails and no dropout voltage: their headroom gets no verdict | `PI_REG` (`ldo 500mA dropout=0.25V`) |
 | `ic-loads` | medium | P | ICs on supply rails without a load current | `fields`: `PI_LOAD` |
 | `cap-ratings` | low | P | decoupling capacitors of 100 nF and more whose rated voltage kisi cannot find (not in `PI_CAP`, a rating field such as `Voltage Rating`, the Value or the description – [Capacitor ratings](reference.md#capacitor-ratings-from-the-parts-fields)) | `PI_CAP`, a rating field in KiCad, or the Value field (`10u 6.3V X5R`) |
 | `bead-ratings` | low | P | ferrite beads on supply rails without an impedance rating | `PI_SERIES` or the Value field |
@@ -77,9 +78,11 @@ Where to look, per kind of value:
 - **Loads (`PI_LOAD`):** device datasheets, supply current per rail in the expected operating mode; FPGAs and
   SoCs: the vendor's power estimator.
 - **Regulators (`PI_REG`):** topology, efficiency at the expected load (often only a curve – read it there and
-  say so), rated output current; input and output rails from the schematic. A PMIC gets one entry per channel.
+  say so; several points make a curve), rated output current, current limit, an LDO's dropout at the rated current,
+  the output impedance if the datasheet plots it; input and output rails from the schematic. A PMIC gets one entry
+  per channel.
 - **Capacitors, beads, thermal data:** the part's datasheet – DC-bias curve, impedance at 100 MHz and DC
-  resistance, the Thermal Information table (RθJB, RθJC(top), ψJT, Tj max).
+  resistance, rated current, the Thermal Information table (RθJB, RθJC(top), ψJT, Tj max).
 - **Assembly variants:** the project's BOM and position files per variant, the sheets that hold each option;
   never pick a variant silently.
 - **Connector ends:** what the connector meets (termination or driver) and the channel behind it – loss and delay
@@ -125,7 +128,7 @@ like an interface get a class of their own in the step (name, nets or patterns, 
 |---|---|
 | Impedance | laminate per dielectric (material, εr, tanδ, thickness) and the solder mask εr; net class targets (Ω, differential) |
 | Channel | the laminate; net class → interface profile; connector ends (model, R/C/L, the channel behind as loss and delay or a Touchstone file with its port order and ports per pin); the assembly variant to analyse and variant definitions (sheets, parts, BOM, BOM exceptions) |
-| Power | `PI_REG` (with one-click suggestions for rails behind a ferrite or link), load currents per rail, `PI_SOURCE`, `PI_SERIES` (Z at 100 MHz, DC resistance), `PI_CAP` (rated voltage, dielectric, ESR, ESL – one row per part number or value and package, written on every capacitor of the group; capacitors whose own fields give the rating are not listed, what their fields give in part is a one-click suggestion), `PI_THERMAL`, `PI_TARGET` and any other field |
+| Power | `PI_REG` (with one-click suggestions for rails behind a ferrite or link), load currents per rail, `PI_SOURCE`, `PI_SERIES` (Z at 100 MHz, DC resistance, rated current; the other keys in its text field), `PI_CAP` (rated voltage, dielectric, ESR, ESL – one row per part number or value and package, written on every capacitor of the group; capacitors whose own fields give the rating are not listed, what their fields give in part is a one-click suggestion), `PI_THERMAL`, `PI_TARGET` and any other field |
 
 Every entry has its own source (kind, document; url, page and note behind "…"); a table's shared source fills the
 rows entered without one. Name-based gaps can be dismissed with a reason; a dismissal that this board does not

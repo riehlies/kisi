@@ -514,8 +514,18 @@ pub fn bead_z100(v: &str) -> Option<f64> {
     None
 }
 
+/// Whether a part is a ferrite bead: FB…, or L… with a bead's value, or a PI_SERIES z100=.
+pub fn is_bead(f: &crate::board::Footprint, s: &SeriesField) -> bool {
+    let pre: String = f.reference.chars().take_while(|c| c.is_ascii_alphabetic()).collect();
+    let up = f.value.to_ascii_uppercase();
+    pre.eq_ignore_ascii_case("FB")
+        || s.z100.is_some()
+        || (pre.eq_ignore_ascii_case("L")
+            && (up.contains("FERRITE") || up.contains("BEAD") || bead_z100(&f.value).is_some()))
+}
+
 /// Series part data from a PI_SERIES field: "dcr=50m l=2.2u", "z100=600 rdc=0.15", "r=10m",
-/// "rdc=0.1 lp=1u rp=800 cp=1p".
+/// "rdc=0.1 lp=1u rp=800 cp=1p"; ratings (checked in the power tree): "irated=1A isat=3.2A irms=2.5A p=0.25W".
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct SeriesField {
     pub r: Option<f64>,
@@ -524,6 +534,11 @@ pub struct SeriesField {
     pub rp: Option<f64>,
     pub lp: Option<f64>,
     pub cp: Option<f64>,
+    /// rated, saturation and RMS current (A), power rating (W)
+    pub irated: Option<f64>,
+    pub isat: Option<f64>,
+    pub irms: Option<f64>,
+    pub p: Option<f64>,
 }
 
 pub fn parse_pi_series(s: &str) -> Result<SeriesField, String> {
@@ -533,6 +548,8 @@ pub fn parse_pi_series(s: &str) -> Result<SeriesField, String> {
         let (k, v) = tok.split_once('=').ok_or_else(bad)?;
         let x = match k.to_ascii_lowercase().as_str() {
             "r" | "dcr" | "rdc" | "rp" | "z100" => parse_resistance(v).or_else(|| si(v)),
+            "irated" | "isat" | "irms" => si(v).filter(|x| x.is_finite() && *x > 0.0),
+            "p" => si(v.trim_end_matches(['W', 'w'])).filter(|x| x.is_finite() && *x > 0.0),
             _ => si(v),
         }
         .ok_or_else(bad)?;
@@ -543,6 +560,10 @@ pub fn parse_pi_series(s: &str) -> Result<SeriesField, String> {
             "rp" => f.rp = Some(x),
             "lp" => f.lp = Some(x),
             "cp" => f.cp = Some(x),
+            "irated" => f.irated = Some(x),
+            "isat" => f.isat = Some(x),
+            "irms" => f.irms = Some(x),
+            "p" => f.p = Some(x),
             _ => return Err(bad()),
         }
     }
@@ -1361,7 +1382,7 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
                     dcr,
                     l,
                     None,
-                    if field.is_some() {
+                    if fd.r.or(fd.l).is_some() {
                         "PI_SERIES"
                     } else if pass_r.is_some() {
                         "PI_REG pass"
@@ -2504,6 +2525,13 @@ mod grid_tests {
         assert_eq!(bead_z100("600R@100MHz"), Some(600.0));
         assert_eq!(bead_z100("BLM18PG221SN1"), Some(220.0));
         assert_eq!(parse_pi_series("z100=600 rdc=0.15").unwrap().z100, Some(600.0));
+        // ratings, checked in the power tree
+        let s = parse_pi_series("l=2.2u dcr=30m irated=500mA isat=3.2A irms=2.5 p=0.25W").unwrap();
+        assert_eq!((s.irated, s.isat, s.irms, s.p), (Some(0.5), Some(3.2), Some(2.5), Some(0.25)));
+        assert!((parse_pi_series("p=100mW").unwrap().p.unwrap() - 0.1).abs() < 1e-15);
+        for bad in ["irated=x", "isat=-1A", "irms=0", "p=", "p=0W", "irated=inf", "irated"] {
+            assert!(parse_pi_series(bad).is_err(), "{bad}");
+        }
         let (main, filt) = rails();
         let b = filtered("FERRITE");
         let r = pdn_ic(&b, &filt, &[main.clone(), filt.clone()], &PdnParams::default()).unwrap();

@@ -1153,9 +1153,27 @@ pub fn power_run(p: &Project, tree: Option<crate::tree::TreeSpec>) -> Result<Pow
         Some(s) => {
             let t = crate::tree::solve_tree(s, Some(&p.board))?;
             warnings.extend(t.warnings.iter().cloned());
+            let elem = |e: &crate::tree::ElemFlow| {
+                let mut v = json!({"id": e.id, "kind": e.kind, "part": e.part, "i_in": e.i_in, "i_out": e.i_out, "loss_w": e.p_loss, "overload": e.overload,
+                    "efficiency": e.eff, "efficiency_estimate": e.eff_estimate});
+                // keys that only the parts with the data have
+                if e.eff_curve {
+                    v["efficiency_from_curve"] = json!(true);
+                }
+                if let Some(n) = &e.eff_note {
+                    v["efficiency_note"] = json!(n);
+                }
+                if e.r_from == Some("PI_SERIES") {
+                    v["r_ohm"] = json!(e.r);
+                    v["r_from"] = json!("PI_SERIES");
+                }
+                v
+            };
             let mut bal = json!({"input_w": t.p_input, "loads_w": t.p_loads, "losses_w": t.p_losses,
-                "elements": t.elements.iter().map(|e| json!({"id": e.id, "kind": e.kind, "part": e.part, "i_in": e.i_in, "i_out": e.i_out, "loss_w": e.p_loss, "overload": e.overload,
-                    "efficiency": e.eff, "efficiency_estimate": e.eff_estimate})).collect::<Vec<_>>()});
+                "elements": t.elements.iter().map(elem).collect::<Vec<_>>()});
+            if !t.ratings.is_empty() {
+                bal["ratings"] = json!(t.ratings.iter().map(|r| json!({"ref": r.refdes, "element": r.id, "key": r.key, "limit": r.limit, "value": r.value, "status": r.status, "text": r.text})).collect::<Vec<_>>());
+            }
             let est: Vec<&str> = t.elements.iter().filter(|e| e.eff_estimate).map(|e| e.id.as_str()).collect();
             if !est.is_empty() {
                 bal["note"] = json!(format!(
@@ -1357,15 +1375,27 @@ pub fn power_from(p: &Project, run: &PowerRun, pdn_rail: Option<&str>) -> Result
 pub fn supply_paths_json(pt: &crate::chain::Paths) -> Value {
     let mv = |x: Option<f64>| x.map(|v| v * 1e3);
     json!({
-        "note": "v_pins: the worst DC voltage at the pins over the whole path – the regulator's (or input's) voltage minus the copper drop of every rail on the way and the I·R of every pass element (ferrite, shunt, load switch); parts: in path order. The ground return is not included: its offset at the part (rails[] with ground_return, max_offset_mv) adds to drop_mv. headroom_v of an LDO: its input at the pads minus its output voltage – compare with the datasheet's dropout at this load (kisi has no dropout data).",
+        "note": "v_pins: the worst DC voltage at the pins over the whole path – the regulator's (or input's) voltage minus the copper drop of every rail on the way and the I·R of every pass element (ferrite, shunt, load switch); parts: in path order. The ground return is not included: its offset at the part (rails[] with ground_return, max_offset_mv) adds to drop_mv. headroom_v of an LDO: its input at the pads minus its output voltage; headroom: the verdict against dropout_v, the dropout at this load (PI_REG dropout= at the rated current, scaled linearly with the load: an approximation) – ok, too little (shortfall_v) or no dropout data (compare with the datasheet).",
         "loads": pt.loads.iter().map(|l| json!({
             "ref": l.refdes, "rail": l.net, "current_a": l.current, "source": l.source, "v_source": l.v_source,
             "v_pins": l.v_pins, "drop_mv": mv(l.drop_v),
             "parts": l.parts.iter().map(|x| json!({"kind": x.kind, "name": x.name, "drop_mv": mv(x.drop_v)})).collect::<Vec<_>>(),
         })).collect::<Vec<_>>(),
-        "elements": pt.elements.iter().map(|e| json!({
-            "id": e.id, "kind": e.kind, "rail": e.rail, "v_rail": e.v_rail, "v_pins": e.v_pins, "headroom_v": e.headroom_v,
-        })).collect::<Vec<_>>(),
+        "elements": pt.elements.iter().map(|e| {
+            let mut v = json!({
+                "id": e.id, "kind": e.kind, "rail": e.rail, "v_rail": e.v_rail, "v_pins": e.v_pins, "headroom_v": e.headroom_v,
+            });
+            if let Some(x) = e.verdict {
+                v["headroom"] = json!(x);
+                if e.dropout_v.is_some() {
+                    v["dropout_v"] = json!(e.dropout_v);
+                }
+                if e.shortfall_v.is_some() {
+                    v["shortfall_v"] = json!(e.shortfall_v);
+                }
+            }
+            v
+        }).collect::<Vec<_>>(),
     })
 }
 

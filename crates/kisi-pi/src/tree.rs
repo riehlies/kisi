@@ -11,8 +11,13 @@
 //! A pass element (ferrite, shunt, load switch, 0 Ω link) passes its output current through unchanged and
 //! drops I·R: its output rail sits at its input rail's voltage minus I·R (the drop of the copper before it
 //! joins in `chain`, once the input rail's DC drop is solved); regulators set their output voltage again.
+//! Its R is the `r=` of its `pass` stage, else the DC resistance of the part's PI_SERIES field.
+//!
+//! Limits (`RatingCheck`): the current ratings and the power rating of a part in the current path (PI_SERIES
+//! `irated=`, `isat=`, `irms=`, `p=`) and a regulator's current limit (`ilim=`), against the tree's DC currents.
 
 use crate::board::Board;
+use crate::pdn_ic::{is_bead, parse_pi_series, SeriesField};
 use crate::pi::{find_net, LoadSpec, RailSetup, SourceSpec};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -46,12 +51,24 @@ pub struct ElemSpec {
     pub to: String,
     /// efficiency of switching converters (0..1); `None`: kisi's default `DEFAULT_EFF` (an estimate)
     pub eff: Option<f64>,
+    /// efficiency over the output current: (A, 0..1) points, interpolated in log I (`eff_at`); before `eff`
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub eff_curve: Vec<(f64, f64)>,
     /// quiescent / ground current drawn from the input (A)
     pub iq: f64,
-    /// series resistance of pass elements (Ω)
+    /// series resistance of pass elements (Ω); 0 without `r_given`: the part's PI_SERIES r, if it has one
     pub r: f64,
+    /// `r` was given, also when it is 0
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub r_given: bool,
     /// rated output current (A)
     pub imax: Option<f64>,
+    /// output current limit (A)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ilim: Option<f64>,
+    /// LDO: dropout voltage at `imax` (V), scaled linearly with the load current (an approximation)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub dropout: Option<f64>,
     /// component whose pads carry the input / output current, if not `refdes`
     /// (e.g. the inductor of a buck converter)
     pub in_ref: Option<String>,
@@ -106,6 +123,8 @@ pub struct ElemFlow {
     pub overload: bool,
     /// series resistance of a pass element (Ω), 0 for the others
     pub r: f64,
+    /// where `r` came from: "PI_REG" (the stage's r=), "PI_SERIES"; None: no value (0 Ω) or no pass element
+    pub r_from: Option<&'static str>,
     /// I·R of a pass element (V, magnitude), None for the others
     pub drop_v: Option<f64>,
     /// the part whose pads carry the input / output current (`in=` / `out=`, else the element's part)
@@ -115,7 +134,32 @@ pub struct ElemFlow {
     pub eff: Option<f64>,
     /// the efficiency is kisi's default (none given): an estimate
     pub eff_estimate: bool,
+    /// `eff` comes from an efficiency curve, at this load
+    pub eff_curve: bool,
+    /// the load lies outside the curve: its end value is held
+    pub eff_note: Option<String>,
+    /// LDO: the dropout voltage at this load (V); None: no `dropout=`
+    pub dropout_v: Option<f64>,
+    /// `dropout=` without a rated current: not scaled with the load
+    pub dropout_unscaled: bool,
     pub note: String,
+}
+
+/// A limit of a part against the tree's DC current.
+#[derive(Debug, Clone, Serialize)]
+pub struct RatingCheck {
+    pub refdes: String,
+    /// the element of the tree whose current the part carries
+    pub id: String,
+    /// "ilim" (PI_REG), "irated", "isat", "irms" (A) or "p" (W) of PI_SERIES
+    pub key: &'static str,
+    pub limit: f64,
+    /// the DC current (A) or I²R (W); None: not checked (`p=` without a resistance)
+    pub value: Option<f64>,
+    /// "ok", "note" (a bead above `BEAD_BIAS_NOTE` of its rated current), "over" or "not checked"
+    pub status: &'static str,
+    /// what the status means ("" for ok)
+    pub text: String,
 }
 
 /// A load of the tree with its load point (`at`: the parts whose pads take its current).
@@ -144,6 +188,8 @@ pub struct TreeResult {
     pub note: String,
     pub rails: Vec<RailFlow>,
     pub elements: Vec<ElemFlow>,
+    /// limits of regulators and series parts, in tree order
+    pub ratings: Vec<RatingCheck>,
     pub components: Vec<CompPower>,
     pub p_input: f64,
     pub p_loads: f64,
@@ -160,6 +206,41 @@ pub struct TreeResult {
 /// Efficiency of a switching converter without a value in its PI_REG field or tree entry: an
 /// estimate (typical for small bucks at moderate load), marked as such in CLI and viewer.
 pub const DEFAULT_EFF: f64 = 0.85;
+
+/// Share of a ferrite bead's rated current above which its impedance falls noticeably: the guideline of Analog
+/// Devices, "Ferrite Beads Demystified", Analog Dialogue 50-1.
+pub const BEAD_BIAS_NOTE: f64 = 0.2;
+
+/// Efficiency of a switching converter at the output current `i` (A), and a note when `i` lies outside its
+/// curve. Linear in log I between the points, the end values held outside.
+pub fn eff_at(e: &ElemSpec, i: f64) -> (f64, Option<String>) {
+    let mut c: Vec<(f64, f64)> = e.eff_curve.iter().copied().filter(|p| p.0 > 0.0 && p.1.is_finite()).collect();
+    c.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let (Some(&lo), Some(&hi)) = (c.first(), c.last()) else {
+        return (e.eff.unwrap_or(DEFAULT_EFF).clamp(0.05, 1.0), None);
+    };
+    let held = |p: (f64, f64), side: &str| {
+        let t = format!(
+            "{} is {side} the efficiency curve ({} … {}): {} % held",
+            field_amps(i),
+            field_amps(lo.0),
+            field_amps(hi.0),
+            field_num(100.0 * p.1)
+        );
+        (p.1, Some(t))
+    };
+    let (eta, note) = if i < lo.0 {
+        held(lo, "below")
+    } else if i > hi.0 {
+        held(hi, "above")
+    } else {
+        let k = c.partition_point(|p| p.0 <= i);
+        let (a, b) = (c[k - 1], c[k.min(c.len() - 1)]);
+        let t = if b.0 > a.0 { (i / a.0).ln() / (b.0 / a.0).ln() } else { 0.0 };
+        (a.1 + t * (b.1 - a.1), None)
+    };
+    (eta.clamp(0.05, 1.0), note)
+}
 
 /// Whether an element kind is a switching converter (efficiency applies).
 pub fn is_switching(kind: &str) -> bool {
@@ -182,6 +263,74 @@ fn canon(board: Option<&Board>, net: &str) -> String {
     }
 }
 
+/// The limits of every element and of the parts that carry its current (a pass element itself, the `in=` /
+/// `out=` parts of the others), each part and key once.
+fn check_ratings(
+    elems: &[(ElemSpec, Option<String>, String)],
+    flows: &[ElemFlow],
+    series: &HashMap<String, (SeriesField, bool)>,
+) -> Vec<RatingCheck> {
+    let mut out: Vec<RatingCheck> = Vec::new();
+    for ((e, _, _), ef) in elems.iter().zip(flows) {
+        if let Some(lim) = e.ilim {
+            let over = ef.i_out > lim;
+            out.push(RatingCheck {
+                refdes: e.refdes.clone(),
+                id: ef.id.clone(),
+                key: "ilim",
+                limit: lim,
+                value: Some(ef.i_out),
+                status: if over { "over" } else { "ok" },
+                text: if over {
+                    format!("{}: {:.3} A is above its current limit of {} A", ef.id, ef.i_out, field_num(lim))
+                } else {
+                    String::new()
+                },
+            });
+        }
+        let own = (e.kind == "pass").then_some((&e.refdes, ef.i_out, (e.r > 0.0).then_some(e.r)));
+        let other = |r: &'_ Option<String>| r.clone().filter(|r| *r != e.refdes);
+        let (inp, outp) = (other(&e.in_ref), other(&e.out_ref));
+        let parts = own
+            .into_iter()
+            .chain(inp.iter().map(|r| (r, ef.i_in, None)))
+            .chain(outp.iter().map(|r| (r, ef.i_out, None)));
+        for (part, i, r) in parts {
+            let Some((s, bead)) = series.get(part) else { continue };
+            for (key, limit) in [("irated", s.irated), ("isat", s.isat), ("irms", s.irms), ("p", s.p)] {
+                let Some(limit) = limit else { continue };
+                if out.iter().any(|x| x.refdes == *part && x.key == key) {
+                    continue;
+                }
+                let value = if key == "p" { r.or(s.r).map(|r| i * i * r) } else { Some(i) };
+                let (status, text) = match value {
+                    None => ("not checked", format!("{part}: p= not checked, its resistance is not known (PI_SERIES r=)")),
+                    Some(v) if v > limit => {
+                        let what = match key {
+                            "p" => "power rating",
+                            "isat" => "saturation current",
+                            "irms" => "RMS current rating",
+                            _ => "rated current",
+                        };
+                        let u = if key == "p" { "W" } else { "A" };
+                        ("over", format!("{part}: {v:.3} {u} is above its {what} of {} {u} ({key}=)", field_num(limit)))
+                    }
+                    Some(v) if key == "irated" && *bead && v > BEAD_BIAS_NOTE * limit => (
+                        "note",
+                        format!(
+                            "{part}: {:.0} % of its rated current – above about 20 % a bead's impedance falls noticeably (Analog Devices, Analog Dialogue 50-1); the PDN uses its impedance without DC bias (not derated)",
+                            100.0 * v / limit
+                        ),
+                    ),
+                    Some(_) => ("ok", String::new()),
+                };
+                out.push(RatingCheck { refdes: part.clone(), id: ef.id.clone(), key, limit, value, status, text });
+            }
+        }
+    }
+    out
+}
+
 pub fn solve_tree(spec: &TreeSpec, board: Option<&Board>) -> Result<TreeResult, String> {
     let mut warnings = Vec::new();
     // canonical net names
@@ -194,12 +343,47 @@ pub fn solve_tree(spec: &TreeSpec, board: Option<&Board>) -> Result<TreeResult, 
         c
     };
     let rails_v: Vec<(String, f64)> = spec.rails.iter().map(|r| (cn(&r.net), r.voltage)).collect();
-    let elems: Vec<(ElemSpec, Option<String>, String)> =
+    let mut elems: Vec<(ElemSpec, Option<String>, String)> =
         spec.elements.iter().map(|e| (e.clone(), e.from.as_deref().map(&mut cn), cn(&e.to))).collect();
     let loads: Vec<(LoadDef, String)> = spec.loads.iter().map(|l| (l.clone(), cn(&l.net))).collect();
     for m in &missing {
         warnings.push(format!("net '{m}' not on the board"));
     }
+    // PI_SERIES of the parts in the current path: the DC resistance of a pass stage without r=, the ratings
+    let mut series: HashMap<String, (SeriesField, bool)> = HashMap::new();
+    for r in elems.iter().flat_map(|(e, _, _)| [Some(&e.refdes), e.in_ref.as_ref(), e.out_ref.as_ref()]).flatten() {
+        let fp = board.and_then(|b| b.footprints.iter().find(|f| f.reference == *r));
+        let Some((f, v)) = fp.and_then(|f| f.prop("PI_SERIES").map(|v| (f, v))) else { continue };
+        if !series.contains_key(r) {
+            let field = parse_pi_series(v).unwrap_or_else(|e| {
+                warnings.push(format!("{r}: {e}"));
+                SeriesField::default()
+            });
+            let bead = is_bead(f, &field);
+            series.insert(r.clone(), (field, bead));
+        }
+    }
+    let mut r_from: Vec<Option<&'static str>> = vec![None; elems.len()];
+    for ((e, _, _), from) in elems.iter_mut().zip(&mut r_from).filter(|((e, _, _), _)| e.kind == "pass") {
+        let rs = series.get(&e.refdes).and_then(|s| s.0.r);
+        if e.r > 0.0 || e.r_given {
+            *from = Some("PI_REG");
+            if let Some(rs) = rs.filter(|rs| (rs - e.r).abs() > 1e-6 * rs.max(e.r)) {
+                warnings.push(format!(
+                    "{}: two DC resistances: {} Ω (PI_REG pass r=) and {} Ω (PI_SERIES); the power tree and the IR drop use {} Ω, the PDN {} Ω",
+                    e.refdes,
+                    field_num(e.r),
+                    field_num(rs),
+                    field_num(e.r),
+                    field_num(rs)
+                ));
+            }
+        } else if let Some(rs) = rs {
+            e.r = rs;
+            *from = Some("PI_SERIES");
+        }
+    }
+    let elems = elems;
 
     // voltages: explicit; a pass element's output rail takes its input's voltage minus I·R (with the
     // currents, below) – a voltage given for it (name, `@V`) only stands when its input has none
@@ -272,7 +456,7 @@ pub fn solve_tree(spec: &TreeSpec, board: Option<&Board>) -> Result<TreeResult, 
             "input" | "pass" => i_out,
             "ldo" => i_out + e.iq,
             _ => {
-                let eff = e.eff.unwrap_or(DEFAULT_EFF).clamp(0.05, 1.0);
+                let eff = eff_at(e, i_out).0;
                 v_out.abs() * i_out / (eff * v_in.abs().max(1e-9)) + e.iq
             }
         }
@@ -333,16 +517,23 @@ pub fn solve_tree(spec: &TreeSpec, board: Option<&Board>) -> Result<TreeResult, 
         }
     }
     // currents at the voltages, the pass outputs' voltages at the currents (a switching converter behind a
-    // pass element draws more at its lower input voltage): a few rounds
-    for _ in 0..50 {
+    // pass element draws more at its lower input voltage, an efficiency curve follows the current): a few rounds
+    let mut converged = false;
+    for _ in 0..500 {
         memo.clear();
         elem_in.clear();
         for n in &nets {
             rail_current(n, &elems, &children, &direct, &volt, &i_in_of, &mut memo, &mut stack, &mut elem_in)?;
         }
         if propagate(&mut volt, &memo) < 1e-12 {
+            converged = true;
             break;
         }
+    }
+    if !converged {
+        warnings.push(
+            "the power tree does not converge: a converter behind a pass element draws more than its rail can deliver through the pass resistance – currents and voltages are not valid".into(),
+        );
     }
     for &i in &pass_idx {
         let (e, from, to) = &elems[i];
@@ -392,6 +583,8 @@ pub fn solve_tree(spec: &TreeSpec, board: Option<&Board>) -> Result<TreeResult, 
                 e.imax.unwrap()
             ));
         }
+        let sw = is_switching(&e.kind);
+        let (eff, eff_note) = eff_at(e, i_out);
         eflows.push(ElemFlow {
             id: elem_id(e),
             refdes: e.refdes.clone(),
@@ -409,14 +602,24 @@ pub fn solve_tree(spec: &TreeSpec, board: Option<&Board>) -> Result<TreeResult, 
             imax: e.imax,
             overload,
             r: if e.kind == "pass" { e.r } else { 0.0 },
+            r_from: r_from[i],
             drop_v: (e.kind == "pass").then_some(i_out * e.r),
             in_at: e.in_ref.clone().unwrap_or_else(|| e.refdes.clone()),
             out_at: e.out_ref.clone().unwrap_or_else(|| e.refdes.clone()),
-            eff: is_switching(&e.kind).then(|| e.eff.unwrap_or(DEFAULT_EFF).clamp(0.05, 1.0)),
-            eff_estimate: is_switching(&e.kind) && e.eff.is_none(),
+            eff: sw.then_some(eff),
+            eff_estimate: sw && e.eff.is_none() && e.eff_curve.is_empty(),
+            eff_curve: sw && !e.eff_curve.is_empty(),
+            eff_note: eff_note.filter(|_| sw),
+            dropout_v: e.dropout.filter(|_| e.kind == "ldo").map(|d| match e.imax {
+                Some(m) if m > 0.0 => d * i_out / m,
+                _ => d,
+            }),
+            dropout_unscaled: e.kind == "ldo" && e.dropout.is_some() && !e.imax.is_some_and(|m| m > 0.0),
             note: e.note.clone(),
         });
     }
+    let ratings = check_ratings(&elems, &eflows, &series);
+    warnings.extend(ratings.iter().filter(|r| r.status == "over").map(|r| r.text.clone()));
     // rails with depth from the inputs
     let mut depth: HashMap<String, usize> = HashMap::new();
     fn set_depth(
@@ -563,6 +766,7 @@ pub fn solve_tree(spec: &TreeSpec, board: Option<&Board>) -> Result<TreeResult, 
         note: spec.note.clone(),
         rails,
         elements: eflows,
+        ratings,
         components: comps,
         p_input,
         p_loads,
@@ -661,12 +865,54 @@ mod tests {
         assert!((r.p_input - r.p_loads - r.p_losses).abs() < 1e-12);
     }
 
+    /// An efficiency curve: linear in log I, the ends held with a note; with a pass element before the converter
+    /// the iteration converges and the power balance stays exact.
+    #[test]
+    fn efficiency_curve() {
+        let e = parse_reg_entry("U1", "", "+12V > +5V buck eff=91%@0.5A,78%@20mA,88%@2A 3A").unwrap().0;
+        assert_eq!(e.eff_curve, vec![(0.02, 0.78), (0.5, 0.91), (2.0, 0.88)]);
+        let at = |i: f64| eff_at(&e, i);
+        assert_eq!((at(0.02), at(0.5), at(2.0)), ((0.78, None), (0.91, None), (0.88, None)));
+        // the geometric middle of two points: the mean of their values
+        assert!((at((0.02f64 * 0.5).sqrt()).0 - 0.845).abs() < 1e-12 && (at(1.0).0 - 0.895).abs() < 1e-12);
+        assert!(at(0.001).0 == 0.78 && at(0.001).1.unwrap().contains("below"));
+        assert!(at(3.0).0 == 0.88 && at(3.0).1.unwrap().contains("above") && at(0.0).0 == 0.78);
+        // two converters with curves, each behind a pass element
+        let mut s = spec();
+        s.elements[1].r = 0.5;
+        s.elements[2].eff_curve = e.eff_curve.clone();
+        s.elements[4] = parse_reg_entry("U3", "", "5V > -5V inverter eff=60%@10mA,80%@1A").unwrap().0;
+        s.elements.push(parse_reg_entry("R2", "", "5V > 5VR pass r=0.3").unwrap().0);
+        s.elements.push(parse_reg_entry("U4", "", "5VR > 1V2@1.2V buck eff=70%@50mA,90%@1A").unwrap().0);
+        s.rails.push(RailV { net: "1V2".into(), voltage: 1.2 });
+        for i in [1e-4, 0.3, 1.5] {
+            s.loads.truncate(3);
+            s.loads.push(LoadDef { refdes: "D".into(), net: "1V2".into(), current: i, ..Default::default() });
+            let r = solve_tree(&s, None).unwrap();
+            assert!(r.warnings.iter().all(|w| !w.contains("converge")), "{:?}", r.warnings);
+            assert!((r.p_input - r.p_loads - r.p_losses).abs() < 1e-9, "{i} A");
+            let f = |id: &str| r.elements.iter().find(|e| e.id == id).unwrap().clone();
+            let (u1, u4, r1) = (f("U1"), f("U4"), f("R1"));
+            // consistent: each efficiency is the curve's at the solved current, each input at the solved voltage
+            assert!((u1.eff.unwrap() - eff_at(&s.elements[2], u1.i_out).0).abs() < 1e-12 && u1.eff_curve);
+            assert!((u1.p_out / u1.p_in - u1.eff.unwrap()).abs() < 1e-9 && !u1.eff_estimate);
+            assert!((u4.v_in - (5.0 - 0.3 * u4.i_in)).abs() < 1e-9 && (u1.v_in - (12.0 - 0.5 * r1.i_in)).abs() < 1e-9);
+            assert_eq!(u4.eff_note.is_some(), i < 0.05 || i > 1.0);
+        }
+        // more than the pass resistance lets through: said, not hidden
+        s.elements[1].r = 50.0;
+        assert!(solve_tree(&s, None).unwrap().warnings.iter().any(|w| w.contains("does not converge")));
+    }
+
     #[test]
     fn overload_and_cycle() {
         let mut s = spec();
         s.loads[1].current = 2.0;
+        s.elements[2].ilim = Some(1.5);
         let r = solve_tree(&s, None).unwrap();
         assert!(r.elements.iter().find(|e| e.id == "U1").unwrap().overload);
+        assert_eq!((r.ratings[0].key, r.ratings[0].status), ("ilim", "over"));
+        assert!(r.warnings.iter().any(|w| w.contains("current limit of 1.5 A")));
         s.elements.push(ElemSpec {
             refdes: "X".into(),
             kind: "pass".into(),
@@ -692,8 +938,11 @@ mod tests {
 //   +5V > +1V8 buck 88% 2A id=U4A        one IC with several channels: unique id
 //   +3V3 > "/Sensors/IMU VDD" pass r=0.5  net name with spaces (hierarchical name): in quotes
 //
+//   +12V > +3V3 buck eff=78%@20mA,91%@0.5A,88%@2A 3A ilim=4A   efficiency curve over the load, current limit
+//   +5V > +3V3 ldo 500mA dropout=0.25V                       dropout at the rated current
+//
 // '>' may also be written '->' or '→'. Values: 90% / 0.9, 3A / 500mA, iq=1mA,
-// r=10m (Ω), in=/out=<refdes>, part=<text>. Loads come from PI_LOAD
+// r=10m (Ω; without it the part's PI_SERIES r), in=/out=<refdes>, part=<text>. Loads come from PI_LOAD
 // (`+1V0=2.5A, +1V8=300mA` or `+1V0=2W`; `NET=60mA@L32/L33`: the current enters the board at
 // these parts' pads, e.g. the inductors of an output stage; `"/Sensors/IMU VDD"=1mA` for a name
 // with spaces), the rails from all named nets. Quoting: `field_syntax`.
@@ -723,6 +972,32 @@ fn parse_ohms(s: &str) -> Option<f64> {
     n.replace(',', ".").parse::<f64>().ok().map(|v| v * m)
 }
 
+/// A positive, finite value (`zero`: 0 too) of a new key, else the error text.
+fn checked(k: &str, v: &str, x: Option<f64>, zero: bool) -> Result<f64, String> {
+    x.filter(|x| x.is_finite() && (*x > 0.0 || zero && *x == 0.0)).ok_or(format!("{k} '{v}' not readable"))
+}
+
+/// An efficiency curve "78%@20mA,91%@0.5A" → points (A, 0..1), sorted by the current.
+fn parse_eff_curve(s: &str) -> Result<Vec<(f64, f64)>, String> {
+    let mut c = Vec::new();
+    for p in s.split(',') {
+        let bad = || format!("eff '{s}' not readable: '{p}' is no efficiency@current (78%@20mA, with a decimal point)");
+        let (e, i) = p.split_once('@').ok_or_else(bad)?;
+        let x: f64 = e.trim_end_matches('%').parse().map_err(|_| bad())?;
+        let x = if e.ends_with('%') || x > 1.0 { x / 100.0 } else { x };
+        let i = parse_amps(i).filter(|i| i.is_finite() && *i > 0.0).ok_or_else(bad)?;
+        if !(x > 0.0 && x <= 1.0) {
+            return Err(bad());
+        }
+        c.push((i, x));
+    }
+    c.sort_by(|a, b| a.0.total_cmp(&b.0));
+    if c.windows(2).any(|w| w[0].0 == w[1].0) {
+        return Err(format!("eff '{s}': two values at one current"));
+    }
+    Ok(c)
+}
+
 /// One PI_REG entry → (element, rail voltages given with '@').
 pub fn parse_reg_entry(refdes: &str, part: &str, entry: &str) -> Result<(ElemSpec, Vec<(String, f64)>), String> {
     use crate::field_syntax as fs;
@@ -748,12 +1023,18 @@ pub fn parse_reg_entry(refdes: &str, part: &str, entry: &str) -> Result<(ElemSpe
         let tl = t.to_ascii_lowercase();
         if KINDS.contains(&tl.as_str()) {
             kind = Some(tl);
-        } else if let Some(v) = t.strip_suffix('%') {
+        } else if let Some(v) = t.strip_suffix('%').filter(|v| !v.contains('=')) {
             el.eff = v.replace(',', ".").parse::<f64>().ok().map(|x| x / 100.0);
         } else if let Some((k, v)) = t.split_once('=') {
             match k.to_ascii_lowercase().as_str() {
                 "iq" => el.iq = parse_amps(v).ok_or(format!("iq '{v}' not readable"))?,
-                "r" => el.r = parse_ohms(v).ok_or(format!("r '{v}' not readable"))?,
+                "r" => {
+                    el.r = parse_ohms(v).ok_or(format!("r '{v}' not readable"))?;
+                    el.r_given = true;
+                }
+                "ilim" => el.ilim = Some(checked("ilim", v, parse_amps(v), false)?),
+                "dropout" => el.dropout = Some(checked("dropout", v, crate::pdn_ic::si(v), true)?),
+                "eff" if v.contains('@') => el.eff_curve = parse_eff_curve(v)?,
                 "imax" => el.imax = parse_amps(v),
                 "eff" => {
                     el.eff = v.trim_end_matches('%').replace(',', ".").parse::<f64>().ok().map(|x| {
@@ -821,6 +1102,10 @@ pub fn tree_from_fields(board: &Board) -> Option<(TreeSpec, Vec<String>)> {
                     }
                     if el.id.is_empty() && entries.len() > 1 {
                         el.id = format!("{}.{}", fp.reference, k + 1);
+                    }
+                    if el.dropout.is_some() && el.kind != "ldo" {
+                        warnings
+                            .push(format!("{}: PI_REG dropout= applies to an ldo, not to a {}", el.refdes, el.kind));
                     }
                     for (n, x) in vs {
                         volts.insert(n, x);
@@ -987,7 +1272,11 @@ pub fn spec_to_fields(spec: &TreeSpec) -> Vec<(String, String, String)> {
         };
         t.push(' ');
         t.push_str(if e.kind.is_empty() { "buck" } else { &e.kind });
-        if let Some(x) = e.eff {
+        if !e.eff_curve.is_empty() {
+            let c: Vec<String> =
+                e.eff_curve.iter().map(|(i, x)| format!("{}%@{}", field_num(x * 100.0), field_amps(*i))).collect();
+            t.push_str(&format!(" eff={}", c.join(",")));
+        } else if let Some(x) = e.eff {
             t.push_str(&format!(" {}%", field_num(x * 100.0)));
         }
         if let Some(x) = e.imax {
@@ -996,8 +1285,14 @@ pub fn spec_to_fields(spec: &TreeSpec) -> Vec<(String, String, String)> {
         if e.iq > 0.0 {
             t.push_str(&format!(" iq={}", field_amps(e.iq)));
         }
-        if e.r > 0.0 {
+        if e.r > 0.0 || e.r_given {
             t.push_str(&format!(" r={}", field_num(e.r)));
+        }
+        if let Some(x) = e.dropout {
+            t.push_str(&format!(" dropout={}V", field_num(x)));
+        }
+        if let Some(x) = e.ilim {
+            t.push_str(&format!(" ilim={}", field_amps(x)));
         }
         if let Some(x) = &e.in_ref {
             t.push_str(&format!(" in={x}"));
@@ -1049,7 +1344,7 @@ mod field_tests {
         let mut b = crate::load_pcb(pcb).unwrap();
         let fields = [
             ("J1", "PI_REG", "+12V input; VBAT@3.7V input"),
-            ("U1", "PI_REG", "+12V > VSYS@5V buck 91% 3A iq=12.5u"),
+            ("U1", "PI_REG", "+12V > VSYS@5V buck 91% 3A iq=12.5u; +12V > VC@1V buck eff=78%@20mA,91%@0.5A ilim=4A; +12V > VD@11V ldo 1A dropout=0.25V; +12V > VE pass r=0"),
             ("U2", "PI_REG", "VSYS > +3V3 buck 88% 600mA out=L2 id=U2-BUCK; VSYS > +1V8 ldo iq=2mA 150mA"),
             ("FB1", "PI_REG", "+3V3 > \"/Power/IMU VDD\" pass r=0.5"),
             ("U5", "PI_LOAD", "\"/Power/IMU VDD\"=0.9mA"),
@@ -1080,7 +1375,10 @@ mod field_tests {
         let j = |s: &TreeSpec| round(serde_json::to_value((&s.rails, &s.elements, &s.loads)).unwrap()).to_string();
         assert_eq!(j(&spec), j(&spec2), "{out:#?}");
         let get = |r: &str, n: &str| out.iter().find(|x| x.0 == r && x.1 == n).map(|x| x.2.as_str());
-        assert_eq!(get("U1", "PI_REG"), Some("+12V > VSYS@5V buck 91% 3A iq=12.5uA"));
+        let u1 = get("U1", "PI_REG").unwrap();
+        assert!(u1.starts_with("+12V > VSYS@5V buck 91% 3A iq=12.5uA; "));
+        assert!(u1.contains("buck eff=78%@20mA,91%@500mA ilim=4A;"), "{u1}");
+        assert!(u1.contains("ldo 1A dropout=0.25V;") && u1.ends_with("pass r=0"), "{u1}");
         assert_eq!(get("FB1", "PI_REG"), Some("+3V3 > \"/Power/IMU VDD\" pass r=0.5"));
         assert_eq!(get("U6", "PI_LOAD"), Some("+3V3=120mA, +1V8=2.5mA@U2"));
         assert_eq!(
@@ -1127,6 +1425,29 @@ mod field_tests {
         assert!(e.from.is_none() && e.to == "/In/VBUS 1" && e.kind == "input");
         assert!(parse_reg_entry("FB3", "", "+3V3 > \"/06 Peripherals/IMU_VDD pass").is_err());
         assert!(parse_reg_entry("U8", "", "+5V > +3V3 ldo foo").is_err());
+        // dropout, current limit
+        let (e, _) = parse_reg_entry("U5", "", "+5V > +3V3 ldo 500mA dropout=250mV ilim=0.8A").unwrap();
+        assert_eq!((e.dropout, e.ilim), (Some(0.25), Some(0.8)));
+        // one efficiency in every form
+        for v in ["90%", "eff=90%", "eff=0.9", "eff=90"] {
+            let (e, _) = parse_reg_entry("U3", "", &format!("+12V > +5V buck {v}")).unwrap();
+            assert!((e.eff.unwrap() - 0.9).abs() < 1e-12 && e.eff_curve.is_empty(), "{v}");
+        }
+        for bad in [
+            "dropout=x",
+            "dropout=-1",
+            "ilim=0",
+            "ilim=",
+            "eff=90%@",
+            "eff=90%@0A",
+            "eff=120%@1A",
+            "eff=0%@1A",
+            "eff=80%@1A,90%",
+            "eff=80%@1A,90%@1A",
+            "eff=90,5%@1A",
+        ] {
+            assert!(parse_reg_entry("U5", "", &format!("+5V > +3V3 ldo {bad}")).is_err(), "{bad}");
+        }
         assert!(parse_reg_entry("U9", "", "+3V3 ldo").is_err());
     }
 

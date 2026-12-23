@@ -1,0 +1,90 @@
+# Run time and memory of `kisi parasitics` against MIT FastCap 2.0 and FastHenry 3.0.1 at equal accuracy
+# (validation/parasitics/bench.py, validation/parasitics.md "Performance"): one job per board window of
+# validation/parasitics/windows.py and one for the coupons, each on its own ubuntu-latest runner. Each job builds
+# kisi and kisi.mjs, the two reference solvers (build_solvers.sh, cached as in ci.yml) and fetches the example
+# boards, then sweeps kisi's presets and cell scalings (on one core and on all) and the solver's panel sizes or
+# meshes from coarse to fine within its budget. The result goes to the job's log between
+# ===BENCH-JSON-BEGIN <target>=== and ===BENCH-JSON-END=== (`bench.py merge` reads it from
+# `gh run view <id> --log`) and a short table to the job summary.
+#
+# Long: manual only (Actions → parasitics-bench → Run workflow).
+name: parasitics-bench
+on:
+  workflow_dispatch:
+    inputs:
+      targets:
+        description: JSON list of windows.py windows and/or "coupons"
+        default: '["ts_u20_buck", "ts_u14_ldo", "ts_atten", "ts_bufin", "vna_lo1", "vna_rf_via", "coupons"]'
+      budget_min:
+        description: minutes of measuring per job (the build comes on top)
+        default: "285"
+permissions:
+  contents: read
+concurrency:
+  group: parasitics-bench-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(inputs.targets) }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Python packages, GNU time, the runner
+        run: |
+          python3 -m pip install --quiet numpy scipy matplotlib  # kicad_window.py, ref_decks.py
+          [ -x /usr/bin/time ] || { sudo apt-get update -qq && sudo apt-get install -y -qq time; }
+          lscpu | grep -E "Model name|^CPU\(s\)|Thread|Core|Socket|MHz" || true
+          free -m
+      - name: Rust toolchain
+        run: TC=$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml) && rustup toolchain install "$TC" --profile minimal --target wasm32-unknown-unknown  # rust-toolchain.toml
+      - name: Cargo cache
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: bench-cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+          restore-keys: |
+            bench-cargo-${{ runner.os }}-
+            cargo-${{ runner.os }}-
+      - name: Build kisi and kisi.mjs
+        run: |
+          cargo build --release -p kisi-cli
+          cargo build --release -p kisi-wasm --features parasitics --target wasm32-unknown-unknown
+          mkdir -p target/wasm-cli && cp target/wasm32-unknown-unknown/release/kisi_wasm.wasm target/wasm-cli/
+          cargo build --release -p kisi-sparse --target wasm32-unknown-unknown
+          python3 tools/bundle_cli.py target/wasm-cli/kisi_wasm.wasm \
+            target/wasm32-unknown-unknown/release/kisi_sparse.wasm dist/kisi.mjs
+      - name: Runner image
+        id: image
+        run: echo "image=$ImageOS" >> "$GITHUB_OUTPUT"
+      - name: Reference solvers (cache)
+        uses: actions/cache@v5
+        with:
+          path: ~/parasitics-solvers
+          # not ci.yml's key: ubuntu-latest is another image (and C compiler) than ci.yml's ubuntu-24.04
+          key: parasitics-bench-solvers-${{ steps.image.outputs.image }}-${{ hashFiles('validation/parasitics/build_solvers.sh') }}
+      - name: Reference solvers, example boards
+        run: |
+          [ -x ~/parasitics-solvers/fasthenry ] || sh validation/parasitics/build_solvers.sh ~/parasitics-solvers
+          sh tools/fetch_examples.sh examples
+      - name: Benchmark ${{ matrix.target }}
+        run: |
+          python3 validation/parasitics/bench.py run ${{ matrix.target }} --kisi target/release/kisi \
+            --kisi-mjs dist/kisi.mjs --fastcap ~/parasitics-solvers/fastcap --fasthenry ~/parasitics-solvers/fasthenry \
+            --out "$RUNNER_TEMP/bench.json" --budget-min ${{ inputs.budget_min }}
+      - name: Result (log and job summary)
+        if: always()
+        run: |
+          [ -f "$RUNNER_TEMP/bench.json" ] && python3 validation/parasitics/bench.py dump "$RUNNER_TEMP/bench.json"

@@ -221,12 +221,18 @@ jobs:
           python3 tools/golden.py boards target/release/kisi examples
           python3 tools/golden.py vias target/release/kisi
           python3 tools/golden.py viacase target/release/kisi-validate examples
+      - name: Runner image (part of the solvers' cache key)
+        id: image
+        if: env.PARASITICS == 'true'
+        run: echo "image=$ImageOS" >> "$GITHUB_OUTPUT"
       - name: Reference solvers of the parasitics coupons (cache)
         if: env.PARASITICS == 'true'
         uses: actions/cache@v5
         with:
           path: ~/parasitics-solvers
-          key: parasitics-solvers-${{ runner.os }}-${{ hashFiles('validation/parasitics/build_solvers.sh') }}
+          # with the image: FastHenry's main() ends without a return value, so its exit status depends on the C
+          # compiler; built on ubuntu-26.04 (GCC 15) it is not 0 on the coupons, which coupons.py takes for a failure
+          key: parasitics-solvers-${{ steps.image.outputs.image }}-${{ hashFiles('validation/parasitics/build_solvers.sh') }}
       - name: Parasitics coupons (FastCap 2.0, FastHenry 3.0.1, analytic; every accuracy preset)
         if: env.PARASITICS == 'true'
         timeout-minutes: 30

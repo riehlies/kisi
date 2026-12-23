@@ -281,8 +281,10 @@ def fasthenry_matrix(exe, d, deck):
     open(os.path.join(d, "coupon.inp"), "w").write(deck)
     proc = subprocess.run([exe, "coupon.inp", "-s", "ludecomp", "-m", "direct"], cwd=d, text=True,
                           capture_output=True)
-    if proc.returncode:
-        raise RuntimeError("FastHenry: " + (proc.stdout + proc.stderr)[-2000:])
+    # FastHenry's main() returns no value, so its exit status depends on the compiler: only a signal (negative) or
+    # missing output is a failure; an incomplete sweep is caught below
+    if proc.returncode < 0 or not os.path.exists(os.path.join(d, "Zc.mat")):
+        raise RuntimeError(f"FastHenry (exit status {proc.returncode}): " + (proc.stdout + proc.stderr)[-2000:])
     out = {}
     for part in open(os.path.join(d, "Zc.mat")).read().split("Impedance matrix for frequency = ")[1:]:
         head, *rows = part.splitlines()

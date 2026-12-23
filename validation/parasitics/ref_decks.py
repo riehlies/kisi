@@ -463,8 +463,9 @@ def fasthenry_run(exe, d, deck, nports, f, args=()):
     """The port impedance matrix [[re, im]] at one frequency."""
     open(os.path.join(d, "window.inp"), "w").write(deck + f".freq fmin={f:g} fmax={f:g} ndec=1\n.end\n")
     proc = subprocess.run([exe, "window.inp", *args], cwd=d, text=True, capture_output=True)
-    if proc.returncode or not os.path.exists(os.path.join(d, "Zc.mat")):
-        raise RuntimeError("FastHenry: " + (proc.stdout + proc.stderr)[-2000:])
+    # the exit status depends on the compiler (coupons.py, fasthenry_matrix): judge by the output
+    if proc.returncode < 0 or not os.path.exists(os.path.join(d, "Zc.mat")):
+        raise RuntimeError(f"FastHenry (exit status {proc.returncode}): " + (proc.stdout + proc.stderr)[-2000:])
     out = {}
     for part in open(os.path.join(d, "Zc.mat")).read().split("Impedance matrix for frequency = ")[1:]:
         head, *rows = part.splitlines()
@@ -475,4 +476,7 @@ def fasthenry_run(exe, d, deck, nports, f, args=()):
             z.append([[float(a), float(b.replace(" ", ""))] for a, b in vals])
         out[f] = z
     os.remove(os.path.join(d, "Zc.mat"))
-    return next(iter(out.values()))
+    z = next(iter(out.values()), [])
+    if len(z) != nports or any(len(row) != nports for row in z):
+        raise RuntimeError(f"FastHenry (exit status {proc.returncode}): incomplete impedance matrix")
+    return z

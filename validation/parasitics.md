@@ -293,6 +293,71 @@ window (`parasitics/results/corpus_smoke.json`, no board content stored):
 * The corpus showed two weaknesses of the validation's own reader, fixed: KiCad 10's nets by name and boards
   without a stackup.
 
+## Performance
+
+Wall time and peak memory of kisi (one core), FastCap and FastHenry to come within 10, 5 and 2 % of the fine
+references of the board windows (`parasitics/bench.py`; every run in `parasitics/results/bench.json`). Swept: kisi's
+presets and cells of 0.35–2 × `standard`'s, FastCap's raster from 0.2 mm and FastHenry's mesh from 0.2 mm down to the
+reference's.
+
+| window | quantity (judged at 10 / 5 / 2 %) | 10 %: kisi · FastCap/-Henry | 5 % | 2 % | time ratio kisi ÷ FastCap/-Henry | the same, cheapest settings |
+|---|---|---|---|---|---|---|
+| ts_atten | C (6 / 6 / 3) | ≤3 s, 128 MB · 127 s, 1.6 GB | 127 s, 1.1 GB · 240 s, 2.4 GB | ✗ 2 % · 984 s, 3.6 GB | 0.023 / 0.53 / – | 0.19 / 0.58 / – |
+| ts_atten | C small (2 / 2 / 0) | 78 s, 798 MB · 175 s, 2.8 GB | ✗ 6 % · 1050 s, 3.7 GB | – | 0.45 / – / – | 0.016 / – / – |
+| ts_bufin | C (6 / 4 / 3) | ≤4 s, 136 MB · ✗ 12 % | 51 s, 539 MB · ✗ 7 % | ✗ 5 % · ✗ 3 % | – / – / – | 0.031 / 0.36 / – |
+| ts_bufin | C small (2 / 1 / 0) | ✗ 12 % · ✗ 13 % | ✗ 12 % · 264 s, 2.0 GB | – | – / – / – | 0.36 / – / – |
+| ts_u14_ldo | R DC (3 / 2 / 1) | ≤0.52 s, 67 MB · 36 s, 159 MB | 1.9 s, 67 MB · 43 s, 186 MB | 2.1 s, 67 MB · 126 s, 431 MB | 0.015 / 0.045 / 0.017 | 0.011 / 0.057 / 0.014 |
+| ts_u14_ldo | L DC (3 / 3 / 3) | 0.58 s, 67 MB · 26 s, 124 MB | 0.86 s, 67 MB · 33 s, 150 MB | ✗ 4 % · 45 s, 192 MB | 0.022 / 0.026 / – | 0.053 / 0.019 / – |
+| ts_u20_buck | C (4 / 4 / 4) | ≤2 s, 134 MB · 50 s, 863 MB | 10 s, 365 MB · 68 s, 1.0 GB | ✗ 4 % · 101 s, 1.2 GB | 0.04 / 0.15 / – | 0.73 / 0.15 / – |
+| ts_u20_buck | R DC (3 / 3 / 1) | ≤0.38 s, 67 MB · ≤9.1 s, 41 MB | ≤0.38 s, 67 MB · 78 s, 280 MB | ✗ 3 % · 82 s, 298 MB | 0.042 / 0.0049 / – | 0.042 / 0.0031 / 0.0031 |
+| ts_u20_buck | L DC (3 / 3 / 2) | 0.42 s, 67 MB · ≤9.1 s, 41 MB | 1.8 s, 67 MB · 78 s, 283 MB | 0.55 s, 67 MB · 21 s, 92 MB | 0.046 / 0.023 / 0.026 | 0.093 / 0.092 / 0.02 |
+| ts_u20_buck | R 1 MHz (3 / 2 / 1) | ≤3.9 s, 403 MB · ≤7.2 s, 41 MB | ≤3.9 s, 403 MB · 81 s, 284 MB | ✗ 4 % · 85 s, 301 MB | 0.55 / 0.048 / – | 0.55 / 0.032 / 0.065 |
+| ts_u20_buck | L 1 MHz (3 / 3 / 2) | 4 s, 400 MB · ≤7.2 s, 41 MB | 18 s, 528 MB · 81 s, 283 MB | 6.6 s, 343 MB · 11 s, 70 MB | 0.56 / 0.22 / 0.6 | 1.1 / 1.6 / 0.17 |
+| vna_lo1 | R DC (0 / 0 / 0) | – | – | – | – / – / – | – / – / – |
+| vna_lo1 | L DC (2 / 2 / 2) | ≤0.24 s, 44 MB · ≤51 s, 148 MB | 0.43 s, 44 MB · ≤51 s, 148 MB | 1.4 s, 44 MB · 175 s, 495 MB | 0.0047 / 0.0084 / 0.0079 | 0.0047 / 0.013 / 0.006 |
+| vna_rf_via | C (2 / 2 / 2) | ≤1.6 s, 103 MB · 9.2 s, 231 MB | ≤1.6 s, 103 MB · 15 s, 397 MB | 2 s, 123 MB · 102 s, 1.5 GB | 0.17 / 0.1 / 0.02 | 0.11 / 0.098 / 0.04 |
+
+How to read it:
+* A cell is the time from which on **every costlier setting** of the tool stays within the level, interpolated between
+  measured settings; ≤: the cheapest setting already does; ✗: never, with the costliest setting's error. The errors do
+  not fall steadily with the cost, so the last column compares the cheapest single settings within the level instead
+  (a lucky hit counts there); where the two ratios disagree, only their range means something.
+* The largest error of the class counts, over the quantities whose reference is itself certain to that level (their
+  number in brackets). That uncertainty is the larger of FastCap's extrapolation step and, where the solver also ran
+  finer than the reference, what that changed.
+
+![Capacitance: error against wall time](parasitics/results/bench_c.svg)
+![Resistance: error against wall time](parasitics/results/bench_r.svg)
+![Inductance: error against wall time](parasitics/results/bench_l.svg)
+
+**What it says.** For DC resistance and inductance kisi needs 0.2–3 s where FastHenry needs 9 s to 3 min, 11 to 330
+times less. For capacitance it is 1.4 to 50 times faster than FastCap, with less memory in all rows but one (down to a
+thirteenth); the lead is large at 10 % and shrinks to 1.7–10 times at 5 %. At 1 MHz it is not secure: from 32 times
+faster to 1.6 times slower than FastHenry, depending on level and measure, and against FastHenry's coarse meshes kisi
+takes up to ten times the memory. kisi is not a dependable 2 % tool: six of the eleven classes that can be judged
+there stay at 2–5 % however fine the cells, so a tighter check still needs the reference solvers.
+
+**Caveats.**
+* **The FastHenry references are less certain than one mesh suggests.** A finer mesh (0.035 mm) moved R by up to 4.5 %
+  (`ts_u20_buck` DC, 6.2 % at 1 MHz), 6.3 % (`ts_u14_ldo`) and 22 % (`vna_lo1`), L by up to 3.3 %. `vna_lo1`'s R is
+  therefore not judged here at all, and kisi's R deviations there (above) are within what the reference leaves open.
+* The solvers are measured against references of their own kind: at the reference's mesh FastHenry's error is 0 by
+  construction, and FastCap's is the extrapolation step. kisi's error also contains the difference of the models.
+* `kisi parasitics` is single-threaded except for `mqs` over several frequencies (`--workers`); on all four cores these
+  runs took the same time (within 10 %).
+* kisi's time includes reading the board; writing the FastCap and FastHenry decks (Python) is not counted. FastHenry
+  runs without a preconditioner, as for the references.
+* `kisi.mjs` (WebAssembly) at `standard`: 23–66 s for the capacitances, 6–8 s for DC R and L, 89 s at 1 MHz; 2.1–2.7
+  times the native time for `es`, 4.4–4.9 times for `ms` and `mqs`, up to 1.4 GB.
+* On the coupons, a few plates or bars, the picture turns: FastCap and FastHenry solve most of them in well under a
+  second and are often the faster ones.
+* Runners: GitHub's `ubuntu-latest` (Ubuntu 26.04, 4 vCPUs, 16 GB), GCC 15.2, FastCap 2.0 and FastHenry 3.0.1 as
+  above, kisi 0.3.4, each window on a machine of its own. **The CPUs differ** between windows, so compare times within
+  a row, not between rows: Xeon 6975P-C (`ts_atten`, `ts_bufin`), EPYC 7763 (`ts_u14_ldo`, `vna_rf_via`), EPYC 9V45
+  (`ts_u20_buck`), EPYC 9V74 (`vna_lo1`), Xeon 8573C (coupons). `ts_u20_buck`, `ts_u14_ldo` and `vna_lo1` are from run 50658558092, the
+  others from 50652842330, which had those three too, on other CPUs: identical results, single times (runs above
+  1 s) 0.4 to 2.1 times as long.
+
 ## Reproduce
 
 Python 3 (standard library), a C compiler and git for the reference solvers. From the repository root:
@@ -317,6 +382,14 @@ python3 validation/parasitics/windows.py report                                 
 python3 validation/parasitics/windows.py summary                                # per preset and quantity (data/accuracy.json)
 python3 tools/golden.py parasitics target/release/kisi examples                 # kisi's stored results (in CI)
 python3 tools/corpus.py fetch && python3 validation/parasitics/corpus_smoke.py target/release/kisi   # robustness
+```
+
+The benchmark (Performance) runs on GitHub (Actions → parasitics-bench, up to 1.5 h); its results come from the job logs:
+
+```sh
+python3 validation/parasitics/bench.py merge LOG... --run-id ID                 # job logs into results/bench.json
+python3 validation/parasitics/bench.py evaluate --md /tmp/bench.md \
+  --svg-dir validation/parasitics/results                                       # the table, the full tables, the plots
 ```
 
 An intended change of kisi's results: `compare … --update` and `golden.py parasitics … --update`, commit

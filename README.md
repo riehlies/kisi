@@ -34,6 +34,9 @@ and a way to see – down to the fields of a single segment or via – why a boa
   its parts.
 - **Preparation and export:** "Prepare PCB" lists what the board file lacks and writes `<board>.kisi.json`; a lane or
   a bus exports as SPICE subcircuits with test benches (ngspice, Xyce, LTspice), Touchstone and a KiCad project.
+- **Parasitics** of a small board window (command line only, not yet in a release): R, L and C between pads – a buck's
+  hot loop, a high-impedance node – at DC and over frequency, as matrices or a SPICE subcircuit
+  ([`kisi parasitics`](docs/cli.md#parasitics)).
 
 <table>
 <tr><td width="50%" valign="top"><img src="docs/img/net.png" width="440" alt="Net detail with the TDR of a differential pair"><br><b>Net detail:</b> impedance along the path, loss, TDR with the vias as physics-based models, skew and crosstalk</td><td width="50%" valign="top"><img src="docs/img/channel.png" width="440" alt="Channel view: interfaces and lanes with their verdicts"><br><b>Channel check:</b> every lane against its interface profile on loss, return loss, skew and a linear eye</td></tr>
@@ -78,10 +81,11 @@ pages show every case: `kisi-references-2d.html` and `kisi-references-3d.html` o
 | Line loss | full-wave FEM | kisi's R about 2 % low, α 1 % |
 | DC IR drop | analytic cases; a refined raster on 21 rails of 7 boards | analytic within 1.5 %; largest drop median 1.0 %, max 10 % |
 | Channel export | ngspice on the exported circuits | within 0.03–0.34 dB up to 1.5 × Nyquist |
+| Parasitics (`standard`) | FastCap 2.0 and FastHenry 3.0.1 on coupons and six board windows | typically within 8 % (C), 10 % (DC R), 5 % (L); 20 % for small couplings |
 | Robustness | 32 open-source boards weekly, about 200 monthly | crashes, exit codes, run times and summary numbers against stored results |
 
 Sources: [cross-sections.md](validation/cross-sections.md), [vias.md](validation/vias.md),
-[corpus/README.md](validation/corpus/README.md), [research/pi-quadtree.md](docs/research/pi-quadtree.md),
+[parasitics.md](validation/parasitics.md), [corpus/README.md](validation/corpus/README.md), [research/pi-quadtree.md](docs/research/pi-quadtree.md),
 [research/channel-export.md](docs/research/channel-export.md).
 
 ## Documentation
@@ -95,6 +99,8 @@ Sources: [cross-sections.md](validation/cross-sections.md), [vias.md](validation
 All of it as one PDF: `kisi-docs.pdf` on every [release](https://github.com/riehlies/kisi/releases/latest).
 
 ## Limits
+- `kisi parasitics` is a quasi-static estimate of a window of a few to about 10 mm: no wave propagation, no magnetic
+  materials, no shields or connectors; its `eqs` stage is experimental.
 - A linear checker: transmitter and receiver are linear models from the interface profile; IBIS, IBIS-AMI,
   equalisers, jitter and noise are out of scope – for sign-off, export the channel to PyBERT or a circuit simulator
   ([Scope](docs/models.md#scope-what-kisi-computes-and-what-it-leaves-to-other-tools)).

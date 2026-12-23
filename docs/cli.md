@@ -68,8 +68,8 @@ kisi <command> <board.kicad_pcb> [options] – JSON on stdout
                    --bounds XMIN,YMIN,XMAX,YMAX (mm) [--pad REF.PAD]… [--reference-pad REF.PAD]
                    [--port PLUS,MINUS]… [--stage geometry|es|ms|mqs|eqs|export (default geometry:
                    the window's copper; es: capacitance matrix of the pads; ms: R and L at DC between
-                   the ports; mqs: R(f), L(f); eqs: admittance with laminate loss; export: a SPICE
-                   subcircuit or a FasterCap deck)] [--frequencies HZ,… (mqs, eqs, mqs-spice)]
+                   the ports; mqs: R(f), L(f); eqs (experimental): admittance with laminate loss;
+                   export: a SPICE subcircuit or a FasterCap deck)] [--frequencies HZ,… (mqs, eqs, mqs-spice)]
                    [--accuracy fast|standard|fine (default standard)] [--boundary open|grounded
                    (default open)] [--format spice|mqs-spice|fastercap|fastercap-layered] [--out PATH]
                    expert (docs/cli.md): [--cell-mm MM] [--raster-levels 0-6] [--air-mm MM]
@@ -295,7 +295,7 @@ given as several ports along it – the forward and the return path – and the 
 | `es` | `c_maxwell_f` (Maxwell capacitance matrix, F, rows in the order of `electrodes`) and `c_to_environment_f` (each row's sum: the capacitance to the far field or the box) |
 | `ms` | `r_dc_ohm`, `l_dc_h`: resistance and inductance matrices of the ports at DC (port order as given) |
 | `mqs` | `z_rl_ohm`: per frequency of `--frequencies` the port impedance matrix R(f) + jωL(f) |
-| `eqs` | `y_e_s`: per frequency the electrodes' admittance matrix with the laminate's loss tangent and `--sigma-sm` |
+| `eqs` | **experimental:** `y_e_s`: per frequency the electrodes' admittance matrix with the laminate's loss tangent and `--sigma-sm`. Not checked against an independent solver, on a coarser grid than `es` and for small windows only ([limits](models.md#parasitic-extraction)) |
 | `export` | `--format spice` (default): a SPICE subcircuit `kisi_parasitics` with the capacitance matrix of the pads and the R–L network of the ports at DC, pins in `pin_order` (the last, `env`, is the far field); `mqs-spice`: the ports' R(f), L(f) over `--frequencies` as a reduced passive R–L network, checked against the full solution (`model.mqs_reduction.verification`); `fastercap` / `fastercap-layered`: the electric geometry as a FasterCap deck (homogeneous air, or with the dielectric interfaces). `--out PATH` writes the file (a folder for `fastercap-layered`), else it is in `netlist` / `files`. |
 
 Complex numbers are `[re, im]`; matrices are rows of columns. `model` says how the result was computed (raster
@@ -351,7 +351,7 @@ For validation and studies of one setting; each overrides what `--accuracy` chos
 | `--mqs-reference FILE` | `--format mqs-spice`: compare the MQS solution with an external impedance sweep (JSON: `source`, `ports`, `relative_tolerance`, `frequencies_hz`, `z_rl_ohm`) in `model.mqs_reference` |
 | `--electric-solver finite-volume\|fastercap` | `es` and the electric part of an export by an installed JKU FasterCap (6.4 or newer, `KISI_FASTERCAP`) on the layered deck instead of kisi's finite volumes |
 | `--sigma-sm S_PER_M` | laminate conductivity for `eqs` and `--eqs-at` (default 0) |
-| `--eqs-at HZ` | `export`: the capacitive part as a passive R–C network fitted to the EQS admittance at this frequency (checked at half and twice it) |
+| `--eqs-at HZ` | `export`: the capacitive part as a passive R–C network fitted to the (experimental) EQS admittance at this frequency (checked at half and twice it) |
 | `--workers N` | `mqs`, `eqs`: frequency batches on N threads (worker threads with an engine each in `kisi.mjs`) |
 | `--ram-budget-mib MIB` | caps `--workers` by a memory allowance per worker |
 

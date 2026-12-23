@@ -244,6 +244,9 @@ pub fn run(board: &Board, args: &Args, format: Option<&str>, out: Option<&str>) 
             ));
         }
     }
+    if stage == Stage::Eqs || q.eqs_at_hz.is_some() {
+        warnings.push(json!("eqs is experimental: its loss part is not checked against an independent solver, and it runs on a coarser electric grid than es (docs/models.md)"));
+    }
     let mut capacitance = None;
     let mut eqs_model = None;
     let mut electrodes = None;

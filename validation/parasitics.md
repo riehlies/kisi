@@ -11,6 +11,10 @@ windows of the example boards, and a smoke run on the corpus. The accuracy every
 | Board windows | six windows of ThunderScope and LibreVNA against FastCap and FastHenry decks from a separate reader of the board, kisi's DC IR drop and via ladder, and their own convergence | below; kisi's results in CI (`tools/golden.py parasitics`) |
 | Robustness | `--stage geometry` and `ms` on 95 windows of the 32 corpus boards | below |
 
+**Not covered:** the admittance with laminate loss (`--stage eqs`) is compared with no independent solver; it is
+experimental ([docs/models.md](../docs/models.md#parasitic-extraction)). R(f) and L(f) of a board window are compared
+at one frequency on one window only (`ts_u20_buck`, 1 MHz).
+
 ## Coupons
 
 Every coupon is defined once, as rectangles, in `parasitics/coupons.py`; the script writes the KiCad board kisi
@@ -265,11 +269,14 @@ LibreVNA RF_HBLB_PORT1: IC16 pin 13, the F.Cu trace, the via to In2.Cu with its 
 * `ts_bufin`: BUF_IN 791 fF within 1.4 %, its couplings to −5 V (1.7 fF) within 2 %; BUF_OUT and +5 V within 6 %.
   The couplings of BUF_IN to BUF_OUT (0.04 fF) and +5 V (3 fF) are resolved by neither solver: FastCap's two
   rasters differ by 23 % and 255 %. Not usable.
-* `vna_lo1`: L within 2.5 % at `standard`, R +8 % (C82 to L28) and +1 %.
+* `vna_lo1`: L within 2.5 % at `standard`. Its R (+8 % from C82 to L28, +1 % back) is **no verdict**: a finer
+  FastHenry mesh moves the reference itself by up to 22 % ([Performance](#performance)).
 * `vna_rf_via`: 943 fF; kisi −0.2 % at `standard`, the ladder with the line model −2.2 %. Its L needs a terminal at
   the via or a track end, which `--port` (pads only) does not have.
 
 **What the windows show.**
+* **Reference resistances carry a few percent of their own:** a finer FastHenry mesh (0.035 mm) moved R by up to
+  4.5 % (`ts_u20_buck`) and 6.3 % (`ts_u14_ldo`), L by at most 3.3 %.
 * **The window is the problem.** The window 0.5 mm larger moved what it cuts and left the rest: the capacitance of
   cut nodes by 8–85 % (the +5 V node in the buffer window 40-fold, where its plane came in), the DC resistance of
   cut ground returns by 13–38 % and their L by 5–24 %; nodes and paths wholly inside (the attenuator's middle node,

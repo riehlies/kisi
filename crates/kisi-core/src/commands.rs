@@ -74,8 +74,8 @@ pub const HELP: &str = "kisi <command> <board.kicad_pcb> [options] – JSON on s
                    --bounds XMIN,YMIN,XMAX,YMAX (mm) [--pad REF.PAD]… [--reference-pad REF.PAD]
                    [--port PLUS,MINUS]… [--stage geometry|es|ms|mqs|eqs|export (default geometry:
                    the window's copper; es: capacitance matrix of the pads; ms: R and L at DC between
-                   the ports; mqs: R(f), L(f); eqs: admittance with laminate loss; export: a SPICE
-                   subcircuit or a FasterCap deck)] [--frequencies HZ,… (mqs, eqs, mqs-spice)]
+                   the ports; mqs: R(f), L(f); eqs (experimental): admittance with laminate loss;
+                   export: a SPICE subcircuit or a FasterCap deck)] [--frequencies HZ,… (mqs, eqs, mqs-spice)]
                    [--accuracy fast|standard|fine (default standard)] [--boundary open|grounded
                    (default open)] [--format spice|mqs-spice|fastercap|fastercap-layered] [--out PATH]
                    expert (docs/cli.md): [--cell-mm MM] [--raster-levels 0-6] [--air-mm MM]

@@ -153,7 +153,7 @@ well below a tenth of the wavelength).
   copper that carries port current (one per branch on copper that only carries induced currents); port current
   spread over SMD pads. Where a cell meets two of half its size, the branches meet at a
   node in the middle of that side, so that the raster stays exact for a uniform current in either direction. With
-  laminate loss: the admittance (EQS).
+  laminate loss: the admittance (EQS, experimental).
 - **Export:** a SPICE subcircuit (capacitance matrix and R–L network; the frequency-dependent R–L as a reduced
   passive network checked against the full solution), or the geometry as a FasterCap deck.
 
@@ -169,6 +169,19 @@ are:
 | DC resistance | 12 % | 10 % | 12 % |
 | inductance (DC; at `standard` also 1 MHz) | 12 % | 5 % | 5 % |
 | AC resistance, up to `accuracy.r_ac.resolved_to_hz` | 15 % | 10 % | 15 % |
+
+**EQS is experimental.** `accuracy` covers ES, MS and MQS. For the admittance with laminate loss only kisi's own
+checks exist: without loss it equals ES on the same grid, and a conducting laminate adds its leakage at DC. A
+comparison with an independent solver and with board windows is missing. Its solve is direct and limited to 32 000
+unknowns, so it runs without the refinement at copper edges and refuses larger windows. The result carries a warning.
+
+**What is outside the model:** wave propagation and radiation (the window must stay small against the wavelength;
+above a tenth of it the result warns), magnetic materials such as ferrite cores, and bodies that are not on the board
+(shield cans, connectors). For a via or a cross-section at high frequency use the
+[field views](reference.md#field-views).
+
+**Run time:** seconds to a few minutes per window; the comparison with FastCap and FastHenry at equal accuracy is in
+[validation/parasitics.md](../validation/parasitics.md#performance).
 
 What these numbers assume:
 - **The window is the problem.** Copper outside `--bounds` does not exist for the solve. A node or a current path

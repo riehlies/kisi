@@ -227,15 +227,17 @@ validation, and every result says which level it used and how uncertain it is.
 - **Own 2D FEM + MQS solver in Rust** (an alternative to the full-wave backend): static P2 FEM for C and L plus an
   MQS solution for the conductor loss; from validation/cst_xs: pairs 0.4 → 0.04 % (the FDM's bias at narrow gaps),
   and a loss reference of its own (full-wave and the MQS check agree within 1 %, CST's lossy metal 4–23 % low).
-- **Parasitic extraction of a board window** (`kisi parasitics`, branch `feat/parasitics-v3`, from the prototype
-  `codex/parasitics-es`): R, L and C of a small rectangular window – the copper around a few parts, a few millimetres
-  to about 20 mm – for circuit simulation, local and quasi-static: not full-board, not full-wave. CLI only (the
+- **Parasitic extraction of a board window** (`kisi parasitics`, after v0.3.4): R, L and C of a small rectangular window –
+  the copper around a few parts, a few millimetres to about 10 mm – for circuit simulation, local and quasi-static: not full-board, not full-wave. CLI only (the
   crate `kisi-parasitics` behind the cargo feature `parasitics`; the viewer's engine stays without it). Done: the
   crate and command, open boundary and `--accuracy` presets, the coupons against FastCap 2.0 and FastHenry 3.0.1
   built from source; an adaptive raster that solves real windows; AC resistance from the skin depth with the
   volume kernel; six windows of ThunderScope and LibreVNA against decks from a separate reader of the board, the
   IR-drop solver and the via ladder (C within 8 %, DC R within 10 %, L within 5 % at `standard`), a warning where
-  the window cuts a terminal's copper, the corpus smoke run (`validation/parasitics.md`). Next:
+  the window cuts a terminal's copper, the corpus smoke run, run time against FastCap and FastHenry at equal accuracy
+  (`validation/parasitics.md`). Next:
+  - `eqs` out of its experimental state: a reference with laminate loss, a board window, a grid beyond 32 000
+    unknowns;
   - the DC resistance of a return through drilled pads (+19 % on the buck coupon: where kisi's port current and
     barrel meet a pad whose annulus is far below the finest cell);
   - terminals at a via or a track end (`--port` takes pads only: the RF via's L cannot be asked for);

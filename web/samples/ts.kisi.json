@@ -58,10 +58,12 @@
   {
    "ref": "R42",
    "name": "PI_REG",
-   "value": "+12V_PCIe@12V > +12V_PCIe_R pass r=0.01",
+   "value": "+12V_PCIe@12V > +12V_PCIe_R pass",
    "source": {
-    "kind": "assumption",
-    "note": "shunt 10 mΩ, resistance = component value"
+    "kind": "datasheet",
+    "document": "Susumu RL0816T-R010-F (Digi-Key product data)",
+    "url": "https://www.digikey.co.uk/en/products/detail/susumu/RL0816T-R010-F/2734782",
+    "note": "10 mΩ ±1 %, 0.25 W"
    }
   },
   {
@@ -85,19 +87,23 @@
   {
    "ref": "R116",
    "name": "PI_REG",
-   "value": "+1V0_R@1V > +1V0 pass r=0.01",
+   "value": "+1V0_R@1V > +1V0 pass",
    "source": {
-    "kind": "assumption",
-    "note": "shunt 10 mΩ, resistance = component value"
+    "kind": "datasheet",
+    "document": "Susumu RL0816T-R010-F (Digi-Key product data)",
+    "url": "https://www.digikey.co.uk/en/products/detail/susumu/RL0816T-R010-F/2734782",
+    "note": "10 mΩ ±1 %, 0.25 W"
    }
   },
   {
    "ref": "FB13",
    "name": "PI_REG",
-   "value": "+1V0 > +1V0_MGT pass r=0.05",
+   "value": "+1V0 > +1V0_MGT pass",
    "source": {
-    "kind": "estimate",
-    "note": "ferrite 120 Ω, DC resistance estimated"
+    "kind": "datasheet",
+    "document": "Murata BLM15PX121SN1D (Digi-Key product data)",
+    "url": "https://www.digikey.com/en/products/detail/murata-electronics/BLM15PX121SN1D/4421095",
+    "note": "120 Ω at 100 MHz, DC resistance 55 mΩ (maximum), rated 2 A"
    }
   },
   {
@@ -112,19 +118,23 @@
   {
    "ref": "R120",
    "name": "PI_REG",
-   "value": "+1V8_R@1.8V > +1V8 pass r=0.01",
+   "value": "+1V8_R@1.8V > +1V8 pass",
    "source": {
-    "kind": "assumption",
-    "note": "shunt 10 mΩ, resistance = component value"
+    "kind": "datasheet",
+    "document": "Susumu RL0816T-R010-F (Digi-Key product data)",
+    "url": "https://www.digikey.co.uk/en/products/detail/susumu/RL0816T-R010-F/2734782",
+    "note": "10 mΩ ±1 %, 0.25 W"
    }
   },
   {
    "ref": "R123",
    "name": "PI_REG",
-   "value": "+1V8 > +1V8_R_LDO pass r=0.01",
+   "value": "+1V8 > +1V8_R_LDO pass",
    "source": {
-    "kind": "assumption",
-    "note": "shunt 10 mΩ, resistance = component value"
+    "kind": "datasheet",
+    "document": "Susumu RL0816T-R010-F (Digi-Key product data)",
+    "url": "https://www.digikey.co.uk/en/products/detail/susumu/RL0816T-R010-F/2734782",
+    "note": "10 mΩ ±1 %, 0.25 W"
    }
   },
   {
@@ -150,19 +160,23 @@
   {
    "ref": "R126",
    "name": "PI_REG",
-   "value": "+2V5_R@2.5V > +2V5 pass r=0.01",
+   "value": "+2V5_R@2.5V > +2V5 pass",
    "source": {
-    "kind": "assumption",
-    "note": "shunt 10 mΩ, resistance = component value"
+    "kind": "datasheet",
+    "document": "Susumu RL0816T-R010-F (Digi-Key product data)",
+    "url": "https://www.digikey.co.uk/en/products/detail/susumu/RL0816T-R010-F/2734782",
+    "note": "10 mΩ ±1 %, 0.25 W"
    }
   },
   {
    "ref": "R97",
    "name": "PI_REG",
-   "value": "+2V5 > +2V5_R_ACQ pass r=0.01",
+   "value": "+2V5 > +2V5_R_ACQ pass",
    "source": {
-    "kind": "assumption",
-    "note": "shunt 10 mΩ, resistance = component value"
+    "kind": "datasheet",
+    "document": "Susumu RL0816T-R010-F (Digi-Key product data)",
+    "url": "https://www.digikey.co.uk/en/products/detail/susumu/RL0816T-R010-F/2734782",
+    "note": "10 mΩ ±1 %, 0.25 W"
    }
   },
   {
@@ -179,28 +193,34 @@
   {
    "ref": "FB1",
    "name": "PI_REG",
-   "value": "+1V8_ACQ@1.8V > +1V8D pass r=0.05",
+   "value": "+1V8_ACQ@1.8V > +1V8D pass",
    "source": {
-    "kind": "estimate",
-    "note": "ferrite 120 Ω, DC resistance estimated"
+    "kind": "datasheet",
+    "document": "Murata BLM15PX121SN1D (Digi-Key product data)",
+    "url": "https://www.digikey.com/en/products/detail/murata-electronics/BLM15PX121SN1D/4421095",
+    "note": "120 Ω at 100 MHz, DC resistance 55 mΩ (maximum), rated 2 A"
    }
   },
   {
    "ref": "FB2",
    "name": "PI_REG",
-   "value": "+1V8_ACQ@1.8V > +1V8A pass r=0.05",
+   "value": "+1V8_ACQ@1.8V > +1V8A pass",
    "source": {
-    "kind": "estimate",
-    "note": "ferrite 120 Ω, DC resistance estimated"
+    "kind": "datasheet",
+    "document": "Murata BLM15PX121SN1D (Digi-Key product data)",
+    "url": "https://www.digikey.com/en/products/detail/murata-electronics/BLM15PX121SN1D/4421095",
+    "note": "120 Ω at 100 MHz, DC resistance 55 mΩ (maximum), rated 2 A"
    }
   },
   {
    "ref": "FB3",
    "name": "PI_REG",
-   "value": "+1V8_ACQ@1.8V > +1V8APLL pass r=0.05",
+   "value": "+1V8_ACQ@1.8V > +1V8APLL pass",
    "source": {
-    "kind": "estimate",
-    "note": "ferrite 120 Ω, DC resistance estimated"
+    "kind": "datasheet",
+    "document": "Murata BLM15PX121SN1D (Digi-Key product data)",
+    "url": "https://www.digikey.com/en/products/detail/murata-electronics/BLM15PX121SN1D/4421095",
+    "note": "120 Ω at 100 MHz, DC resistance 55 mΩ (maximum), rated 2 A"
    }
   },
   {
@@ -215,19 +235,23 @@
   {
    "ref": "R57",
    "name": "PI_REG",
-   "value": "+3V3_R@3.3V > +3V3 pass r=0.01",
+   "value": "+3V3_R@3.3V > +3V3 pass",
    "source": {
-    "kind": "assumption",
-    "note": "shunt 10 mΩ, resistance = component value"
+    "kind": "datasheet",
+    "document": "Susumu RL0816T-R010-F (Digi-Key product data)",
+    "url": "https://www.digikey.co.uk/en/products/detail/susumu/RL0816T-R010-F/2734782",
+    "note": "10 mΩ ±1 %, 0.25 W"
    }
   },
   {
    "ref": "R89",
    "name": "PI_REG",
-   "value": "+VUSB@5V > +VUSB_R_ACQ pass r=0.01",
+   "value": "+VUSB@5V > +VUSB_R_ACQ pass",
    "source": {
-    "kind": "assumption",
-    "note": "shunt 10 mΩ, resistance = component value"
+    "kind": "datasheet",
+    "document": "Susumu RL0816T-R010-F (Digi-Key product data)",
+    "url": "https://www.digikey.co.uk/en/products/detail/susumu/RL0816T-R010-F/2734782",
+    "note": "10 mΩ ±1 %, 0.25 W"
    }
   },
   {
@@ -244,10 +268,12 @@
   {
    "ref": "R14",
    "name": "PI_REG",
-   "value": "+VUSB@5V > +VUSB_R pass r=0.01",
+   "value": "+VUSB@5V > +VUSB_R pass",
    "source": {
-    "kind": "assumption",
-    "note": "shunt 10 mΩ, resistance = component value"
+    "kind": "datasheet",
+    "document": "Susumu RL0816T-R010-F (Digi-Key product data)",
+    "url": "https://www.digikey.co.uk/en/products/detail/susumu/RL0816T-R010-F/2734782",
+    "note": "10 mΩ ±1 %, 0.25 W"
    }
   },
   {
@@ -256,16 +282,18 @@
    "value": "+VUSB_R > +5V3 boost 93% in=L1",
    "source": {
     "kind": "estimate",
-    "note": "TPS61023, boost 5 V → 5.3 V as headroom for the low-noise ±5 V, efficiency estimated from typical curves"
+    "note": "TPS61023, boost 5 V → 5.3 V as headroom for the low-noise ±5 V, efficiency estimated from typical curves; the datasheet states 94 % at 3.6 V → 5 V, 1.5 A"
    }
   },
   {
    "ref": "R98",
    "name": "PI_REG",
-   "value": "+5V3 > +5V3_R_LDO pass r=0.01",
+   "value": "+5V3 > +5V3_R_LDO pass",
    "source": {
-    "kind": "assumption",
-    "note": "shunt 10 mΩ, resistance = component value"
+    "kind": "datasheet",
+    "document": "Susumu RL0816T-R010-F (Digi-Key product data)",
+    "url": "https://www.digikey.co.uk/en/products/detail/susumu/RL0816T-R010-F/2734782",
+    "note": "10 mΩ ±1 %, 0.25 W"
    }
   },
   {
@@ -282,46 +310,55 @@
   {
    "ref": "FB1000_1",
    "name": "PI_REG",
-   "value": "+5V > /CH1/+VPGA pass r=0.05",
+   "value": "+5V > /CH1/+VPGA pass",
    "source": {
-    "kind": "estimate",
-    "note": "ferrite 120 Ω, DC resistance estimated"
+    "kind": "datasheet",
+    "document": "Murata BLM15PX121SN1D (Digi-Key product data)",
+    "url": "https://www.digikey.com/en/products/detail/murata-electronics/BLM15PX121SN1D/4421095",
+    "note": "120 Ω at 100 MHz, DC resistance 55 mΩ (maximum), rated 2 A"
    }
   },
   {
    "ref": "FB1000_2",
    "name": "PI_REG",
-   "value": "+5V > /CH2/+VPGA pass r=0.05",
+   "value": "+5V > /CH2/+VPGA pass",
    "source": {
-    "kind": "estimate",
-    "note": "ferrite 120 Ω, DC resistance estimated"
+    "kind": "datasheet",
+    "document": "Murata BLM15PX121SN1D (Digi-Key product data)",
+    "url": "https://www.digikey.com/en/products/detail/murata-electronics/BLM15PX121SN1D/4421095",
+    "note": "120 Ω at 100 MHz, DC resistance 55 mΩ (maximum), rated 2 A"
    }
   },
   {
    "ref": "FB1000_3",
    "name": "PI_REG",
-   "value": "+5V > /CH3/+VPGA pass r=0.05",
+   "value": "+5V > /CH3/+VPGA pass",
    "source": {
-    "kind": "estimate",
-    "note": "ferrite 120 Ω, DC resistance estimated"
+    "kind": "datasheet",
+    "document": "Murata BLM15PX121SN1D (Digi-Key product data)",
+    "url": "https://www.digikey.com/en/products/detail/murata-electronics/BLM15PX121SN1D/4421095",
+    "note": "120 Ω at 100 MHz, DC resistance 55 mΩ (maximum), rated 2 A"
    }
   },
   {
    "ref": "FB1000_4",
    "name": "PI_REG",
-   "value": "+5V > /CH4/+VPGA pass r=0.05",
+   "value": "+5V > /CH4/+VPGA pass",
    "source": {
-    "kind": "estimate",
-    "note": "ferrite 120 Ω, DC resistance estimated"
+    "kind": "datasheet",
+    "document": "Murata BLM15PX121SN1D (Digi-Key product data)",
+    "url": "https://www.digikey.com/en/products/detail/murata-electronics/BLM15PX121SN1D/4421095",
+    "note": "120 Ω at 100 MHz, DC resistance 55 mΩ (maximum), rated 2 A"
    }
   },
   {
    "ref": "R106",
    "name": "PI_REG",
-   "value": "+5V > +5V_R_PGA pass r=0.1",
+   "value": "+5V > +5V_R_PGA pass",
    "source": {
-    "kind": "assumption",
-    "note": "shunt 0.1 Ω, resistance = component value"
+    "kind": "design",
+    "document": "part description in the board file",
+    "note": "Panasonic ERJ-2BSFR10X, 100 mΩ ±1 %, 0.167 W"
    }
   },
   {
@@ -338,10 +375,11 @@
   {
    "ref": "R90",
    "name": "PI_REG",
-   "value": "+5V3 > +5V3_R_CP pass r=0.1",
+   "value": "+5V3 > +5V3_R_CP pass",
    "source": {
-    "kind": "assumption",
-    "note": "shunt 0.1 Ω, resistance = component value"
+    "kind": "design",
+    "document": "part description in the board file",
+    "note": "Panasonic ERJ-2BSFR10X, 100 mΩ ±1 %, 0.167 W"
    }
   },
   {
@@ -356,10 +394,12 @@
   {
    "ref": "R91",
    "name": "PI_REG",
-   "value": "-5V_R@-5V > -5V pass r=0.05",
+   "value": "-5V_R@-5V > -5V pass",
    "source": {
-    "kind": "estimate",
-    "note": "ferrite 120 Ω, DC resistance estimated"
+    "kind": "datasheet",
+    "document": "Murata BLM15PX121SN1D (Digi-Key product data)",
+    "url": "https://www.digikey.com/en/products/detail/murata-electronics/BLM15PX121SN1D/4421095",
+    "note": "120 Ω at 100 MHz, DC resistance 55 mΩ (maximum), rated 2 A"
    }
   },
   {
@@ -693,10 +733,12 @@
   {
    "ref": "FB12",
    "name": "PI_REG",
-   "value": "+1V8 > Net-(U18H-VCCADC_0) pass r=0.05",
+   "value": "+1V8 > Net-(U18H-VCCADC_0) pass",
    "source": {
-    "kind": "estimate",
-    "note": "ferrite 120 Ω at 100 MHz feeding the FPGA's XADC supply VCCADC from +1V8, DC resistance estimated (as FB13)"
+    "kind": "datasheet",
+    "document": "Murata BLM15PX121SN1D (Digi-Key product data)",
+    "url": "https://www.digikey.com/en/products/detail/murata-electronics/BLM15PX121SN1D/4421095",
+    "note": "120 Ω at 100 MHz, DC resistance 55 mΩ (maximum), rated 2 A; feeds the FPGA's XADC supply VCCADC"
    }
   },
   {
@@ -773,6 +815,301 @@
     "document": "Microchip MCP4728 data sheet DS22187E, Electrical Characteristics, page 3",
     "url": "https://www.microchip.com/content/dam/mchp/documents/OTH/ProductDocuments/DataSheets/22187E.pdf",
     "note": "IDD 800 µA typical with all 4 channels in normal mode (1400 µA maximum at 5.5 V)"
+   }
+  },
+  {
+   "ref": "R42",
+   "name": "PI_SERIES",
+   "value": "r=10m p=0.25W",
+   "source": {
+    "kind": "datasheet",
+    "document": "Susumu RL0816T-R010-F (Digi-Key product data)",
+    "url": "https://www.digikey.co.uk/en/products/detail/susumu/RL0816T-R010-F/2734782",
+    "note": "10 mΩ ±1 %, 0.25 W"
+   }
+  },
+  {
+   "ref": "R116",
+   "name": "PI_SERIES",
+   "value": "r=10m p=0.25W",
+   "source": {
+    "kind": "datasheet",
+    "document": "Susumu RL0816T-R010-F (Digi-Key product data)",
+    "url": "https://www.digikey.co.uk/en/products/detail/susumu/RL0816T-R010-F/2734782",
+    "note": "10 mΩ ±1 %, 0.25 W"
+   }
+  },
+  {
+   "ref": "FB13",
+   "name": "PI_SERIES",
+   "value": "z100=120 rdc=55m irated=2A",
+   "source": {
+    "kind": "datasheet",
+    "document": "Murata BLM15PX121SN1D (Digi-Key product data)",
+    "url": "https://www.digikey.com/en/products/detail/murata-electronics/BLM15PX121SN1D/4421095",
+    "note": "120 Ω at 100 MHz, DC resistance 55 mΩ (maximum), rated 2 A"
+   }
+  },
+  {
+   "ref": "R120",
+   "name": "PI_SERIES",
+   "value": "r=10m p=0.25W",
+   "source": {
+    "kind": "datasheet",
+    "document": "Susumu RL0816T-R010-F (Digi-Key product data)",
+    "url": "https://www.digikey.co.uk/en/products/detail/susumu/RL0816T-R010-F/2734782",
+    "note": "10 mΩ ±1 %, 0.25 W"
+   }
+  },
+  {
+   "ref": "R123",
+   "name": "PI_SERIES",
+   "value": "r=10m p=0.25W",
+   "source": {
+    "kind": "datasheet",
+    "document": "Susumu RL0816T-R010-F (Digi-Key product data)",
+    "url": "https://www.digikey.co.uk/en/products/detail/susumu/RL0816T-R010-F/2734782",
+    "note": "10 mΩ ±1 %, 0.25 W"
+   }
+  },
+  {
+   "ref": "R126",
+   "name": "PI_SERIES",
+   "value": "r=10m p=0.25W",
+   "source": {
+    "kind": "datasheet",
+    "document": "Susumu RL0816T-R010-F (Digi-Key product data)",
+    "url": "https://www.digikey.co.uk/en/products/detail/susumu/RL0816T-R010-F/2734782",
+    "note": "10 mΩ ±1 %, 0.25 W"
+   }
+  },
+  {
+   "ref": "R97",
+   "name": "PI_SERIES",
+   "value": "r=10m p=0.25W",
+   "source": {
+    "kind": "datasheet",
+    "document": "Susumu RL0816T-R010-F (Digi-Key product data)",
+    "url": "https://www.digikey.co.uk/en/products/detail/susumu/RL0816T-R010-F/2734782",
+    "note": "10 mΩ ±1 %, 0.25 W"
+   }
+  },
+  {
+   "ref": "FB1",
+   "name": "PI_SERIES",
+   "value": "z100=120 rdc=55m irated=2A",
+   "source": {
+    "kind": "datasheet",
+    "document": "Murata BLM15PX121SN1D (Digi-Key product data)",
+    "url": "https://www.digikey.com/en/products/detail/murata-electronics/BLM15PX121SN1D/4421095",
+    "note": "120 Ω at 100 MHz, DC resistance 55 mΩ (maximum), rated 2 A"
+   }
+  },
+  {
+   "ref": "FB2",
+   "name": "PI_SERIES",
+   "value": "z100=120 rdc=55m irated=2A",
+   "source": {
+    "kind": "datasheet",
+    "document": "Murata BLM15PX121SN1D (Digi-Key product data)",
+    "url": "https://www.digikey.com/en/products/detail/murata-electronics/BLM15PX121SN1D/4421095",
+    "note": "120 Ω at 100 MHz, DC resistance 55 mΩ (maximum), rated 2 A"
+   }
+  },
+  {
+   "ref": "FB3",
+   "name": "PI_SERIES",
+   "value": "z100=120 rdc=55m irated=2A",
+   "source": {
+    "kind": "datasheet",
+    "document": "Murata BLM15PX121SN1D (Digi-Key product data)",
+    "url": "https://www.digikey.com/en/products/detail/murata-electronics/BLM15PX121SN1D/4421095",
+    "note": "120 Ω at 100 MHz, DC resistance 55 mΩ (maximum), rated 2 A"
+   }
+  },
+  {
+   "ref": "R57",
+   "name": "PI_SERIES",
+   "value": "r=10m p=0.25W",
+   "source": {
+    "kind": "datasheet",
+    "document": "Susumu RL0816T-R010-F (Digi-Key product data)",
+    "url": "https://www.digikey.co.uk/en/products/detail/susumu/RL0816T-R010-F/2734782",
+    "note": "10 mΩ ±1 %, 0.25 W"
+   }
+  },
+  {
+   "ref": "R89",
+   "name": "PI_SERIES",
+   "value": "r=10m p=0.25W",
+   "source": {
+    "kind": "datasheet",
+    "document": "Susumu RL0816T-R010-F (Digi-Key product data)",
+    "url": "https://www.digikey.co.uk/en/products/detail/susumu/RL0816T-R010-F/2734782",
+    "note": "10 mΩ ±1 %, 0.25 W"
+   }
+  },
+  {
+   "ref": "R14",
+   "name": "PI_SERIES",
+   "value": "r=10m p=0.25W",
+   "source": {
+    "kind": "datasheet",
+    "document": "Susumu RL0816T-R010-F (Digi-Key product data)",
+    "url": "https://www.digikey.co.uk/en/products/detail/susumu/RL0816T-R010-F/2734782",
+    "note": "10 mΩ ±1 %, 0.25 W"
+   }
+  },
+  {
+   "ref": "R98",
+   "name": "PI_SERIES",
+   "value": "r=10m p=0.25W",
+   "source": {
+    "kind": "datasheet",
+    "document": "Susumu RL0816T-R010-F (Digi-Key product data)",
+    "url": "https://www.digikey.co.uk/en/products/detail/susumu/RL0816T-R010-F/2734782",
+    "note": "10 mΩ ±1 %, 0.25 W"
+   }
+  },
+  {
+   "ref": "FB1000_1",
+   "name": "PI_SERIES",
+   "value": "z100=120 rdc=55m irated=2A",
+   "source": {
+    "kind": "datasheet",
+    "document": "Murata BLM15PX121SN1D (Digi-Key product data)",
+    "url": "https://www.digikey.com/en/products/detail/murata-electronics/BLM15PX121SN1D/4421095",
+    "note": "120 Ω at 100 MHz, DC resistance 55 mΩ (maximum), rated 2 A"
+   }
+  },
+  {
+   "ref": "FB1000_2",
+   "name": "PI_SERIES",
+   "value": "z100=120 rdc=55m irated=2A",
+   "source": {
+    "kind": "datasheet",
+    "document": "Murata BLM15PX121SN1D (Digi-Key product data)",
+    "url": "https://www.digikey.com/en/products/detail/murata-electronics/BLM15PX121SN1D/4421095",
+    "note": "120 Ω at 100 MHz, DC resistance 55 mΩ (maximum), rated 2 A"
+   }
+  },
+  {
+   "ref": "FB1000_3",
+   "name": "PI_SERIES",
+   "value": "z100=120 rdc=55m irated=2A",
+   "source": {
+    "kind": "datasheet",
+    "document": "Murata BLM15PX121SN1D (Digi-Key product data)",
+    "url": "https://www.digikey.com/en/products/detail/murata-electronics/BLM15PX121SN1D/4421095",
+    "note": "120 Ω at 100 MHz, DC resistance 55 mΩ (maximum), rated 2 A"
+   }
+  },
+  {
+   "ref": "FB1000_4",
+   "name": "PI_SERIES",
+   "value": "z100=120 rdc=55m irated=2A",
+   "source": {
+    "kind": "datasheet",
+    "document": "Murata BLM15PX121SN1D (Digi-Key product data)",
+    "url": "https://www.digikey.com/en/products/detail/murata-electronics/BLM15PX121SN1D/4421095",
+    "note": "120 Ω at 100 MHz, DC resistance 55 mΩ (maximum), rated 2 A"
+   }
+  },
+  {
+   "ref": "R106",
+   "name": "PI_SERIES",
+   "value": "r=0.1 p=0.167W",
+   "source": {
+    "kind": "design",
+    "document": "part description in the board file",
+    "note": "Panasonic ERJ-2BSFR10X, 100 mΩ ±1 %, 0.167 W"
+   }
+  },
+  {
+   "ref": "R90",
+   "name": "PI_SERIES",
+   "value": "r=0.1 p=0.167W",
+   "source": {
+    "kind": "design",
+    "document": "part description in the board file",
+    "note": "Panasonic ERJ-2BSFR10X, 100 mΩ ±1 %, 0.167 W"
+   }
+  },
+  {
+   "ref": "R91",
+   "name": "PI_SERIES",
+   "value": "z100=120 rdc=55m irated=2A",
+   "source": {
+    "kind": "datasheet",
+    "document": "Murata BLM15PX121SN1D (Digi-Key product data)",
+    "url": "https://www.digikey.com/en/products/detail/murata-electronics/BLM15PX121SN1D/4421095",
+    "note": "120 Ω at 100 MHz, DC resistance 55 mΩ (maximum), rated 2 A"
+   }
+  },
+  {
+   "ref": "FB12",
+   "name": "PI_SERIES",
+   "value": "z100=120 rdc=55m irated=2A",
+   "source": {
+    "kind": "datasheet",
+    "document": "Murata BLM15PX121SN1D (Digi-Key product data)",
+    "url": "https://www.digikey.com/en/products/detail/murata-electronics/BLM15PX121SN1D/4421095",
+    "note": "120 Ω at 100 MHz, DC resistance 55 mΩ (maximum), rated 2 A"
+   }
+  },
+  {
+   "ref": "L1",
+   "name": "PI_SERIES",
+   "value": "l=1u dcr=32m isat=6.5A irms=5.5A",
+   "source": {
+    "kind": "datasheet",
+    "document": "Bourns SRP3212 series datasheet, Electrical Specifications",
+    "url": "https://www.mouser.com/pdfDocs/BournsSRP3212_Datasheetnew.pdf",
+    "note": "SRP3212-1R0M: 1 µH, DC resistance 32 mΩ (maximum), Irms 5.5 A and Isat 6.5 A (typical)"
+   }
+  },
+  {
+   "ref": "L2",
+   "name": "PI_SERIES",
+   "value": "l=1u dcr=32m isat=6.5A irms=5.5A",
+   "source": {
+    "kind": "datasheet",
+    "document": "Bourns SRP3212 series datasheet, Electrical Specifications",
+    "url": "https://www.mouser.com/pdfDocs/BournsSRP3212_Datasheetnew.pdf",
+    "note": "SRP3212-1R0M: 1 µH, DC resistance 32 mΩ (maximum), Irms 5.5 A and Isat 6.5 A (typical)"
+   }
+  },
+  {
+   "ref": "L3",
+   "name": "PI_SERIES",
+   "value": "l=1u dcr=32m isat=6.5A irms=5.5A",
+   "source": {
+    "kind": "datasheet",
+    "document": "Bourns SRP3212 series datasheet, Electrical Specifications",
+    "url": "https://www.mouser.com/pdfDocs/BournsSRP3212_Datasheetnew.pdf",
+    "note": "SRP3212-1R0M: 1 µH, DC resistance 32 mΩ (maximum), Irms 5.5 A and Isat 6.5 A (typical)"
+   }
+  },
+  {
+   "ref": "L4",
+   "name": "PI_SERIES",
+   "value": "l=1u dcr=32m isat=6.5A irms=5.5A",
+   "source": {
+    "kind": "datasheet",
+    "document": "Bourns SRP3212 series datasheet, Electrical Specifications",
+    "url": "https://www.mouser.com/pdfDocs/BournsSRP3212_Datasheetnew.pdf",
+    "note": "SRP3212-1R0M: 1 µH, DC resistance 32 mΩ (maximum), Irms 5.5 A and Isat 6.5 A (typical)"
+   }
+  },
+  {
+   "ref": "L5",
+   "name": "PI_SERIES",
+   "value": "l=1u dcr=32m isat=6.5A irms=5.5A",
+   "source": {
+    "kind": "datasheet",
+    "document": "Bourns SRP3212 series datasheet, Electrical Specifications",
+    "url": "https://www.mouser.com/pdfDocs/BournsSRP3212_Datasheetnew.pdf",
+    "note": "SRP3212-1R0M: 1 µH, DC resistance 32 mΩ (maximum), Irms 5.5 A and Isat 6.5 A (typical)"
    }
   }
  ],

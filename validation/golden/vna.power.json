@@ -142,7 +142,9 @@
     "kind": "pass",
     "loss_w": 0.0,
     "overload": false,
-    "part": "SSM3J338R"
+    "part": "SSM3J338R",
+    "r_from": "PI_SERIES",
+    "r_ohm": 0.0202
    },
    {
     "efficiency": null,
@@ -272,9 +274,11 @@
     "i_out": 0.22345,
     "id": "L4",
     "kind": "pass",
-    "loss_w": 0.0024965,
+    "loss_w": 0.00104853,
     "overload": false,
-    "part": "2.2uH (SRN5040-2R2Y)"
+    "part": "2.2uH (SRN5040-2R2Y)",
+    "r_from": "PI_SERIES",
+    "r_ohm": 0.021
    },
    {
     "efficiency": null,
@@ -564,11 +568,400 @@
    }
   ],
   "input_w": 5.57821,
-  "loads_w": 3.76321,
-  "losses_w": 1.815
+  "loads_w": 3.76466,
+  "losses_w": 1.81355,
+  "ratings": [
+   {
+    "element": "L26",
+    "key": "irated",
+    "limit": 0.5,
+    "ref": "L26",
+    "status": "ok",
+    "text": "",
+    "value": 0.0002
+   },
+   {
+    "element": "L6",
+    "key": "irated",
+    "limit": 0.5,
+    "ref": "L6",
+    "status": "note",
+    "text": "L6: 29 % of its rated current – above about 20 % a bead's impedance falls noticeably (Analog Devices, Analog Dialogue 50-1); the PDN uses its impedance without DC bias (not derated)",
+    "value": 0.14615
+   },
+   {
+    "element": "L59",
+    "key": "irated",
+    "limit": 0.5,
+    "ref": "L59",
+    "status": "ok",
+    "text": "",
+    "value": 0.07
+   },
+   {
+    "element": "L56",
+    "key": "irated",
+    "limit": 0.5,
+    "ref": "L56",
+    "status": "ok",
+    "text": "",
+    "value": 0.00114
+   },
+   {
+    "element": "L10",
+    "key": "irated",
+    "limit": 0.5,
+    "ref": "L10",
+    "status": "ok",
+    "text": "",
+    "value": 0.0176
+   },
+   {
+    "element": "L65",
+    "key": "irated",
+    "limit": 0.5,
+    "ref": "L65",
+    "status": "ok",
+    "text": "",
+    "value": 0.02
+   },
+   {
+    "element": "L55",
+    "key": "irated",
+    "limit": 0.5,
+    "ref": "L55",
+    "status": "ok",
+    "text": "",
+    "value": 0.06
+   },
+   {
+    "element": "IC1",
+    "key": "isat",
+    "limit": 4.6,
+    "ref": "L1",
+    "status": "ok",
+    "text": "",
+    "value": 0.927164
+   },
+   {
+    "element": "IC1",
+    "key": "irms",
+    "limit": 3.5,
+    "ref": "L1",
+    "status": "ok",
+    "text": "",
+    "value": 0.927164
+   },
+   {
+    "element": "IC1",
+    "key": "isat",
+    "limit": 4.6,
+    "ref": "L5",
+    "status": "ok",
+    "text": "",
+    "value": 0.67992
+   },
+   {
+    "element": "IC1",
+    "key": "irms",
+    "limit": 3.5,
+    "ref": "L5",
+    "status": "ok",
+    "text": "",
+    "value": 0.67992
+   },
+   {
+    "element": "Q1",
+    "key": "irated",
+    "limit": 6.0,
+    "ref": "Q1",
+    "status": "ok",
+    "text": "",
+    "value": 0.0
+   },
+   {
+    "element": "L57",
+    "key": "irated",
+    "limit": 0.5,
+    "ref": "L57",
+    "status": "ok",
+    "text": "",
+    "value": 0.0134
+   },
+   {
+    "element": "L64",
+    "key": "irated",
+    "limit": 0.5,
+    "ref": "L64",
+    "status": "ok",
+    "text": "",
+    "value": 0.02
+   },
+   {
+    "element": "L7",
+    "key": "irated",
+    "limit": 0.5,
+    "ref": "L7",
+    "status": "note",
+    "text": "L7: 29 % of its rated current – above about 20 % a bead's impedance falls noticeably (Analog Devices, Analog Dialogue 50-1); the PDN uses its impedance without DC bias (not derated)",
+    "value": 0.14615
+   },
+   {
+    "element": "L21",
+    "key": "irated",
+    "limit": 0.5,
+    "ref": "L21",
+    "status": "ok",
+    "text": "",
+    "value": 0.0002
+   },
+   {
+    "element": "L54",
+    "key": "irated",
+    "limit": 0.5,
+    "ref": "L54",
+    "status": "ok",
+    "text": "",
+    "value": 0.07
+   },
+   {
+    "element": "L27",
+    "key": "irated",
+    "limit": 0.5,
+    "ref": "L27",
+    "status": "ok",
+    "text": "",
+    "value": 0.0002
+   },
+   {
+    "element": "L29",
+    "key": "irated",
+    "limit": 0.5,
+    "ref": "L29",
+    "status": "ok",
+    "text": "",
+    "value": 0.05
+   },
+   {
+    "element": "L25",
+    "key": "irated",
+    "limit": 0.5,
+    "ref": "L25",
+    "status": "ok",
+    "text": "",
+    "value": 0.0002
+   },
+   {
+    "element": "L4",
+    "key": "isat",
+    "limit": 4.6,
+    "ref": "L4",
+    "status": "ok",
+    "text": "",
+    "value": 0.22345
+   },
+   {
+    "element": "L4",
+    "key": "irms",
+    "limit": 3.5,
+    "ref": "L4",
+    "status": "ok",
+    "text": "",
+    "value": 0.22345
+   },
+   {
+    "element": "L28",
+    "key": "irated",
+    "limit": 0.5,
+    "ref": "L28",
+    "status": "ok",
+    "text": "",
+    "value": 0.07
+   },
+   {
+    "element": "L16",
+    "key": "irated",
+    "limit": 0.5,
+    "ref": "L16",
+    "status": "ok",
+    "text": "",
+    "value": 0.06
+   },
+   {
+    "element": "L12",
+    "key": "irated",
+    "limit": 0.5,
+    "ref": "L12",
+    "status": "ok",
+    "text": "",
+    "value": 0.0134
+   },
+   {
+    "element": "L13",
+    "key": "irated",
+    "limit": 0.5,
+    "ref": "L13",
+    "status": "ok",
+    "text": "",
+    "value": 0.00161
+   },
+   {
+    "element": "L17",
+    "key": "irated",
+    "limit": 0.5,
+    "ref": "L17",
+    "status": "ok",
+    "text": "",
+    "value": 0.07
+   },
+   {
+    "element": "L58",
+    "key": "irated",
+    "limit": 0.5,
+    "ref": "L58",
+    "status": "ok",
+    "text": "",
+    "value": 0.00161
+   },
+   {
+    "element": "L20",
+    "key": "irated",
+    "limit": 0.5,
+    "ref": "L20",
+    "status": "ok",
+    "text": "",
+    "value": 0.05013
+   },
+   {
+    "element": "L8",
+    "key": "irated",
+    "limit": 0.5,
+    "ref": "L8",
+    "status": "note",
+    "text": "L8: 29 % of its rated current – above about 20 % a bead's impedance falls noticeably (Analog Devices, Analog Dialogue 50-1); the PDN uses its impedance without DC bias (not derated)",
+    "value": 0.14615
+   },
+   {
+    "element": "L62",
+    "key": "irated",
+    "limit": 0.5,
+    "ref": "L62",
+    "status": "ok",
+    "text": "",
+    "value": 0.00114
+   },
+   {
+    "element": "L22",
+    "key": "irated",
+    "limit": 0.5,
+    "ref": "L22",
+    "status": "ok",
+    "text": "",
+    "value": 0.00018
+   },
+   {
+    "element": "L63",
+    "key": "irated",
+    "limit": 0.5,
+    "ref": "L63",
+    "status": "ok",
+    "text": "",
+    "value": 0.00161
+   },
+   {
+    "element": "L23",
+    "key": "irated",
+    "limit": 0.5,
+    "ref": "L23",
+    "status": "ok",
+    "text": "",
+    "value": 0.055
+   },
+   {
+    "element": "L19",
+    "key": "irated",
+    "limit": 0.5,
+    "ref": "L19",
+    "status": "ok",
+    "text": "",
+    "value": 0.07
+   },
+   {
+    "element": "IC2.1",
+    "key": "isat",
+    "limit": 4.6,
+    "ref": "L2",
+    "status": "ok",
+    "text": "",
+    "value": 0.08
+   },
+   {
+    "element": "IC2.1",
+    "key": "irms",
+    "limit": 3.5,
+    "ref": "L2",
+    "status": "ok",
+    "text": "",
+    "value": 0.08
+   },
+   {
+    "element": "IC2.2",
+    "key": "isat",
+    "limit": 4.6,
+    "ref": "L3",
+    "status": "ok",
+    "text": "",
+    "value": 0.22345
+   },
+   {
+    "element": "IC2.2",
+    "key": "irms",
+    "limit": 3.5,
+    "ref": "L3",
+    "status": "ok",
+    "text": "",
+    "value": 0.22345
+   },
+   {
+    "element": "L61",
+    "key": "irated",
+    "limit": 0.5,
+    "ref": "L61",
+    "status": "ok",
+    "text": "",
+    "value": 0.0134
+   },
+   {
+    "element": "L9",
+    "key": "irated",
+    "limit": 0.5,
+    "ref": "L9",
+    "status": "note",
+    "text": "L9: 48 % of its rated current – above about 20 % a bead's impedance falls noticeably (Analog Devices, Analog Dialogue 50-1); the PDN uses its impedance without DC bias (not derated)",
+    "value": 0.24027
+   },
+   {
+    "element": "L15",
+    "key": "irated",
+    "limit": 0.5,
+    "ref": "L15",
+    "status": "ok",
+    "text": "",
+    "value": 0.00114
+   },
+   {
+    "element": "L60",
+    "key": "irated",
+    "limit": 0.5,
+    "ref": "L60",
+    "status": "ok",
+    "text": "",
+    "value": 0.06
+   }
+  ]
  },
  "config": {
-  "entries": 120,
+  "entries": 126,
   "errors": [],
   "ok": true,
   "warnings": []
@@ -843,77 +1236,77 @@
    {
     "from": "rail:/Power Supply/VREG3V3_SWL",
     "to": "load:IC10",
-    "w": 0.0656405
+    "w": 0.0657702
    },
    {
     "from": "rail:/Power Supply/VREG3V3_SWL",
     "to": "load:IC13",
-    "w": 0.000657752
+    "w": 0.000659048
    },
    {
     "from": "rail:/Power Supply/VREG3V3_SWL",
     "to": "load:IC14",
-    "w": 0.000591978
+    "w": 0.000593144
    },
    {
     "from": "rail:/Power Supply/VREG3V3_SWL",
     "to": "load:IC15",
-    "w": 0.179857
+    "w": 0.180213
    },
    {
     "from": "rail:/Power Supply/VREG3V3_SWL",
     "to": "load:IC16",
-    "w": 0.000657752
+    "w": 0.000659048
    },
    {
     "from": "rail:/Power Supply/VREG3V3_SWL",
     "to": "load:IC17",
-    "w": 0.000657752
+    "w": 0.000659048
    },
    {
     "from": "rail:/Power Supply/VREG3V3_SWL",
     "to": "load:IC18",
-    "w": 0.000657752
+    "w": 0.000659048
    },
    {
     "from": "rail:/Power Supply/VREG3V3_SWL",
     "to": "load:IC21",
-    "w": 0.0656405
+    "w": 0.0657702
    },
    {
     "from": "rail:/Power Supply/VREG3V3_SWL",
     "to": "load:IC26",
-    "w": 0.00095376
+    "w": 0.000955639
    },
    {
     "from": "rail:/Power Supply/VREG3V3_SWL",
     "to": "load:IC31",
-    "w": 0.00095376
+    "w": 0.000955639
    },
    {
     "from": "rail:/Power Supply/VREG3V3_SWL",
     "to": "load:IC35",
-    "w": 0.00095376
+    "w": 0.000955639
    },
    {
     "from": "rail:/Power Supply/VREG3V3_SWL",
     "to": "load:IC37",
-    "w": 0.0986648
+    "w": 0.0988592
    },
    {
     "from": "rail:/Power Supply/VREG3V3_SWL",
     "to": "load:IC7",
-    "w": 0.146576
+    "w": 0.146865
    },
    {
     "from": "rail:/Power Supply/VREG3V3_SWL",
     "to": "load:U1",
-    "w": 0.00657765
+    "w": 0.00659062
    },
    {
     "from": "rail:/Power Supply/VREG3V3_SWL",
     "to": "load:U2",
-    "w": 0.164441
+    "w": 0.164765
    },
    {
     "from": "rail:/Power Supply/VREG3V3_SWL",
@@ -923,7 +1316,7 @@
    {
     "from": "rail:/Power Supply/VREG3V3_SWL",
     "to": "loss:pass",
-    "w": 0.00390238
+    "w": 0.00245441
    },
    {
     "from": "rail:/Power Supply/VREG5V{slash}1",
@@ -1622,19 +2015,19 @@
     "role": "regulator"
    },
    {
-    "heat_w": 0.459125,
+    "heat_w": 0.459254,
     "part": "MAX2871",
     "ref": "IC21",
     "role": "load"
    },
    {
-    "heat_w": 0.459122,
+    "heat_w": 0.459252,
     "part": "MAX2871",
     "ref": "IC10",
     "role": "load"
    },
    {
-    "heat_w": 0.260441,
+    "heat_w": 0.260765,
     "part": "XC6SLX9-TQG144 (XC6SLX9-2TQG144)",
     "ref": "U2",
     "role": "load"
@@ -1646,7 +2039,7 @@
     "role": "regulator"
    },
    {
-    "heat_w": 0.179857,
+    "heat_w": 0.180213,
     "part": "TRF37A73",
     "ref": "IC15",
     "role": "load"
@@ -1670,7 +2063,7 @@
     "role": "regulator"
    },
    {
-    "heat_w": 0.146576,
+    "heat_w": 0.146865,
     "part": "SI5351C",
     "ref": "IC7",
     "role": "load"
@@ -1694,7 +2087,7 @@
     "role": "regulator"
    },
    {
-    "heat_w": 0.0986648,
+    "heat_w": 0.0988592,
     "part": "STM32G431CB",
     "ref": "IC37",
     "role": "load"
@@ -2127,7 +2520,7 @@
      ],
      "net": "+3V3",
      "regulators": [],
-     "voltage": 3.28787
+     "voltage": 3.29435
     },
     {
      "c_total_uf": 0.09,
@@ -2137,7 +2530,7 @@
      ],
      "net": "/Attenuator Amp Switches/3V3_P2_SWITCH",
      "regulators": [],
-     "voltage": 3.27839
+     "voltage": 3.28487
     },
     {
      "c_total_uf": 0.18,
@@ -2147,7 +2540,7 @@
      ],
      "net": "/2.LO + Ref Clock/3V3_CLKGEN",
      "regulators": [],
-     "voltage": 3.27608
+     "voltage": 3.28256
     },
     {
      "c_total_uf": 0.18,
@@ -2157,7 +2550,7 @@
      ],
      "net": "/1.LO/3V3_LO1_3",
      "regulators": [],
-     "voltage": 3.27337
+     "voltage": 3.27985
     },
     {
      "c_total_uf": 0.18,
@@ -2167,7 +2560,7 @@
      ],
      "net": "/HF Source/3V3_SRC_3",
      "regulators": [],
-     "voltage": 3.27682
+     "voltage": 3.2833
     },
     {
      "c_total_uf": 0.09,
@@ -2177,7 +2570,7 @@
      ],
      "net": "/Attenuator Amp Switches/3V3_HBLB_SWITCH",
      "regulators": [],
-     "voltage": 3.28097
+     "voltage": 3.28745
     },
     {
      "c_total_uf": 0.09,
@@ -2187,7 +2580,7 @@
      ],
      "net": "/Attenuator Amp Switches/3V3_P1_SWITCH",
      "regulators": [],
-     "voltage": 3.28178
+     "voltage": 3.28826
     },
     {
      "c_total_uf": 0.09,
@@ -2197,7 +2590,7 @@
      ],
      "net": "/Attenuator Amp Switches/3V3_P12_SWITCH",
      "regulators": [],
-     "voltage": 3.2784
+     "voltage": 3.28488
     },
     {
      "c_total_uf": 16.04,
@@ -2215,7 +2608,7 @@
      "ics": [],
      "net": "FPGA_M1",
      "regulators": [],
-     "voltage": 3.28787
+     "voltage": 3.29435
     },
     {
      "c_total_uf": 0.09,
@@ -2225,7 +2618,7 @@
      ],
      "net": "/Attenuator Amp Switches/3V3_HBLB_ATT",
      "regulators": [],
-     "voltage": 3.28027
+     "voltage": 3.28675
     },
     {
      "c_total_uf": 0.18,
@@ -2235,7 +2628,7 @@
      ],
      "net": "/Attenuator Amp Switches/3V3_HBLB_AMP",
      "regulators": [],
-     "voltage": 3.25967
+     "voltage": 3.26615
     },
     {
      "c_total_uf": 0.0,
@@ -2251,7 +2644,7 @@
      "ics": [],
      "net": "/Attenuator Amp Switches/RF_HBLB_AMP",
      "regulators": [],
-     "voltage": 3.28787
+     "voltage": 3.29435
     }
    ],
    "domain_ends": [
@@ -2268,9 +2661,9 @@
      "anti_resonances": [
       {
        "above_target": false,
-       "between": "filter resonance of L26 (bead, 0.96 µH below its peak) with the 18µF on this net; regulator inductance against the capacitors; lowest series resonance: C14 8.03µF (series resonance 0.5 MHz)",
+       "between": "filter resonance of L26 (bead, 0.96 µH below its peak) with the 18µF on this net; regulator inductance against the capacitors; lowest series resonance: C14 8.02µF (series resonance 0.5 MHz)",
        "hz": 25118.9,
-       "z_ohm": 2.03009
+       "z_ohm": 3.4758
       }
      ],
      "capacitors_most_effective": [
@@ -2286,14 +2679,14 @@
        "l_path_nh": 0.501,
        "l_total_nh": 0.851,
        "ref": "C219",
-       "srf_mhz": 18.25
+       "srf_mhz": 18.26
       },
       {
        "dist_mm": 15.2,
        "l_path_nh": 0.643,
        "l_total_nh": 0.993,
        "ref": "C215",
-       "srf_mhz": 16.89
+       "srf_mhz": 16.9
       },
       {
        "dist_mm": 14.9,
@@ -2337,15 +2730,15 @@
      "pins": 17,
      "recommendations": [],
      "target_fmax_hz": 100000000.0,
-     "target_ohm": 3.94545,
+     "target_ohm": 3.95322,
      "target_source": "3 % ripple at a 50 % step of 50 mA (estimate)",
      "z_ohm": {
-      "100M": 0.102711,
-      "100k": 0.16672,
-      "10M": 0.0145732,
-      "10k": 0.287112,
+      "100M": 0.10271,
+      "100k": 0.166637,
+      "10M": 0.0145828,
+      "10k": 0.257758,
       "1G": 1.10621,
-      "1M": 0.174114
+      "1M": 0.17414
      }
     },
     {
@@ -2353,21 +2746,21 @@
      "anti_resonances": [
       {
        "above_target": false,
-       "between": "filter resonance of L26 (bead, 0.96 µH below its peak) with the 18µF on this net; regulator inductance against the capacitors; lowest series resonance: C14 8.03µF (series resonance 0.8 MHz)",
+       "between": "filter resonance of L26 (bead, 0.96 µH below its peak) with the 18µF on this net; regulator inductance against the capacitors; lowest series resonance: C14 8.02µF (series resonance 0.8 MHz)",
        "hz": 25118.9,
-       "z_ohm": 1.90628
+       "z_ohm": 3.35641
       },
       {
        "above_target": false,
        "between": "between C169 89nF (series resonance 3.7 MHz) and C210 89nF (series resonance 4.1 MHz)",
        "hz": 3981070.0,
-       "z_ohm": 0.165195
+       "z_ohm": 0.165179
       },
       {
        "above_target": false,
        "between": "between C209 89nF (series resonance 6.3 MHz) and C208 89nF (series resonance 10.6 MHz)",
        "hz": 7943280.0,
-       "z_ohm": 0.127662
+       "z_ohm": 0.127697
       }
      ],
      "capacitors_most_effective": [
@@ -2376,7 +2769,7 @@
        "l_path_nh": 0.405,
        "l_total_nh": 0.755,
        "ref": "C207",
-       "srf_mhz": 19.37
+       "srf_mhz": 19.38
       },
       {
        "dist_mm": 7.0,
@@ -2434,15 +2827,15 @@
      "pins": 6,
      "recommendations": [],
      "target_fmax_hz": 100000000.0,
-     "target_ohm": 6.57574,
+     "target_ohm": 6.5887,
      "target_source": "3 % ripple at a 50 % step of 30 mA (estimate)",
      "z_ohm": {
-      "100M": 0.310114,
-      "100k": 0.0896963,
-      "10M": 0.0525398,
-      "10k": 0.190587,
-      "1G": 3.22181,
-      "1M": 0.0279068
+      "100M": 0.310112,
+      "100k": 0.089727,
+      "10M": 0.0525811,
+      "10k": 0.176769,
+      "1G": 3.2218,
+      "1M": 0.0279042
      }
     },
     {
@@ -2450,15 +2843,15 @@
      "anti_resonances": [
       {
        "above_target": false,
-       "between": "filter resonance of L26 (bead, 0.96 µH below its peak) with the 18µF on this net; regulator inductance against the capacitors; lowest series resonance: C14 8.03µF (series resonance 0.4 MHz)",
+       "between": "filter resonance of L26 (bead, 0.96 µH below its peak) with the 18µF on this net; regulator inductance against the capacitors; lowest series resonance: C14 8.02µF (series resonance 0.4 MHz)",
        "hz": 25118.9,
-       "z_ohm": 2.11643
+       "z_ohm": 3.55874
       },
       {
        "above_target": false,
        "between": "between C217 89nF (series resonance 5.2 MHz) and C201 89nF (series resonance 17.6 MHz)",
        "hz": 6309570.0,
-       "z_ohm": 0.637148
+       "z_ohm": 0.637531
       }
      ],
      "capacitors_most_effective": [
@@ -2516,7 +2909,7 @@
        "l_path_nh": 11.624,
        "l_total_nh": 11.974,
        "ref": "C221",
-       "srf_mhz": 4.86
+       "srf_mhz": 4.87
       }
      ],
      "current_a": 0.00029,
@@ -2525,15 +2918,15 @@
      "pins": 2,
      "recommendations": [],
      "target_fmax_hz": 100000000.0,
-     "target_ohm": 680.249,
+     "target_ohm": 681.59,
      "target_source": "3 % ripple at a 50 % step of 0 mA (estimate)",
      "z_ohm": {
-      "100M": 0.549616,
-      "100k": 0.246936,
-      "10M": 0.179361,
-      "10k": 0.368948,
+      "100M": 0.549611,
+      "100k": 0.246833,
+      "10M": 0.179465,
+      "10k": 0.335425,
       "1G": 5.69798,
-      "1M": 0.251211
+      "1M": 0.251253
      }
     },
     {
@@ -2541,15 +2934,15 @@
      "anti_resonances": [
       {
        "above_target": false,
-       "between": "filter resonance of L26 (bead, 0.96 µH below its peak) with the 18µF on this net; regulator inductance against the capacitors; lowest series resonance: C15 8.03µF (series resonance 0.4 MHz)",
+       "between": "filter resonance of L26 (bead, 0.96 µH below its peak) with the 18µF on this net; regulator inductance against the capacitors; lowest series resonance: C15 8.02µF (series resonance 0.4 MHz)",
        "hz": 25118.9,
-       "z_ohm": 2.07216
+       "z_ohm": 3.51656
       },
       {
        "above_target": false,
        "between": "between C207 89nF (series resonance 3.6 MHz) and C169 89nF (series resonance 14.7 MHz)",
        "hz": 3981070.0,
-       "z_ohm": 0.915782
+       "z_ohm": 0.916058
       }
      ],
      "capacitors_most_effective": [
@@ -2572,7 +2965,7 @@
        "l_path_nh": 17.523,
        "l_total_nh": 18.323,
        "ref": "C15",
-       "srf_mhz": 0.41
+       "srf_mhz": 0.42
       },
       {
        "dist_mm": 45.8,
@@ -2616,15 +3009,15 @@
      "pins": 2,
      "recommendations": [],
      "target_fmax_hz": 100000000.0,
-     "target_ohm": 680.249,
+     "target_ohm": 681.59,
      "target_source": "3 % ripple at a 50 % step of 0 mA (estimate)",
      "z_ohm": {
-      "100M": 0.802572,
-      "100k": 0.213146,
-      "10M": 0.125714,
-      "10k": 0.323363,
-      "1G": 8.43889,
-      "1M": 0.233272
+      "100M": 0.802567,
+      "100k": 0.213058,
+      "10M": 0.125788,
+      "10k": 0.291521,
+      "1G": 8.43888,
+      "1M": 0.233267
      }
     },
     {
@@ -2632,21 +3025,21 @@
      "anti_resonances": [
       {
        "above_target": false,
-       "between": "filter resonance of L26 (bead, 0.96 µH below its peak) with the 18µF on this net; regulator inductance against the capacitors; lowest series resonance: C14 8.03µF (series resonance 0.6 MHz)",
+       "between": "filter resonance of L26 (bead, 0.96 µH below its peak) with the 18µF on this net; regulator inductance against the capacitors; lowest series resonance: C14 8.02µF (series resonance 0.6 MHz)",
        "hz": 25118.9,
-       "z_ohm": 1.95067
+       "z_ohm": 3.39933
       },
       {
        "above_target": false,
        "between": "between C210 89nF (series resonance 3.8 MHz) and C221 89nF (series resonance 4.0 MHz)",
        "hz": 3981070.0,
-       "z_ohm": 0.400779
+       "z_ohm": 0.400736
       },
       {
        "above_target": false,
        "between": "between C206 89nF (series resonance 7.1 MHz) and C209 89nF (series resonance 18.7 MHz)",
        "hz": 7943280.0,
-       "z_ohm": 0.357674
+       "z_ohm": 0.357709
       }
      ],
      "capacitors_most_effective": [
@@ -2683,7 +3076,7 @@
        "l_path_nh": 8.421,
        "l_total_nh": 9.221,
        "ref": "C15",
-       "srf_mhz": 0.58
+       "srf_mhz": 0.59
       },
       {
        "dist_mm": 22.1,
@@ -2713,15 +3106,15 @@
      "pins": 3,
      "recommendations": [],
      "target_fmax_hz": 100000000.0,
-     "target_ohm": 98.6361,
+     "target_ohm": 98.8305,
      "target_source": "3 % ripple at a 50 % step of 2 mA (estimate)",
      "z_ohm": {
-      "100M": 0.4321,
-      "100k": 0.107232,
-      "10M": 0.202504,
-      "10k": 0.220505,
+      "100M": 0.432096,
+      "100k": 0.107203,
+      "10M": 0.20265,
+      "10k": 0.199103,
       "1G": 4.75758,
-      "1M": 0.0886907
+      "1M": 0.0886883
      }
     },
     {
@@ -2729,21 +3122,21 @@
      "anti_resonances": [
       {
        "above_target": false,
-       "between": "filter resonance of L26 (bead, 0.96 µH below its peak) with the 18µF on this net; regulator inductance against the capacitors; lowest series resonance: C15 8.03µF (series resonance 0.4 MHz)",
+       "between": "filter resonance of L26 (bead, 0.96 µH below its peak) with the 18µF on this net; regulator inductance against the capacitors; lowest series resonance: C15 8.02µF (series resonance 0.4 MHz)",
        "hz": 25118.9,
-       "z_ohm": 2.1508
+       "z_ohm": 3.59145
       },
       {
        "above_target": false,
        "between": "between C201 89nF (series resonance 2.4 MHz) and C210 89nF (series resonance 2.6 MHz)",
        "hz": 2511890.0,
-       "z_ohm": 0.623143
+       "z_ohm": 0.62331
       },
       {
        "above_target": false,
        "between": "between C29 89nF (series resonance 5.8 MHz) and C31 89nF (series resonance 11.0 MHz)",
        "hz": 7943280.0,
-       "z_ohm": 0.188134
+       "z_ohm": 0.188039
       }
      ],
      "capacitors_most_effective": [
@@ -2780,7 +3173,7 @@
        "l_path_nh": 28.307,
        "l_total_nh": 28.657,
        "ref": "C207",
-       "srf_mhz": 3.14
+       "srf_mhz": 3.15
       },
       {
        "dist_mm": 49.2,
@@ -2810,15 +3203,15 @@
      "pins": 1,
      "recommendations": [],
      "target_fmax_hz": 100000000.0,
-     "target_ohm": 7.30638,
+     "target_ohm": 7.32078,
      "target_source": "3 % ripple at a 50 % step of 27 mA (estimate)",
      "z_ohm": {
       "100M": 1.41498,
-      "100k": 0.284989,
-      "10M": 0.165127,
-      "10k": 0.401314,
+      "100k": 0.284887,
+      "10M": 0.165301,
+      "10k": 0.366688,
       "1G": 15.1653,
-      "1M": 0.336596
+      "1M": 0.336586
      }
     },
     {
@@ -2826,15 +3219,15 @@
      "anti_resonances": [
       {
        "above_target": false,
-       "between": "filter resonance of L26 (bead, 0.96 µH below its peak) with the 18µF on this net; regulator inductance against the capacitors; lowest series resonance: C14 8.03µF (series resonance 0.3 MHz)",
+       "between": "filter resonance of L26 (bead, 0.96 µH below its peak) with the 18µF on this net; regulator inductance against the capacitors; lowest series resonance: C14 8.02µF (series resonance 0.3 MHz)",
        "hz": 25118.9,
-       "z_ohm": 2.11925
+       "z_ohm": 3.56144
       },
       {
        "above_target": false,
        "between": "between C217 89nF (series resonance 4.9 MHz) and C211 89nF (series resonance 5.2 MHz)",
        "hz": 5011870.0,
-       "z_ohm": 0.644309
+       "z_ohm": 0.64429
       }
      ],
      "capacitors_most_effective": [
@@ -2901,15 +3294,15 @@
      "pins": 2,
      "recommendations": [],
      "target_fmax_hz": 100000000.0,
-     "target_ohm": 680.249,
+     "target_ohm": 681.59,
      "target_source": "3 % ripple at a 50 % step of 0 mA (estimate)",
      "z_ohm": {
       "100M": 1.02693,
-      "100k": 0.249643,
-      "10M": 0.128486,
-      "10k": 0.371762,
+      "100k": 0.24954,
+      "10M": 0.128579,
+      "10k": 0.338147,
       "1G": 10.4102,
-      "1M": 0.26056
+      "1M": 0.260606
      }
     },
     {
@@ -2919,13 +3312,13 @@
        "above_target": false,
        "between": "regulator inductance against the capacitors; lowest series resonance: C77 89nF (series resonance 14.7 MHz)",
        "hz": 25118.9,
-       "z_ohm": 2.8492
+       "z_ohm": 4.24839
       },
       {
        "above_target": false,
        "between": "filter resonance of L26 (bead, 0.96 µH below its peak) with the 89nF on this net; regulator inductance against the capacitors; lowest series resonance: C77 89nF (series resonance 14.7 MHz)",
        "hz": 501187.0,
-       "z_ohm": 10.9983
+       "z_ohm": 10.9937
       }
      ],
      "capacitors_most_effective": [
@@ -2943,15 +3336,15 @@
      "pins": 1,
      "recommendations": [],
      "target_fmax_hz": 100000000.0,
-     "target_ohm": 983.516,
+     "target_ohm": 985.46,
      "target_source": "3 % ripple at a 50 % step of 0 mA (estimate)",
      "z_ohm": {
-      "100M": 0.806032,
-      "100k": 1.18437,
-      "10M": 0.100986,
-      "10k": 1.16152,
+      "100M": 0.806027,
+      "100k": 1.18423,
+      "10M": 0.101041,
+      "10k": 1.12267,
       "1G": 8.29979,
-      "1M": 2.42718
+      "1M": 2.42825
      }
     },
     {
@@ -2961,13 +3354,13 @@
        "above_target": false,
        "between": "regulator inductance against the capacitors; lowest series resonance: C32 89nF (series resonance 13.8 MHz)",
        "hz": 25118.9,
-       "z_ohm": 2.43271
+       "z_ohm": 3.85767
       },
       {
        "above_target": false,
        "between": "filter resonance of L10 (bead, 0.96 µH below its peak) with the 179nF on this net; regulator inductance against the capacitors; lowest series resonance: C32 89nF (series resonance 13.8 MHz)",
        "hz": 398107.0,
-       "z_ohm": 9.23211
+       "z_ohm": 9.23893
       }
      ],
      "capacitors_most_effective": [
@@ -2983,7 +3376,7 @@
        "l_path_nh": 1.136,
        "l_total_nh": 1.486,
        "ref": "C32",
-       "srf_mhz": 13.8
+       "srf_mhz": 13.81
       }
      ],
      "current_a": 0.0176,
@@ -2992,15 +3385,15 @@
      "pins": 4,
      "recommendations": [],
      "target_fmax_hz": 100000000.0,
-     "target_ohm": 11.1685,
+     "target_ohm": 11.1906,
      "target_source": "3 % ripple at a 50 % step of 18 mA (estimate)",
      "z_ohm": {
-      "100M": 0.460688,
-      "100k": 0.834969,
-      "10M": 0.045113,
-      "10k": 0.726194,
+      "100M": 0.460685,
+      "100k": 0.83482,
+      "10M": 0.0451398,
+      "10k": 0.689184,
       "1G": 4.88018,
-      "1M": 1.03336
+      "1M": 1.03375
      }
     },
     {
@@ -3010,13 +3403,13 @@
        "above_target": false,
        "between": "regulator inductance against the capacitors; lowest series resonance: C84 89nF (series resonance 13.4 MHz)",
        "hz": 25118.9,
-       "z_ohm": 2.62004
+       "z_ohm": 4.03686
       },
       {
        "above_target": false,
        "between": "filter resonance of L65 (bead, 0.96 µH below its peak) with the 179nF on this net; regulator inductance against the capacitors; lowest series resonance: C84 89nF (series resonance 13.4 MHz)",
        "hz": 398107.0,
-       "z_ohm": 7.345
+       "z_ohm": 7.34973
       }
      ],
      "capacitors_most_effective": [
@@ -3025,7 +3418,7 @@
        "l_path_nh": 1.098,
        "l_total_nh": 1.448,
        "ref": "C83",
-       "srf_mhz": 13.98
+       "srf_mhz": 13.99
       },
       {
        "dist_mm": 2.8,
@@ -3041,15 +3434,15 @@
      "pins": 2,
      "recommendations": [],
      "target_fmax_hz": 100000000.0,
-     "target_ohm": 9.8201,
+     "target_ohm": 9.83954,
      "target_source": "3 % ripple at a 50 % step of 20 mA (estimate)",
      "z_ohm": {
-      "100M": 0.49162,
-      "100k": 1.00479,
-      "10M": 0.0422839,
-      "10k": 0.91459,
+      "100M": 0.491618,
+      "100k": 1.00463,
+      "10M": 0.0423104,
+      "10k": 0.876454,
       "1G": 5.06556,
-      "1M": 1.02954
+      "1M": 1.02992
      }
     },
     {
@@ -3064,13 +3457,13 @@
        "above_target": false,
        "between": "regulator inductance against the capacitors; lowest series resonance: C54 89nF (series resonance 12.5 MHz)",
        "hz": 25118.9,
-       "z_ohm": 2.29595
+       "z_ohm": 3.72677
       },
       {
        "above_target": true,
        "between": "filter resonance of L64 (bead, 0.96 µH below its peak) with the 179nF on this net; regulator inductance against the capacitors; lowest series resonance: C54 89nF (series resonance 12.5 MHz)",
        "hz": 398107.0,
-       "z_ohm": 11.0973
+       "z_ohm": 11.1064
       }
      ],
      "capacitors_most_effective": [
@@ -3097,8 +3490,8 @@
       {
        "count": 1,
        "hz": [
-        182005.0,
-        1638050.0
+        182134.0,
+        1639200.0
        ],
        "note": "32µF effective each at 3.3 V (DC bias, rating 6.3 V assumed), series resonance 0.5 MHz at that distance",
        "package": "1206",
@@ -3107,15 +3500,15 @@
       }
      ],
      "target_fmax_hz": 100000000.0,
-     "target_ohm": 9.83045,
+     "target_ohm": 9.84989,
      "target_source": "3 % ripple at a 50 % step of 20 mA (estimate)",
      "z_ohm": {
-      "100M": 0.587162,
-      "100k": 0.728913,
-      "10M": 0.0336769,
-      "10k": 0.590493,
+      "100M": 0.587159,
+      "100k": 0.72877,
+      "10M": 0.0337014,
+      "10k": 0.554983,
       "1G": 6.00611,
-      "1M": 1.03446
+      "1M": 1.03485
      }
     },
     {
@@ -3125,13 +3518,13 @@
        "above_target": false,
        "between": "regulator inductance against the capacitors; lowest series resonance: C69 89nF (series resonance 11.3 MHz)",
        "hz": 25118.9,
-       "z_ohm": 2.42828
+       "z_ohm": 3.84603
       },
       {
        "above_target": false,
        "between": "filter resonance of L21 (bead, 0.96 µH below its peak) with the 89nF on this net; regulator inductance against the capacitors; lowest series resonance: C69 89nF (series resonance 11.3 MHz)",
        "hz": 501187.0,
-       "z_ohm": 14.1649
+       "z_ohm": 14.1529
       }
      ],
      "capacitors_most_effective": [
@@ -3149,15 +3542,15 @@
      "pins": 1,
      "recommendations": [],
      "target_fmax_hz": 100000000.0,
-     "target_ohm": 984.292,
+     "target_ohm": 986.236,
      "target_source": "3 % ripple at a 50 % step of 0 mA (estimate)",
      "z_ohm": {
-      "100M": 1.36641,
-      "100k": 0.806344,
-      "10M": 0.0544782,
-      "10k": 0.733539,
+      "100M": 1.3664,
+      "100k": 0.806219,
+      "10M": 0.0545207,
+      "10k": 0.696528,
       "1G": 13.9338,
-      "1M": 2.47505
+      "1M": 2.47618
      }
     },
     {
@@ -3167,13 +3560,13 @@
        "above_target": false,
        "between": "regulator inductance against the capacitors; lowest series resonance: C76 89nF (series resonance 9.5 MHz)",
        "hz": 25118.9,
-       "z_ohm": 2.64335
+       "z_ohm": 4.05213
       },
       {
        "above_target": false,
        "between": "filter resonance of L27 (bead, 0.96 µH below its peak) with the 89nF on this net; regulator inductance against the capacitors; lowest series resonance: C76 89nF (series resonance 9.5 MHz)",
        "hz": 501187.0,
-       "z_ohm": 12.0183
+       "z_ohm": 12.0159
       }
      ],
      "capacitors_most_effective": [
@@ -3182,7 +3575,7 @@
        "l_path_nh": 2.806,
        "l_total_nh": 3.156,
        "ref": "C76",
-       "srf_mhz": 9.47
+       "srf_mhz": 9.48
       }
      ],
      "current_a": 0.0002,
@@ -3191,15 +3584,15 @@
      "pins": 1,
      "recommendations": [],
      "target_fmax_hz": 100000000.0,
-     "target_ohm": 984.535,
+     "target_ohm": 986.479,
      "target_source": "3 % ripple at a 50 % step of 0 mA (estimate)",
      "z_ohm": {
-      "100M": 1.96665,
-      "100k": 1.01459,
-      "10M": 0.0472073,
-      "10k": 0.951138,
+      "100M": 1.96664,
+      "100k": 1.01446,
+      "10M": 0.0471831,
+      "10k": 0.912952,
       "1G": 20.02,
-      "1M": 2.44641
+      "1M": 2.4475
      }
     },
     {
@@ -3209,13 +3602,13 @@
        "above_target": false,
        "between": "regulator inductance against the capacitors; lowest series resonance: C75 89nF (series resonance 14.2 MHz)",
        "hz": 25118.9,
-       "z_ohm": 2.76395
+       "z_ohm": 4.16667
       },
       {
        "above_target": false,
        "between": "filter resonance of L25 (bead, 0.96 µH below its peak) with the 89nF on this net; regulator inductance against the capacitors; lowest series resonance: C75 89nF (series resonance 14.2 MHz)",
        "hz": 501187.0,
-       "z_ohm": 11.6797
+       "z_ohm": 11.6737
       }
      ],
      "capacitors_most_effective": [
@@ -3233,15 +3626,15 @@
      "pins": 1,
      "recommendations": [],
      "target_fmax_hz": 100000000.0,
-     "target_ohm": 983.519,
+     "target_ohm": 985.463,
      "target_source": "3 % ripple at a 50 % step of 0 mA (estimate)",
      "z_ohm": {
-      "100M": 0.867807,
-      "100k": 1.10235,
-      "10M": 0.0953971,
-      "10k": 1.07498,
+      "100M": 0.867801,
+      "100k": 1.10222,
+      "10M": 0.0954514,
+      "10k": 1.03636,
       "1G": 8.88995,
-      "1M": 2.43723
+      "1M": 2.43832
      }
     },
     {
@@ -3251,13 +3644,13 @@
        "above_target": false,
        "between": "regulator inductance against the capacitors; lowest series resonance: C70 89nF (series resonance 10.8 MHz)",
        "hz": 25118.9,
-       "z_ohm": 2.47321
+       "z_ohm": 3.88875
       },
       {
        "above_target": false,
        "between": "filter resonance of L22 (bead, 0.96 µH below its peak) with the 89nF on this net; regulator inductance against the capacitors; lowest series resonance: C70 89nF (series resonance 10.8 MHz)",
        "hz": 501187.0,
-       "z_ohm": 13.878
+       "z_ohm": 13.8662
       }
      ],
      "capacitors_most_effective": [
@@ -3275,19 +3668,23 @@
      "pins": 2,
      "recommendations": [],
      "target_fmax_hz": 100000000.0,
-     "target_ohm": 1093.42,
+     "target_ohm": 1095.58,
      "target_source": "3 % ripple at a 50 % step of 0 mA (estimate)",
      "z_ohm": {
-      "100M": 1.52012,
-      "100k": 0.840607,
-      "10M": 0.0460736,
-      "10k": 0.779697,
+      "100M": 1.52011,
+      "100k": 0.840482,
+      "10M": 0.0461047,
+      "10k": 0.742361,
       "1G": 16.4833,
-      "1M": 2.46755
+      "1M": 2.46867
      }
     },
     {
      "above_target_hz": [
+      [
+       25118.9,
+       25118.9
+      ],
       [
        316228.0,
        501187.0
@@ -3295,16 +3692,16 @@
      ],
      "anti_resonances": [
       {
-       "above_target": false,
-       "between": "regulator inductance against the capacitors; lowest series resonance: C73 90nF (series resonance 9.7 MHz)",
+       "above_target": true,
+       "between": "regulator inductance against the capacitors; lowest series resonance: C73 89nF (series resonance 9.7 MHz)",
        "hz": 25118.9,
-       "z_ohm": 2.5435
+       "z_ohm": 3.96194
       },
       {
        "above_target": true,
-       "between": "filter resonance of L23 (bead, 0.96 µH below its peak) with the 179nF on this net; regulator inductance against the capacitors; lowest series resonance: C73 90nF (series resonance 9.7 MHz)",
+       "between": "filter resonance of L23 (bead, 0.96 µH below its peak) with the 179nF on this net; regulator inductance against the capacitors; lowest series resonance: C73 89nF (series resonance 9.7 MHz)",
        "hz": 398107.0,
-       "z_ohm": 8.15124
+       "z_ohm": 8.15438
       }
      ],
      "capacitors_most_effective": [
@@ -3313,14 +3710,14 @@
        "l_path_nh": 1.15,
        "l_total_nh": 1.5,
        "ref": "C72",
-       "srf_mhz": 13.73
+       "srf_mhz": 13.74
       },
       {
        "dist_mm": 2.7,
        "l_path_nh": 2.648,
        "l_total_nh": 2.998,
        "ref": "C73",
-       "srf_mhz": 9.71
+       "srf_mhz": 9.72
       }
      ],
      "current_a": 0.055,
@@ -3331,8 +3728,8 @@
       {
        "count": 1,
        "hz": [
-        181667.0,
-        1635000.0
+        181795.0,
+        1636150.0
        ],
        "note": "32µF effective each at 3.3 V (DC bias, rating 6.3 V assumed), series resonance 0.5 MHz at that distance",
        "package": "1206",
@@ -3341,15 +3738,15 @@
       }
      ],
      "target_fmax_hz": 100000000.0,
-     "target_ohm": 3.556,
+     "target_ohm": 3.56307,
      "target_source": "3 % ripple at a 50 % step of 55 mA (estimate)",
      "z_ohm": {
-      "100M": 0.895537,
-      "100k": 0.922568,
-      "10M": 0.0375699,
-      "10k": 0.84327,
-      "1G": 9.14246,
-      "1M": 1.02474
+      "100M": 0.895533,
+      "100k": 0.922425,
+      "10M": 0.0375446,
+      "10k": 0.805555,
+      "1G": 9.14245,
+      "1M": 1.02513
      }
     }
    ],
@@ -3464,10 +3861,10 @@
      "kind": "inductor",
      "l_nh": 2200.0,
      "lp_nh": null,
-     "r_ohm": 0.05,
+     "r_ohm": 0.021,
      "ref": "L4",
      "rp_ohm": null,
-     "source": "PI_REG pass",
+     "source": "PI_SERIES",
      "to": "/Power Supply/VREG3V3_SWL",
      "value": "2.2uH",
      "z_100mhz_ohm": 1382.3
@@ -3544,7 +3941,7 @@
    ]
   },
   "rail": "+3V3",
-  "target_ohm": 0.882848,
+  "target_ohm": 0.884588,
   "warnings": [
    "rail without a plane over ground: no plane capacitance, spreading inductance over traces roughly estimated"
   ],
@@ -4435,7 +4832,7 @@
     "plated_holes": 0,
     "plated_holes_over_capacity": 0
    },
-   "voltage": 3.28787,
+   "voltage": 3.29435,
    "warnings": []
   },
   {
@@ -4511,7 +4908,7 @@
     "plated_holes": 0,
     "plated_holes_over_capacity": 0
    },
-   "voltage": 3.27839,
+   "voltage": 3.28487,
    "warnings": []
   },
   {
@@ -4651,7 +5048,7 @@
     "plated_holes": 0,
     "plated_holes_over_capacity": 0
    },
-   "voltage": 3.25967,
+   "voltage": 3.26615,
    "warnings": []
   },
   {
@@ -5014,7 +5411,7 @@
     "plated_holes": 0,
     "plated_holes_over_capacity": 0
    },
-   "voltage": 3.27608,
+   "voltage": 3.28256,
    "warnings": []
   },
   {
@@ -5084,7 +5481,7 @@
     "plated_holes": 0,
     "plated_holes_over_capacity": 0
    },
-   "voltage": 3.27337,
+   "voltage": 3.27985,
    "warnings": []
   },
   {
@@ -5154,7 +5551,7 @@
     "plated_holes": 0,
     "plated_holes_over_capacity": 0
    },
-   "voltage": 3.27682,
+   "voltage": 3.2833,
    "warnings": []
   },
   {
@@ -5173,7 +5570,7 @@
     "plated_holes": 0,
     "plated_holes_over_capacity": 0
    },
-   "voltage": 3.28097,
+   "voltage": 3.28745,
    "warnings": []
   },
   {
@@ -5192,7 +5589,7 @@
     "plated_holes": 0,
     "plated_holes_over_capacity": 0
    },
-   "voltage": 3.28178,
+   "voltage": 3.28826,
    "warnings": []
   },
   {
@@ -5211,7 +5608,7 @@
     "plated_holes": 0,
     "plated_holes_over_capacity": 0
    },
-   "voltage": 3.2784,
+   "voltage": 3.28488,
    "warnings": []
   },
   {
@@ -5419,7 +5816,7 @@
     "plated_holes": 0,
     "plated_holes_over_capacity": 0
    },
-   "voltage": 3.28027,
+   "voltage": 3.28675,
    "warnings": []
   },
   {
@@ -7271,8 +7668,8 @@
     "id": "L26",
     "kind": "pass",
     "rail": "+3V3",
-    "v_pins": 3.27845,
-    "v_rail": 3.28883
+    "v_pins": 3.28493,
+    "v_rail": 3.29531
    },
    {
     "headroom_v": null,
@@ -7287,8 +7684,8 @@
     "id": "L11",
     "kind": "pass",
     "rail": "/Attenuator Amp Switches/3V3_HBLB_AMP",
-    "v_pins": 3.25967,
-    "v_rail": 3.27013
+    "v_pins": 3.26615,
+    "v_rail": 3.27661
    },
    {
     "headroom_v": null,
@@ -7311,16 +7708,16 @@
     "id": "L10",
     "kind": "pass",
     "rail": "+3V3",
-    "v_pins": 3.28207,
-    "v_rail": 3.28883
+    "v_pins": 3.28855,
+    "v_rail": 3.29531
    },
    {
     "headroom_v": null,
     "id": "L65",
     "kind": "pass",
     "rail": "+3V3",
-    "v_pins": 3.28017,
-    "v_rail": 3.28883
+    "v_pins": 3.28665,
+    "v_rail": 3.29531
    },
    {
     "headroom_v": null,
@@ -7359,8 +7756,8 @@
     "id": "L64",
     "kind": "pass",
     "rail": "+3V3",
-    "v_pins": 3.28362,
-    "v_rail": 3.28883
+    "v_pins": 3.2901,
+    "v_rail": 3.29531
    },
    {
     "headroom_v": null,
@@ -7385,8 +7782,8 @@
     "id": "L21",
     "kind": "pass",
     "rail": "+3V3",
-    "v_pins": 3.28104,
-    "v_rail": 3.28883
+    "v_pins": 3.28752,
+    "v_rail": 3.29531
    },
    {
     "headroom_v": null,
@@ -7401,8 +7798,8 @@
     "id": "L27",
     "kind": "pass",
     "rail": "+3V3",
-    "v_pins": 3.28185,
-    "v_rail": 3.28883
+    "v_pins": 3.28833,
+    "v_rail": 3.29531
    },
    {
     "headroom": "no dropout data",
@@ -7426,8 +7823,8 @@
     "id": "L25",
     "kind": "pass",
     "rail": "+3V3",
-    "v_pins": 3.27847,
-    "v_rail": 3.28883
+    "v_pins": 3.28495,
+    "v_rail": 3.29531
    },
    {
     "headroom_v": null,
@@ -7540,7 +7937,8 @@
     "v_rail": 4.95031
    },
    {
-    "headroom": "no dropout data",
+    "dropout_v": 0.0525,
+    "headroom": "ok",
     "headroom_v": 1.61752,
     "id": "IC8",
     "kind": "ldo",
@@ -7562,8 +7960,8 @@
     "id": "L22",
     "kind": "pass",
     "rail": "+3V3",
-    "v_pins": 3.28033,
-    "v_rail": 3.28883
+    "v_pins": 3.28681,
+    "v_rail": 3.29531
    },
    {
     "headroom_v": null,
@@ -7578,8 +7976,8 @@
     "id": "L23",
     "kind": "pass",
     "rail": "+3V3",
-    "v_pins": 3.27837,
-    "v_rail": 3.28883
+    "v_pins": 3.28485,
+    "v_rail": 3.29531
    },
    {
     "headroom_v": null,
@@ -7632,7 +8030,8 @@
     "v_rail": 5.0
    },
    {
-    "headroom": "no dropout data",
+    "dropout_v": 0.0525,
+    "headroom": "ok",
     "headroom_v": 1.61429,
     "id": "IC19",
     "kind": "ldo",
@@ -7660,7 +8059,7 @@
   "loads": [
    {
     "current_a": 0.0002,
-    "drop_mv": 21.6031,
+    "drop_mv": 15.1231,
     "parts": [
      {
       "drop_mv": 0.955928,
@@ -7668,7 +8067,7 @@
       "name": "/Power Supply/VREG3V3_SWL"
      },
      {
-      "drop_mv": 11.1725,
+      "drop_mv": 4.69245,
       "kind": "pass",
       "name": "L4"
      },
@@ -7691,7 +8090,7 @@
     "rail": "/Attenuator Amp Switches/3V3_P12_SWITCH",
     "ref": "IC16",
     "source": "IC2.2",
-    "v_pins": 3.2784,
+    "v_pins": 3.28488,
     "v_source": 3.3
    },
    {
@@ -7712,7 +8111,7 @@
    },
    {
     "current_a": 0.05,
-    "drop_mv": 19.571,
+    "drop_mv": 13.0909,
     "parts": [
      {
       "drop_mv": 0.955928,
@@ -7720,7 +8119,7 @@
       "name": "/Power Supply/VREG3V3_SWL"
      },
      {
-      "drop_mv": 11.1725,
+      "drop_mv": 4.69245,
       "kind": "pass",
       "name": "L4"
      },
@@ -7733,7 +8132,7 @@
     "rail": "+3V3",
     "ref": "U2",
     "source": "IC2.2",
-    "v_pins": 3.28043,
+    "v_pins": 3.28691,
     "v_source": 3.3
    },
    {
@@ -7862,7 +8261,7 @@
    },
    {
     "current_a": 0.02,
-    "drop_mv": 26.887,
+    "drop_mv": 20.4069,
     "parts": [
      {
       "drop_mv": 0.955928,
@@ -7870,7 +8269,7 @@
       "name": "/Power Supply/VREG3V3_SWL"
      },
      {
-      "drop_mv": 11.1725,
+      "drop_mv": 4.69245,
       "kind": "pass",
       "name": "L4"
      },
@@ -7893,12 +8292,12 @@
     "rail": "/1.LO/3V3_LO1_3",
     "ref": "IC21",
     "source": "IC2.2",
-    "v_pins": 3.27311,
+    "v_pins": 3.27959,
     "v_source": 3.3
    },
    {
     "current_a": 0.00018,
-    "drop_mv": 19.7307,
+    "drop_mv": 13.2506,
     "parts": [
      {
       "drop_mv": 0.955928,
@@ -7906,7 +8305,7 @@
       "name": "/Power Supply/VREG3V3_SWL"
      },
      {
-      "drop_mv": 11.1725,
+      "drop_mv": 4.69245,
       "kind": "pass",
       "name": "L4"
      },
@@ -7929,7 +8328,7 @@
     "rail": "/Attenuator Amp Switches/3V3_HBLB_ATT",
     "ref": "IC14",
     "source": "IC2.2",
-    "v_pins": 3.28027,
+    "v_pins": 3.28675,
     "v_source": 3.3
    },
    {
@@ -7970,7 +8369,7 @@
    },
    {
     "current_a": 0.03,
-    "drop_mv": 14.3635,
+    "drop_mv": 7.88349,
     "parts": [
      {
       "drop_mv": 0.955928,
@@ -7978,7 +8377,7 @@
       "name": "/Power Supply/VREG3V3_SWL"
      },
      {
-      "drop_mv": 11.1725,
+      "drop_mv": 4.69245,
       "kind": "pass",
       "name": "L4"
      },
@@ -7991,7 +8390,7 @@
     "rail": "+3V3",
     "ref": "IC37",
     "source": "IC2.2",
-    "v_pins": 3.28564,
+    "v_pins": 3.29212,
     "v_source": 3.3
    },
    {
@@ -8048,7 +8447,7 @@
    },
    {
     "current_a": 0.02,
-    "drop_mv": 23.4386,
+    "drop_mv": 16.9586,
     "parts": [
      {
       "drop_mv": 0.955928,
@@ -8056,7 +8455,7 @@
       "name": "/Power Supply/VREG3V3_SWL"
      },
      {
-      "drop_mv": 11.1725,
+      "drop_mv": 4.69245,
       "kind": "pass",
       "name": "L4"
      },
@@ -8079,7 +8478,7 @@
     "rail": "/HF Source/3V3_SRC_3",
     "ref": "IC10",
     "source": "IC2.2",
-    "v_pins": 3.27656,
+    "v_pins": 3.28304,
     "v_source": 3.3
    },
    {
@@ -8100,7 +8499,7 @@
    },
    {
     "current_a": 0.00029,
-    "drop_mv": 18.1297,
+    "drop_mv": 11.6497,
     "parts": [
      {
       "drop_mv": 0.955928,
@@ -8108,7 +8507,7 @@
       "name": "/Power Supply/VREG3V3_SWL"
      },
      {
-      "drop_mv": 11.1725,
+      "drop_mv": 4.69245,
       "kind": "pass",
       "name": "L4"
      },
@@ -8121,12 +8520,12 @@
     "rail": "+3V3",
     "ref": "IC35",
     "source": "IC2.2",
-    "v_pins": 3.28187,
+    "v_pins": 3.28835,
     "v_source": 3.3
    },
    {
     "current_a": 0.0002,
-    "drop_mv": 19.0262,
+    "drop_mv": 12.5462,
     "parts": [
      {
       "drop_mv": 0.955928,
@@ -8134,7 +8533,7 @@
       "name": "/Power Supply/VREG3V3_SWL"
      },
      {
-      "drop_mv": 11.1725,
+      "drop_mv": 4.69245,
       "kind": "pass",
       "name": "L4"
      },
@@ -8157,7 +8556,7 @@
     "rail": "/Attenuator Amp Switches/3V3_HBLB_SWITCH",
     "ref": "IC13",
     "source": "IC2.2",
-    "v_pins": 3.28097,
+    "v_pins": 3.28745,
     "v_source": 3.3
    },
    {
@@ -8430,7 +8829,7 @@
    },
    {
     "current_a": 0.00029,
-    "drop_mv": 12.3501,
+    "drop_mv": 5.87007,
     "parts": [
      {
       "drop_mv": 0.955928,
@@ -8438,7 +8837,7 @@
       "name": "/Power Supply/VREG3V3_SWL"
      },
      {
-      "drop_mv": 11.1725,
+      "drop_mv": 4.69245,
       "kind": "pass",
       "name": "L4"
      },
@@ -8451,7 +8850,7 @@
     "rail": "+3V3",
     "ref": "IC31",
     "source": "IC2.2",
-    "v_pins": 3.28765,
+    "v_pins": 3.29413,
     "v_source": 3.3
    },
    {
@@ -8554,7 +8953,7 @@
    },
    {
     "current_a": 0.002,
-    "drop_mv": 14.3582,
+    "drop_mv": 7.87818,
     "parts": [
      {
       "drop_mv": 0.955928,
@@ -8562,7 +8961,7 @@
       "name": "/Power Supply/VREG3V3_SWL"
      },
      {
-      "drop_mv": 11.1725,
+      "drop_mv": 4.69245,
       "kind": "pass",
       "name": "L4"
      },
@@ -8575,12 +8974,12 @@
     "rail": "+3V3",
     "ref": "U1",
     "source": "IC2.2",
-    "v_pins": 3.28564,
+    "v_pins": 3.29212,
     "v_source": 3.3
    },
    {
     "current_a": 0.055,
-    "drop_mv": 40.6905,
+    "drop_mv": 34.2105,
     "parts": [
      {
       "drop_mv": 0.955928,
@@ -8588,7 +8987,7 @@
       "name": "/Power Supply/VREG3V3_SWL"
      },
      {
-      "drop_mv": 11.1725,
+      "drop_mv": 4.69245,
       "kind": "pass",
       "name": "L4"
      },
@@ -8611,7 +9010,7 @@
     "rail": "/Attenuator Amp Switches/3V3_HBLB_AMP",
     "ref": "IC15",
     "source": "IC2.2",
-    "v_pins": 3.25931,
+    "v_pins": 3.26579,
     "v_source": 3.3
    },
    {
@@ -8642,7 +9041,7 @@
    },
    {
     "current_a": 0.0002,
-    "drop_mv": 18.2195,
+    "drop_mv": 11.7395,
     "parts": [
      {
       "drop_mv": 0.955928,
@@ -8650,7 +9049,7 @@
       "name": "/Power Supply/VREG3V3_SWL"
      },
      {
-      "drop_mv": 11.1725,
+      "drop_mv": 4.69245,
       "kind": "pass",
       "name": "L4"
      },
@@ -8673,12 +9072,12 @@
     "rail": "/Attenuator Amp Switches/3V3_P1_SWITCH",
     "ref": "IC18",
     "source": "IC2.2",
-    "v_pins": 3.28178,
+    "v_pins": 3.28826,
     "v_source": 3.3
    },
    {
     "current_a": 0.0002,
-    "drop_mv": 21.615,
+    "drop_mv": 15.1349,
     "parts": [
      {
       "drop_mv": 0.955928,
@@ -8686,7 +9085,7 @@
       "name": "/Power Supply/VREG3V3_SWL"
      },
      {
-      "drop_mv": 11.1725,
+      "drop_mv": 4.69245,
       "kind": "pass",
       "name": "L4"
      },
@@ -8709,12 +9108,12 @@
     "rail": "/Attenuator Amp Switches/3V3_P2_SWITCH",
     "ref": "IC17",
     "source": "IC2.2",
-    "v_pins": 3.27839,
+    "v_pins": 3.28487,
     "v_source": 3.3
    },
    {
     "current_a": 0.027,
-    "drop_mv": 18.9611,
+    "drop_mv": 12.4811,
     "parts": [
      {
       "drop_mv": 0.955928,
@@ -8722,7 +9121,7 @@
       "name": "/Power Supply/VREG3V3_SWL"
      },
      {
-      "drop_mv": 11.1725,
+      "drop_mv": 4.69245,
       "kind": "pass",
       "name": "L4"
      },
@@ -8735,12 +9134,12 @@
     "rail": "+3V3",
     "ref": "IC7",
     "source": "IC2.2",
-    "v_pins": 3.28104,
+    "v_pins": 3.28752,
     "v_source": 3.3
    },
    {
     "current_a": 0.0176,
-    "drop_mv": 24.3594,
+    "drop_mv": 17.8794,
     "parts": [
      {
       "drop_mv": 0.955928,
@@ -8748,7 +9147,7 @@
       "name": "/Power Supply/VREG3V3_SWL"
      },
      {
-      "drop_mv": 11.1725,
+      "drop_mv": 4.69245,
       "kind": "pass",
       "name": "L4"
      },
@@ -8771,7 +9170,7 @@
     "rail": "/2.LO + Ref Clock/3V3_CLKGEN",
     "ref": "IC7",
     "source": "IC2.2",
-    "v_pins": 3.27564,
+    "v_pins": 3.28212,
     "v_source": 3.3
    },
    {
@@ -8792,7 +9191,7 @@
    },
    {
     "current_a": 0.00029,
-    "drop_mv": 18.8563,
+    "drop_mv": 12.3762,
     "parts": [
      {
       "drop_mv": 0.955928,
@@ -8800,7 +9199,7 @@
       "name": "/Power Supply/VREG3V3_SWL"
      },
      {
-      "drop_mv": 11.1725,
+      "drop_mv": 4.69245,
       "kind": "pass",
       "name": "L4"
      },
@@ -8813,7 +9212,7 @@
     "rail": "+3V3",
     "ref": "IC26",
     "source": "IC2.2",
-    "v_pins": 3.28114,
+    "v_pins": 3.28762,
     "v_source": 3.3
    }
   ],

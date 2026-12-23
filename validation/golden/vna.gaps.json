@@ -1,7 +1,7 @@
 {
  "board": "VNA",
  "config": {
-  "entries": 120,
+  "entries": 126,
   "errors": [],
   "ok": true,
   "warnings": []
@@ -407,7 +407,7 @@
      "value": "MIC2253"
     },
     {
-     "heat_w": 0.26,
+     "heat_w": 0.261,
      "package_default": "qfp",
      "ref": "U2",
      "value": "XC6SLX9-TQG144"

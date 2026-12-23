@@ -25,7 +25,7 @@
    "value": "+5V > +6V boost 88% in=L1 out=L5",
    "source": {
     "kind": "estimate",
-    "note": "MIC2253, boost 5 V → 6 V for the 5 V LDOs, efficiency estimated from typical curves"
+    "note": "MIC2253, boost 5 V → 6 V for the 5 V LDOs, efficiency estimated from typical curves; the evaluation board reaches more than 86 % at 4.5 V → 5 V, 0.3 … 2.4 A"
    }
   },
   {
@@ -34,16 +34,18 @@
    "value": "+5V > VCCINT@1.2V buck 78% 0.6A out=L2; +5V > VREG3V3_SWL@3.3V buck 90% 0.6A out=L3",
    "source": {
     "kind": "estimate",
-    "note": "LM3370, FPGA core, efficiency estimated from typical curves; LM3370, efficiency estimated from typical curves"
+    "note": "LM3370, FPGA core, efficiency estimated from typical curves; LM3370, efficiency estimated from typical curves; the datasheet states 90 % or better from about 70 mA, without voltages"
    }
   },
   {
    "ref": "L4",
    "name": "PI_REG",
-   "value": "VREG3V3_SWL@3.3V > +3V3 pass r=0.05",
+   "value": "VREG3V3_SWL@3.3V > +3V3 pass",
    "source": {
-    "kind": "estimate",
-    "note": "filter inductor 2.2 µH, DC resistance estimated"
+    "kind": "datasheet",
+    "document": "Bourns SRN5040 series datasheet, Electrical Specifications",
+    "url": "https://www.farnell.com/datasheets/2366820.pdf",
+    "note": "SRN5040-2R2Y: 2.2 µH, DC resistance 21 mΩ (maximum), Irms 3.5 A, Isat 4.6 A"
    }
   },
   {
@@ -329,10 +331,12 @@
   {
    "ref": "IC8",
    "name": "PI_REG",
-   "value": "+5V{slash}4 > 3v3_LDO1_SRC@3.3V ldo 1A iq=0.06mA",
+   "value": "+5V{slash}4 > 3v3_LDO1_SRC@3.3V ldo 1A iq=0.06mA dropout=0.75V",
    "source": {
     "kind": "datasheet",
-    "note": "AP2114H 3.3 V, source synthesizer, quiescent and rated current from the datasheet"
+    "document": "Diodes AP2114 (Arrow product data)",
+    "url": "https://www.arrow.com/en/products/ap2114d-3.3trg1/diodes-incorporated",
+    "note": "AP2114H 3.3 V, source synthesizer, quiescent and rated current from the datasheet; dropout 750 mV maximum at 1 A"
    }
   },
   {
@@ -371,10 +375,12 @@
   {
    "ref": "IC19",
    "name": "PI_REG",
-   "value": "+5V{slash}4 > 3V3_LDO1_LO1@3.3V ldo 1A iq=0.06mA",
+   "value": "+5V{slash}4 > 3V3_LDO1_LO1@3.3V ldo 1A iq=0.06mA dropout=0.75V",
    "source": {
     "kind": "datasheet",
-    "note": "AP2114H 3.3 V, LO synthesizer, quiescent and rated current from the datasheet"
+    "document": "Diodes AP2114 (Arrow product data)",
+    "url": "https://www.arrow.com/en/products/ap2114d-3.3trg1/diodes-incorporated",
+    "note": "AP2114H 3.3 V, LO synthesizer, quiescent and rated current from the datasheet; dropout 750 mV maximum at 1 A"
    }
   },
   {
@@ -801,11 +807,12 @@
   {
    "ref": "Q1",
    "name": "PI_REG",
-   "value": "USB_POWER > \"/Power Supply/USB_5V\" pass r=0.05",
+   "value": "USB_POWER > \"/Power Supply/USB_5V\" pass",
    "source": {
-    "kind": "estimate",
-    "document": "Toshiba SSM3J338R (data sheet not read)",
-    "note": "P-channel MOSFET of the USB power path, on-resistance a few tens of mΩ – estimate; no current in the DC-jack case"
+    "kind": "datasheet",
+    "document": "Toshiba SSM3J338R product page",
+    "url": "https://toshiba.semicon-storage.com/us/semiconductor/product/mosfets/detail.SSM3J338R.html",
+    "note": "P-channel MOSFET of the USB power path: on-resistance 20.2 mΩ (maximum, |VGS| = 4.5 V), drain current 6 A; no current in the DC-jack case"
    }
   },
   {
@@ -877,7 +884,7 @@
   {
    "ref": "L26",
    "name": "PI_SERIES",
-   "value": "z100=600 rdc=0.34",
+   "value": "z100=600 rdc=0.34 irated=0.5A",
    "source": {
     "kind": "datasheet",
     "document": "Murata BLM15AX601SN1D (Digi-Key product data)",
@@ -888,7 +895,7 @@
   {
    "ref": "L6",
    "name": "PI_SERIES",
-   "value": "z100=600 rdc=0.34",
+   "value": "z100=600 rdc=0.34 irated=0.5A",
    "source": {
     "kind": "datasheet",
     "document": "Murata BLM15AX601SN1D (Digi-Key product data)",
@@ -899,7 +906,7 @@
   {
    "ref": "L59",
    "name": "PI_SERIES",
-   "value": "z100=600 rdc=0.34",
+   "value": "z100=600 rdc=0.34 irated=0.5A",
    "source": {
     "kind": "datasheet",
     "document": "Murata BLM15AX601SN1D (Digi-Key product data)",
@@ -910,7 +917,7 @@
   {
    "ref": "L56",
    "name": "PI_SERIES",
-   "value": "z100=600 rdc=0.34",
+   "value": "z100=600 rdc=0.34 irated=0.5A",
    "source": {
     "kind": "datasheet",
     "document": "Murata BLM15AX601SN1D (Digi-Key product data)",
@@ -921,7 +928,7 @@
   {
    "ref": "L10",
    "name": "PI_SERIES",
-   "value": "z100=600 rdc=0.34",
+   "value": "z100=600 rdc=0.34 irated=0.5A",
    "source": {
     "kind": "datasheet",
     "document": "Murata BLM15AX601SN1D (Digi-Key product data)",
@@ -932,7 +939,7 @@
   {
    "ref": "L65",
    "name": "PI_SERIES",
-   "value": "z100=600 rdc=0.34",
+   "value": "z100=600 rdc=0.34 irated=0.5A",
    "source": {
     "kind": "datasheet",
     "document": "Murata BLM15AX601SN1D (Digi-Key product data)",
@@ -943,7 +950,7 @@
   {
    "ref": "L55",
    "name": "PI_SERIES",
-   "value": "z100=600 rdc=0.34",
+   "value": "z100=600 rdc=0.34 irated=0.5A",
    "source": {
     "kind": "datasheet",
     "document": "Murata BLM15AX601SN1D (Digi-Key product data)",
@@ -954,7 +961,7 @@
   {
    "ref": "L57",
    "name": "PI_SERIES",
-   "value": "z100=600 rdc=0.34",
+   "value": "z100=600 rdc=0.34 irated=0.5A",
    "source": {
     "kind": "datasheet",
     "document": "Murata BLM15AX601SN1D (Digi-Key product data)",
@@ -965,7 +972,7 @@
   {
    "ref": "L64",
    "name": "PI_SERIES",
-   "value": "z100=600 rdc=0.34",
+   "value": "z100=600 rdc=0.34 irated=0.5A",
    "source": {
     "kind": "datasheet",
     "document": "Murata BLM15AX601SN1D (Digi-Key product data)",
@@ -976,7 +983,7 @@
   {
    "ref": "L7",
    "name": "PI_SERIES",
-   "value": "z100=600 rdc=0.34",
+   "value": "z100=600 rdc=0.34 irated=0.5A",
    "source": {
     "kind": "datasheet",
     "document": "Murata BLM15AX601SN1D (Digi-Key product data)",
@@ -987,7 +994,7 @@
   {
    "ref": "L21",
    "name": "PI_SERIES",
-   "value": "z100=600 rdc=0.34",
+   "value": "z100=600 rdc=0.34 irated=0.5A",
    "source": {
     "kind": "datasheet",
     "document": "Murata BLM15AX601SN1D (Digi-Key product data)",
@@ -998,7 +1005,7 @@
   {
    "ref": "L54",
    "name": "PI_SERIES",
-   "value": "z100=600 rdc=0.34",
+   "value": "z100=600 rdc=0.34 irated=0.5A",
    "source": {
     "kind": "datasheet",
     "document": "Murata BLM15AX601SN1D (Digi-Key product data)",
@@ -1009,7 +1016,7 @@
   {
    "ref": "L27",
    "name": "PI_SERIES",
-   "value": "z100=600 rdc=0.34",
+   "value": "z100=600 rdc=0.34 irated=0.5A",
    "source": {
     "kind": "datasheet",
     "document": "Murata BLM15AX601SN1D (Digi-Key product data)",
@@ -1020,7 +1027,7 @@
   {
    "ref": "L29",
    "name": "PI_SERIES",
-   "value": "z100=600 rdc=0.34",
+   "value": "z100=600 rdc=0.34 irated=0.5A",
    "source": {
     "kind": "datasheet",
     "document": "Murata BLM15AX601SN1D (Digi-Key product data)",
@@ -1031,7 +1038,7 @@
   {
    "ref": "L25",
    "name": "PI_SERIES",
-   "value": "z100=600 rdc=0.34",
+   "value": "z100=600 rdc=0.34 irated=0.5A",
    "source": {
     "kind": "datasheet",
     "document": "Murata BLM15AX601SN1D (Digi-Key product data)",
@@ -1042,7 +1049,7 @@
   {
    "ref": "L28",
    "name": "PI_SERIES",
-   "value": "z100=600 rdc=0.34",
+   "value": "z100=600 rdc=0.34 irated=0.5A",
    "source": {
     "kind": "datasheet",
     "document": "Murata BLM15AX601SN1D (Digi-Key product data)",
@@ -1053,7 +1060,7 @@
   {
    "ref": "L16",
    "name": "PI_SERIES",
-   "value": "z100=600 rdc=0.34",
+   "value": "z100=600 rdc=0.34 irated=0.5A",
    "source": {
     "kind": "datasheet",
     "document": "Murata BLM15AX601SN1D (Digi-Key product data)",
@@ -1064,7 +1071,7 @@
   {
    "ref": "L12",
    "name": "PI_SERIES",
-   "value": "z100=600 rdc=0.34",
+   "value": "z100=600 rdc=0.34 irated=0.5A",
    "source": {
     "kind": "datasheet",
     "document": "Murata BLM15AX601SN1D (Digi-Key product data)",
@@ -1075,7 +1082,7 @@
   {
    "ref": "L13",
    "name": "PI_SERIES",
-   "value": "z100=600 rdc=0.34",
+   "value": "z100=600 rdc=0.34 irated=0.5A",
    "source": {
     "kind": "datasheet",
     "document": "Murata BLM15AX601SN1D (Digi-Key product data)",
@@ -1086,7 +1093,7 @@
   {
    "ref": "L17",
    "name": "PI_SERIES",
-   "value": "z100=600 rdc=0.34",
+   "value": "z100=600 rdc=0.34 irated=0.5A",
    "source": {
     "kind": "datasheet",
     "document": "Murata BLM15AX601SN1D (Digi-Key product data)",
@@ -1097,7 +1104,7 @@
   {
    "ref": "L58",
    "name": "PI_SERIES",
-   "value": "z100=600 rdc=0.34",
+   "value": "z100=600 rdc=0.34 irated=0.5A",
    "source": {
     "kind": "datasheet",
     "document": "Murata BLM15AX601SN1D (Digi-Key product data)",
@@ -1108,7 +1115,7 @@
   {
    "ref": "L20",
    "name": "PI_SERIES",
-   "value": "z100=600 rdc=0.34",
+   "value": "z100=600 rdc=0.34 irated=0.5A",
    "source": {
     "kind": "datasheet",
     "document": "Murata BLM15AX601SN1D (Digi-Key product data)",
@@ -1119,7 +1126,7 @@
   {
    "ref": "L8",
    "name": "PI_SERIES",
-   "value": "z100=600 rdc=0.34",
+   "value": "z100=600 rdc=0.34 irated=0.5A",
    "source": {
     "kind": "datasheet",
     "document": "Murata BLM15AX601SN1D (Digi-Key product data)",
@@ -1130,7 +1137,7 @@
   {
    "ref": "L62",
    "name": "PI_SERIES",
-   "value": "z100=600 rdc=0.34",
+   "value": "z100=600 rdc=0.34 irated=0.5A",
    "source": {
     "kind": "datasheet",
     "document": "Murata BLM15AX601SN1D (Digi-Key product data)",
@@ -1141,7 +1148,7 @@
   {
    "ref": "L22",
    "name": "PI_SERIES",
-   "value": "z100=600 rdc=0.34",
+   "value": "z100=600 rdc=0.34 irated=0.5A",
    "source": {
     "kind": "datasheet",
     "document": "Murata BLM15AX601SN1D (Digi-Key product data)",
@@ -1152,7 +1159,7 @@
   {
    "ref": "L63",
    "name": "PI_SERIES",
-   "value": "z100=600 rdc=0.34",
+   "value": "z100=600 rdc=0.34 irated=0.5A",
    "source": {
     "kind": "datasheet",
     "document": "Murata BLM15AX601SN1D (Digi-Key product data)",
@@ -1163,7 +1170,7 @@
   {
    "ref": "L23",
    "name": "PI_SERIES",
-   "value": "z100=600 rdc=0.34",
+   "value": "z100=600 rdc=0.34 irated=0.5A",
    "source": {
     "kind": "datasheet",
     "document": "Murata BLM15AX601SN1D (Digi-Key product data)",
@@ -1174,7 +1181,7 @@
   {
    "ref": "L19",
    "name": "PI_SERIES",
-   "value": "z100=600 rdc=0.34",
+   "value": "z100=600 rdc=0.34 irated=0.5A",
    "source": {
     "kind": "datasheet",
     "document": "Murata BLM15AX601SN1D (Digi-Key product data)",
@@ -1185,7 +1192,7 @@
   {
    "ref": "L61",
    "name": "PI_SERIES",
-   "value": "z100=600 rdc=0.34",
+   "value": "z100=600 rdc=0.34 irated=0.5A",
    "source": {
     "kind": "datasheet",
     "document": "Murata BLM15AX601SN1D (Digi-Key product data)",
@@ -1196,7 +1203,7 @@
   {
    "ref": "L9",
    "name": "PI_SERIES",
-   "value": "z100=600 rdc=0.34",
+   "value": "z100=600 rdc=0.34 irated=0.5A",
    "source": {
     "kind": "datasheet",
     "document": "Murata BLM15AX601SN1D (Digi-Key product data)",
@@ -1207,7 +1214,7 @@
   {
    "ref": "L15",
    "name": "PI_SERIES",
-   "value": "z100=600 rdc=0.34",
+   "value": "z100=600 rdc=0.34 irated=0.5A",
    "source": {
     "kind": "datasheet",
     "document": "Murata BLM15AX601SN1D (Digi-Key product data)",
@@ -1218,12 +1225,78 @@
   {
    "ref": "L60",
    "name": "PI_SERIES",
-   "value": "z100=600 rdc=0.34",
+   "value": "z100=600 rdc=0.34 irated=0.5A",
    "source": {
     "kind": "datasheet",
     "document": "Murata BLM15AX601SN1D (Digi-Key product data)",
     "url": "https://www.digikey.com/en/products/detail/murata-electronics/BLM15AX601SN1D/2256876",
     "note": "600 Ω at 100 MHz, DC resistance 340 mΩ (maximum), rated 500 mA"
+   }
+  },
+  {
+   "ref": "L4",
+   "name": "PI_SERIES",
+   "value": "l=2.2u dcr=21m isat=4.6A irms=3.5A",
+   "source": {
+    "kind": "datasheet",
+    "document": "Bourns SRN5040 series datasheet, Electrical Specifications",
+    "url": "https://www.farnell.com/datasheets/2366820.pdf",
+    "note": "SRN5040-2R2Y: 2.2 µH, DC resistance 21 mΩ (maximum), Irms 3.5 A, Isat 4.6 A"
+   }
+  },
+  {
+   "ref": "Q1",
+   "name": "PI_SERIES",
+   "value": "r=20.2m irated=6A",
+   "source": {
+    "kind": "datasheet",
+    "document": "Toshiba SSM3J338R product page",
+    "url": "https://toshiba.semicon-storage.com/us/semiconductor/product/mosfets/detail.SSM3J338R.html",
+    "note": "P-channel MOSFET of the USB power path: on-resistance 20.2 mΩ (maximum, |VGS| = 4.5 V), drain current 6 A; no current in the DC-jack case"
+   }
+  },
+  {
+   "ref": "L1",
+   "name": "PI_SERIES",
+   "value": "l=2.2u dcr=21m isat=4.6A irms=3.5A",
+   "source": {
+    "kind": "datasheet",
+    "document": "Bourns SRN5040 series datasheet, Electrical Specifications",
+    "url": "https://www.farnell.com/datasheets/2366820.pdf",
+    "note": "SRN5040-2R2Y: 2.2 µH, DC resistance 21 mΩ (maximum), Irms 3.5 A, Isat 4.6 A"
+   }
+  },
+  {
+   "ref": "L2",
+   "name": "PI_SERIES",
+   "value": "l=2.2u dcr=21m isat=4.6A irms=3.5A",
+   "source": {
+    "kind": "datasheet",
+    "document": "Bourns SRN5040 series datasheet, Electrical Specifications",
+    "url": "https://www.farnell.com/datasheets/2366820.pdf",
+    "note": "SRN5040-2R2Y: 2.2 µH, DC resistance 21 mΩ (maximum), Irms 3.5 A, Isat 4.6 A"
+   }
+  },
+  {
+   "ref": "L3",
+   "name": "PI_SERIES",
+   "value": "l=2.2u dcr=21m isat=4.6A irms=3.5A",
+   "source": {
+    "kind": "datasheet",
+    "document": "Bourns SRN5040 series datasheet, Electrical Specifications",
+    "url": "https://www.farnell.com/datasheets/2366820.pdf",
+    "note": "SRN5040-2R2Y: 2.2 µH, DC resistance 21 mΩ (maximum), Irms 3.5 A, Isat 4.6 A"
+   }
+  },
+  {
+   "ref": "L5",
+   "name": "PI_SERIES",
+   "value": "l=2.2u dcr=21m isat=4.6A irms=3.5A",
+   "source": {
+    "kind": "datasheet",
+    "document": "Bourns SRN5040 series datasheet, Electrical Specifications",
+    "url": "https://www.farnell.com/datasheets/2366820.pdf",
+    "note": "SRN5040-2R2Y: 2.2 µH, DC resistance 21 mΩ (maximum), Irms 3.5 A, Isat 4.6 A"
    }
   }
  ],

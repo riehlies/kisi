@@ -42,7 +42,7 @@
   "t_max_c": 55.6
  },
  "config": {
-  "entries": 120,
+  "entries": 126,
   "errors": [],
   "ok": true,
   "warnings": []
@@ -93,7 +93,7 @@
    ],
    "layer": "F.Cu",
    "near": "IC33",
-   "t_c": 54.25
+   "t_c": 54.26
   },
   {
    "at": [
@@ -120,7 +120,7 @@
    ],
    "layer": "F.Cu",
    "near": "IC21",
-   "t_c": 51.79
+   "t_c": 51.8
   },
   {
    "at": [
@@ -129,7 +129,7 @@
    ],
    "layer": "F.Cu",
    "near": "IC6",
-   "t_c": 51.46
+   "t_c": 51.45
   },
   {
    "at": [
@@ -201,7 +201,7 @@
    "estimate": true,
    "heat_source": "power tree",
    "heat_w": 0.5563,
-   "margin_k": 63.33,
+   "margin_k": 63.34,
    "model": "theta_jb",
    "package_family": "qfn",
    "part": "MIC2253",
@@ -211,12 +211,12 @@
    "side": "top",
    "source_document": null,
    "status": "ok",
-   "t_board_c": 52.59,
-   "t_case_top_c": 61.43,
+   "t_board_c": 52.58,
+   "t_case_top_c": 61.42,
    "theta_ja": null,
    "theta_jb": 16.47,
    "theta_jc": 48.59,
-   "tj_c": 61.67,
+   "tj_c": 61.66,
    "tj_max_c": 125.0,
    "tj_max_source": "default (assumption)",
    "to_board_share": 0.991,
@@ -311,7 +311,7 @@
    "data_source": "package default qfn (estimate)",
    "estimate": true,
    "heat_source": "power tree",
-   "heat_w": 0.4591,
+   "heat_w": 0.4593,
    "margin_k": 94.28,
    "model": "theta_jb",
    "package_family": "qfn",
@@ -335,11 +335,11 @@
     "dt_pad_layer_to_next_k": 0.77,
     "dt_pad_layer_to_other_side_k": 2.1,
     "hint": null,
-    "into_board_w": 0.4458,
-    "sideways_in_pad_layer_w": 0.2233,
+    "into_board_w": 0.4459,
+    "sideways_in_pad_layer_w": 0.2234,
     "thermal_pad": true,
     "through_laminate_w": 0.0218,
-    "through_vias_w": 0.2007,
+    "through_vias_w": 0.2008,
     "vias": 15
    }
   },
@@ -386,7 +386,7 @@
    "estimate": true,
    "heat_source": "power tree",
    "heat_w": 0.0196,
-   "margin_k": 69.77,
+   "margin_k": 69.78,
    "model": "theta_jb",
    "package_family": "chip",
    "part": "FERRITE",
@@ -396,12 +396,12 @@
    "side": "top",
    "source_document": null,
    "status": "ok",
-   "t_board_c": 48.74,
+   "t_board_c": 48.73,
    "t_case_top_c": null,
    "theta_ja": null,
    "theta_jb": 330.53,
    "theta_jc": null,
-   "tj_c": 55.23,
+   "tj_c": 55.22,
    "tj_max_c": 125.0,
    "tj_max_source": "default (assumption)",
    "to_board_share": 1.0,
@@ -436,6 +436,43 @@
   },
   {
    "case_model": "theta_jc",
+   "data_source": "package default qfn (estimate)",
+   "estimate": true,
+   "heat_source": "power tree",
+   "heat_w": 0.4593,
+   "margin_k": 96.81,
+   "model": "theta_jb",
+   "package_family": "qfn",
+   "part": "MAX2871",
+   "psi_jb": null,
+   "psi_jt": null,
+   "ref": "IC10",
+   "side": "top",
+   "source_document": "MAX2871 datasheet, Absolute Maximum Ratings and package thermal characteristics",
+   "status": "ok",
+   "t_board_c": 48.86,
+   "t_case_top_c": 52.96,
+   "theta_ja": null,
+   "theta_jb": 9.69,
+   "theta_jc": 18.93,
+   "tj_c": 53.19,
+   "tj_max_c": 150.0,
+   "tj_max_source": "PI_THERMAL (datasheet: maximum junction temperature 150 °C; θJA 29 °C/W (JESD51-7) and θJC 1.7 °C/W (exposed pad) but no θJB, so θ stays the QFN package default)",
+   "to_board_share": 0.973,
+   "under_part": {
+    "dt_pad_layer_to_next_k": 0.78,
+    "dt_pad_layer_to_other_side_k": 2.11,
+    "hint": null,
+    "into_board_w": 0.447,
+    "sideways_in_pad_layer_w": 0.2162,
+    "thermal_pad": true,
+    "through_laminate_w": 0.024,
+    "through_vias_w": 0.2069,
+    "vias": 16
+   }
+  },
+  {
+   "case_model": "theta_jc",
    "data_source": "package default sot (estimate)",
    "estimate": true,
    "heat_source": "power tree",
@@ -466,45 +503,8 @@
    "data_source": "package default qfn (estimate)",
    "estimate": true,
    "heat_source": "power tree",
-   "heat_w": 0.4591,
-   "margin_k": 96.81,
-   "model": "theta_jb",
-   "package_family": "qfn",
-   "part": "MAX2871",
-   "psi_jb": null,
-   "psi_jt": null,
-   "ref": "IC10",
-   "side": "top",
-   "source_document": "MAX2871 datasheet, Absolute Maximum Ratings and package thermal characteristics",
-   "status": "ok",
-   "t_board_c": 48.86,
-   "t_case_top_c": 52.96,
-   "theta_ja": null,
-   "theta_jb": 9.69,
-   "theta_jc": 18.93,
-   "tj_c": 53.19,
-   "tj_max_c": 150.0,
-   "tj_max_source": "PI_THERMAL (datasheet: maximum junction temperature 150 °C; θJA 29 °C/W (JESD51-7) and θJC 1.7 °C/W (exposed pad) but no θJB, so θ stays the QFN package default)",
-   "to_board_share": 0.973,
-   "under_part": {
-    "dt_pad_layer_to_next_k": 0.78,
-    "dt_pad_layer_to_other_side_k": 2.11,
-    "hint": null,
-    "into_board_w": 0.4469,
-    "sideways_in_pad_layer_w": 0.2161,
-    "thermal_pad": true,
-    "through_laminate_w": 0.024,
-    "through_vias_w": 0.2068,
-    "vias": 16
-   }
-  },
-  {
-   "case_model": "theta_jc",
-   "data_source": "package default qfn (estimate)",
-   "estimate": true,
-   "heat_source": "power tree",
-   "heat_w": 0.1799,
-   "margin_k": 72.44,
+   "heat_w": 0.1802,
+   "margin_k": 72.43,
    "model": "theta_jb",
    "package_family": "qfn",
    "part": "TRF37A73",
@@ -514,24 +514,24 @@
    "side": "top",
    "source_document": null,
    "status": "ok",
-   "t_board_c": 48.45,
-   "t_case_top_c": 52.4,
+   "t_board_c": 48.46,
+   "t_case_top_c": 52.42,
    "theta_ja": null,
    "theta_jb": 23.06,
    "theta_jc": 88.44,
-   "tj_c": 52.56,
+   "tj_c": 52.57,
    "tj_max_c": 125.0,
    "tj_max_source": "default (assumption)",
    "to_board_share": 0.99,
    "under_part": {
-    "dt_pad_layer_to_next_k": 0.82,
+    "dt_pad_layer_to_next_k": 0.83,
     "dt_pad_layer_to_other_side_k": 2.05,
     "hint": null,
-    "into_board_w": 0.1781,
-    "sideways_in_pad_layer_w": 0.1191,
+    "into_board_w": 0.1785,
+    "sideways_in_pad_layer_w": 0.1194,
     "thermal_pad": true,
     "through_laminate_w": 0.0058,
-    "through_vias_w": 0.0532,
+    "through_vias_w": 0.0533,
     "vias": 3
    }
   },
@@ -578,7 +578,7 @@
    "estimate": true,
    "heat_source": "power tree",
    "heat_w": 0.148,
-   "margin_k": 73.85,
+   "margin_k": 73.84,
    "model": "theta_jb",
    "package_family": "qfn",
    "part": "LDL212PU50R",
@@ -593,7 +593,7 @@
    "theta_ja": null,
    "theta_jb": 18.58,
    "theta_jc": 60.23,
-   "tj_c": 51.15,
+   "tj_c": 51.16,
    "tj_max_c": 125.0,
    "tj_max_source": "default (assumption)",
    "to_board_share": 0.982,
@@ -614,7 +614,7 @@
    "data_source": "package default qfn (estimate)",
    "estimate": true,
    "heat_source": "power tree",
-   "heat_w": 0.1466,
+   "heat_w": 0.1469,
    "margin_k": 74.18,
    "model": "theta_jb",
    "package_family": "qfn",
@@ -626,7 +626,7 @@
    "source_document": null,
    "status": "ok",
    "t_board_c": 49.2,
-   "t_case_top_c": 50.62,
+   "t_case_top_c": 50.63,
    "theta_ja": null,
    "theta_jb": 11.62,
    "theta_jc": 26.13,
@@ -638,11 +638,11 @@
     "dt_pad_layer_to_next_k": 0.35,
     "dt_pad_layer_to_other_side_k": 0.92,
     "hint": null,
-    "into_board_w": 0.1391,
-    "sideways_in_pad_layer_w": 0.0734,
+    "into_board_w": 0.1394,
+    "sideways_in_pad_layer_w": 0.0735,
     "thermal_pad": true,
-    "through_laminate_w": 0.0058,
-    "through_vias_w": 0.0599,
+    "through_laminate_w": 0.0059,
+    "through_vias_w": 0.06,
     "vias": 9
    }
   },
@@ -760,7 +760,7 @@
    "estimate": true,
    "heat_source": "power tree",
    "heat_w": 0.1136,
-   "margin_k": 75.98,
+   "margin_k": 75.99,
    "model": "theta_jb",
    "package_family": "power",
    "part": "AP2114H",
@@ -770,12 +770,12 @@
    "side": "top",
    "source_document": null,
    "status": "ok",
-   "t_board_c": 47.91,
+   "t_board_c": 47.9,
    "t_case_top_c": 48.32,
    "theta_ja": null,
    "theta_jb": 11.31,
    "theta_jc": 44.5,
-   "tj_c": 49.02,
+   "tj_c": 49.01,
    "tj_max_c": 125.0,
    "tj_max_source": "default (assumption)",
    "to_board_share": 0.862,
@@ -842,7 +842,7 @@
    "tj_c": 48.84,
    "tj_max_c": 125.0,
    "tj_max_source": "default (assumption)",
-   "to_board_share": 0.864,
+   "to_board_share": 0.863,
    "under_part": {
     "dt_pad_layer_to_next_k": 0.39,
     "dt_pad_layer_to_other_side_k": 0.92,
@@ -898,7 +898,7 @@
    "side": "top",
    "source_document": null,
    "status": "ok",
-   "t_board_c": 48.57,
+   "t_board_c": 48.58,
    "t_case_top_c": null,
    "theta_ja": null,
    "theta_jb": 330.53,
@@ -926,7 +926,7 @@
    "source_document": null,
    "status": "ok",
    "t_board_c": 47.51,
-   "t_case_top_c": 48.46,
+   "t_case_top_c": 48.47,
    "theta_ja": null,
    "theta_jb": 17.4,
    "theta_jc": 53.6,
@@ -1072,31 +1072,41 @@
    "under_part": null
   },
   {
-   "case_model": null,
-   "data_source": "package default chip (estimate)",
+   "case_model": "theta_jc",
+   "data_source": "package default qfn (estimate)",
    "estimate": true,
    "heat_source": "power tree",
-   "heat_w": 0.0017,
+   "heat_w": 0.148,
    "margin_k": 77.56,
    "model": "theta_jb",
-   "package_family": "chip",
-   "part": "FERRITE",
+   "package_family": "qfn",
+   "part": "LDL212PU50R",
    "psi_jb": null,
    "psi_jt": null,
-   "ref": "L19",
+   "ref": "IC3",
    "side": "top",
    "source_document": null,
    "status": "ok",
-   "t_board_c": 46.89,
-   "t_case_top_c": null,
+   "t_board_c": 44.73,
+   "t_case_top_c": 47.3,
    "theta_ja": null,
-   "theta_jb": 330.53,
-   "theta_jc": null,
+   "theta_jb": 18.58,
+   "theta_jc": 60.23,
    "tj_c": 47.44,
    "tj_max_c": 125.0,
    "tj_max_source": "default (assumption)",
-   "to_board_share": 1.0,
-   "under_part": null
+   "to_board_share": 0.984,
+   "under_part": {
+    "dt_pad_layer_to_next_k": 0.74,
+    "dt_pad_layer_to_other_side_k": 1.58,
+    "hint": null,
+    "into_board_w": 0.1457,
+    "sideways_in_pad_layer_w": 0.0943,
+    "thermal_pad": false,
+    "through_laminate_w": 0.0069,
+    "through_vias_w": 0.0444,
+    "vias": 4
+   }
   }
  ],
  "parts_hints": [],
@@ -1116,7 +1126,7 @@
    "max_drop_mv_at_temperature": 0.0,
    "rail": "USB_POWER",
    "t_copper_max_c": 42.01,
-   "t_copper_mean_c": 41.28
+   "t_copper_mean_c": 41.27
   },
   {
    "copper_loss_mw_20c": 15.4,
@@ -1131,8 +1141,8 @@
    "max_drop_mv_20c": 14.415,
    "max_drop_mv_at_temperature": 15.672,
    "rail": "+5V",
-   "t_copper_max_c": 52.97,
-   "t_copper_mean_c": 42.0
+   "t_copper_max_c": 52.96,
+   "t_copper_mean_c": 41.99
   },
   {
    "copper_loss_mw_20c": 6.8,
@@ -1164,7 +1174,7 @@
    "max_drop_mv_at_temperature": 1.051,
    "rail": "/Power Supply/VREG3V3_SWL",
    "t_copper_max_c": 46.31,
-   "t_copper_mean_c": 45.3
+   "t_copper_mean_c": 45.29
   },
   {
    "copper_loss_mw_20c": 0.1,
@@ -1179,7 +1189,7 @@
    "max_drop_mv_20c": 1.308,
    "max_drop_mv_at_temperature": 1.418,
    "rail": "VCCINT",
-   "t_copper_max_c": 44.89,
+   "t_copper_max_c": 44.88,
    "t_copper_mean_c": 41.36
   },
   {
@@ -1196,7 +1206,7 @@
    "max_drop_mv_at_temperature": 0.569,
    "rail": "/Power Supply/VREG5V{slash}4",
    "t_copper_max_c": 50.81,
-   "t_copper_mean_c": 48.83
+   "t_copper_mean_c": 48.82
   },
   {
    "copper_loss_mw_20c": 1.4,
@@ -1275,7 +1285,7 @@
    "max_drop_mv_20c": 0.001,
    "max_drop_mv_at_temperature": 0.001,
    "rail": "/Attenuator Amp Switches/3V3_P2_SWITCH",
-   "t_copper_max_c": 46.1,
+   "t_copper_max_c": 46.11,
    "t_copper_mean_c": 46.04
   },
   {
@@ -1307,7 +1317,7 @@
    "max_drop_mv_20c": 0.361,
    "max_drop_mv_at_temperature": 0.399,
    "rail": "/Attenuator Amp Switches/3V3_HBLB_AMP",
-   "t_copper_max_c": 48.04,
+   "t_copper_max_c": 48.05,
    "t_copper_mean_c": 47.02
   },
   {
@@ -1355,8 +1365,8 @@
    "max_drop_mv_20c": 0.442,
    "max_drop_mv_at_temperature": 0.491,
    "rail": "/2.LO + Ref Clock/3V3_CLKGEN",
-   "t_copper_max_c": 49.16,
-   "t_copper_mean_c": 47.84
+   "t_copper_max_c": 49.17,
+   "t_copper_mean_c": 47.85
   },
   {
    "copper_loss_mw_20c": 0.0,
@@ -1451,7 +1461,7 @@
    "max_drop_mv_20c": 3.765,
    "max_drop_mv_at_temperature": 4.168,
    "rail": "+5V{slash}4",
-   "t_copper_max_c": 49.25,
+   "t_copper_max_c": 49.24,
    "t_copper_mean_c": 47.3
   },
   {
@@ -1596,7 +1606,7 @@
    "max_drop_mv_at_temperature": 0.1,
    "rail": "/1.LO/3V3_LDO2_LO1",
    "t_copper_max_c": 48.33,
-   "t_copper_mean_c": 47.86
+   "t_copper_mean_c": 47.87
   },
   {
    "copper_loss_mw_20c": 0.0,
@@ -1611,7 +1621,7 @@
    "max_drop_mv_20c": 0.159,
    "max_drop_mv_at_temperature": 0.176,
    "rail": "/1.LO/3V3_LDO1_LO1",
-   "t_copper_max_c": 48.17,
+   "t_copper_max_c": 48.18,
    "t_copper_mean_c": 47.43
   },
   {
@@ -1692,7 +1702,7 @@
    "max_drop_mv_at_temperature": 0.122,
    "rail": "/HF Source/3V3_LDO2_SRC",
    "t_copper_max_c": 46.99,
-   "t_copper_mean_c": 46.18
+   "t_copper_mean_c": 46.17
   },
   {
    "copper_loss_mw_20c": 0.0,
@@ -1723,7 +1733,7 @@
    "max_drop_mv_20c": 0.142,
    "max_drop_mv_at_temperature": 0.157,
    "rail": "/HF Source/3v3_LDO1_SRC",
-   "t_copper_max_c": 48.43,
+   "t_copper_max_c": 48.42,
    "t_copper_mean_c": 47.07
   },
   {
@@ -1739,7 +1749,7 @@
    "max_drop_mv_20c": 0.397,
    "max_drop_mv_at_temperature": 0.439,
    "rail": "Net-(IC36-VCC)",
-   "t_copper_max_c": 47.97,
+   "t_copper_max_c": 47.98,
    "t_copper_mean_c": 46.56
   },
   {
@@ -1819,7 +1829,7 @@
    "max_drop_mv_20c": 0.842,
    "max_drop_mv_at_temperature": 0.937,
    "rail": "/1.LO/3V3_LO1_2",
-   "t_copper_max_c": 51.37,
+   "t_copper_max_c": 51.38,
    "t_copper_mean_c": 48.58
   },
   {
@@ -1867,7 +1877,7 @@
    "max_drop_mv_20c": 0.025,
    "max_drop_mv_at_temperature": 0.027,
    "rail": "Net-(IC25-OUT)",
-   "t_copper_max_c": 41.25,
+   "t_copper_max_c": 41.26,
    "t_copper_mean_c": 40.72
   },
   {
@@ -1900,7 +1910,7 @@
    "max_drop_mv_at_temperature": 0.208,
    "rail": "GND",
    "t_copper_max_c": 55.6,
-   "t_copper_mean_c": 42.45
+   "t_copper_mean_c": 42.44
   }
  ],
  "summary": {
@@ -1961,10 +1971,10 @@
     "drill_mm": 0.25,
     "dt_k": 4.88,
     "from": "F.Cu",
-    "heat_w": 0.041983,
+    "heat_w": 0.041984,
     "net": "GND",
     "plated_hole": false,
-    "t_c": 52.18,
+    "t_c": 52.17,
     "to": "B.Cu"
    },
    {
@@ -1978,7 +1988,7 @@
     "heat_w": 0.039771,
     "net": "GND",
     "plated_hole": false,
-    "t_c": 52.11,
+    "t_c": 52.1,
     "to": "B.Cu"
    },
    {
@@ -1992,7 +2002,7 @@
     "heat_w": 0.038754,
     "net": "GND",
     "plated_hole": false,
-    "t_c": 52.05,
+    "t_c": 52.04,
     "to": "B.Cu"
    },
    {
@@ -2006,7 +2016,7 @@
     "heat_w": 0.037776,
     "net": "GND",
     "plated_hole": false,
-    "t_c": 52.08,
+    "t_c": 52.07,
     "to": "B.Cu"
    },
    {
@@ -2031,10 +2041,10 @@
     "drill_mm": 0.25,
     "dt_k": 4.14,
     "from": "F.Cu",
-    "heat_w": 0.033459,
+    "heat_w": 0.033458,
     "net": "GND",
     "plated_hole": false,
-    "t_c": 53.29,
+    "t_c": 53.3,
     "to": "B.Cu"
    },
    {
@@ -2129,7 +2139,7 @@
     "drill_mm": 0.25,
     "dt_k": 3.79,
     "from": "F.Cu",
-    "heat_w": 0.030265,
+    "heat_w": 0.030264,
     "net": "GND",
     "plated_hole": false,
     "t_c": 52.6,
@@ -2146,7 +2156,7 @@
     "heat_w": 0.029992,
     "net": "GND",
     "plated_hole": false,
-    "t_c": 53.3,
+    "t_c": 53.31,
     "to": "B.Cu"
    },
    {
@@ -2160,7 +2170,7 @@
     "heat_w": 0.029724,
     "net": "GND",
     "plated_hole": false,
-    "t_c": 52.88,
+    "t_c": 52.89,
     "to": "B.Cu"
    },
    {

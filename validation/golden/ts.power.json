@@ -8,9 +8,11 @@
     "i_out": 0.23,
     "id": "FB1000_4",
     "kind": "pass",
-    "loss_w": 0.002645,
+    "loss_w": 0.0029095,
     "overload": false,
-    "part": "120@100MHZ (BLM15PX121SN1D)"
+    "part": "120@100MHZ (BLM15PX121SN1D)",
+    "r_from": "PI_SERIES",
+    "r_ohm": 0.055
    },
    {
     "efficiency": null,
@@ -41,9 +43,11 @@
     "i_out": 0.23,
     "id": "FB1000_3",
     "kind": "pass",
-    "loss_w": 0.002645,
+    "loss_w": 0.0029095,
     "overload": false,
-    "part": "120@100MHZ (BLM15PX121SN1D)"
+    "part": "120@100MHZ (BLM15PX121SN1D)",
+    "r_from": "PI_SERIES",
+    "r_ohm": 0.055
    },
    {
     "efficiency": null,
@@ -54,7 +58,9 @@
     "kind": "pass",
     "loss_w": 0.00069169,
     "overload": false,
-    "part": "0.01 (RL0816T-R010-F)"
+    "part": "0.01 (RL0816T-R010-F)",
+    "r_from": "PI_SERIES",
+    "r_ohm": 0.01
    },
    {
     "efficiency": 0.85,
@@ -109,7 +115,9 @@
     "kind": "pass",
     "loss_w": 2.025e-05,
     "overload": false,
-    "part": "0.01 (RL0816T-R010-F)"
+    "part": "0.01 (RL0816T-R010-F)",
+    "r_from": "PI_SERIES",
+    "r_ohm": 0.01
    },
    {
     "efficiency": null,
@@ -120,7 +128,9 @@
     "kind": "pass",
     "loss_w": 0.0198468,
     "overload": false,
-    "part": "0.01 (RL0816T-R010-F)"
+    "part": "0.01 (RL0816T-R010-F)",
+    "r_from": "PI_SERIES",
+    "r_ohm": 0.01
    },
    {
     "efficiency": null,
@@ -162,9 +172,11 @@
     "i_out": 0.23,
     "id": "FB1000_1",
     "kind": "pass",
-    "loss_w": 0.002645,
+    "loss_w": 0.0029095,
     "overload": false,
-    "part": "120@100MHZ (BLM15PX121SN1D)"
+    "part": "120@100MHZ (BLM15PX121SN1D)",
+    "r_from": "PI_SERIES",
+    "r_ohm": 0.055
    },
    {
     "efficiency": null,
@@ -175,7 +187,9 @@
     "kind": "pass",
     "loss_w": 0.006084,
     "overload": false,
-    "part": "0.01 (RL0816T-R010-F)"
+    "part": "0.01 (RL0816T-R010-F)",
+    "r_from": "PI_SERIES",
+    "r_ohm": 0.01
    },
    {
     "efficiency": null,
@@ -186,7 +200,9 @@
     "kind": "pass",
     "loss_w": 0.000492929,
     "overload": false,
-    "part": "0.01 (RL0816T-R010-F)"
+    "part": "0.01 (RL0816T-R010-F)",
+    "r_from": "PI_SERIES",
+    "r_ohm": 0.01
    },
    {
     "efficiency": 0.86,
@@ -219,7 +235,9 @@
     "kind": "pass",
     "loss_w": 0.00260865,
     "overload": false,
-    "part": "0.1 (ERJ-2BSFR10X)"
+    "part": "0.1 (ERJ-2BSFR10X)",
+    "r_from": "PI_SERIES",
+    "r_ohm": 0.1
    },
    {
     "efficiency": null,
@@ -230,7 +248,9 @@
     "kind": "pass",
     "loss_w": 0.00300304,
     "overload": false,
-    "part": "0.01 (RL0816T-R010-F)"
+    "part": "0.01 (RL0816T-R010-F)",
+    "r_from": "PI_SERIES",
+    "r_ohm": 0.01
    },
    {
     "efficiency": null,
@@ -241,7 +261,9 @@
     "kind": "pass",
     "loss_w": 0.00020449,
     "overload": false,
-    "part": "0.01 (RL0816T-R010-F)"
+    "part": "0.01 (RL0816T-R010-F)",
+    "r_from": "PI_SERIES",
+    "r_ohm": 0.01
    },
    {
     "efficiency": null,
@@ -252,7 +274,9 @@
     "kind": "pass",
     "loss_w": 0.0114707,
     "overload": false,
-    "part": "0.01 (RL0816T-R010-F)"
+    "part": "0.01 (RL0816T-R010-F)",
+    "r_from": "PI_SERIES",
+    "r_ohm": 0.01
    },
    {
     "efficiency": null,
@@ -263,7 +287,9 @@
     "kind": "pass",
     "loss_w": 0.00369664,
     "overload": false,
-    "part": "0.01 (RL0816T-R010-F)"
+    "part": "0.01 (RL0816T-R010-F)",
+    "r_from": "PI_SERIES",
+    "r_ohm": 0.01
    },
    {
     "efficiency": null,
@@ -272,9 +298,11 @@
     "i_out": 0.23,
     "id": "FB1000_2",
     "kind": "pass",
-    "loss_w": 0.002645,
+    "loss_w": 0.0029095,
     "overload": false,
-    "part": "120@100MHZ (BLM15PX121SN1D)"
+    "part": "120@100MHZ (BLM15PX121SN1D)",
+    "r_from": "PI_SERIES",
+    "r_ohm": 0.055
    },
    {
     "efficiency": null,
@@ -285,7 +313,9 @@
     "kind": "pass",
     "loss_w": 2.6569e-07,
     "overload": false,
-    "part": "0.1 (ERJ-2BSFR10X)"
+    "part": "0.1 (ERJ-2BSFR10X)",
+    "r_from": "PI_SERIES",
+    "r_ohm": 0.1
    },
    {
     "efficiency": 0.8,
@@ -305,9 +335,11 @@
     "i_out": 0.14508,
     "id": "R91",
     "kind": "pass",
-    "loss_w": 0.00105241,
+    "loss_w": 0.00115765,
     "overload": false,
-    "part": "120@100MHZ (BLM15PX121SN1D)"
+    "part": "120@100MHZ (BLM15PX121SN1D)",
+    "r_from": "PI_SERIES",
+    "r_ohm": 0.055
    },
    {
     "efficiency": null,
@@ -318,7 +350,9 @@
     "kind": "pass",
     "loss_w": 0.0112303,
     "overload": false,
-    "part": "0.01 (RL0816T-R010-F)"
+    "part": "0.01 (RL0816T-R010-F)",
+    "r_from": "PI_SERIES",
+    "r_ohm": 0.01
    },
    {
     "efficiency": null,
@@ -327,9 +361,11 @@
     "i_out": 0.27,
     "id": "FB2",
     "kind": "pass",
-    "loss_w": 0.003645,
+    "loss_w": 0.0040095,
     "overload": false,
-    "part": "120@100MHZ (BLM15PX121SN1D)"
+    "part": "120@100MHZ (BLM15PX121SN1D)",
+    "r_from": "PI_SERIES",
+    "r_ohm": 0.055
    },
    {
     "efficiency": null,
@@ -338,9 +374,11 @@
     "i_out": 0.15,
     "id": "FB3",
     "kind": "pass",
-    "loss_w": 0.001125,
+    "loss_w": 0.0012375,
     "overload": false,
-    "part": "120@100MHZ (BLM15PX121SN1D)"
+    "part": "120@100MHZ (BLM15PX121SN1D)",
+    "r_from": "PI_SERIES",
+    "r_ohm": 0.055
    },
    {
     "efficiency": null,
@@ -351,7 +389,9 @@
     "kind": "pass",
     "loss_w": 0.0,
     "overload": false,
-    "part": "120@100MHZ (BLM15PX121SN1D)"
+    "part": "120@100MHZ (BLM15PX121SN1D)",
+    "r_from": "PI_SERIES",
+    "r_ohm": 0.055
    },
    {
     "efficiency": null,
@@ -360,9 +400,11 @@
     "i_out": 0.125,
     "id": "FB1",
     "kind": "pass",
-    "loss_w": 0.00078125,
+    "loss_w": 0.000859375,
     "overload": false,
-    "part": "120@100MHZ (BLM15PX121SN1D)"
+    "part": "120@100MHZ (BLM15PX121SN1D)",
+    "r_from": "PI_SERIES",
+    "r_ohm": 0.055
    },
    {
     "efficiency": null,
@@ -371,9 +413,11 @@
     "i_out": 0.18,
     "id": "FB13",
     "kind": "pass",
-    "loss_w": 0.00162,
+    "loss_w": 0.001782,
     "overload": false,
-    "part": "120@100MHZ (BLM15PX121SN1D)"
+    "part": "120@100MHZ (BLM15PX121SN1D)",
+    "r_from": "PI_SERIES",
+    "r_ohm": 0.055
    },
    {
     "efficiency": 0.91,
@@ -388,11 +432,301 @@
    }
   ],
   "input_w": 12.7168,
-  "loads_w": 9.21315,
-  "losses_w": 3.50365
+  "loads_w": 9.21127,
+  "losses_w": 3.50553,
+  "ratings": [
+   {
+    "element": "FB1000_4",
+    "key": "irated",
+    "limit": 2.0,
+    "ref": "FB1000_4",
+    "status": "ok",
+    "text": "",
+    "value": 0.23
+   },
+   {
+    "element": "FB1000_3",
+    "key": "irated",
+    "limit": 2.0,
+    "ref": "FB1000_3",
+    "status": "ok",
+    "text": "",
+    "value": 0.23
+   },
+   {
+    "element": "R120",
+    "key": "p",
+    "limit": 0.25,
+    "ref": "R120",
+    "status": "ok",
+    "text": "",
+    "value": 0.00069169
+   },
+   {
+    "element": "U17",
+    "key": "isat",
+    "limit": 6.5,
+    "ref": "L1",
+    "status": "ok",
+    "text": "",
+    "value": 1.40879
+   },
+   {
+    "element": "U17",
+    "key": "irms",
+    "limit": 5.5,
+    "ref": "L1",
+    "status": "ok",
+    "text": "",
+    "value": 1.40879
+   },
+   {
+    "element": "R57",
+    "key": "p",
+    "limit": 0.25,
+    "ref": "R57",
+    "status": "ok",
+    "text": "",
+    "value": 2.025e-05
+   },
+   {
+    "element": "R14",
+    "key": "p",
+    "limit": 0.25,
+    "ref": "R14",
+    "status": "ok",
+    "text": "",
+    "value": 0.0198468
+   },
+   {
+    "element": "U23",
+    "key": "isat",
+    "limit": 6.5,
+    "ref": "L4",
+    "status": "ok",
+    "text": "",
+    "value": 0.608
+   },
+   {
+    "element": "U23",
+    "key": "irms",
+    "limit": 5.5,
+    "ref": "L4",
+    "status": "ok",
+    "text": "",
+    "value": 0.608
+   },
+   {
+    "element": "U8",
+    "key": "isat",
+    "limit": 6.5,
+    "ref": "L5",
+    "status": "ok",
+    "text": "",
+    "value": 0.045
+   },
+   {
+    "element": "U8",
+    "key": "irms",
+    "limit": 5.5,
+    "ref": "L5",
+    "status": "ok",
+    "text": "",
+    "value": 0.045
+   },
+   {
+    "element": "FB1000_1",
+    "key": "irated",
+    "limit": 2.0,
+    "ref": "FB1000_1",
+    "status": "ok",
+    "text": "",
+    "value": 0.23
+   },
+   {
+    "element": "R116",
+    "key": "p",
+    "limit": 0.25,
+    "ref": "R116",
+    "status": "ok",
+    "text": "",
+    "value": 0.006084
+   },
+   {
+    "element": "R89",
+    "key": "p",
+    "limit": 0.25,
+    "ref": "R89",
+    "status": "ok",
+    "text": "",
+    "value": 0.000492929
+   },
+   {
+    "element": "U21",
+    "key": "isat",
+    "limit": 6.5,
+    "ref": "L3",
+    "status": "ok",
+    "text": "",
+    "value": 0.263
+   },
+   {
+    "element": "U21",
+    "key": "irms",
+    "limit": 5.5,
+    "ref": "L3",
+    "status": "ok",
+    "text": "",
+    "value": 0.263
+   },
+   {
+    "element": "R90",
+    "key": "p",
+    "limit": 0.167,
+    "ref": "R90",
+    "status": "ok",
+    "text": "",
+    "value": 0.00260865
+   },
+   {
+    "element": "R97",
+    "key": "p",
+    "limit": 0.25,
+    "ref": "R97",
+    "status": "ok",
+    "text": "",
+    "value": 0.00300304
+   },
+   {
+    "element": "R123",
+    "key": "p",
+    "limit": 0.25,
+    "ref": "R123",
+    "status": "ok",
+    "text": "",
+    "value": 0.00020449
+   },
+   {
+    "element": "R98",
+    "key": "p",
+    "limit": 0.25,
+    "ref": "R98",
+    "status": "ok",
+    "text": "",
+    "value": 0.0114707
+   },
+   {
+    "element": "R126",
+    "key": "p",
+    "limit": 0.25,
+    "ref": "R126",
+    "status": "ok",
+    "text": "",
+    "value": 0.00369664
+   },
+   {
+    "element": "FB1000_2",
+    "key": "irated",
+    "limit": 2.0,
+    "ref": "FB1000_2",
+    "status": "ok",
+    "text": "",
+    "value": 0.23
+   },
+   {
+    "element": "R106",
+    "key": "p",
+    "limit": 0.167,
+    "ref": "R106",
+    "status": "ok",
+    "text": "",
+    "value": 2.6569e-07
+   },
+   {
+    "element": "U20",
+    "key": "isat",
+    "limit": 6.5,
+    "ref": "L2",
+    "status": "ok",
+    "text": "",
+    "value": 0.78
+   },
+   {
+    "element": "U20",
+    "key": "irms",
+    "limit": 5.5,
+    "ref": "L2",
+    "status": "ok",
+    "text": "",
+    "value": 0.78
+   },
+   {
+    "element": "R91",
+    "key": "irated",
+    "limit": 2.0,
+    "ref": "R91",
+    "status": "ok",
+    "text": "",
+    "value": 0.14508
+   },
+   {
+    "element": "R42",
+    "key": "p",
+    "limit": 0.25,
+    "ref": "R42",
+    "status": "ok",
+    "text": "",
+    "value": 0.0112303
+   },
+   {
+    "element": "FB2",
+    "key": "irated",
+    "limit": 2.0,
+    "ref": "FB2",
+    "status": "ok",
+    "text": "",
+    "value": 0.27
+   },
+   {
+    "element": "FB3",
+    "key": "irated",
+    "limit": 2.0,
+    "ref": "FB3",
+    "status": "ok",
+    "text": "",
+    "value": 0.15
+   },
+   {
+    "element": "FB12",
+    "key": "irated",
+    "limit": 2.0,
+    "ref": "FB12",
+    "status": "ok",
+    "text": "",
+    "value": 0.0
+   },
+   {
+    "element": "FB1",
+    "key": "irated",
+    "limit": 2.0,
+    "ref": "FB1",
+    "status": "ok",
+    "text": "",
+    "value": 0.125
+   },
+   {
+    "element": "FB13",
+    "key": "irated",
+    "limit": 2.0,
+    "ref": "FB13",
+    "status": "ok",
+    "text": "",
+    "value": 0.18
+   }
+  ]
  },
  "config": {
-  "entries": 88,
+  "entries": 115,
   "errors": [],
   "ok": true,
   "warnings": []
@@ -542,12 +876,12 @@
    {
     "from": "rail:+1V8_ACQ",
     "to": "load:U6",
-    "w": 0.706574
+    "w": 0.706131
    },
    {
     "from": "rail:+1V8_ACQ",
     "to": "load:U7",
-    "w": 0.268875
+    "w": 0.268762
    },
    {
     "from": "rail:+1V8_ACQ",
@@ -557,7 +891,7 @@
    {
     "from": "rail:+1V8_ACQ",
     "to": "loss:pass",
-    "w": 0.00555125
+    "w": 0.00610638
    },
    {
     "from": "rail:+3V3_ACQ",
@@ -652,22 +986,22 @@
    {
     "from": "rail:+5V",
     "to": "load:U1008_1",
-    "w": 1.14736
+    "w": 1.14709
    },
    {
     "from": "rail:+5V",
     "to": "load:U1008_2",
-    "w": 1.14736
+    "w": 1.14709
    },
    {
     "from": "rail:+5V",
     "to": "load:U1008_3",
-    "w": 1.14736
+    "w": 1.14709
    },
    {
     "from": "rail:+5V",
     "to": "load:U1008_4",
-    "w": 1.14736
+    "w": 1.14709
    },
    {
     "from": "rail:+5V",
@@ -737,7 +1071,7 @@
    {
     "from": "rail:+5V",
     "to": "loss:pass",
-    "w": 0.0105803
+    "w": 0.0116383
    },
    {
     "from": "rail:+5V3",
@@ -802,67 +1136,67 @@
    {
     "from": "rail:/ACQ and FE Voltage Regs/-5V_R",
     "to": "load:U1001_1",
-    "w": 9.98549e-05
+    "w": 9.98404e-05
    },
    {
     "from": "rail:/ACQ and FE Voltage Regs/-5V_R",
     "to": "load:U1001_2",
-    "w": 9.98549e-05
+    "w": 9.98404e-05
    },
    {
     "from": "rail:/ACQ and FE Voltage Regs/-5V_R",
     "to": "load:U1001_3",
-    "w": 9.98549e-05
+    "w": 9.98404e-05
    },
    {
     "from": "rail:/ACQ and FE Voltage Regs/-5V_R",
     "to": "load:U1001_4",
-    "w": 9.98549e-05
+    "w": 9.98404e-05
    },
    {
     "from": "rail:/ACQ and FE Voltage Regs/-5V_R",
     "to": "load:U1009_1",
-    "w": 0.169753
+    "w": 0.169729
    },
    {
     "from": "rail:/ACQ and FE Voltage Regs/-5V_R",
     "to": "load:U1009_2",
-    "w": 0.169753
+    "w": 0.169729
    },
    {
     "from": "rail:/ACQ and FE Voltage Regs/-5V_R",
     "to": "load:U1009_3",
-    "w": 0.169753
+    "w": 0.169729
    },
    {
     "from": "rail:/ACQ and FE Voltage Regs/-5V_R",
     "to": "load:U1009_4",
-    "w": 0.169753
+    "w": 0.169729
    },
    {
     "from": "rail:/ACQ and FE Voltage Regs/-5V_R",
     "to": "load:U1011_1",
-    "w": 0.00898694
+    "w": 0.00898564
    },
    {
     "from": "rail:/ACQ and FE Voltage Regs/-5V_R",
     "to": "load:U1011_2",
-    "w": 0.00898694
+    "w": 0.00898564
    },
    {
     "from": "rail:/ACQ and FE Voltage Regs/-5V_R",
     "to": "load:U1011_3",
-    "w": 0.00898694
+    "w": 0.00898564
    },
    {
     "from": "rail:/ACQ and FE Voltage Regs/-5V_R",
     "to": "load:U1011_4",
-    "w": 0.00898694
+    "w": 0.00898564
    },
    {
     "from": "rail:/ACQ and FE Voltage Regs/-5V_R",
     "to": "load:U5",
-    "w": 0.00898694
+    "w": 0.00898564
    },
    {
     "from": "rail:/ACQ and FE Voltage Regs/-5V_R",
@@ -872,12 +1206,12 @@
    {
     "from": "rail:/ACQ and FE Voltage Regs/-5V_R",
     "to": "loss:pass",
-    "w": 0.00105241
+    "w": 0.00115765
    },
    {
     "from": "rail:/FPGA/FPGA Voltage Regs/+1V0_R",
     "to": "load:U18",
-    "w": 0.772296
+    "w": 0.772134
    },
    {
     "from": "rail:/FPGA/FPGA Voltage Regs/+1V0_R",
@@ -887,7 +1221,7 @@
    {
     "from": "rail:/FPGA/FPGA Voltage Regs/+1V0_R",
     "to": "loss:pass",
-    "w": 0.007704
+    "w": 0.007866
    },
    {
     "from": "rail:/FPGA/FPGA Voltage Regs/+1V8_R",
@@ -1444,31 +1778,31 @@
  "losses": {
   "components": [
    {
-    "heat_w": 1.4046,
+    "heat_w": 1.40444,
     "part": "IC FPGA XC7A50T-2CSG325C",
     "ref": "U18",
     "role": "load"
    },
    {
-    "heat_w": 1.14868,
+    "heat_w": 1.14841,
     "part": "LMH6518",
     "ref": "U1008_1",
     "role": "load"
    },
    {
-    "heat_w": 1.14868,
+    "heat_w": 1.14841,
     "part": "LMH6518",
     "ref": "U1008_2",
     "role": "load"
    },
    {
-    "heat_w": 1.14868,
+    "heat_w": 1.14841,
     "part": "LMH6518",
     "ref": "U1008_3",
     "role": "load"
    },
    {
-    "heat_w": 1.14868,
+    "heat_w": 1.14841,
     "part": "LMH6518",
     "ref": "U1008_4",
     "role": "load"
@@ -1480,13 +1814,13 @@
     "role": "regulator"
    },
    {
-    "heat_w": 0.713174,
+    "heat_w": 0.712731,
     "part": "HMCAD1520",
     "ref": "U6",
     "role": "load"
    },
    {
-    "heat_w": 0.532875,
+    "heat_w": 0.532763,
     "part": "ZL30260LDG1",
     "ref": "U7",
     "role": "load"
@@ -1510,25 +1844,25 @@
     "role": "regulator"
    },
    {
-    "heat_w": 0.339753,
+    "heat_w": 0.339729,
     "part": "BUF802",
     "ref": "U1009_3",
     "role": "load"
    },
    {
-    "heat_w": 0.339753,
+    "heat_w": 0.339729,
     "part": "BUF802",
     "ref": "U1009_1",
     "role": "load"
    },
    {
-    "heat_w": 0.339753,
+    "heat_w": 0.339729,
     "part": "BUF802",
     "ref": "U1009_4",
     "role": "load"
    },
    {
-    "heat_w": 0.339753,
+    "heat_w": 0.339729,
     "part": "BUF802",
     "ref": "U1009_2",
     "role": "load"
@@ -1745,12 +2079,12 @@
    {
     "copper_w": 3.65083e-05,
     "ground_return": false,
-    "rail": "/CH4/+VPGA"
+    "rail": "/CH3/+VPGA"
    },
    {
     "copper_w": 3.65083e-05,
     "ground_return": false,
-    "rail": "/CH3/+VPGA"
+    "rail": "/CH4/+VPGA"
    },
    {
     "copper_w": 3.65083e-05,
@@ -1856,7 +2190,7 @@
      ],
      "net": "+1V0_MGT",
      "regulators": [],
-     "voltage": 0.979858
+     "voltage": 0.978958
     }
    ],
    "domain_ends": [
@@ -1943,7 +2277,7 @@
       "10M": 0.00621521,
       "10k": 0.0206264,
       "1G": 0.782022,
-      "1M": 0.00244822
+      "1M": 0.0024481
      }
     },
     {
@@ -1958,7 +2292,7 @@
        "above_target": true,
        "between": "regulator inductance against the capacitors; lowest series resonance: C172 99nF (series resonance 19.5 MHz)",
        "hz": 794328.0,
-       "z_ohm": 10.7406
+       "z_ohm": 10.2845
       }
      ],
      "capacitors_most_effective": [
@@ -1985,8 +2319,8 @@
       {
        "count": 1,
        "hz": [
-        219486.0,
-        1975370.0
+        219468.0,
+        1975210.0
        ],
        "note": "40µF effective each at 1.0 V (DC bias, rating 4.0 V assumed), series resonance 0.7 MHz at that distance",
        "package": "1206",
@@ -1995,15 +2329,15 @@
       }
      ],
      "target_fmax_hz": 100000000.0,
-     "target_ohm": 0.326619,
+     "target_ohm": 0.326319,
      "target_source": "3 % ripple at a 50 % step of 180 mA (estimate)",
      "z_ohm": {
       "100M": 0.26116,
-      "100k": 0.126294,
-      "10M": 0.0557428,
-      "10k": 0.0743004,
+      "100k": 0.12873,
+      "10M": 0.055742,
+      "10k": 0.07926,
       "1G": 2.72687,
-      "1M": 2.36488
+      "1M": 2.35988
      }
     }
    ],
@@ -2030,7 +2364,7 @@
      "r_ohm": 0.01,
      "ref": "R116",
      "rp_ohm": null,
-     "source": "value",
+     "source": "PI_SERIES",
      "to": "/FPGA/FPGA Voltage Regs/+1V0_R",
      "value": "0.01",
      "z_100mhz_ohm": 0.3
@@ -2040,10 +2374,10 @@
      "kind": "bead",
      "l_nh": 0.35,
      "lp_nh": 190.986,
-     "r_ohm": 0.05,
+     "r_ohm": 0.055,
      "ref": "FB13",
      "rp_ohm": 180.0,
-     "source": "value",
+     "source": "PI_SERIES",
      "to": "+1V0_MGT",
      "value": "120@100MHZ",
      "z_100mhz_ohm": 102.7
@@ -3836,7 +4170,7 @@
     "plated_holes": 0,
     "plated_holes_over_capacity": 0
    },
-   "voltage": 0.979858,
+   "voltage": 0.978958,
    "warnings": []
   },
   {
@@ -4441,7 +4775,7 @@
     "plated_holes": 0,
     "plated_holes_over_capacity": 0
    },
-   "voltage": 4.97854,
+   "voltage": 4.97739,
    "warnings": []
   },
   {
@@ -4460,7 +4794,7 @@
     "plated_holes": 0,
     "plated_holes_over_capacity": 0
    },
-   "voltage": 4.97935,
+   "voltage": 4.9782,
    "warnings": []
   },
   {
@@ -4498,7 +4832,7 @@
     "plated_holes": 0,
     "plated_holes_over_capacity": 0
    },
-   "voltage": 4.98217,
+   "voltage": 4.98102,
    "warnings": []
   },
   {
@@ -4517,7 +4851,7 @@
     "plated_holes": 0,
     "plated_holes_over_capacity": 0
    },
-   "voltage": 4.98084,
+   "voltage": 4.97969,
    "warnings": []
   },
   {
@@ -4723,7 +5057,7 @@
     "plated_holes": 0,
     "plated_holes_over_capacity": 0
    },
-   "voltage": -4.99259,
+   "voltage": -4.99187,
    "warnings": []
   },
   {
@@ -4844,7 +5178,7 @@
     "plated_holes": 0,
     "plated_holes_over_capacity": 0
    },
-   "voltage": 1.78545,
+   "voltage": 1.7841,
    "warnings": []
   },
   {
@@ -5033,7 +5367,7 @@
     "plated_holes": 0,
     "plated_holes_over_capacity": 0
    },
-   "voltage": 1.79089,
+   "voltage": 1.79014,
    "warnings": []
   },
   {
@@ -5120,7 +5454,7 @@
     "plated_holes": 0,
     "plated_holes_over_capacity": 0
    },
-   "voltage": 1.7929,
+   "voltage": 1.79228,
    "warnings": []
   },
   {
@@ -5791,7 +6125,7 @@
    },
    {
     "current_a": 0.0018,
-    "drop_mv": 12.0626,
+    "drop_mv": 12.788,
     "parts": [
      {
       "drop_mv": 0.151538,
@@ -5799,7 +6133,7 @@
       "name": "/ACQ and FE Voltage Regs/-5V_R"
      },
      {
-      "drop_mv": 7.254,
+      "drop_mv": 7.9794,
       "kind": "pass",
       "name": "R91"
      },
@@ -5812,7 +6146,7 @@
     "rail": "-5V",
     "ref": "U1011_2",
     "source": "U13",
-    "v_pins": -4.98794,
+    "v_pins": -4.98721,
     "v_source": -5.0
    },
    {
@@ -5833,7 +6167,7 @@
    },
    {
     "current_a": 2e-05,
-    "drop_mv": 11.5699,
+    "drop_mv": 12.2953,
     "parts": [
      {
       "drop_mv": 0.151538,
@@ -5841,7 +6175,7 @@
       "name": "/ACQ and FE Voltage Regs/-5V_R"
      },
      {
-      "drop_mv": 7.254,
+      "drop_mv": 7.9794,
       "kind": "pass",
       "name": "R91"
      },
@@ -5854,12 +6188,12 @@
     "rail": "-5V",
     "ref": "U1001_1",
     "source": "U13",
-    "v_pins": -4.98843,
+    "v_pins": -4.9877,
     "v_source": -5.0
    },
    {
     "current_a": 0.27,
-    "drop_mv": 15.5243,
+    "drop_mv": 16.8743,
     "parts": [
      {
       "drop_mv": 1.04746,
@@ -5867,7 +6201,7 @@
       "name": "+1V8_ACQ"
      },
      {
-      "drop_mv": 13.5,
+      "drop_mv": 14.85,
       "kind": "pass",
       "name": "FB2"
      },
@@ -5880,12 +6214,12 @@
     "rail": "/ADC/+1V8A",
     "ref": "U6",
     "source": "U14",
-    "v_pins": 1.78448,
+    "v_pins": 1.78313,
     "v_source": 1.8
    },
    {
     "current_a": 0.125,
-    "drop_mv": 7.49046,
+    "drop_mv": 8.11546,
     "parts": [
      {
       "drop_mv": 0.846692,
@@ -5893,7 +6227,7 @@
       "name": "+1V8_ACQ"
      },
      {
-      "drop_mv": 6.25,
+      "drop_mv": 6.875,
       "kind": "pass",
       "name": "FB1"
      },
@@ -5906,7 +6240,7 @@
     "rail": "/ADC/+1V8D",
     "ref": "U6",
     "source": "U14",
-    "v_pins": 1.79251,
+    "v_pins": 1.79188,
     "v_source": 1.8
    },
    {
@@ -5943,7 +6277,7 @@
    },
    {
     "current_a": 2e-05,
-    "drop_mv": 12.3617,
+    "drop_mv": 13.0871,
     "parts": [
      {
       "drop_mv": 0.151538,
@@ -5951,7 +6285,7 @@
       "name": "/ACQ and FE Voltage Regs/-5V_R"
      },
      {
-      "drop_mv": 7.254,
+      "drop_mv": 7.9794,
       "kind": "pass",
       "name": "R91"
      },
@@ -5964,7 +6298,7 @@
     "rail": "-5V",
     "ref": "U1001_4",
     "source": "U13",
-    "v_pins": -4.98764,
+    "v_pins": -4.98691,
     "v_source": -5.0
    },
    {
@@ -5985,7 +6319,7 @@
    },
    {
     "current_a": 0.034,
-    "drop_mv": 12.2526,
+    "drop_mv": 12.978,
     "parts": [
      {
       "drop_mv": 0.151538,
@@ -5993,7 +6327,7 @@
       "name": "/ACQ and FE Voltage Regs/-5V_R"
      },
      {
-      "drop_mv": 7.254,
+      "drop_mv": 7.9794,
       "kind": "pass",
       "name": "R91"
      },
@@ -6006,12 +6340,12 @@
     "rail": "-5V",
     "ref": "U1009_3",
     "source": "U13",
-    "v_pins": -4.98775,
+    "v_pins": -4.98702,
     "v_source": -5.0
    },
    {
     "current_a": 0.23,
-    "drop_mv": 18.0187,
+    "drop_mv": 19.1687,
     "parts": [
      {
       "drop_mv": 6.33459,
@@ -6019,7 +6353,7 @@
       "name": "+5V"
      },
      {
-      "drop_mv": 11.5,
+      "drop_mv": 12.65,
       "kind": "pass",
       "name": "FB1000_1"
      },
@@ -6032,7 +6366,7 @@
     "rail": "/CH1/+VPGA",
     "ref": "U1008_1",
     "source": "U15",
-    "v_pins": 4.98198,
+    "v_pins": 4.98083,
     "v_source": 5.0
    },
    {
@@ -6053,7 +6387,7 @@
    },
    {
     "current_a": 0.15,
-    "drop_mv": 9.38575,
+    "drop_mv": 10.1358,
     "parts": [
      {
       "drop_mv": 1.60726,
@@ -6061,7 +6395,7 @@
       "name": "+1V8_ACQ"
      },
      {
-      "drop_mv": 7.5,
+      "drop_mv": 8.25,
       "kind": "pass",
       "name": "FB3"
      },
@@ -6074,7 +6408,7 @@
     "rail": "+1V8APLL",
     "ref": "U7",
     "source": "U14",
-    "v_pins": 1.79061,
+    "v_pins": 1.78986,
     "v_source": 1.8
    },
    {
@@ -6095,7 +6429,7 @@
    },
    {
     "current_a": 0.23,
-    "drop_mv": 19.3419,
+    "drop_mv": 20.4919,
     "parts": [
      {
       "drop_mv": 7.65778,
@@ -6103,7 +6437,7 @@
       "name": "+5V"
      },
      {
-      "drop_mv": 11.5,
+      "drop_mv": 12.65,
       "kind": "pass",
       "name": "FB1000_2"
      },
@@ -6116,7 +6450,7 @@
     "rail": "/CH2/+VPGA",
     "ref": "U1008_2",
     "source": "U15",
-    "v_pins": 4.98066,
+    "v_pins": 4.97951,
     "v_source": 5.0
    },
    {
@@ -6153,7 +6487,7 @@
    },
    {
     "current_a": 0.23,
-    "drop_mv": 20.8324,
+    "drop_mv": 21.9824,
     "parts": [
      {
       "drop_mv": 9.14822,
@@ -6161,7 +6495,7 @@
       "name": "+5V"
      },
      {
-      "drop_mv": 11.5,
+      "drop_mv": 12.65,
       "kind": "pass",
       "name": "FB1000_3"
      },
@@ -6174,7 +6508,7 @@
     "rail": "/CH3/+VPGA",
     "ref": "U1008_3",
     "source": "U15",
-    "v_pins": 4.97917,
+    "v_pins": 4.97802,
     "v_source": 5.0
    },
    {
@@ -6211,7 +6545,7 @@
    },
    {
     "current_a": 0.034,
-    "drop_mv": 11.5902,
+    "drop_mv": 12.3156,
     "parts": [
      {
       "drop_mv": 0.151538,
@@ -6219,7 +6553,7 @@
       "name": "/ACQ and FE Voltage Regs/-5V_R"
      },
      {
-      "drop_mv": 7.254,
+      "drop_mv": 7.9794,
       "kind": "pass",
       "name": "R91"
      },
@@ -6232,7 +6566,7 @@
     "rail": "-5V",
     "ref": "U1009_1",
     "source": "U13",
-    "v_pins": -4.98841,
+    "v_pins": -4.98768,
     "v_source": -5.0
    },
    {
@@ -6253,7 +6587,7 @@
    },
    {
     "current_a": 0.034,
-    "drop_mv": 12.383,
+    "drop_mv": 13.1084,
     "parts": [
      {
       "drop_mv": 0.151538,
@@ -6261,7 +6595,7 @@
       "name": "/ACQ and FE Voltage Regs/-5V_R"
      },
      {
-      "drop_mv": 7.254,
+      "drop_mv": 7.9794,
       "kind": "pass",
       "name": "R91"
      },
@@ -6274,7 +6608,7 @@
     "rail": "-5V",
     "ref": "U1009_4",
     "source": "U13",
-    "v_pins": -4.98762,
+    "v_pins": -4.98689,
     "v_source": -5.0
    },
    {
@@ -6311,7 +6645,7 @@
    },
    {
     "current_a": 2e-05,
-    "drop_mv": 11.9672,
+    "drop_mv": 12.6926,
     "parts": [
      {
       "drop_mv": 0.151538,
@@ -6319,7 +6653,7 @@
       "name": "/ACQ and FE Voltage Regs/-5V_R"
      },
      {
-      "drop_mv": 7.254,
+      "drop_mv": 7.9794,
       "kind": "pass",
       "name": "R91"
      },
@@ -6332,7 +6666,7 @@
     "rail": "-5V",
     "ref": "U1001_2",
     "source": "U13",
-    "v_pins": -4.98803,
+    "v_pins": -4.98731,
     "v_source": -5.0
    },
    {
@@ -6353,7 +6687,7 @@
    },
    {
     "current_a": 2e-05,
-    "drop_mv": 12.2313,
+    "drop_mv": 12.9567,
     "parts": [
      {
       "drop_mv": 0.151538,
@@ -6361,7 +6695,7 @@
       "name": "/ACQ and FE Voltage Regs/-5V_R"
      },
      {
-      "drop_mv": 7.254,
+      "drop_mv": 7.9794,
       "kind": "pass",
       "name": "R91"
      },
@@ -6374,7 +6708,7 @@
     "rail": "-5V",
     "ref": "U1001_3",
     "source": "U13",
-    "v_pins": -4.98777,
+    "v_pins": -4.98704,
     "v_source": -5.0
    },
    {
@@ -6395,7 +6729,7 @@
    },
    {
     "current_a": 0.0018,
-    "drop_mv": 12.3509,
+    "drop_mv": 13.0763,
     "parts": [
      {
       "drop_mv": 0.151538,
@@ -6403,7 +6737,7 @@
       "name": "/ACQ and FE Voltage Regs/-5V_R"
      },
      {
-      "drop_mv": 7.254,
+      "drop_mv": 7.9794,
       "kind": "pass",
       "name": "R91"
      },
@@ -6416,7 +6750,7 @@
     "rail": "-5V",
     "ref": "U1011_4",
     "source": "U13",
-    "v_pins": -4.98765,
+    "v_pins": -4.98692,
     "v_source": -5.0
    },
    {
@@ -6437,7 +6771,7 @@
    },
    {
     "current_a": 0.0018,
-    "drop_mv": 12.2734,
+    "drop_mv": 12.9988,
     "parts": [
      {
       "drop_mv": 0.151538,
@@ -6445,7 +6779,7 @@
       "name": "/ACQ and FE Voltage Regs/-5V_R"
      },
      {
-      "drop_mv": 7.254,
+      "drop_mv": 7.9794,
       "kind": "pass",
       "name": "R91"
      },
@@ -6458,7 +6792,7 @@
     "rail": "-5V",
     "ref": "U1011_3",
     "source": "U13",
-    "v_pins": -4.98773,
+    "v_pins": -4.987,
     "v_source": -5.0
    },
    {
@@ -6567,7 +6901,7 @@
    },
    {
     "current_a": 0.18,
-    "drop_mv": 20.3834,
+    "drop_mv": 21.2834,
     "parts": [
      {
       "drop_mv": 0.186174,
@@ -6585,7 +6919,7 @@
       "name": "+1V0"
      },
      {
-      "drop_mv": 9.0,
+      "drop_mv": 9.9,
       "kind": "pass",
       "name": "FB13"
      },
@@ -6598,7 +6932,7 @@
     "rail": "+1V0_MGT",
     "ref": "U18",
     "source": "U20",
-    "v_pins": 0.979617,
+    "v_pins": 0.978717,
     "v_source": 1.0
    },
    {
@@ -6635,7 +6969,7 @@
    },
    {
     "current_a": 0.034,
-    "drop_mv": 11.9877,
+    "drop_mv": 12.7131,
     "parts": [
      {
       "drop_mv": 0.151538,
@@ -6643,7 +6977,7 @@
       "name": "/ACQ and FE Voltage Regs/-5V_R"
      },
      {
-      "drop_mv": 7.254,
+      "drop_mv": 7.9794,
       "kind": "pass",
       "name": "R91"
      },
@@ -6656,7 +6990,7 @@
     "rail": "-5V",
     "ref": "U1009_2",
     "source": "U13",
-    "v_pins": -4.98801,
+    "v_pins": -4.98729,
     "v_source": -5.0
    },
    {
@@ -6741,7 +7075,7 @@
    },
    {
     "current_a": 0.0018,
-    "drop_mv": 11.7184,
+    "drop_mv": 12.4438,
     "parts": [
      {
       "drop_mv": 0.151538,
@@ -6749,7 +7083,7 @@
       "name": "/ACQ and FE Voltage Regs/-5V_R"
      },
      {
-      "drop_mv": 7.254,
+      "drop_mv": 7.9794,
       "kind": "pass",
       "name": "R91"
      },
@@ -6762,12 +7096,12 @@
     "rail": "-5V",
     "ref": "U1011_1",
     "source": "U13",
-    "v_pins": -4.98828,
+    "v_pins": -4.98756,
     "v_source": -5.0
    },
    {
     "current_a": 0.23,
-    "drop_mv": 21.6481,
+    "drop_mv": 22.7981,
     "parts": [
      {
       "drop_mv": 9.96392,
@@ -6775,7 +7109,7 @@
       "name": "+5V"
      },
      {
-      "drop_mv": 11.5,
+      "drop_mv": 12.65,
       "kind": "pass",
       "name": "FB1000_4"
      },
@@ -6788,7 +7122,7 @@
     "rail": "/CH4/+VPGA",
     "ref": "U1008_4",
     "source": "U15",
-    "v_pins": 4.97835,
+    "v_pins": 4.9772,
     "v_source": 5.0
    },
    {
@@ -6841,7 +7175,7 @@
    },
    {
     "current_a": 0.0018,
-    "drop_mv": 7.76143,
+    "drop_mv": 8.48683,
     "parts": [
      {
       "drop_mv": 0.151538,
@@ -6849,7 +7183,7 @@
       "name": "/ACQ and FE Voltage Regs/-5V_R"
      },
      {
-      "drop_mv": 7.254,
+      "drop_mv": 7.9794,
       "kind": "pass",
       "name": "R91"
      },
@@ -6862,7 +7196,7 @@
     "rail": "-5V",
     "ref": "U5",
     "source": "U13",
-    "v_pins": -4.99224,
+    "v_pins": -4.99151,
     "v_source": -5.0
    },
    {

@@ -66,6 +66,12 @@ pub struct ElemSpec {
     /// output current limit (A)
     #[serde(skip_serializing_if = "Option::is_none")]
     pub ilim: Option<f64>,
+    /// buck, boost: switching frequency (Hz), for the ripple of the inductor's current
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fsw: Option<f64>,
+    /// buck, boost: current limit of the switch (A), against the inductor's peak current
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub isw: Option<f64>,
     /// LDO: dropout voltage at `imax` (V), scaled linearly with the load current (an approximation)
     #[serde(skip_serializing_if = "Option::is_none")]
     pub dropout: Option<f64>,
@@ -150,17 +156,22 @@ pub struct ElemFlow {
     pub note: String,
 }
 
-/// A limit of a part against the tree's DC current.
+/// A limit of a part against the tree's DC current, or – where the ripple is known – the inductor's peak or RMS.
 #[derive(Debug, Clone, Serialize)]
 pub struct RatingCheck {
     pub refdes: String,
     /// the element of the tree whose current the part carries
     pub id: String,
-    /// "ilim" (PI_REG), "irated", "isat", "irms" (A) or "p" (W) of PI_SERIES
+    /// "ilim", "isw" (PI_REG), "irated", "isat", "irms" (A) or "p" (W) of PI_SERIES
     pub key: &'static str,
     pub limit: f64,
-    /// the DC current (A) or I²R (W); None: not checked (`p=` without a resistance)
+    /// the current (A, see `basis`) or I²R (W); None: not checked (`p=` without a resistance, `isw=` without the
+    /// data of the ripple)
     pub value: Option<f64>,
+    /// what `value` is made of: "dc", or with the inductor's ripple "peak" or "rms"
+    pub basis: &'static str,
+    /// the ripple in `value` (A, peak to peak)
+    pub ripple: Option<f64>,
     /// "ok", "note" (a bead above `BEAD_BIAS_NOTE` of its rated current), "over" or "not checked"
     pub status: &'static str,
     /// what the status means ("" for ok)
@@ -247,6 +258,85 @@ pub fn eff_at(e: &ElemSpec, i: f64) -> (f64, Option<String>) {
     (eta.clamp(0.05, 1.0), note)
 }
 
+/// The part of a buck or boost that carries the inductor's current (`out=` of a buck, `in=` of a boost).
+fn inductor_ref(e: &ElemSpec) -> Option<&String> {
+    match e.kind.as_str() {
+        "buck" => e.out_ref.as_ref(),
+        "boost" => e.in_ref.as_ref(),
+        _ => None,
+    }
+    .filter(|r| **r != e.refdes)
+}
+
+/// Mean current of a buck's or boost's inductor (A) and, with `fsw=` and the inductance `l` (H), its ripple (A,
+/// peak to peak): the ideal converter in continuous conduction, at the tree's voltages. No ripple where the
+/// voltages do not fit the kind (`chain` warns).
+fn inductor_current(e: &ElemSpec, ef: &ElemFlow, l: Option<f64>) -> Option<(f64, Option<f64>)> {
+    let (vi, vo) = (ef.v_in.abs(), ef.v_out.abs());
+    let same_sign = ef.v_in * ef.v_out > 0.0;
+    let (mean, volt_duty) = match e.kind.as_str() {
+        "buck" => (ef.i_out, (same_sign && vi > vo).then(|| vo * (1.0 - vo / vi))),
+        "boost" => ((ef.i_in - e.iq).max(0.0), (same_sign && vo > vi).then(|| vi * (1.0 - vi / vo))),
+        _ => return None,
+    };
+    let ripple = match (volt_duty, l.filter(|l| *l > 0.0), e.fsw) {
+        (Some(vd), Some(l), Some(f)) => Some(vd / (l * f)),
+        _ => None,
+    };
+    Some((mean, ripple))
+}
+
+/// The switch's current limit (`isw=`) against the inductor's peak current; a mean current above it is over
+/// also without the ripple's data.
+fn check_switch(e: &ElemSpec, ef: &ElemFlow, l: Option<f64>) -> Option<RatingCheck> {
+    let limit = e.isw?;
+    let (mean, ripple) = inductor_current(e, ef, l)?;
+    let peak = ripple.map(|r| mean + r / 2.0);
+    let (value, basis) = match peak {
+        Some(p) => (Some(p), "peak"),
+        None => (Some(mean).filter(|m| *m > limit), "dc"),
+    };
+    let (status, text) = match value {
+        Some(v) if v > limit => (
+            "over",
+            format!(
+                "{}: the inductor's {} current of {v:.3} A is above the switch's current limit of {} A (isw=)",
+                ef.id,
+                if peak.is_some() { "peak" } else { "mean" },
+                field_num(limit)
+            ),
+        ),
+        Some(_) => ("ok", String::new()),
+        None => {
+            let side = if e.kind == "buck" { "out=" } else { "in=" };
+            let mut miss = Vec::new();
+            if e.fsw.is_none() {
+                miss.push("fsw=".to_string());
+            }
+            if inductor_ref(e).is_none() {
+                miss.push(format!("{side} (the inductor)"));
+            } else if l.is_none() {
+                miss.push("the inductor's PI_SERIES l=".to_string());
+            }
+            if miss.is_empty() {
+                miss.push(format!("voltages that fit a {}", e.kind));
+            }
+            ("not checked", format!("{}: isw= not checked, missing: {}", ef.id, miss.join(", ")))
+        }
+    };
+    Some(RatingCheck {
+        refdes: e.refdes.clone(),
+        id: ef.id.clone(),
+        key: "isw",
+        limit,
+        value,
+        basis,
+        ripple,
+        status,
+        text,
+    })
+}
+
 /// Whether an element kind is a switching converter (efficiency applies).
 pub fn is_switching(kind: &str) -> bool {
     !matches!(kind, "input" | "pass" | "ldo")
@@ -285,6 +375,8 @@ fn check_ratings(
                 key: "ilim",
                 limit: lim,
                 value: Some(ef.i_out),
+                basis: "dc",
+                ripple: None,
                 status: if over { "over" } else { "ok" },
                 text: if over {
                     format!("{}: {:.3} A is above its current limit of {} A", ef.id, ef.i_out, field_num(lim))
@@ -293,6 +385,11 @@ fn check_ratings(
                 },
             });
         }
+        let coil = inductor_ref(e);
+        let coil_l = coil.and_then(|r| series.get(r)).and_then(|(s, _)| s.l);
+        out.extend(check_switch(e, ef, coil_l));
+        // the ripple counts for the inductor only
+        let ripple = inductor_current(e, ef, coil_l).and_then(|(_, r)| r);
         let own = (e.kind == "pass").then_some((&e.refdes, ef.i_out, (e.r > 0.0).then_some(e.r)));
         let other = |r: &'_ Option<String>| r.clone().filter(|r| *r != e.refdes);
         let (inp, outp) = (other(&e.in_ref), other(&e.out_ref));
@@ -302,12 +399,25 @@ fn check_ratings(
             .chain(outp.iter().map(|r| (r, ef.i_out, None)));
         for (part, i, r) in parts {
             let Some((s, bead)) = series.get(part) else { continue };
+            let rip = ripple.filter(|_| coil == Some(part));
+            let rms = rip.map_or(i, |d| (i * i + d * d / 12.0).sqrt());
             for (key, limit) in [("irated", s.irated), ("isat", s.isat), ("irms", s.irms), ("p", s.p)] {
                 let Some(limit) = limit else { continue };
                 if out.iter().any(|x| x.refdes == *part && x.key == key) {
                     continue;
                 }
-                let value = if key == "p" { r.or(s.r).map(|r| i * i * r) } else { Some(i) };
+                let value = match key {
+                    "p" => r.or(s.r).map(|r| rms * rms * r),
+                    "irms" => Some(rms),
+                    "isat" => Some(i + rip.unwrap_or(0.0) / 2.0),
+                    _ => Some(i),
+                };
+                let ripple = rip.filter(|_| key != "irated");
+                let basis = match (ripple, key) {
+                    (None, _) => "dc",
+                    (_, "isat") => "peak",
+                    _ => "rms",
+                };
                 let (status, text) = match value {
                     None => ("not checked", format!("{part}: p= not checked, its resistance is not known (PI_SERIES r=)")),
                     Some(v) if v > limit => {
@@ -318,7 +428,8 @@ fn check_ratings(
                             _ => "rated current",
                         };
                         let u = if key == "p" { "W" } else { "A" };
-                        ("over", format!("{part}: {v:.3} {u} is above its {what} of {} {u} ({key}=)", field_num(limit)))
+                        let v_txt = if basis == "peak" { format!("a peak of {v:.3}") } else { format!("{v:.3}") };
+                        ("over", format!("{part}: {v_txt} {u} is above its {what} of {} {u} ({key}=)", field_num(limit)))
                     }
                     Some(v) if key == "irated" && *bead && v > BEAD_BIAS_NOTE * limit => (
                         "note",
@@ -329,7 +440,17 @@ fn check_ratings(
                     ),
                     Some(_) => ("ok", String::new()),
                 };
-                out.push(RatingCheck { refdes: part.clone(), id: ef.id.clone(), key, limit, value, status, text });
+                out.push(RatingCheck {
+                    refdes: part.clone(),
+                    id: ef.id.clone(),
+                    key,
+                    limit,
+                    value,
+                    basis,
+                    ripple,
+                    status,
+                    text,
+                });
             }
         }
     }
@@ -1038,6 +1159,11 @@ pub fn parse_reg_entry(refdes: &str, part: &str, entry: &str) -> Result<(ElemSpe
                     el.r_given = true;
                 }
                 "ilim" => el.ilim = Some(checked("ilim", v, parse_amps(v), false)?),
+                // below 1 kHz: a unit slip ("2.4mhz" reads as milli)
+                "fsw" => {
+                    el.fsw = Some(checked("fsw", v, crate::pdn_ic::si(v).filter(|f| *f >= 1e3), false)?);
+                }
+                "isw" => el.isw = Some(checked("isw", v, parse_amps(v), false)?),
                 "dropout" => el.dropout = Some(checked("dropout", v, crate::pdn_ic::si(v), true)?),
                 "zout" => el.zout = Some(checked("zout", v, parse_ohms(v), false)?),
                 "lout" => el.lout = Some(checked("lout", v, crate::pdn_ic::si(v), true)?),
@@ -1113,6 +1239,12 @@ pub fn tree_from_fields(board: &Board) -> Option<(TreeSpec, Vec<String>)> {
                     if el.dropout.is_some() && el.kind != "ldo" {
                         warnings
                             .push(format!("{}: PI_REG dropout= applies to an ldo, not to a {}", el.refdes, el.kind));
+                    }
+                    if (el.fsw.is_some() || el.isw.is_some()) && !matches!(el.kind.as_str(), "buck" | "boost") {
+                        warnings.push(format!(
+                            "{}: PI_REG fsw= and isw= apply to a buck or a boost, not to a {} – not checked",
+                            el.refdes, el.kind
+                        ));
                     }
                     for (n, x) in vs {
                         volts.insert(n, x);
@@ -1301,6 +1433,12 @@ pub fn spec_to_fields(spec: &TreeSpec) -> Vec<(String, String, String)> {
         if let Some(x) = e.ilim {
             t.push_str(&format!(" ilim={}", field_amps(x)));
         }
+        if let Some(x) = e.fsw {
+            t.push_str(&format!(" fsw={}MHz", field_num(x / 1e6)));
+        }
+        if let Some(x) = e.isw {
+            t.push_str(&format!(" isw={}", field_amps(x)));
+        }
         if let Some(x) = e.zout {
             t.push_str(&format!(" zout={}", field_num(x)));
         }
@@ -1443,6 +1581,11 @@ mod field_tests {
             parse_reg_entry("U5", "", "+5V > +3V3 ldo 500mA dropout=250mV ilim=0.8A zout=5m lout=50n").unwrap();
         assert_eq!((e.dropout, e.ilim), (Some(0.25), Some(0.8)));
         assert!((e.zout.unwrap() - 5e-3).abs() < 1e-15 && (e.lout.unwrap() - 50e-9).abs() < 1e-20);
+        let (e, _) = parse_reg_entry("U5", "", "+5V > +3V3 buck 90% fsw=2.4MHz isw=2.7A out=L1").unwrap();
+        assert!((e.fsw.unwrap() - 2.4e6).abs() < 1e-3 && e.isw == Some(2.7));
+        let spec = TreeSpec { elements: vec![e], ..Default::default() };
+        let f = spec_to_fields(&spec);
+        assert!(format!("{f:?}").contains("fsw=2.4MHz isw=2.7A"), "{f:?}");
         // one efficiency in every form
         for v in ["90%", "eff=90%", "eff=0.9", "eff=90"] {
             let (e, _) = parse_reg_entry("U3", "", &format!("+12V > +5V buck {v}")).unwrap();
@@ -1450,6 +1593,9 @@ mod field_tests {
         }
         for bad in [
             "dropout=x",
+            "fsw=2.4mhz",
+            "fsw=x",
+            "isw=0",
             "dropout=-1",
             "ilim=0",
             "ilim=",

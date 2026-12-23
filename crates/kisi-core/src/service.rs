@@ -1172,7 +1172,18 @@ pub fn power_run(p: &Project, tree: Option<crate::tree::TreeSpec>) -> Result<Pow
             let mut bal = json!({"input_w": t.p_input, "loads_w": t.p_loads, "losses_w": t.p_losses,
                 "elements": t.elements.iter().map(elem).collect::<Vec<_>>()});
             if !t.ratings.is_empty() {
-                bal["ratings"] = json!(t.ratings.iter().map(|r| json!({"ref": r.refdes, "element": r.id, "key": r.key, "limit": r.limit, "value": r.value, "status": r.status, "text": r.text})).collect::<Vec<_>>());
+                bal["ratings"] = json!(t
+                    .ratings
+                    .iter()
+                    .map(|r| {
+                        let mut v = json!({"ref": r.refdes, "element": r.id, "key": r.key, "limit": r.limit, "value": r.value, "status": r.status, "text": r.text});
+                        if let Some(d) = r.ripple {
+                            v["basis"] = json!(r.basis);
+                            v["ripple_a"] = json!(d);
+                        }
+                        v
+                    })
+                    .collect::<Vec<_>>());
             }
             let est: Vec<&str> = t.elements.iter().filter(|e| e.eff_estimate).map(|e| e.id.as_str()).collect();
             if !est.is_empty() {

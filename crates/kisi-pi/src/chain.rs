@@ -193,6 +193,25 @@ pub fn paths<'r>(tree: &TreeResult, solved: &dyn Fn(&str) -> Option<&'r PiResult
                 crate::tree::field_num(e.v_out)
             ));
         }
+        // a buck needs its input above its output, a boost below; other signs or kinds are not judged
+        let vin = v_pins.unwrap_or(e.v_in);
+        let wrong_side = vin * e.v_out > 0.0
+            && match e.kind.as_str() {
+                "buck" => vin.abs() <= e.v_out.abs(),
+                "boost" => vin.abs() >= e.v_out.abs(),
+                _ => false,
+            };
+        if wrong_side {
+            out.warnings.push(format!(
+                "{} ({}): {:.4} V at its input pads is not {} its output {} V – a {} cannot regulate this; check the voltages and the kind",
+                e.id,
+                e.kind,
+                vin,
+                if e.kind == "buck" { "above" } else { "below" },
+                crate::tree::field_num(e.v_out),
+                e.kind
+            ));
+        }
         let dropout_v = e.dropout_v;
         let (verdict, shortfall_v) = headroom_v.map(|h| headroom_verdict(h, dropout_v)).unzip();
         let shortfall_v = shortfall_v.flatten();

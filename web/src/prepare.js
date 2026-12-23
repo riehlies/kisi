@@ -745,7 +745,7 @@ function prepEditor(g, gs, tab) {
       return `<p class="note">${list}${more}. Entered in the regulator chain ${g.id === "rails-without-voltage" ? "as <code>NAME@&lt;V&gt;V</code> where the rail appears" : g.id === "regulator-efficiency" ? "(the efficiency after the type, e.g. buck 88%)" : g.id === "ldo-dropout" ? "(dropout= at the rated current)" : "(an input or a regulator output)"} – the table in “${esc(PREP_TITLES[first.id])}” above.</p>${suggHtml}`;
     }
     return `${list ? `<p class="note">${list}${more}</p>` : ""}${prepFieldTable("PI_REG", "+12V > +3V3 buck 90% 3A")}
-      <p class="note">PI_REG: <code>input &gt; output kind values</code> – kinds input, buck, boost, buck-boost, sepic, inverter, ldo, pass; values 90% or eff=78%@20mA,91%@0.5A, 3A, ilim=, iq=, dropout= (V, ldo), r= (pass; else PI_SERIES), zout= (Ω) and lout= (H) for the PDN, out=, id=; one PMIC channel per <code>;</code>; a rail without a voltage in its name as <code>NAME@3.3V</code>.</p>${suggHtml}`;
+      <p class="note">PI_REG: <code>input &gt; output kind values</code> – kinds input, buck, boost, buck-boost, sepic, inverter, ldo, pass; values 90% or eff=78%@20mA,91%@0.5A, 3A, ilim=, iq=, fsw= and isw= (buck, boost), dropout= (V, ldo), r= (pass; else PI_SERIES), zout= (Ω) and lout= (H) for the PDN, out=, id=; one PMIC channel per <code>;</code>; a rail without a voltage in its name as <code>NAME@3.3V</code>.</p>${suggHtml}`;
   }
   if (mode === "loads") {
     const rows = items.map((it) => {

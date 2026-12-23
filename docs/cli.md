@@ -180,9 +180,10 @@ part, copper loss per rail and layer) and `flow` (power from the inputs through 
 `--pdn RAIL` adds the impedance Z(f) of one rail against its target. Regulators flagged `efficiency_estimate` use
 kisi's default of 85 %; `efficiency_from_curve`: read from an `eff=` curve at this load, with an
 `efficiency_note` where the load lies outside it. A pass element whose resistance comes from `PI_SERIES` shows
-`r_ohm` and `r_from`. `balance.ratings` (where a limit is given): per limit `ref`, `element`, `key` (`ilim`,
+`r_ohm` and `r_from`. `balance.ratings` (where a limit is given): per limit `ref`, `element`, `key` (`ilim`, `isw`,
 `irated`, `isat`, `irms`, `p`), `limit`, `value` (A or W), `status` (`ok`, `note`: a bead above 20 % of its rated
-current, `over`: also a warning, `not checked`) and `text`. `pdn.per_ic.regulator_models` gives each regulator
+current, `over`: also a warning, `not checked`) and `text`; where the inductor's ripple
+is in the value also `basis` (`peak`, `rms`) and `ripple_a` (peak to peak). `pdn.per_ic.regulator_models` gives each regulator
 output as modelled: `zout_ohm`, `lout_nh`, and whether each is an estimate.
 
 `rails[].voltage` is the source voltage a rail is solved from: the regulator's output, or for a rail behind a pass

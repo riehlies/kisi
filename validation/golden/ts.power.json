@@ -463,22 +463,37 @@
     "value": 0.00069169
    },
    {
+    "basis": "peak",
+    "element": "U17",
+    "key": "isw",
+    "limit": 2.7,
+    "ref": "U17",
+    "ripple_a": 0.295474,
+    "status": "ok",
+    "text": "",
+    "value": 1.55652
+   },
+   {
+    "basis": "peak",
     "element": "U17",
     "key": "isat",
     "limit": 6.5,
     "ref": "L1",
+    "ripple_a": 0.295474,
     "status": "ok",
     "text": "",
-    "value": 1.40879
+    "value": 1.55652
    },
    {
+    "basis": "rms",
     "element": "U17",
     "key": "irms",
     "limit": 5.5,
     "ref": "L1",
+    "ripple_a": 0.295474,
     "status": "ok",
     "text": "",
-    "value": 1.40879
+    "value": 1.41137
    },
    {
     "element": "R57",
@@ -499,40 +514,70 @@
     "value": 0.0198468
    },
    {
+    "basis": "peak",
+    "element": "U23",
+    "key": "isw",
+    "limit": 2.7,
+    "ref": "U23",
+    "ripple_a": 0.520833,
+    "status": "ok",
+    "text": "",
+    "value": 0.868417
+   },
+   {
+    "basis": "peak",
     "element": "U23",
     "key": "isat",
     "limit": 6.5,
     "ref": "L4",
+    "ripple_a": 0.520833,
     "status": "ok",
     "text": "",
-    "value": 0.608
+    "value": 0.868417
    },
    {
+    "basis": "rms",
     "element": "U23",
     "key": "irms",
     "limit": 5.5,
     "ref": "L4",
+    "ripple_a": 0.520833,
     "status": "ok",
     "text": "",
-    "value": 0.608
+    "value": 0.626314
    },
    {
+    "basis": "peak",
+    "element": "U8",
+    "key": "isw",
+    "limit": 2.7,
+    "ref": "U8",
+    "ripple_a": 0.4675,
+    "status": "ok",
+    "text": "",
+    "value": 0.27875
+   },
+   {
+    "basis": "peak",
     "element": "U8",
     "key": "isat",
     "limit": 6.5,
     "ref": "L5",
+    "ripple_a": 0.4675,
     "status": "ok",
     "text": "",
-    "value": 0.045
+    "value": 0.27875
    },
    {
+    "basis": "rms",
     "element": "U8",
     "key": "irms",
     "limit": 5.5,
     "ref": "L5",
+    "ripple_a": 0.4675,
     "status": "ok",
     "text": "",
-    "value": 0.045
+    "value": 0.14226
    },
    {
     "element": "FB1000_1",
@@ -562,22 +607,37 @@
     "value": 0.000492929
    },
    {
+    "basis": "peak",
+    "element": "U21",
+    "key": "isw",
+    "limit": 2.7,
+    "ref": "U21",
+    "ripple_a": 0.48,
+    "status": "ok",
+    "text": "",
+    "value": 0.503
+   },
+   {
+    "basis": "peak",
     "element": "U21",
     "key": "isat",
     "limit": 6.5,
     "ref": "L3",
+    "ripple_a": 0.48,
     "status": "ok",
     "text": "",
-    "value": 0.263
+    "value": 0.503
    },
    {
+    "basis": "rms",
     "element": "U21",
     "key": "irms",
     "limit": 5.5,
     "ref": "L3",
+    "ripple_a": 0.48,
     "status": "ok",
     "text": "",
-    "value": 0.263
+    "value": 0.297269
    },
    {
     "element": "R90",
@@ -643,22 +703,37 @@
     "value": 2.6569e-07
    },
    {
+    "basis": "peak",
+    "element": "U20",
+    "key": "isw",
+    "limit": 2.7,
+    "ref": "U20",
+    "ripple_a": 0.333333,
+    "status": "ok",
+    "text": "",
+    "value": 0.946667
+   },
+   {
+    "basis": "peak",
     "element": "U20",
     "key": "isat",
     "limit": 6.5,
     "ref": "L2",
+    "ripple_a": 0.333333,
     "status": "ok",
     "text": "",
-    "value": 0.78
+    "value": 0.946667
    },
    {
+    "basis": "rms",
     "element": "U20",
     "key": "irms",
     "limit": 5.5,
     "ref": "L2",
+    "ripple_a": 0.333333,
     "status": "ok",
     "text": "",
-    "value": 0.78
+    "value": 0.785913
    },
    {
     "element": "R91",

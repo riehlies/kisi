@@ -72,7 +72,9 @@ Every `kisi <command>` prints JSON. Preparing needs no field solver: `gaps`, `co
      datasheet has only a curve, read the value there and say so in the note – or two to four points as a
      curve over the load, `eff=78%@20mA,91%@0.5A,88%@2A` (no spaces, decimal point), at the board's input
      voltage. An LDO also gets `dropout=0.25V` at its rated current (gap `ldo-dropout`; the rated current must
-     be there, kisi scales the dropout with the load). Optional: `ilim=4A` (output current limit) and, when the
+     be there, kisi scales the dropout with the load). Optional: `ilim=4A` (output current limit); for a buck or
+     boost `fsw=2.4MHz isw=2.7A` (switching frequency, the switch's minimum current limit) with the inductor as
+     `out=` (buck) or `in=` (boost) and its `PI_SERIES` `l= dcr= isat= irms=` – kisi then checks its peak current; when the
      datasheet gives the output impedance, `zout=5m lout=50n` for the PDN. Leave out what the datasheet does not
      give or a plot does not show clearly; an estimate never goes in as `kind: "datasheet"`.
    - Rails without a voltage in their name (gap `rails-without-voltage`: found by name or pin, e.g. VBUS,

@@ -93,6 +93,7 @@ case-sensitive.
 | `PI_REG` | `+12V input` | supply input (a connector): source of the power tree and of the IR drop |
 | | `+12V > +5V buck 90% 3A out=L3` | switching regulator: efficiency, rated output current, the part that carries the output |
 | | `+12V > +3V3 buck eff=78%@20mA,91%@0.5A,88%@2A 3A ilim=4A` | efficiency as a curve over the load, output current limit |
+| | `+5V > +1V8 buck 88% 2A fsw=2.4MHz isw=2.7A out=L1` | switching frequency and the switch's current limit, for the inductor's peak current |
 | | `+5V > +3V3 ldo iq=2mA 1A dropout=0.25V` | linear regulator with its quiescent (ground) current and its dropout voltage at the rated current |
 | | `+5V > +3V3 ldo 1A zout=5m lout=50n` | output resistance (Ω) and inductance (H) of a regulator for the PDN |
 | | `+3V3 > +3V3A pass r=0.05` | ferrite, 0 Ω link, load switch or shunt with its series resistance (Ω): its output rail takes the input's voltage minus I·R |
@@ -126,6 +127,10 @@ also be written `->` or `→`.
 - **limits:** `ilim=4A` the output current limit, checked against the tree's output current. `dropout=0.25V` (LDO)
   the dropout voltage at the rated output current; kisi scales it linearly with the load – an approximation – and
   compares it with the headroom at the input pads. Without a rated current it is not scaled.
+- **inductor current** (buck, boost): `fsw=2.4MHz` the switching frequency and `isw=2.7A` the current limit of the
+  switch (the datasheet's minimum). With `out=` (buck) or `in=` (boost) naming the inductor and its `PI_SERIES l=`,
+  kisi adds the ripple: the peak goes against `isw=` and the inductor's `isat=`, the RMS value against `irms=` and
+  `p=` ([how](models.md#power)). Without them `isat=` and `irms=` are compared with the DC current.
 - **PDN:** `zout=5m` (Ω) and `lout=50n` (H), the series R and L of the regulator's output; each one not given stays
   at kisi's default of 2 mΩ and 20 nH, marked as an estimate.
 - **voltages:** from the net name (`+3V3`, `1V8`, `-5V`), else `NAME@<V>V` wherever the rail appears.
@@ -134,7 +139,7 @@ also be written `->` or `→`.
 | Field | Keys |
 |---|---|
 | `PI_CAP` | `c=` capacitance, `esr=`, `esl=`, `rated=` (also `v=`, `vr=`) rated voltage, `c@<V>=` capacitance at a DC bias (several allowed), a dielectric word (`X5R`, `X7R`, `C0G`, …) |
-| `PI_SERIES` | `r=` (also `dcr=`, `rdc=`) DC resistance, `l=` inductance, `z100=` bead impedance at 100 MHz, or the parallel model `rp=`, `lp=`, `cp=`; ratings, checked against the power tree's DC current: `irated=` rated, `isat=` saturation, `irms=` RMS current (A), `p=` power rating (W, against I²R) |
+| `PI_SERIES` | `r=` (also `dcr=`, `rdc=`) DC resistance, `l=` inductance, `z100=` bead impedance at 100 MHz, or the parallel model `rp=`, `lp=`, `cp=`; ratings, checked against the power tree's DC current (an inductor's `isat=`, `irms=` and `p=` with its ripple where `fsw=` is given): `irated=` rated, `isat=` saturation, `irms=` RMS current (A), `p=` power rating (W, against I²R) |
 | `PI_TARGET` | `RAIL=<Ω>` per rail (several separated by `;` or `,`), or a bare value for any rail; `fmax=` upper end of the band |
 | `PI_THERMAL` | `theta_jb=`, `theta_jc=` (JEDEC two-resistor model), `psi_jb=` when there is no θJB, `psi_jt=` for the case top, `theta_ja=` only as a fallback (it describes the JEDEC test board), `tj_max=`, `p=0.2W` the heat that stays in the part (replaces the power tree's value, e.g. for a connector that passes power on) |
 

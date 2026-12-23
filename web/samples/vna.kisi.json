@@ -22,19 +22,19 @@
   {
    "ref": "IC1",
    "name": "PI_REG",
-   "value": "+5V > +6V boost 88% in=L1 out=L5",
+   "value": "+5V > +6V boost 88% fsw=1MHz isw=3.5A in=L1 out=L5",
    "source": {
     "kind": "estimate",
-    "note": "MIC2253, boost 5 V → 6 V for the 5 V LDOs, efficiency estimated from typical curves; the evaluation board reaches more than 86 % at 4.5 V → 5 V, 0.3 … 2.4 A"
+    "note": "MIC2253, boost 5 V → 6 V for the 5 V LDOs, efficiency estimated from typical curves; the evaluation board reaches more than 86 % at 4.5 V → 5 V, 0.3 … 2.4 A; switching frequency 1 MHz and minimum switch current limit 3.5 A from the datasheet (Micrel M9999-042011-C)"
    }
   },
   {
    "ref": "IC2",
    "name": "PI_REG",
-   "value": "+5V > VCCINT@1.2V buck 78% 0.6A out=L2; +5V > VREG3V3_SWL@3.3V buck 90% 0.6A out=L3",
+   "value": "+5V > VCCINT@1.2V buck 78% 0.6A fsw=2MHz isw=0.85A out=L2; +5V > VREG3V3_SWL@3.3V buck 90% 0.6A fsw=2MHz isw=0.85A out=L3",
    "source": {
     "kind": "estimate",
-    "note": "LM3370, FPGA core, efficiency estimated from typical curves; LM3370, efficiency estimated from typical curves; the datasheet states 90 % or better from about 70 mA, without voltages"
+    "note": "LM3370, FPGA core, efficiency estimated from typical curves; LM3370, efficiency estimated from typical curves; the datasheet states 90 % or better from about 70 mA, without voltages; switching frequency 2 MHz (typical) and minimum switch current limit 0.85 A from the datasheet (TI SNVS406N)"
    }
   },
   {

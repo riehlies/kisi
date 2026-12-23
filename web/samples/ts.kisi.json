@@ -78,10 +78,10 @@
   {
    "ref": "U20",
    "name": "PI_REG",
-   "value": "+VUSB@5V > +1V0_R@1V buck 80% 2A out=L2",
+   "value": "+VUSB@5V > +1V0_R@1V buck 80% 2A fsw=2.4MHz isw=2.7A out=L2",
    "source": {
     "kind": "estimate",
-    "note": "TPS62A02, FPGA core, efficiency estimated from typical curves"
+    "note": "TPS62A02, FPGA core, efficiency estimated from typical curves; switching frequency 2.4 MHz and minimum high-side current limit 2.7 A from the datasheet (TI SLUSEG9E)"
    }
   },
   {
@@ -109,10 +109,10 @@
   {
    "ref": "U21",
    "name": "PI_REG",
-   "value": "+VUSB@5V > +1V8_R@1.8V buck 86% 2A out=L3",
+   "value": "+VUSB@5V > +1V8_R@1.8V buck 86% 2A fsw=2.4MHz isw=2.7A out=L3",
    "source": {
     "kind": "estimate",
-    "note": "TPS62A02, efficiency estimated from typical curves"
+    "note": "TPS62A02, efficiency estimated from typical curves; switching frequency 2.4 MHz and minimum high-side current limit 2.7 A from the datasheet (TI SLUSEG9E)"
    }
   },
   {
@@ -151,10 +151,10 @@
   {
    "ref": "U23",
    "name": "PI_REG",
-   "value": "+VUSB@5V > +2V5_R@2.5V buck 89% 2A out=L4",
+   "value": "+VUSB@5V > +2V5_R@2.5V buck 89% 2A fsw=2.4MHz isw=2.7A out=L4",
    "source": {
     "kind": "estimate",
-    "note": "TPS62A02, efficiency estimated from typical curves"
+    "note": "TPS62A02, efficiency estimated from typical curves; switching frequency 2.4 MHz and minimum high-side current limit 2.7 A from the datasheet (TI SLUSEG9E)"
    }
   },
   {
@@ -226,10 +226,10 @@
   {
    "ref": "U8",
    "name": "PI_REG",
-   "value": "+VUSB@5V > +3V3_R@3.3V buck 85% 2A out=L5",
+   "value": "+VUSB@5V > +3V3_R@3.3V buck 85% 2A fsw=2.4MHz isw=2.7A out=L5",
    "source": {
     "kind": "estimate",
-    "note": "TPS62A02, light load, efficiency in the partial-load range, efficiency estimated from typical curves"
+    "note": "TPS62A02, light load, efficiency in the partial-load range, efficiency estimated from typical curves; switching frequency 2.4 MHz and minimum high-side current limit 2.7 A from the datasheet (TI SLUSEG9E)"
    }
   },
   {
@@ -279,10 +279,10 @@
   {
    "ref": "U17",
    "name": "PI_REG",
-   "value": "+VUSB_R > +5V3 boost 93% in=L1",
+   "value": "+VUSB_R > +5V3 boost 93% fsw=1MHz isw=2.7A in=L1",
    "source": {
     "kind": "estimate",
-    "note": "TPS61023, boost 5 V → 5.3 V as headroom for the low-noise ±5 V, efficiency estimated from typical curves; the datasheet states 94 % at 3.6 V → 5 V, 1.5 A"
+    "note": "TPS61023, boost 5 V → 5.3 V as headroom for the low-noise ±5 V, efficiency estimated from typical curves; the datasheet states 94 % at 3.6 V → 5 V, 1.5 A; switching frequency 1 MHz and valley current limit 2.7 A (lower of the two values given) from the datasheet (TI SLVSF14B)"
    }
   },
   {

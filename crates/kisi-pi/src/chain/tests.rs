@@ -287,3 +287,62 @@ fn ferrite_feeding_an_ldo() {
     assert_eq!((u2.verdict, u2.shortfall_v), (Some("too little"), Some(-u2.headroom_v.unwrap())));
     assert!(r.paths.warnings.iter().any(|w| w.starts_with("U2 (LDO)")), "{:?}", r.paths.warnings);
 }
+
+/// The inductor's ripple (`fsw=` with PI_SERIES `l=`): peak against `isat=` and the switch's `isw=`, RMS against
+/// `irms=` and `p=`. Buck 5 V → 1.8 V: 1.8·(1 − 0.36)/(1 µH · 2 MHz) = 0.576 A; boost 3 V → 5 V: 3·0.4/(1 µH · 1 MHz) = 1.2 A.
+#[test]
+fn inductor_ripple() {
+    let mk = |vin: &str, vout: &str, reg: &str, coil: &str, load: &str| {
+        let (i, r, l) = (format!("{vin} input"), format!("{vin} > {vout} {reg}"), format!("VO={load}"));
+        board(
+            &["VI", "SW", "VO"],
+            &[
+                ("J1", 0.0, &[("PI_REG", i.as_str())], &[(0.0, 1)]),
+                ("U1", 11.0, &[("PI_REG", r.as_str())], &[(-1.0, 1), (1.0, 2)]),
+                ("L1", 20.0, &[("PI_SERIES", coil)], &[(-1.0, 2), (1.0, 3)]),
+                ("U2", 31.0, &[("PI_LOAD", l.as_str())], &[(0.0, 3)]),
+            ],
+            &[(0.0, 10.0, 1), (12.0, 19.0, 2), (21.0, 31.0, 3)],
+        )
+    };
+    let get = |r: &Run, k: &str| {
+        let x = r.tree.ratings.iter().find(|x| x.key == k).unwrap_or_else(|| panic!("{k}: {:?}", r.tree.warnings));
+        (x.value, x.basis, x.status)
+    };
+    let near = |v: Option<f64>, w: f64| assert!((v.unwrap() - w).abs() < 1e-9, "{v:?} {w}");
+    let coil = "l=1u dcr=30m isat=2.2A irms=2.5A p=1W";
+    let r = run(&mk("VI@5V", "VO@1.8V", "buck 90% 3A fsw=2MHz isw=2.7A out=L1", coil, "2A"));
+    let (v, b, s) = get(&r, "isat"); // 2 A mean is within 2.2 A, the peak is not
+    near(v, 2.288);
+    assert_eq!((b, s), ("peak", "over"));
+    assert!(r.tree.warnings.iter().any(|w| w.contains("L1: a peak of 2.288 A")));
+    let (v, b, s) = get(&r, "isw");
+    near(v, 2.288);
+    assert_eq!((b, s), ("peak", "ok"));
+    let rms = (4.0f64 + 0.576 * 0.576 / 12.0).sqrt();
+    near(get(&r, "irms").0, rms);
+    near(get(&r, "p").0, rms * rms * 0.03);
+    // boost: the inductor carries the input current without the quiescent current
+    let r = run(&mk("VI@3V", "VO@5V", "boost 100% iq=1mA fsw=1MHz isw=3A in=L1", coil, "2A"));
+    let (v, _, s) = get(&r, "isw");
+    near(v, 2.0 * 5.0 / 3.0 + 0.6);
+    assert_eq!(s, "over");
+    // no frequency or no inductance: not checked, unless the mean current alone is too high
+    for (reg, coil, miss) in [
+        ("buck 90% isw=2.7A out=L1", "l=1u", "fsw="),
+        ("buck 90% isw=2.7A fsw=2M out=L1", "r=30m", "PI_SERIES l="),
+        ("buck 90% isw=2.7A fsw=2M", "l=1u", "out= (the inductor)"),
+    ] {
+        let r = run(&mk("VI@5V", "VO@1.8V", reg, coil, "2A"));
+        assert_eq!(get(&r, "isw"), (None, "dc", "not checked"));
+        assert!(r.tree.ratings.iter().any(|x| x.text.contains(miss)), "{miss}");
+    }
+    let r = run(&mk("VI@5V", "VO@1.8V", "buck 90% isw=1.5A out=L1", "l=1u", "2A"));
+    assert_eq!((get(&r, "isw").0, get(&r, "isw").2), (Some(2.0), "over"));
+    // the converter's side: a buck from below, a boost from above
+    let side = |r: &Run| r.paths.warnings.iter().any(|w| w.contains("cannot regulate this"));
+    assert!(!side(&run(&mk("VI@5V", "VO@1.8V", "buck", "l=1u", "2A"))));
+    assert!(side(&run(&mk("VI@3V", "VO@3.3V", "buck", "l=1u", "2A"))));
+    assert!(side(&run(&mk("VI@5V", "VO@3.3V", "boost", "l=1u", "2A"))));
+    assert!(!side(&run(&mk("VI@3V", "VO@5V", "boost", "l=1u", "2A"))));
+}

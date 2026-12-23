@@ -262,13 +262,21 @@ connector.
   headroom (input at the pads minus output) against its dropout at that load: `dropout=` at the rated current,
   scaled linearly with the load. This is an approximation (a pass transistor in its resistive region; the dropout
   of a bipolar LDO does not go to zero at light load). Too little headroom is a warning with the shortfall; the
-  output voltage is not lowered. Without `dropout=` only an input at or below the output is one. Not included: the ground return. Its offset at
-  a part (the ground return's solution, `max_offset_mv`) adds to the drop, as before. Load currents do not
-  change with the voltage (constant-current loads).
+  output voltage is not lowered. A buck whose input at the pads is not above its output, or a boost whose input is
+  not below it, is a warning too; the margin a buck needs above its output (switch and inductor resistance, maximum
+  duty cycle) is not checked. For an LDO without `dropout=` only an input at or below the output is a warning. Not
+  included: the ground return. Its offset at a part (the ground return's solution, `max_offset_mv`) adds to the
+  drop, as before. Load currents do not change with the voltage (constant-current loads).
 - **Ratings:** `irated=`, `isat=`, `irms=` and `p=` of the parts in the current path (`PI_SERIES` of a pass
   element, or of the `in=` / `out=` part of a regulator, such as its inductor) and a regulator's `ilim=`, against
-  the tree's DC current and I²R; above the limit is a warning. The inductor's ripple is not in that current, and in
-  an inverting or buck-boost converter it carries more than the output current. A ferrite bead above 20 % of its
+  the tree's DC current and I²R; above the limit is a warning. For the inductor of a buck or boost
+  with `fsw=` and `l=` the ripple is added: ΔI = V_out·(1 − V_out/V_in)/(L·f) for a buck, V_in·(1 − V_in/V_out)/(L·f)
+  for a boost; the peak (mean + ΔI/2) goes against `isat=` and the switch's `isw=`, √(I² + ΔI²/12) against `irms=`
+  and `p=`. This is the ideal converter in continuous conduction at the tree's voltages: no losses in the duty
+  cycle, no tolerance or saturation of L, no load steps or start-up, and not the pulses of a power-save mode at
+  light load. A valley current limit given as `isw=` is judged on the safe side. Without this data the ripple is
+  not in the current. An inverting, SEPIC or buck-boost converter's inductor, which carries more than the output
+  current, is not calculated. A ferrite bead above 20 % of its
   rated current gets a note: its impedance falls with DC bias
   ([Analog Devices, Analog Dialogue 50-1](https://www.analog.com/en/resources/analog-dialogue/articles/ferrite-beads-demystified.html)),
   but the PDN uses the impedance without bias – it is not derated.

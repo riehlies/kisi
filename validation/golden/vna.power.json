@@ -635,22 +635,37 @@
     "value": 0.06
    },
    {
+    "basis": "peak",
+    "element": "IC1",
+    "key": "isw",
+    "limit": 3.5,
+    "ref": "IC1",
+    "ripple_a": 0.378788,
+    "status": "ok",
+    "text": "",
+    "value": 1.11656
+   },
+   {
+    "basis": "peak",
     "element": "IC1",
     "key": "isat",
     "limit": 4.6,
     "ref": "L1",
+    "ripple_a": 0.378788,
     "status": "ok",
     "text": "",
-    "value": 0.927164
+    "value": 1.11656
    },
    {
+    "basis": "rms",
     "element": "IC1",
     "key": "irms",
     "limit": 3.5,
     "ref": "L1",
+    "ripple_a": 0.378788,
     "status": "ok",
     "text": "",
-    "value": 0.927164
+    "value": 0.933589
    },
    {
     "element": "IC1",
@@ -887,40 +902,70 @@
     "value": 0.07
    },
    {
+    "basis": "peak",
+    "element": "IC2.1",
+    "key": "isw",
+    "limit": 0.85,
+    "ref": "IC2",
+    "ripple_a": 0.207273,
+    "status": "ok",
+    "text": "",
+    "value": 0.183636
+   },
+   {
+    "basis": "peak",
     "element": "IC2.1",
     "key": "isat",
     "limit": 4.6,
     "ref": "L2",
+    "ripple_a": 0.207273,
     "status": "ok",
     "text": "",
-    "value": 0.08
+    "value": 0.183636
    },
    {
+    "basis": "rms",
     "element": "IC2.1",
     "key": "irms",
     "limit": 3.5,
     "ref": "L2",
+    "ripple_a": 0.207273,
     "status": "ok",
     "text": "",
-    "value": 0.08
+    "value": 0.0999008
    },
    {
+    "basis": "peak",
+    "element": "IC2.2",
+    "key": "isw",
+    "limit": 0.85,
+    "ref": "IC2",
+    "ripple_a": 0.255,
+    "status": "ok",
+    "text": "",
+    "value": 0.35095
+   },
+   {
+    "basis": "peak",
     "element": "IC2.2",
     "key": "isat",
     "limit": 4.6,
     "ref": "L3",
+    "ripple_a": 0.255,
     "status": "ok",
     "text": "",
-    "value": 0.22345
+    "value": 0.35095
    },
    {
+    "basis": "rms",
     "element": "IC2.2",
     "key": "irms",
     "limit": 3.5,
     "ref": "L3",
+    "ripple_a": 0.255,
     "status": "ok",
     "text": "",
-    "value": 0.22345
+    "value": 0.235263
    },
    {
     "element": "L61",

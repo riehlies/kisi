@@ -166,7 +166,7 @@ pub struct RatingCheck {
     pub key: &'static str,
     pub limit: f64,
     /// the current (A, see `basis`) or I²R (W); None: not checked (`p=` without a resistance, `isw=` without the
-    /// data of the ripple)
+    /// data of the ripple, the inductor of an inverting, SEPIC or buck-boost converter)
     pub value: Option<f64>,
     /// what `value` is made of: "dc", or with the inductor's ripple "peak" or "rms"
     pub basis: &'static str,
@@ -359,7 +359,7 @@ fn canon(board: Option<&Board>, net: &str) -> String {
 }
 
 /// The limits of every element and of the parts that carry its current (a pass element itself, the `in=` /
-/// `out=` parts of the others), each part and key once.
+/// `out=` parts of the others): one row per element, so a part in several channels is judged in each.
 fn check_ratings(
     elems: &[(ElemSpec, Option<String>, String)],
     flows: &[ElemFlow],
@@ -403,9 +403,6 @@ fn check_ratings(
             let rms = rip.map_or(i, |d| (i * i + d * d / 12.0).sqrt());
             for (key, limit) in [("irated", s.irated), ("isat", s.isat), ("irms", s.irms), ("p", s.p)] {
                 let Some(limit) = limit else { continue };
-                if out.iter().any(|x| x.refdes == *part && x.key == key) {
-                    continue;
-                }
                 let value = match key {
                     "p" => r.or(s.r).map(|r| rms * rms * r),
                     "irms" => Some(rms),
@@ -418,7 +415,14 @@ fn check_ratings(
                     (_, "isat") => "peak",
                     _ => "rms",
                 };
+                // the switched inductor of these kinds carries more than the input or output current
+                let more = !matches!(e.kind.as_str(), "pass" | "ldo" | "input" | "buck" | "boost") && key != "irated";
+                let value = value.filter(|v| !more || *v > limit);
                 let (status, text) = match value {
+                    None if more => (
+                        "not checked",
+                        format!("{part}: {key}= not checked, the inductor of a {} ({}) carries more than its input or output current", e.kind, ef.id),
+                    ),
                     None => ("not checked", format!("{part}: p= not checked, its resistance is not known (PI_SERIES r=)")),
                     Some(v) if v > limit => {
                         let what = match key {

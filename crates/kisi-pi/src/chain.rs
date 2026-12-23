@@ -183,7 +183,17 @@ pub fn paths<'r>(tree: &TreeResult, solved: &dyn Fn(&str) -> Option<&'r PiResult
     for e in tree.elements.iter().filter(|e| e.kind != "input") {
         let Some(from) = e.from.clone() else { continue };
         let v_pins = solved(&from).and_then(|r| pins_v(r, std::slice::from_ref(&e.in_at)));
-        let headroom_v = (e.kind == "ldo").then(|| v_pins.map(|v| drop(v, e.v_out))).flatten();
+        // an LDO cannot change the sign: no headroom to judge
+        let sign = e.kind != "ldo" || v_pins.is_none_or(|v| v * e.v_out >= 0.0);
+        if !sign {
+            out.warnings.push(format!(
+                "{} (LDO): input {:.4} V and output {} V have different signs – check the voltages and the kind",
+                e.id,
+                v_pins.unwrap_or(0.0),
+                crate::tree::field_num(e.v_out)
+            ));
+        }
+        let headroom_v = (e.kind == "ldo" && sign).then(|| v_pins.map(|v| drop(v, e.v_out))).flatten();
         if let Some(h) = headroom_v.filter(|h| *h <= 0.0) {
             out.warnings.push(format!(
                 "{} (LDO): {:.4} V at its input pads is {:.1} mV below its output {} V – no regulation",

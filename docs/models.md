@@ -276,7 +276,7 @@ connector.
   cycle, no tolerance or saturation of L, no load steps or start-up, and not the pulses of a power-save mode at
   light load. A valley current limit given as `isw=` is judged on the safe side. Without this data the ripple is
   not in the current. An inverting, SEPIC or buck-boost converter's inductor, which carries more than the output
-  current, is not calculated. A ferrite bead above 20 % of its
+  current, is not calculated: its `isat=`, `irms=` and `p=` read "not checked". A ferrite bead above 20 % of its
   rated current gets a note: its impedance falls with DC bias
   ([Analog Devices, Analog Dialogue 50-1](https://www.analog.com/en/resources/analog-dialogue/articles/ferrite-beads-demystified.html)),
   but the PDN uses the impedance without bias – it is not derated.

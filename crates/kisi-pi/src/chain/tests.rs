@@ -346,3 +346,33 @@ fn inductor_ripple() {
     assert!(side(&run(&mk("VI@5V", "VO@3.3V", "boost", "l=1u", "2A"))));
     assert!(!side(&run(&mk("VI@3V", "VO@5V", "boost", "l=1u", "2A"))));
 }
+
+/// A part in two channels is judged in each; the inductor of an inverter is not "ok" on its output current alone;
+/// an LDO that would change the sign gets no headroom verdict.
+#[test]
+fn ratings_per_channel_and_inverter() {
+    let mk = |reg: &str, load: &str| {
+        board(
+            &["+5V", "VA", "VB"],
+            &[
+                ("J1", 0.0, &[("PI_REG", "+5V input")], &[(0.0, 1)]),
+                ("RN1", 11.0, &[("PI_REG", reg), ("PI_SERIES", "irated=1A isat=1.2A")], &[(-1.0, 1), (1.0, 2)]),
+                ("L1", 20.0, &[("PI_SERIES", "l=10u dcr=50m isat=1.2A")], &[(-1.0, 2), (1.0, 3)]),
+                ("U2", 31.0, &[("PI_LOAD", load)], &[(0.0, 2), (0.5, 3)]),
+            ],
+            &[(0.0, 10.0, 1), (12.0, 19.0, 2), (21.0, 31.0, 3)],
+        )
+    };
+    let r = run(&mk("+5V > VA pass r=0.01; +5V > VB pass r=0.01", "VA=0.1A, VB=3A"));
+    let st: Vec<_> = r.tree.ratings.iter().filter(|x| x.key == "irated").map(|x| (x.id.as_str(), x.status)).collect();
+    assert_eq!(st, vec![("RN1.1", "ok"), ("RN1.2", "over")]);
+    let inv = |i: &str| run(&mk("+5V > VB@-12V inverter 85% out=L1", i));
+    let isat = |r: &Run| r.tree.ratings.iter().find(|x| x.refdes == "L1").map(|x| (x.status, x.text.clone())).unwrap();
+    let (s, t) = isat(&inv("VB=1A"));
+    assert!(s == "not checked" && t.contains("carries more"), "{t}");
+    assert_eq!(isat(&inv("VB=1.5A")).0, "over"); // already the output current is too high
+    let r = run(&mk("+5V > VA@-3.3V ldo 1A dropout=0.3V", "VA=0.5A"));
+    let e = r.paths.elements.iter().find(|e| e.kind == "ldo").unwrap();
+    assert!(e.headroom_v.is_none() && e.verdict.is_none());
+    assert!(r.paths.warnings.iter().any(|w| w.contains("different signs")));
+}

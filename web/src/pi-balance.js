@@ -57,10 +57,12 @@ function renderBalance() {
       const effEst = e.eff_estimate ? ` <span class="muted" title="No efficiency in the PI_REG field: kisi assumes ${fmt(100 * e.eff, 0)} %. Give the datasheet value at the expected load, e.g. “buck 90%”.">(estimate)</span>` : "";
       // the input at its pads (after step 2): an LDO's headroom, a pass element's I·R
       const ein = S.piSolved && S.piPaths ? S.piPaths.elements.find((x) => x.id === e.id) : null;
-      const hr = ein && ein.headroom_v != null ? ` · <span class="${ein.headroom_v <= 0 ? "err" : ""}" title="input at its pads ${fmtSI(ein.v_pins, "V", 5)} minus its output: compare with the datasheet's dropout at this load">headroom ${fmtSI(ein.headroom_v, "V")}</span>` : "";
+      const hr = ein && ein.headroom_v != null ? ` · <span class="${ein.verdict === "too little" ? "err" : ""}" title="input at its pads ${fmtSI(ein.v_pins, "V", 5)} minus its output, against ${ein.dropout_v == null ? "the datasheet's dropout at this load (PI_REG dropout= gives a verdict)" : `the dropout at this load, ${fmtSI(ein.dropout_v, "V")} (scaled linearly with the load: an approximation)`}">headroom ${fmtSI(ein.headroom_v, "V")}: ${ein.shortfall_v != null ? fmtSI(ein.shortfall_v, "V") + " " : ""}${ein.verdict}</span>` : "";
+      // limits of the element and of the parts that carry its current (the core's verdicts)
+      const lim = t.ratings.filter((r) => r.id === e.id).map((r) => ` · <span class="${r.status === "over" ? "err" : "muted"}" title="${esc(r.text || "DC value of the power tree against the limit")}">${r.refdes === e.refdes ? "" : esc(r.refdes) + " "}${r.key} ${r.value == null ? r.status : `${fmt(100 * r.value / r.limit, 0)} %${r.status === "note" ? " (note)" : ""}`}</span>`).join("");
       const ir = e.kind === "pass" && e.drop_v != null ? ` · I·R ${fmtSI(e.drop_v, "V")}` : "";
-      const eff = e.kind === "pass" ? ir : e.p_in > 0 ? ` · η ${fmt(100 * e.p_out / e.p_in, 0)} %${effEst}` : e.eff_estimate ? ` · η ${fmt(100 * e.eff, 0)} %${effEst}` : "";
-      rows.push(`<div class="t-el" style="padding-left:${d * 16 + 12}px"><span>└ ${part(e.refdes, e.to, true)}${e.id !== e.refdes ? ` <span class="b">${esc(e.id)}</span>` : ""} ${esc(KIND_NAME[e.kind] || e.kind)} · ${esc(e.part)}${e.overload ? `<span class="chip-warn">${fmtSI(e.i_out, "A")} &gt; ${fmtSI(e.imax, "A")}</span>` : ""}</span><span class="t-num">loss ${watts(e.p_loss)}${eff}${hr}</span></div>`);
+      const eff = e.kind === "pass" ? ir : e.p_in > 0 ? ` · η ${fmt(100 * e.p_out / e.p_in, 0)} %${effEst}${e.eff_curve ? ` <span class="muted" title="${esc(e.eff_note || "read from the efficiency curve at this load")}">(curve${e.eff_note ? " end" : ""})</span>` : ""}` : e.eff_estimate ? ` · η ${fmt(100 * e.eff, 0)} %${effEst}` : "";
+      rows.push(`<div class="t-el" style="padding-left:${d * 16 + 12}px"><span>└ ${part(e.refdes, e.to, true)}${e.id !== e.refdes ? ` <span class="b">${esc(e.id)}</span>` : ""} ${esc(KIND_NAME[e.kind] || e.kind)} · ${esc(e.part)}${e.overload ? `<span class="chip-warn">${fmtSI(e.i_out, "A")} &gt; ${fmtSI(e.imax, "A")}</span>` : ""}</span><span class="t-num">loss ${watts(e.p_loss)}${eff}${hr}${lim}</span></div>`);
       walk(e.to, d + 1);
     }
   };
@@ -82,7 +84,8 @@ function renderBalance() {
   const crow = (c) => {
     const el = t.elements.find((e) => e.refdes === c.refdes);
     const rail = c.rails.length ? c.rails[0][0] : el ? el.to : "";
-    const head = `<td>${part(c.refdes, rail)}</td><td>${esc(c.part)}</td>`;
+    const over = t.ratings.filter((r) => r.refdes === c.refdes && r.status === "over");
+    const head = `<td>${part(c.refdes, rail)}${over.length ? `<span class="chip-warn" title="${esc(over.map((r) => r.text).join("; "))}">over ${over.map((r) => r.key).join(", ")}</span>` : ""}</td><td>${esc(c.part)}</td>`;
     if (thermal) return `<tr>${head}${thermCells(th.get(c.refdes))}</tr>`;
     const wu = 100 * c.consumption / maxW, wl = 100 * c.loss / maxW;
     return `<tr title="${esc(c.refdes)}: consumption ${watts(c.consumption)}, loss ${watts(c.loss)}">${head}

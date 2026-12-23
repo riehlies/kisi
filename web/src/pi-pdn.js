@@ -27,7 +27,7 @@ function renderPdn(body, setup) {
     <div class="chart"><canvas id="ch-pdn" style="height:200px" aria-label="Rail impedance over frequency"></canvas></div>
     ${r.target_ohm != null ? `<div class="dstats"><span>${over ? `<b class="warn">above target: ${over}</b>` : `<b>below target up to ${fHz(r.f_eval)}</b>`}</span></div>` : ""}
     ${rows ? `<div class="tablewrap"><table class="xs-table"><thead><tr><th>Count</th><th>Value</th><th>Package</th><th class="num">L total</th><th class="num">Resonance</th></tr></thead><tbody>${rows}</tbody></table></div>` : ""}
-    <p class="note">Lumped model: regulator (2 mΩ + 20 nH) ∥ plane capacitance ∥ capacitors with ESR/ESL by package (estimated), mounting inductance to the plane and spreading to the load centroid. ${r.cav_z.length ? ` Plane model from 1 MHz: main plane as a grid (${fmt(r.cav_h_mm, 2)} mm cells) over ideal ground; shows the shape and resonances of the plane, but copper on other layers and traces are not included. Above 1 MHz the traffic light uses the plane model.` : ""} Evaluated up to ${fHz(r.f_eval)} – above that, package and die capacitance take over.</p>
+    <p class="note">Lumped model: regulator (${vrmText([r.vrm])}) ∥ plane capacitance ∥ capacitors with ESR/ESL by package (estimated), mounting inductance to the plane and spreading to the load centroid. ${r.cav_z.length ? ` Plane model from 1 MHz: main plane as a grid (${fmt(r.cav_h_mm, 2)} mm cells) over ideal ground; shows the shape and resonances of the plane, but copper on other layers and traces are not included. Above 1 MHz the traffic light uses the plane model.` : ""} Evaluated up to ${fHz(r.f_eval)} – above that, package and die capacitance take over.</p>
     ${r.warnings.map((w) => `<div class="warn">${esc(w)}</div>`).join("")}
     <div id="pdn-ic"></div>`;
   drawPdn($("ch-pdn"), r);
@@ -37,6 +37,8 @@ function renderPdn(body, setup) {
 // ---- PDN seen from every IC (AC grid over all layers) -------------------------------------
 const capVal = (c) => fmtSI(c, "F");
 function pdnIcOf(net) { return S.pdnIc && S.pdnIc.get(net); }
+// regulator outputs as modelled: PI_REG zout= / lout=, else kisi's default (an estimate)
+const vrmText = (ms) => ms.map((m) => `${esc(m.refdes)} ${ohm(m.r)}${m.r_estimate && !m.l_estimate ? " (estimate)" : ""} + ${fmtSI(m.l, "H")}${m.l_estimate ? " (estimate)" : ""}`.trim()).join(", ") || "none";
 function renderPdnIc(host, setup, lumped) {
   if (!S.pdnIc) S.pdnIc = new Map();
   const r = pdnIcOf(setup.net);
@@ -66,7 +68,7 @@ function renderPdnIc(host, setup, lumped) {
       <div class="tablewrap"><table class="xs-table"><thead><tr><th>Net</th><th>V</th><th>C</th><th>ICs</th><th>Regulator</th></tr></thead><tbody>${r.domain.map((d) => `<tr title="${esc(d.net)}"><td>${esc(netShort(d.net))}</td><td>${fmtSI(d.voltage, "V")}</td><td>${d.caps ? `${d.caps} · ${capVal(d.c_total)}` : "–"}</td><td>${esc(d.ics.join(", ") || "–")}</td><td>${esc(d.regulators.join(", ") || "")}</td></tr>`).join("")}</tbody></table></div>
       ${ser ? `<div class="tablewrap"><table class="xs-table"><thead><tr><th>Part</th><th>Kind</th><th>Between</th><th>Model</th><th>R dc</th><th>|Z| 100 MHz</th><th>Source</th></tr></thead><tbody>${ser}</tbody></table></div>` : ""}
       ${r.boundary.map((b) => `<p class="note">Ends: ${esc(b)}</p>`).join("")}
-      <p class="note">The domain follows resistors up to 10 Ω, inductors and ferrite beads from this rail and stops at the regulators (their output modelled as 2 mΩ + 20 nH, estimate). Ferrites without an impedance rating in the value (e.g. 600R@100MHz) use a typical 220 Ω at 100 MHz (estimate): add a PI_SERIES field (z100, rdc) from the datasheet.</p></details>` : "";
+      <p class="note">The domain follows resistors up to 10 Ω, inductors and ferrite beads from this rail and stops at the regulators (output: ${vrmText(r.vrm)}). Ferrites without an impedance rating in the value (e.g. 600R@100MHz) use a typical 220 Ω at 100 MHz (estimate): add a PI_SERIES field (z100, rdc) from the datasheet.</p></details>` : "";
   const over = pt.above.map(([a, b]) => `${fHz(a)} … ${fHz(b)}`).join(", ");
   const rows = pt.caps.slice(0, 30).map((l) => {
     const c = r.caps[l.cap];
@@ -89,7 +91,7 @@ function renderPdnIc(host, setup, lumped) {
     ${peaks ? `<p class="note"><b>Anti-resonances</b></p><ul class="plain">${peaks}</ul>` : ""}
     <div class="tablewrap"><table class="xs-table"><thead><tr><th>Capacitor</th><th>C at ${fmtSI(Math.abs(dn(pt.net).voltage), "V")}</th><th>Package</th><th class="num" title="loop inductance from the IC through the planes and vias to the capacitor pad">L path</th><th class="num" title="L path + ground-side mounting + ESL">L total</th><th class="num">Resonance</th><th class="num">mm</th></tr></thead><tbody>${rows}</tbody></table></div>
     ${flagged ? `<p class="note"><b>Flags</b></p><ul class="plain">${flagged}</ul>` : ""}
-    <p class="note">AC grid (${fmt(r.cell_mm, 2)} mm cells, ${r.nodes.toLocaleString("en-US")} nodes, ${r.layers.length} layers) of the rail domain copper against ground as ideal reference: plane capacitance and μ0·d per square, vias with their barrel inductance, the IC's rail pins shorted as one port. Capacitors with ESR, ESL and ground-side mounting by package and DC-bias derating (estimates unless a PI_CAP field gives them; the rated voltage also from the parts' rating fields or value – hover a capacitor for its source); regulator ${esc(r.regulators.join(", ") || "none")} as 2 mΩ + 20 nH (estimate). Targets from the IC's current step unless PI_TARGET. Recommendations add parts next to the IC until the target holds, then widen the radius as far as the result allows (estimate).</p>
+    <p class="note">AC grid (${fmt(r.cell_mm, 2)} mm cells, ${r.nodes.toLocaleString("en-US")} nodes, ${r.layers.length} layers) of the rail domain copper against ground as ideal reference: plane capacitance and μ0·d per square, vias with their barrel inductance, the IC's rail pins shorted as one port. Capacitors with ESR, ESL and ground-side mounting by package and DC-bias derating (estimates unless a PI_CAP field gives them; the rated voltage also from the parts' rating fields or value – hover a capacitor for its source); regulator ${vrmText(r.vrm)}. Targets from the IC's current step unless PI_TARGET. Recommendations add parts next to the IC until the target holds, then widen the radius as far as the result allows (estimate).</p>
     ${r.warnings.map((w) => `<div class="warn">${esc(w)}</div>`).join("")}`;
   host.querySelectorAll("[data-ic]").forEach((b) => b.onclick = () => { S.pdnIcSel = b.dataset.ic; renderPdnIc(host, setup, lumped); draw(); });
   const keepOpen = host.querySelector("details.acc");

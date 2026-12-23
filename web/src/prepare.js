@@ -19,14 +19,14 @@ const PREP_TITLES = {
   "classes-without-standard": "Net classes without an interface standard", "assembly-variant": "Assembly variant",
   "assembly-variant-forks": "Forks in the chosen variant", "channel-part-values": "Unreadable part values in channels",
   "power-tree": "Regulator chain", "rails-without-voltage": "Rails without a voltage", "rails-without-source": "Rails without a source",
-  "regulator-efficiency": "Regulator efficiency", "ic-loads": "Load currents", "cap-ratings": "Capacitor ratings",
+  "regulator-efficiency": "Regulator efficiency", "ldo-dropout": "LDO dropout", "ic-loads": "Load currents", "cap-ratings": "Capacitor ratings",
   "bead-ratings": "Ferrite beads", "cap-values": "Unreadable capacitor values", "thermal-data": "Thermal data (temperature)",
 };
 // which form a gap gets (presentation only): an editor, a fix in KiCad, or the agent path
 const PREP_MODE = {
   "stackup-missing": "agent", "stackup-defaults": "stackup", "nets-without-target": "nettarget", "classes-without-standard": "classes",
   "assembly-variant": "variant", "assembly-variant-forks": "variant", "channel-part-values": "kicad", "power-tree": "reg",
-  "rails-without-voltage": "reg", "rails-without-source": "reg", "regulator-efficiency": "reg", "ic-loads": "loads",
+  "rails-without-voltage": "reg", "rails-without-source": "reg", "regulator-efficiency": "reg", "ldo-dropout": "reg", "ic-loads": "loads",
   "cap-ratings": "caps", "bead-ratings": "series", "cap-values": "kicad", "thermal-data": "thermal",
 };
 const SRC_KINDS = ["datasheet", "standard", "application_note", "measurement", "simulation", "design", "estimate", "assumption"];
@@ -35,11 +35,12 @@ const PREP_TOP = ["kisi_config", "board", "stackup", "tolerances", "net_classes"
 // the field tables of the Power tab (entries of kisi.json "fields", by name)
 const PREP_FIELDS = [
   ["PI_REG", "Regulator chain", "+12V > +3V3 buck 90% 3A"], ["PI_LOAD", "Load currents", "+3V3=120mA, +1V8=20mA"],
-  ["PI_SOURCE", "Supply sources (without a power tree)", "+5V or VIN=12V"], ["PI_SERIES", "Ferrite beads and pass parts", "z100=220 rdc=0.1"],
+  ["PI_SOURCE", "Supply sources (without a power tree)", "+5V or VIN=12V"], ["PI_SERIES", "Ferrite beads and pass parts", "z100=220 rdc=0.1 irated=1A"],
   ["PI_CAP", "Capacitor data", "rated=6.3V X5R c@3.3V=4.1u esl=0.45n"], ["PI_THERMAL", "Thermal data", "theta_jb=17 theta_jc=50 tj_max=125"],
   ["PI_TARGET", "PDN target impedance", "+1V0=0.01"],
 ];
-const PREP_KV = { PI_SERIES: ["z100", "rdc"], PI_THERMAL: ["theta_jb", "theta_jc", "psi_jt", "tj_max"], PI_CAP: ["rated", "esr", "esl"] };
+const PREP_KV = { PI_SERIES: ["z100", "rdc", "irated"], PI_THERMAL: ["theta_jb", "theta_jc", "psi_jt", "tj_max"], PI_CAP: ["rated", "esr", "esl"] };
+const PREP_OPT = ["psi_jt", "tj_max", "irated"];
 const PREP_DIEL = /^(X5R|X7R|X6S|X7S|X8R|X7T|X6T|Y5V|Z5U|C0G|NP0|COG|NPO|POLYMER|TANTALUM)$/i;
 const PREP_KEY = (name) => "kisi.prep.v1." + (name ?? S.name);
 
@@ -740,11 +741,11 @@ function prepEditor(g, gs, tab) {
     const list = items.slice(0, 12).map((it) => esc(it.ref ? `${it.ref} ${it.from || ""} → ${it.to || ""}` : netShort(it.rail) + (it.voltage ? ` (${fmtSI(it.voltage, "V")})` : ""))).join(", ");
     const more = items.length > 12 ? ` … ${items.length - 12} more` : "";
     if ((first && first.id !== g.id) || g.priority === "low") {
-      if (g.priority === "low" && (!first || first.id === g.id)) return `<p class="note">${list}${more}. Entered in the regulator chain – the table “Regulator chain (PI_REG)” under “In ${esc(S.name)}.kisi.json” below (the efficiency after the type, e.g. buck 88%).</p>${suggHtml}`;
-      return `<p class="note">${list}${more}. Entered in the regulator chain ${g.id === "rails-without-voltage" ? "as <code>NAME@&lt;V&gt;V</code> where the rail appears" : g.id === "regulator-efficiency" ? "(the efficiency after the type, e.g. buck 88%)" : "(an input or a regulator output)"} – the table in “${esc(PREP_TITLES[first.id])}” above.</p>${suggHtml}`;
+      if (g.priority === "low" && (!first || first.id === g.id)) return `<p class="note">${list}${more}. Entered in the regulator chain – the table “Regulator chain (PI_REG)” under “In ${esc(S.name)}.kisi.json” below (${g.id === "ldo-dropout" ? "dropout= at the rated current, e.g. ldo 500mA dropout=0.25V" : "the efficiency after the type, e.g. buck 88%, or a curve eff=78%@20mA,91%@0.5A"}).</p>${suggHtml}`;
+      return `<p class="note">${list}${more}. Entered in the regulator chain ${g.id === "rails-without-voltage" ? "as <code>NAME@&lt;V&gt;V</code> where the rail appears" : g.id === "regulator-efficiency" ? "(the efficiency after the type, e.g. buck 88%)" : g.id === "ldo-dropout" ? "(dropout= at the rated current)" : "(an input or a regulator output)"} – the table in “${esc(PREP_TITLES[first.id])}” above.</p>${suggHtml}`;
     }
     return `${list ? `<p class="note">${list}${more}</p>` : ""}${prepFieldTable("PI_REG", "+12V > +3V3 buck 90% 3A")}
-      <p class="note">PI_REG: <code>input &gt; output kind values</code> – kinds input, buck, boost, buck-boost, sepic, inverter, ldo, pass; values 90%, 3A, iq=, r=, out=, id=; one PMIC channel per <code>;</code>; a rail without a voltage in its name as <code>NAME@3.3V</code>.</p>${suggHtml}`;
+      <p class="note">PI_REG: <code>input &gt; output kind values</code> – kinds input, buck, boost, buck-boost, sepic, inverter, ldo, pass; values 90% or eff=78%@20mA,91%@0.5A, 3A, ilim=, iq=, dropout= (V, ldo), r= (pass; else PI_SERIES), zout= (Ω) and lout= (H) for the PDN, out=, id=; one PMIC channel per <code>;</code>; a rail without a voltage in its name as <code>NAME@3.3V</code>.</p>${suggHtml}`;
   }
   if (mode === "loads") {
     const rows = items.map((it) => {
@@ -758,14 +759,14 @@ function prepEditor(g, gs, tab) {
   }
   if (mode === "series" || mode === "thermal") {
     const name = mode === "series" ? "PI_SERIES" : "PI_THERMAL", keys = PREP_KV[name];
-    const heads = mode === "series" ? ["Z at 100 MHz (Ω)", "DC resistance (Ω)"] : ["θJB K/W", "θJC K/W", "ψJT K/W", "Tj max °C"];
+    const heads = mode === "series" ? ["Z at 100 MHz (Ω)", "DC resistance (Ω)", "Rated current (A)"] : ["θJB K/W", "θJC K/W", "ψJT K/W", "Tj max °C"];
     const rows = items.map((it) => {
       const f = prepFld(it.ref, name), v = f ? f.value : "", z = (String(it.value).match(/^(\d+)R/) || [])[1] || "";
       return `<tr>${prepTd(mode === "series" ? "bead" : "part", `${esc(it.ref)}<span class="sub">${esc(it.mpn || it.value || "")}${it.rail ? " · " + esc(netShort(it.rail)) : ""}${it.heat_w ? " · " + fmtSI(it.heat_w, "W") : ""}</span>`, "m")}
-        ${keys.map((k, i) => prepTd(heads[i], prepIn(`data-a="kv" data-r="${esc(it.ref)}" data-n="${name}" data-k="${k}"`, prepKVGet(v, k), k === "z100" ? z || "220" : k === "rdc" ? "0.1" : k === "tj_max" ? "125" : "", "num" + prepNeed(!["psi_jt", "tj_max"].includes(k) && prepBlank(prepKVGet(v, k)))), ["psi_jt", "tj_max"].includes(k) ? "opt" : "")).join("")}
+        ${keys.map((k, i) => prepTd(heads[i], prepIn(`data-a="kv" data-r="${esc(it.ref)}" data-n="${name}" data-k="${k}"`, prepKVGet(v, k), k === "z100" ? z || "220" : k === "rdc" ? "0.1" : k === "irated" ? "1A" : k === "tj_max" ? "125" : "", "num" + prepNeed(!PREP_OPT.includes(k) && prepBlank(prepKVGet(v, k)))), PREP_OPT.includes(k) ? "opt" : "")).join("")}
         ${prepTd("source", prepSrcCell(`fld:${it.ref}|${name}`, f))}</tr>`;
     }).join("");
-    return `<table class="prep-ed"><thead><tr><th>${mode === "series" ? "Bead" : "Part"}</th>${heads.map((h, i) => `<th${["psi_jt", "tj_max"].includes(keys[i]) ? ' class="opt"' : ""}>${h}</th>`).join("")}<th>Source</th></tr></thead><tbody>${rows}</tbody></table>${prepSharedBlock(name, mode === "series" ? "Source for the bead data" : "Source for the thermal data (the parts' Thermal Information tables)")}`;
+    return `<table class="prep-ed"><thead><tr><th>${mode === "series" ? "Bead" : "Part"}</th>${heads.map((h, i) => `<th${PREP_OPT.includes(keys[i]) ? ' class="opt"' : ""}>${h}</th>`).join("")}<th>Source</th></tr></thead><tbody>${rows}</tbody></table>${prepSharedBlock(name, mode === "series" ? "Source for the bead data" : "Source for the thermal data (the parts' Thermal Information tables)")}`;
   }
   if (mode === "caps") return prepCapsEditor(g, tab);
   if (mode === "kicad") {
@@ -803,7 +804,7 @@ function prepDismissBlock(g) {
 const PREP_NOUN = {
   "stackup-defaults": ["dielectric layer", "dielectric layers"], "nets-without-target": ["net", "nets"], "classes-without-standard": ["net class", "net classes"],
   "assembly-variant": ["fork", "forks"], "assembly-variant-forks": ["fork", "forks"], "channel-part-values": ["part", "parts"], "rails-without-voltage": ["rail", "rails"],
-  "rails-without-source": ["rail", "rails"], "regulator-efficiency": ["regulator", "regulators"], "ic-loads": ["IC", "ICs"], "cap-ratings": ["capacitor", "capacitors"],
+  "rails-without-source": ["rail", "rails"], "regulator-efficiency": ["regulator", "regulators"], "ldo-dropout": ["LDO", "LDOs"], "ic-loads": ["IC", "ICs"], "cap-ratings": ["capacitor", "capacitors"],
   "bead-ratings": ["bead", "beads"], "cap-values": ["capacitor", "capacitors"], "thermal-data": ["part", "parts"],
 };
 const prepPl = (n, id) => `${n} ${(PREP_NOUN[id] || ["item", "items"])[n === 1 ? 0 : 1]}`;
@@ -823,6 +824,7 @@ function prepRequiredLine(g, tab) {
     case "rails-without-voltage": return `Give ${N} a voltage (NAME@<V>V in a PI_REG entry), or dismiss those that are not supplies.`;
     case "rails-without-source": return `Name what feeds ${N}: a supply input or a regulator output in PI_REG.`;
     case "regulator-efficiency": return `Add the efficiency of ${N} to their PI_REG (e.g. buck 88%) – optional, 85 % is assumed.`;
+    case "ldo-dropout": return `Add dropout= (V, at the rated current) to the PI_REG of ${N} – optional, gives the headroom a verdict.`;
     case "ic-loads": return `Enter the current per rail for ${N}, with a source.`;
     case "cap-ratings": return `Enter rated voltage and dielectric for ${N} (${prepCapGroups(its).length} groups) – optional refinement.`;
     case "bead-ratings": return `Enter Z at 100 MHz and DC resistance for ${N}, with a source – optional refinement.`;
@@ -873,7 +875,7 @@ function prepCard(g, gs, na, tab, n) {
     .concat(g.affects.map((a) => `<span class="prep-tag">${esc(a)}</span>`)).join("");
   const handed = !!prepD().agent[g.id];
   const ns = prepItems(g, tab).length, nall = g.items.length;
-  const opt = !!S.prep.opt[key], hasOpt = ["stackup", "thermal", "caps", "loads"].includes(mode);
+  const opt = !!S.prep.opt[key], hasOpt = ["stackup", "thermal", "caps", "loads", "series"].includes(mode);
   const applied = !!S.prep.applied[key], partial = st.k === "open" && /left/.test(prepGapState(g, tab).text);
   const missing = st.k === "open" && (applied || partial) ? prepMissingLine(g, tab) : "";
   const errs = st.k === "open" || applied ? prepStepErrors(g) : [];
@@ -881,7 +883,7 @@ function prepCard(g, gs, na, tab, n) {
   const stateText = (na && st.k === "open" ? "not blocking" : st.k === "open" ? (prepRequired(g) ? esc(prepGapState(g, tab).text) : "optional") : st.text) + (nh ? ` · ${nh} with the agent` : "");
   const more = `<details class="prep-more"${S.prep.moreOpen[key] ? " open" : ""}><summary>more – where to find it, where it goes${hasOpt ? ", optional fields" : ""}</summary>
       <dl class="prep-meta"><dt>Why</dt><dd>${esc(g.issue)}${ns < nall ? ` Here: the ${ns} of ${nall} items that matter for ${PREP_VIEWS[tab]}.` : ""}</dd><dt>Where to find it</dt><dd>${esc(g.where_to_find)}</dd><dt>Goes to</dt><dd><code>${esc((g.write && g.write.to) || "")}</code></dd><dt>Affects</dt><dd>${others}${tags}</dd></dl>
-      ${hasOpt ? `<label class="prep-chk"><input type="checkbox" data-a="opt" data-g="${g.id}" ${opt ? "checked" : ""}> show the optional fields (${mode === "stackup" ? "material, thickness" : mode === "thermal" ? "ψJT, Tj max" : mode === "caps" ? "ESR, ESL" : "basis: typical / maximum"})</label>` : ""}</details>`;
+      ${hasOpt ? `<label class="prep-chk"><input type="checkbox" data-a="opt" data-g="${g.id}" ${opt ? "checked" : ""}> show the optional fields (${mode === "stackup" ? "material, thickness" : mode === "thermal" ? "ψJT, Tj max" : mode === "caps" ? "ESR, ESL" : mode === "series" ? "rated current" : "basis: typical / maximum"})</label>` : ""}</details>`;
   // Apply stays in every step with a form (also once the core reports it done or dismissed while typing),
   // highlighted while the step has entries not applied yet
   const canApply = mode !== "agent", pending = !!S.prep.pending[key];
@@ -1075,7 +1077,7 @@ const PREP_NEED = {
   "classes-without-standard": "the interface profile per class", "assembly-variant": "the assembly variant to analyse",
   "assembly-variant-forks": "the unused alternative per fork, as not fitted", "power-tree": "the regulator chain (PI_REG)",
   "rails-without-voltage": "the rail's voltage", "rails-without-source": "the rail's source", "ic-loads": "the current per rail",
-  "cap-ratings": "rated voltage and dielectric", "thermal-data": "θJB and θJC (or ψJT)", "regulator-efficiency": "efficiency or dropout",
+  "cap-ratings": "rated voltage and dielectric", "thermal-data": "θJB and θJC (or ψJT)", "regulator-efficiency": "efficiency", "ldo-dropout": "dropout voltage at the rated current",
   "bead-ratings": "impedance at 100 MHz and DC resistance", "channel-part-values": "the part's value", "cap-values": "the capacitance",
 };
 function prepHandover(scope) {

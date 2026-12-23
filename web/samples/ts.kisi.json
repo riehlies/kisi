@@ -130,10 +130,12 @@
   {
    "ref": "U22",
    "name": "PI_REG",
-   "value": "+1V8_R_LDO > +1V2_MGT@1.2V ldo 1A iq=3mA",
+   "value": "+1V8_R_LDO > +1V2_MGT@1.2V ldo 1A iq=3mA dropout=0.2V",
    "source": {
     "kind": "datasheet",
-    "note": "TPS7A9101, GTP termination, quiescent and rated current from the datasheet"
+    "document": "TI TPS7A91 datasheet (SBVS282A), Electrical Characteristics",
+    "url": "https://www.ti.com/lit/ds/symlink/tps7a91.pdf",
+    "note": "TPS7A9101, GTP termination, quiescent and rated current from the datasheet; dropout 200 mV maximum at 1 A"
    }
   },
   {
@@ -166,10 +168,12 @@
   {
    "ref": "U14",
    "name": "PI_REG",
-   "value": "+2V5_R_ACQ > +1V8_ACQ@1.8V ldo 1A iq=3mA",
+   "value": "+2V5_R_ACQ > +1V8_ACQ@1.8V ldo 1A iq=3mA dropout=0.2V",
    "source": {
     "kind": "datasheet",
-    "note": "TPS7A9101, ADC and PLL, quiescent and rated current from the datasheet"
+    "document": "TI TPS7A91 datasheet (SBVS282A), Electrical Characteristics",
+    "url": "https://www.ti.com/lit/ds/symlink/tps7a91.pdf",
+    "note": "TPS7A9101, ADC and PLL, quiescent and rated current from the datasheet; dropout 200 mV maximum at 1 A"
    }
   },
   {
@@ -229,10 +233,12 @@
   {
    "ref": "U9",
    "name": "PI_REG",
-   "value": "+VUSB_R_ACQ > +3V3_ACQ@3.3V ldo 0.45A iq=0.02mA",
+   "value": "+VUSB_R_ACQ > +3V3_ACQ@3.3V ldo 0.45A iq=0.02mA dropout=0.305V",
    "source": {
     "kind": "datasheet",
-    "note": "NCP161 3.3 V, quiescent and rated current from the datasheet"
+    "document": "onsemi NCP161/D Rev. 20, Electrical Characteristics",
+    "url": "https://www.onsemi.com/download/data-sheet/pdf/ncp161-d.pdf",
+    "note": "NCP161 3.3 V, quiescent and rated current from the datasheet; dropout 305 mV maximum at 450 mA (3.3 V, SOT23-5)"
    }
   },
   {
@@ -265,10 +271,12 @@
   {
    "ref": "U15",
    "name": "PI_REG",
-   "value": "+5V3_R_LDO > +5V ldo 1A iq=3mA",
+   "value": "+5V3_R_LDO > +5V ldo 1A iq=3mA dropout=0.2V",
    "source": {
     "kind": "datasheet",
-    "note": "TPS7A9101, front end +5 V, quiescent and rated current from the datasheet"
+    "document": "TI TPS7A91 datasheet (SBVS282A), Electrical Characteristics",
+    "url": "https://www.ti.com/lit/ds/symlink/tps7a91.pdf",
+    "note": "TPS7A9101, front end +5 V, quiescent and rated current from the datasheet; dropout 200 mV maximum at 1 A"
    }
   },
   {
@@ -319,10 +327,12 @@
   {
    "ref": "U16",
    "name": "PI_REG",
-   "value": "+5V_R_PGA > +3V3_PGA@3.3V ldo 0.45A iq=0.02mA",
+   "value": "+5V_R_PGA > +3V3_PGA@3.3V ldo 0.45A iq=0.02mA dropout=0.305V",
    "source": {
     "kind": "datasheet",
-    "note": "NCP161 3.3 V, logic supply of the PGAs, quiescent and rated current from the datasheet"
+    "document": "onsemi NCP161/D Rev. 20, Electrical Characteristics",
+    "url": "https://www.onsemi.com/download/data-sheet/pdf/ncp161-d.pdf",
+    "note": "NCP161 3.3 V, logic supply of the PGAs, quiescent and rated current from the datasheet; dropout 305 mV maximum at 450 mA (3.3 V, SOT23-5)"
    }
   },
   {

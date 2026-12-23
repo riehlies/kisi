@@ -49,37 +49,45 @@
   {
    "ref": "IC3",
    "name": "PI_REG",
-   "value": "+6V > VREG5V{slash}1@5V ldo 1.2A iq=0.3mA",
+   "value": "+6V > VREG5V{slash}1@5V ldo 1.2A iq=0.3mA dropout=0.6V",
    "source": {
     "kind": "datasheet",
-    "note": "LDL212 5 V, quiescent and rated current from the datasheet"
+    "document": "ST LDL212 datasheet (DocID028297 Rev 1), Table 4",
+    "url": "https://www.farnell.com/datasheets/2145098.pdf",
+    "note": "LDL212 5 V, quiescent and rated current from the datasheet; dropout 600 mV maximum at 1.2 A"
    }
   },
   {
    "ref": "IC4",
    "name": "PI_REG",
-   "value": "+6V > VREG5V{slash}2@5V ldo 1.2A iq=0.3mA",
+   "value": "+6V > VREG5V{slash}2@5V ldo 1.2A iq=0.3mA dropout=0.6V",
    "source": {
     "kind": "datasheet",
-    "note": "LDL212 5 V, quiescent and rated current from the datasheet"
+    "document": "ST LDL212 datasheet (DocID028297 Rev 1), Table 4",
+    "url": "https://www.farnell.com/datasheets/2145098.pdf",
+    "note": "LDL212 5 V, quiescent and rated current from the datasheet; dropout 600 mV maximum at 1.2 A"
    }
   },
   {
    "ref": "IC5",
    "name": "PI_REG",
-   "value": "+6V > VREG5V{slash}3@5V ldo 1.2A iq=0.3mA",
+   "value": "+6V > VREG5V{slash}3@5V ldo 1.2A iq=0.3mA dropout=0.6V",
    "source": {
     "kind": "datasheet",
-    "note": "LDL212 5 V, quiescent and rated current from the datasheet"
+    "document": "ST LDL212 datasheet (DocID028297 Rev 1), Table 4",
+    "url": "https://www.farnell.com/datasheets/2145098.pdf",
+    "note": "LDL212 5 V, quiescent and rated current from the datasheet; dropout 600 mV maximum at 1.2 A"
    }
   },
   {
    "ref": "IC6",
    "name": "PI_REG",
-   "value": "+6V > VREG5V{slash}4@5V ldo 1.2A iq=0.3mA",
+   "value": "+6V > VREG5V{slash}4@5V ldo 1.2A iq=0.3mA dropout=0.6V",
    "source": {
     "kind": "datasheet",
-    "note": "LDL212 5 V, quiescent and rated current from the datasheet"
+    "document": "ST LDL212 datasheet (DocID028297 Rev 1), Table 4",
+    "url": "https://www.farnell.com/datasheets/2145098.pdf",
+    "note": "LDL212 5 V, quiescent and rated current from the datasheet; dropout 600 mV maximum at 1.2 A"
    }
   },
   {
@@ -341,10 +349,12 @@
   {
    "ref": "IC9",
    "name": "PI_REG",
-   "value": "+5V{slash}4 > 3V3_LDO2_SRC@3.3V ldo 0.2A iq=0.01mA",
+   "value": "+5V{slash}4 > 3V3_LDO2_SRC@3.3V ldo 0.2A iq=0.01mA dropout=0.2V",
    "source": {
     "kind": "datasheet",
-    "note": "NCP702 3.3 V, quiescent and rated current from the datasheet"
+    "document": "onsemi NCP702/D Rev. 3, Electrical Characteristics",
+    "url": "https://www.mouser.lt/pdfDocs/NCP702-D.pdf",
+    "note": "NCP702 3.3 V, quiescent and rated current from the datasheet; dropout 200 mV maximum at 200 mA, specified for the 2.5 V version"
    }
   },
   {
@@ -381,10 +391,12 @@
   {
    "ref": "IC20",
    "name": "PI_REG",
-   "value": "+5V{slash}4 > 3V3_LDO2_LO1@3.3V ldo 0.2A iq=0.01mA",
+   "value": "+5V{slash}4 > 3V3_LDO2_LO1@3.3V ldo 0.2A iq=0.01mA dropout=0.2V",
    "source": {
     "kind": "datasheet",
-    "note": "NCP702 3.3 V, quiescent and rated current from the datasheet"
+    "document": "onsemi NCP702/D Rev. 3, Electrical Characteristics",
+    "url": "https://www.mouser.lt/pdfDocs/NCP702-D.pdf",
+    "note": "NCP702 3.3 V, quiescent and rated current from the datasheet; dropout 200 mV maximum at 200 mA, specified for the 2.5 V version"
    }
   },
   {

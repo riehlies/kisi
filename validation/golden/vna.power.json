@@ -7248,7 +7248,8 @@
  "supply_paths": {
   "elements": [
    {
-    "headroom": "no dropout data",
+    "dropout_v": 0.120135,
+    "headroom": "ok",
     "headroom_v": 0.991967,
     "id": "IC6",
     "kind": "ldo",
@@ -7370,7 +7371,8 @@
     "v_rail": 5.0
    },
    {
-    "headroom": "no dropout data",
+    "dropout_v": 0.073075,
+    "headroom": "ok",
     "headroom_v": 0.993355,
     "id": "IC4",
     "kind": "ldo",
@@ -7436,7 +7438,8 @@
     "v_rail": 3.3
    },
    {
-    "headroom": "no dropout data",
+    "dropout_v": 0.05,
+    "headroom": "ok",
     "headroom_v": 1.61403,
     "id": "IC20",
     "kind": "ldo",
@@ -7485,7 +7488,8 @@
     "v_rail": 4.95031
    },
    {
-    "headroom": "no dropout data",
+    "dropout_v": 0.05013,
+    "headroom": "ok",
     "headroom_v": 1.61675,
     "id": "IC9",
     "kind": "ldo",
@@ -7494,7 +7498,8 @@
     "v_rail": 4.91831
    },
    {
-    "headroom": "no dropout data",
+    "dropout_v": 0.073075,
+    "headroom": "ok",
     "headroom_v": 0.986017,
     "id": "IC5",
     "kind": "ldo",
@@ -7585,7 +7590,8 @@
     "v_rail": 3.3
    },
    {
-    "headroom": "no dropout data",
+    "dropout_v": 0.073075,
+    "headroom": "ok",
     "headroom_v": 0.98654,
     "id": "IC3",
     "kind": "ldo",

@@ -5498,7 +5498,8 @@
     "v_rail": 5.0
    },
    {
-    "headroom": "no dropout data",
+    "dropout_v": 0.213603,
+    "headroom": "ok",
     "headroom_v": 0.283625,
     "id": "U15",
     "kind": "ldo",
@@ -5507,7 +5508,8 @@
     "v_rail": 5.28929
    },
    {
-    "headroom": "no dropout data",
+    "dropout_v": 0.028,
+    "headroom": "ok",
     "headroom_v": 0.594658,
     "id": "U22",
     "kind": "ldo",
@@ -5540,7 +5542,8 @@
     "v_rail": 5.28385
    },
    {
-    "headroom": "no dropout data",
+    "dropout_v": 0.109,
+    "headroom": "ok",
     "headroom_v": 0.685686,
     "id": "U14",
     "kind": "ldo",
@@ -5549,7 +5552,8 @@
     "v_rail": 2.48844
    },
    {
-    "headroom": "no dropout data",
+    "dropout_v": 0.00109122,
+    "headroom": "ok",
     "headroom_v": 1.69331,
     "id": "U16",
     "kind": "ldo",
@@ -5582,7 +5586,8 @@
     "v_rail": 5.0
    },
    {
-    "headroom": "no dropout data",
+    "dropout_v": 0.150467,
+    "headroom": "ok",
     "headroom_v": 1.68842,
     "id": "U9",
     "kind": "ldo",

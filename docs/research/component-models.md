@@ -1,10 +1,12 @@
 # Component models for PI (and SI where it touches) – proposal
 
-Status: proposal for the owner to decide (19 December 2026); nothing here is implemented. Written with the fix of
-issue #4 (pass elements in the DC path, branch `fix/pass-element-drop`), which this builds on. Numbers from outside
+Status: steps 1–3 are implemented (23 December 2026: one DC resistance and rating checks; dropout, current limit
+and efficiency curve; output R and L per regulator – [reference](../reference.md#pi_reg-in-detail),
+[models](../models.md#power)); steps 4–9 are a proposal. The table and the gaps below describe kisi before these
+steps. It builds on the fix of issue #4 (pass elements in the DC path, on `main`). Numbers from outside
 kisi carry a source [n] (list at the end); numbers from kisi name the file they live in.
 
-## What kisi has today
+## What kisi had before steps 1–3
 | Part | DC (IR drop, tree) | PDN Z(f) | Data and fields |
 |---|---|---|---|
 | Capacitor | – | C, ESR, ESL per package, DC-bias derating of class II (two retention curves), mounting: the loop from the IC through planes and vias to the pads (`pdn_ic`), 0.4 nH assumed for recommended parts | `data/components.json` `decoupling` (`esl_nh` 0.2–1.5 nH by case, ESR = k·(C_ref/C)^0.4, `dc_bias`, `rated_v`, `rating_fields`); `PI_CAP` (`c`, `esr`, `esl`, `rated`, `c@V`, dielectric); rated voltage and dielectric also from Value/Description |
@@ -13,7 +15,7 @@ kisi carry a source [n] (list at the end); numbers from kisi name the file they 
 | Regulator | efficiency (one number, 85 % default, marked), iq, imax, the LDO headroom (new) | one ideal source with 2 mΩ + 20 nH for every regulator (`PdnParams::vrm_r/vrm_l`) | `PI_REG` |
 | Thermal | heat from the tree | – | `PI_THERMAL`, `thermal.families` |
 
-Gaps that change results: the bead's Z(f) does not drop with DC current; one VRM model for all regulators; one
+Gaps that change results (the regulator and `r=` ones are closed by steps 1–3): the bead's Z(f) does not drop with DC current; one VRM model for all regulators; one
 efficiency at any load; no dropout; class II capacitance does not see temperature or aging; the pass element's
 `r=` and `PI_SERIES rdc=` are two places for one value; no way to use a vendor's model file.
 
@@ -32,7 +34,7 @@ efficiency at any load; no dropout; class II capacitance does not see temperatur
 - **Mounting inductance:** today an assumed 0.4 nH for recommended parts plus the path from the IC. Published
   tables give 0.9–2.5 nH for 0402/0603 depending on via position and trace (side vias lowest, thin trace to a
   via highest) [3]. kisi can do better than a table: the pad-and-via loop is exactly what the parasitic
-  extraction (`kisi parasitics`, branch `feat/parasitics`) computes for a small window – run it once per
+  extraction (`kisi parasitics`) computes for a small window – run it once per
   footprint × via pattern × stackup and cache the L as a per-board table; the via models (`via_pbm` ladder,
   plane cavity) give the via-to-plane part. Validate against the extraction and a few datasheet SRFs.
 - **Where data goes:** per part in a field (`PI_CAP`), per family in `data/components.json`, a vendor file by
@@ -108,9 +110,9 @@ A Touchstone file has no KiCad field and no ngspice element [9], so `PI_MODEL fi
 ## Phasing
 | Step | Value | Effort | Changes results? | Validation |
 |---|---|---|---|---|
-| 1. `pass` DC r from `PI_SERIES` (one value); `irated/isat/irms/p` checks against the tree's current | warnings where parts are overloaded | 1 day | no numbers, new warnings | unit tests, golden |
-| 2. LDO `dropout=`; `ilim=`; efficiency curve | turns the new headroom into a verdict; losses at real load | 2 days | losses, heat, temperatures where a curve is given | datasheet curves of 3–4 regulators on the example boards |
-| 3. Per-regulator `zout/lout` in the PDN | removes one global assumption from every Z(f) | 1–2 days | Z(f) below ~1 MHz | datasheet Zout plots, [8]-style three-branch case |
+| 1. (done) `pass` DC r from `PI_SERIES` (one value); `irated/isat/irms/p` checks against the tree's current | warnings where parts are overloaded | 1 day | no numbers, new warnings | unit tests, golden |
+| 2. (done; the regulators' datasheet curves are still open) LDO `dropout=`; `ilim=`; efficiency curve | turns the new headroom into a verdict; losses at real load | 2 days | losses, heat, temperatures where a curve is given | datasheet curves of 3–4 regulators on the example boards |
+| 3. (done as R + L; no three-branch model, no datasheet comparison yet) Per-regulator `zout/lout` in the PDN | removes one global assumption from every Z(f) | 1–2 days | Z(f) below ~1 MHz | datasheet Zout plots, [8]-style three-branch case |
 | 4. Bead Z under DC bias | filter resonances and attenuation as built | 2–3 days | Z(f) of rails behind beads | vendor Z(f, I) curves [7]; a VNA measurement if available |
 | 5. Read KiCad `Sim.*` fields | no double entry for simulating projects | 2 days | only where fields exist | corpus boards with Sim fields |
 | 6. `PI_MODEL` Touchstone/SPICE per part | vendor accuracy where it matters (bulk caps, beads) | 1 week (Touchstone first; SPICE subcircuits need a small AC solver for R/L/C/K netlists) | Z(f) where used | the vendor's own curves; passivity check of the file |

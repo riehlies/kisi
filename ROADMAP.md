@@ -245,7 +245,8 @@ validation, and every result says which level it used and how uncertain it is.
     resolves it to 0.2 MHz); a check of R(f) on a board window against FastHenry with graded filaments.
 - **Crosstalk:** broadside coupling between layers (detected and listed so far), crossings of plane splits and
   edges (return path), via-to-via coupling through the cavity.
-- **PDN:** per-IC grid for all rails at once, regulator models beyond R + L (control-loop output impedance), the
+- **PDN:** per-IC grid for all rails at once, regulator models beyond R + L (R and L per
+  regulator are in: `zout=`, `lout=`; next the control-loop output impedance), the
   cavity model in the PDN, comparison with a measurement or a reference tool.
   Next for its AC grid (`pdn_ic`; via contacts and the 45° track fix are in since 0.3.3): the
   DC drop's line tracks (a track narrower than the cell as a line conductor; needs the track's copper area per cell
@@ -259,6 +260,9 @@ validation, and every result says which level it used and how uncertain it is.
   tracks as strokes, isolines for the voltage drop and arrows for the current direction (display only).
 - **Power:** via current capacity (released in 0.3.4) – in the viewer's Losses view (via markers) and in `kisi power`
   (per rail the vias with the most current against an IPC-2152 estimate, a warning above it);
+  component data, steps 1–3 of `docs/research/component-models.md` (after 0.3.4): one DC resistance per pass part
+  (`PI_SERIES`), rating checks, LDO dropout, current limit, efficiency curves; still open there: the example
+  boards' datasheet values for the new keys, and step 4, a bead's impedance under DC bias;
   next: split of regulator losses between IC and inductor (also a second heat source in the temperature estimate).
 - **Temperature, follow-ups** (the steady state is in `kisi thermal` and the viewer, `docs/research/thermal.md`):
   - **Heat sinks**: a heat sink on a part (`theta_sa`, area, or a sink touching several parts), thermal pads to a

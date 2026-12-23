@@ -92,7 +92,9 @@ case-sensitive.
 |---|---|---|
 | `PI_REG` | `+12V input` | supply input (a connector): source of the power tree and of the IR drop |
 | | `+12V > +5V buck 90% 3A out=L3` | switching regulator: efficiency, rated output current, the part that carries the output |
-| | `+5V > +3V3 ldo iq=2mA 1A` | linear regulator with its quiescent (ground) current |
+| | `+12V > +3V3 buck eff=78%@20mA,91%@0.5A,88%@2A 3A ilim=4A` | efficiency as a curve over the load, output current limit |
+| | `+5V > +3V3 ldo iq=2mA 1A dropout=0.25V` | linear regulator with its quiescent (ground) current and its dropout voltage at the rated current |
+| | `+5V > +3V3 ldo 1A zout=5m lout=50n` | output resistance (Ω) and inductance (H) of a regulator for the PDN |
 | | `+3V3 > +3V3A pass r=0.05` | ferrite, 0 Ω link, load switch or shunt with its series resistance (Ω): its output rail takes the input's voltage minus I·R |
 | | `+5V > VCORE@0.9V buck 85% id=U4A` | rail without a voltage in its name; one IC with several channels: entries separated by `;`, each with its own `id=` |
 | | `+3V3 > "/Sensors/IMU VDD" pass r=0.5` | net name with spaces (hierarchical name) in double quotes, also `"/Power/VDD CORE"@0.9V` |
@@ -101,7 +103,7 @@ case-sensitive.
 | | `"/Sensors/IMU VDD"=0.9mA` | net name with spaces in double quotes |
 | `PI_SOURCE` | `+3V3` or `+3V3=3.3V` | source pads for the IR drop when there is no regulator chain (several separated by `,` or `;`) |
 | `PI_CAP` | `esr=5m esl=0.45n rated=6.3V X5R c@3.3V=2.1u` | decoupling capacitor data for the PDN from its datasheet; replaces the package estimates and the DC-bias curve |
-| `PI_SERIES` | `z100=600 rdc=0.15` · `l=2.2u dcr=50m` · `r=10m` | ferrite bead, inductor or resistor in a supply path, for the PDN per IC (replaces the typical values) |
+| `PI_SERIES` | `z100=600 rdc=0.15 irated=1A` · `l=2.2u dcr=50m isat=3.2A irms=2.5A` · `r=10m p=0.25W` | ferrite bead, inductor or resistor in a supply path: its model for the PDN per IC (replaces the typical values), the DC resistance of its `pass` stage, and its ratings |
 | `PI_TARGET` | `VCCINT=10m fmax=50M` or `15mOhm` | target impedance of an IC for a rail and the band it applies to (default: from the IC's own current step) |
 | `PI_THERMAL` | `theta_jb=17.4 theta_jc=53.6 psi_jt=1.1 tj_max=125` | thermal data from the datasheet's Thermal Information table (K/W, °C) for the temperature estimate |
 
@@ -113,16 +115,26 @@ also be written `->` or `→`.
 - **values:** efficiency `90%` (or `eff=0.9`) – without one, a switching regulator gets kisi's default of 85 %,
   marked as an estimate everywhere; rated output current `3A`, `500mA` (or `imax=`); `iq=1mA` quiescent current
   drawn from the input; `r=10m` series resistance of a pass element (Ω) – it passes its output current through and
-  drops I·R ([supply path](models.md#power)), `PI_SERIES` `rdc=` stays the PDN's value; `out=L3` / `in=…` the part whose pads
+  drops I·R ([supply path](models.md#power)). Without `r=` the stage takes the DC resistance of the part's
+  `PI_SERIES` (`r=`, `rdc=`, `dcr=`), so the value stands in one place; an `r=` wins in the power tree and the IR
+  drop, the PDN takes `PI_SERIES` first, and two different values are a warning. `out=L3` / `in=…` the part whose pads
   carry the output / input current (an inductor or diode), if not the regulator itself; `id=U4A` a unique id when
   one part has several channels; `part=…` a part name for the lists.
+- **efficiency curve:** `eff=78%@20mA,91%@0.5A,88%@2A` – efficiency at output currents, without spaces and with a
+  decimal point; interpolated in log I, the end values held outside the curve (the result says so). A datasheet's
+  curve usually includes the quiescent current: leave `iq=` out then.
+- **limits:** `ilim=4A` the output current limit, checked against the tree's output current. `dropout=0.25V` (LDO)
+  the dropout voltage at the rated output current; kisi scales it linearly with the load – an approximation – and
+  compares it with the headroom at the input pads. Without a rated current it is not scaled.
+- **PDN:** `zout=5m` (Ω) and `lout=50n` (H), the series R and L of the regulator's output; each one not given stays
+  at kisi's default of 2 mΩ and 20 nH, marked as an estimate.
 - **voltages:** from the net name (`+3V3`, `1V8`, `-5V`), else `NAME@<V>V` wherever the rail appears.
 
 ### `PI_CAP`, `PI_SERIES`, `PI_TARGET`, `PI_THERMAL` keys
 | Field | Keys |
 |---|---|
 | `PI_CAP` | `c=` capacitance, `esr=`, `esl=`, `rated=` (also `v=`, `vr=`) rated voltage, `c@<V>=` capacitance at a DC bias (several allowed), a dielectric word (`X5R`, `X7R`, `C0G`, …) |
-| `PI_SERIES` | `r=` (also `dcr=`, `rdc=`) DC resistance, `l=` inductance, `z100=` bead impedance at 100 MHz, or the parallel model `rp=`, `lp=`, `cp=` |
+| `PI_SERIES` | `r=` (also `dcr=`, `rdc=`) DC resistance, `l=` inductance, `z100=` bead impedance at 100 MHz, or the parallel model `rp=`, `lp=`, `cp=`; ratings, checked against the power tree's DC current: `irated=` rated, `isat=` saturation, `irms=` RMS current (A), `p=` power rating (W, against I²R) |
 | `PI_TARGET` | `RAIL=<Ω>` per rail (several separated by `;` or `,`), or a bare value for any rail; `fmax=` upper end of the band |
 | `PI_THERMAL` | `theta_jb=`, `theta_jc=` (JEDEC two-resistor model), `psi_jb=` when there is no θJB, `psi_jt=` for the case top, `theta_ja=` only as a fallback (it describes the JEDEC test board), `tj_max=`, `p=0.2W` the heat that stays in the part (replaces the power tree's value, e.g. for a connector that passes power on) |
 

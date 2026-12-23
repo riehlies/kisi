@@ -247,7 +247,9 @@ connector.
   motor supply of overlapping wide tracks); see [Validation](#validation).
 - **Power tree and losses:** from `PI_REG`/`PI_LOAD`. The power a load draws counts as heat in the part (an
   estimate), regulator losses on the regulator, copper loss is I²R from the DC solutions. A switching regulator
-  without an efficiency gets 85 % (an estimate, marked). A pass element (ferrite, shunt, load switch, 0 Ω link)
+  without an efficiency gets 85 % (an estimate, marked); a curve (`eff=78%@20mA,…`) is read at the converter's own
+  output current, linear in log I, its end values held outside. Currents and voltages are iterated until they agree;
+  a tree that does not converge (a converter behind too much resistance) is a warning. A pass element (ferrite, shunt, load switch, 0 Ω link)
   passes its current through (input current = output current) and drops I·R: in the tree its output rail sits at
   its input rail's voltage minus I·R, its loss is I²R (once, on the part), and the loads behind it draw their
   power at that lower voltage – so input power = loads + losses stays exact. A voltage given for a pass element's
@@ -257,10 +259,19 @@ connector.
   regulator sets its output voltage again. Per load, `kisi power` (`supply_paths`) and the viewer give the
   worst voltage at its pins over the whole path from its regulator or input, the drop, and its parts: the copper
   of every rail on the way and the I·R of every pass element. Per element the input at its pads; for an LDO the
-  headroom (input at the pads minus output), a warning when it is not positive – kisi has no dropout data, so
-  compare the headroom with the datasheet's dropout at that load. Not included: the ground return. Its offset at
+  headroom (input at the pads minus output) against its dropout at that load: `dropout=` at the rated current,
+  scaled linearly with the load. This is an approximation (a pass transistor in its resistive region; the dropout
+  of a bipolar LDO does not go to zero at light load). Too little headroom is a warning with the shortfall; the
+  output voltage is not lowered. Without `dropout=` only an input at or below the output is one. Not included: the ground return. Its offset at
   a part (the ground return's solution, `max_offset_mv`) adds to the drop, as before. Load currents do not
   change with the voltage (constant-current loads).
+- **Ratings:** `irated=`, `isat=`, `irms=` and `p=` of the parts in the current path (`PI_SERIES` of a pass
+  element, or of the `in=` / `out=` part of a regulator, such as its inductor) and a regulator's `ilim=`, against
+  the tree's DC current and I²R; above the limit is a warning. The inductor's ripple is not in that current, and in
+  an inverting or buck-boost converter it carries more than the output current. A ferrite bead above 20 % of its
+  rated current gets a note: its impedance falls with DC bias
+  ([Analog Devices, Analog Dialogue 50-1](https://www.analog.com/en/resources/analog-dialogue/articles/ferrite-beads-demystified.html)),
+  but the PDN uses the impedance without bias – it is not derated.
 - **Via barrels:** a barrel's loss is the I²R of its plating, cross-section π·(d − t)·t (plating t inside the
   drilled hole d). The temperature takes it as heat on its two contact cells, half each; the losses map leaves it
   out of the layers and the sums (half of it on one cell would read as a power density that grows with 1/cell²)
@@ -270,7 +281,10 @@ connector.
   cooler than a trace of the same cross-section. A via's current is the largest of its barrel steps. On
   ThunderScope and LibreVNA the barrels carry 5 % and 2 % of the copper loss; the most loaded vias carry 52 %
   (0.62 A, +VUSB) and 26 % (0.35 A, +5V) of their estimate.
-- **PDN:** a lumped model of regulator, plane and capacitors with a plane model above 1 MHz; per IC the rail's
+- **PDN:** a lumped model of regulator, plane and capacitors with a plane model above 1 MHz; a regulator output is a
+  series R and L, `zout=` and `lout=` of its `PI_REG` or 2 mΩ and 20 nH (an estimate) – no control loop. The lumped
+  model puts it at the rail's own source, also when that is a ferrite; the model per IC follows the rail through
+  its series parts to the regulator. Per IC the rail's
   copper on all layers as an AC grid with plane capacitance (via contacts corrected as in the DC drop), capacitors with ESR/ESL and DC-bias derating
   (estimated per package unless `PI_CAP` gives the data; the rated voltage and the dielectric also from the parts'
   own fields, the Value or the Description – [Capacitor ratings](reference.md#capacitor-ratings-from-the-parts-fields)), ferrites and series parts up to the regulators

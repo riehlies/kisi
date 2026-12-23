@@ -178,7 +178,12 @@ Regulator chain and budget (from `PI_REG`/`PI_LOAD` fields, kisi.json or `--tree
 in the ground return (`ground_return`: `max_offset_mv` adds to the drop of the parts' rails), `losses` (heat per
 part, copper loss per rail and layer) and `flow` (power from the inputs through the regulators to the loads).
 `--pdn RAIL` adds the impedance Z(f) of one rail against its target. Regulators flagged `efficiency_estimate` use
-kisi's default of 85 %.
+kisi's default of 85 %; `efficiency_from_curve`: read from an `eff=` curve at this load, with an
+`efficiency_note` where the load lies outside it. A pass element whose resistance comes from `PI_SERIES` shows
+`r_ohm` and `r_from`. `balance.ratings` (where a limit is given): per limit `ref`, `element`, `key` (`ilim`,
+`irated`, `isat`, `irms`, `p`), `limit`, `value` (A or W), `status` (`ok`, `note`: a bead above 20 % of its rated
+current, `over`: also a warning, `not checked`) and `text`. `pdn.per_ic.regulator_models` gives each regulator
+output as modelled: `zout_ohm`, `lout_nh`, and whether each is an estimate.
 
 `rails[].voltage` is the source voltage a rail is solved from: the regulator's output, or for a rail behind a pass
 element the DC voltage at the element's input pads minus I·R (rails are solved parents first,
@@ -187,7 +192,8 @@ element the DC voltage at the element's input pads minus I·R (rails are solved 
 pins over the whole path), `drop_mv` and `parts` (in path order: `copper` – a rail's drop from its source to the
 next part, `pass` – a pass element's I·R; each `name` and `drop_mv`); `elements[]` – per regulator and pass
 element its input `rail`, `v_rail` (the tree's voltage), `v_pins` (at its input pads) and, for an LDO,
-`headroom_v` (input at the pads minus output; a warning when it is not positive). The ground return is not in
+`headroom_v` (input at the pads minus output) with the verdict `headroom`: `ok`, `too little` (a warning, with
+`shortfall_v`) or `no dropout data`; `dropout_v` is the dropout at this load (`PI_REG` `dropout=`, scaled linearly). The ground return is not in
 these drops: its `max_offset_mv` adds to them.
 
 Every rail (and the ground return) has `vias`: the vias and plated holes that carry at least 1 µA – `count` (vias),

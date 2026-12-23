@@ -69,7 +69,12 @@ Every `kisi <command>` prints JSON. Preparing needs no field solver: `gaps`, `co
    - Regulators (`PI_REG`): topology, efficiency at the expected load, rated output current; input and
      output rails from the schematic. Syntax: `+12V > +3V3 buck 90% 3A` (see the gap's example). Without
      an efficiency kisi assumes 85 % and marks it as an estimate (gap `regulator-efficiency`); when the
-     datasheet has only a curve, read the value there and say so in the note.
+     datasheet has only a curve, read the value there and say so in the note – or two to four points as a
+     curve over the load, `eff=78%@20mA,91%@0.5A,88%@2A` (no spaces, decimal point), at the board's input
+     voltage. An LDO also gets `dropout=0.25V` at its rated current (gap `ldo-dropout`; the rated current must
+     be there, kisi scales the dropout with the load). Optional: `ilim=4A` (output current limit) and, when the
+     datasheet gives the output impedance, `zout=5m lout=50n` for the PDN. Leave out what the datasheet does not
+     give or a plot does not show clearly; an estimate never goes in as `kind: "datasheet"`.
    - Rails without a voltage in their name (gap `rails-without-voltage`: found by name or pin, e.g. VBUS,
      VSYS, VBAT, `Net-(U3-VCC)`): kisi needs their voltage. Write it where the rail appears in `PI_REG`, as
      the output of the part that feeds it (`VBUS > VSYS@5V pass`) or as an input (`VBAT@3.7V input`); a rail
@@ -78,17 +83,19 @@ Every `kisi <command>` prints JSON. Preparing needs no field solver: `gaps`, `co
    - Supply inputs: `PI_REG` = `+5V input` on the connector (counts in the power budget and as the
      IR-drop source; `PI_SOURCE` only marks source pads when there is no regulator chain).
      Regulator outputs that leave through an inductor or diode: add `out=<part>` (e.g. `out=L5`).
-     Ferrites/chokes between two rails: `PI_REG` = `+3V3 > 3V3_RF pass r=0.05` (state the assumed
-     resistance). Rails without a voltage in their name: `NAME@1.2V`. A PMIC with several outputs gets
+     Ferrites/chokes between two rails: `PI_REG` = `+3V3 > 3V3_RF pass` with the DC resistance in the part's
+     `PI_SERIES` (`rdc=0.05`), or `pass r=0.05` (state an assumed resistance). Rails without a voltage in their name: `NAME@1.2V`. A PMIC with several outputs gets
      one entry per channel, separated by `;` and each with its own `id=` (`VSYS > +3V3 buck 200mA id=U2B;
      VSYS > +1V8 ldo 50mA id=U2C`). Net names with spaces (hierarchical names such as
      `/06 Peripherals/IMU_VDD`) go in double quotes, in every power field: `+3V3 > "/06 Peripherals/IMU_VDD"
      pass r=0.5` on the bead, `"/06 Peripherals/IMU_VDD"=0.9mA` on the load, `"/Power/VDD CORE"@0.9V` with a
      voltage. In kisi.json the quotes are escaped: `"value": "+3V3 > \"/06 Peripherals/IMU_VDD\" pass r=0.5"`.
      The last part of a hierarchical name (`IMU_VDD`) also works when it is unique on the board.
-   - Ferrite beads and inductors in supply paths (`PI_SERIES`, for the PDN per IC): impedance at
-     100 MHz and DC resistance of a bead (`z100=600 rdc=0.15`), inductance and DC resistance of an
-     inductor (`l=2.2u dcr=50m`), from the part's datasheet (`kisi gaps`: bead-ratings).
+   - Ferrite beads, inductors and shunts in supply paths (`PI_SERIES`, for the PDN per IC, the DC drop and the
+     rating checks): impedance at 100 MHz, DC resistance and rated current of a bead (`z100=600 rdc=0.15
+     irated=1A`), inductance, DC resistance, saturation and RMS current of an inductor (`l=2.2u dcr=50m
+     isat=3.2A irms=2.5A`), resistance and power rating of a shunt (`r=10m p=0.25W`), from the part's
+     datasheet (`kisi gaps`: bead-ratings).
    - Thermal data of hot parts (`PI_THERMAL`, gap `thermal-data`, for `kisi thermal`): the datasheet's
      Thermal Information table – RθJB and RθJC(top) (`theta_jb=17.4 theta_jc=53.6`), ψJT for the case top
      (`psi_jt=1.1`), or ψJB when RθJB is missing (`psi_jb=…`); θJA only as a last resort (`theta_ja=…`, it describes the JEDEC test board, not

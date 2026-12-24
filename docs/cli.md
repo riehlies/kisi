@@ -396,7 +396,8 @@ has no pad (it counts in the budget, not in the IR drop), an unknown top-level k
 
 ### `config-template`
 A `<board>.kisi.json` skeleton with this board's dielectric indices, net classes and suggested assembly variants
-(from forks where all alternative parts are fitted). Keep only the entries you fill in.
+(from forks where all alternative parts are fitted). Keep only the entries you fill in: as written, every entry is an
+error in `config-check` until it has a value and a source.
 
 ### `stackups`
 The fab stackup templates of kisi's library (`data/stackups.json`, first JLCPCB's impedance templates): per template

@@ -867,8 +867,8 @@ fn template_load(p: &Project) -> Value {
         }
     }
     let (r, rail) = best.map(|x| (x.1, x.2)).unwrap_or_else(|| ("U1".into(), "+3V3".into()));
-    json!({"ref": r, "name": "PI_LOAD", "value": format!("{}=100mA", crate::field_syntax::quote_name(&rail)), "_note": "example: the supply current from the datasheet",
-        "source": {"kind": "datasheet", "url": null, "page": null, "note": "typical"}})
+    json!({"ref": r, "name": "PI_LOAD", "value": format!("{}=<current>", crate::field_syntax::quote_name(&rail)), "_note": "the supply current from the datasheet, e.g. 120mA; note: typical or maximum",
+        "source": {"kind": "datasheet", "url": null, "page": null, "note": null}})
 }
 
 /// A `<board>.kisi.json` skeleton with this board's dielectrics and net classes.
@@ -1046,7 +1046,19 @@ mod tests {
             })
             .unwrap();
             let f = &config_template(&p)["fields"][0];
-            assert_eq!((f["ref"].as_str(), f["value"].as_str()), (Some("U2"), Some("+3V3=100mA")), "{reg}");
+            // nothing of the template passes the check before the user has put a value and a source
+            let cfg = crate::config::parse(&config_template(&p).to_string()).unwrap();
+            let c = crate::config::check(
+                &cfg,
+                &p.board,
+                &["Default".into()],
+                &Profiles::builtin(),
+                None,
+                &Default::default(),
+            );
+            assert!(c.errors.iter().any(|e| e.contains("'<current>' not readable")), "{:?}", c.errors);
+            assert!(c.errors.iter().any(|e| e.contains("fields[U2 PI_LOAD]: source needs")), "{:?}", c.errors);
+            assert_eq!((f["ref"].as_str(), f["value"].as_str()), (Some("U2"), Some("+3V3=<current>")), "{reg}");
         }
     }
 }

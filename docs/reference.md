@@ -97,7 +97,7 @@ used: it feeds, passes and draws nothing. A warning names them.
 | | `+5V > +1V8 buck 88% 2A fsw=2.4MHz isw=2.7A out=L1` | switching frequency and the switch's current limit, for the inductor's peak current |
 | | `+5V > +3V3 ldo iq=2mA 1A dropout=0.25V` | linear regulator with its quiescent (ground) current and its dropout voltage at the rated current |
 | | `+5V > +3V3 ldo 1A zout=5m lout=50n` | output resistance (Ω) and inductance (H) of a regulator for the PDN |
-| | `+3V3 > +3V3A pass r=0.05` | ferrite, 0 Ω link, load switch or shunt with its series resistance (Ω): its output rail takes the input's voltage minus I·R |
+| | `+3V3 > +3V3A pass r=0.05` | ferrite, 0 Ω link, load switch or shunt with its series resistance (Ω): its output rail takes the input's voltage minus I·R. Without `r=` the part's `PI_SERIES`; with neither 0 Ω and a warning (`r=0`: meant) |
 | | `+5V > VCORE@0.9V buck 85% id=U4A` | rail without a voltage in its name; one IC with several channels: entries separated by `;`, each with its own `id=` |
 | | `+3V3 > "/Sensors/IMU VDD" pass r=0.5` | net name with spaces (hierarchical name) in double quotes, also `"/Power/VDD CORE"@0.9V` |
 | `PI_LOAD` | `+1V0=2.5A, +1V8=300mA` or `+1V0=2W` | load current (or power) per rail |

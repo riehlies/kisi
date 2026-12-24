@@ -112,7 +112,8 @@ references jump to the board. Then, in steps:
    hottest parts with their junction temperature, the rails' IR drop at temperature;
 4. Z(f): a lumped model of regulator, plane and capacitors with a plane model above 1 MHz, and the impedance seen
    from each IC – the rail domain with ferrites and series parts up to the regulator, the capacitors ranked by
-   their loop inductance to the IC (outlined on the board), anti-resonances, a target from the IC's current step
+   their loop inductance to the IC (outlined on the board), anti-resonances, the filters in front of it (what a noise
+   source on the other side does to it, against its own Z(f)), a target from the IC's current step
    and recommendations (value, package, count, distance).
 
 The maps of steps 1–3 are drawn from the solvers' grid cells: interpolated between the cells and cut at the

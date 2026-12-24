@@ -39,6 +39,26 @@ const capVal = (c) => fmtSI(c, "F");
 function pdnIcOf(net) { return S.pdnIc && S.pdnIc.get(net); }
 // regulator outputs as modelled: PI_REG zout= / lout=, else kisi's default (an estimate)
 const vrmText = (ms) => ms.map((m) => `${esc(m.refdes)} ${ohm(m.r)}${m.r_estimate && !m.l_estimate ? " (estimate)" : ""} + ${fmtSI(m.l, "H")}${m.l_estimate ? " (estimate)" : ""}`.trim()).join(", ") || "none";
+// a bead's |Z| at 100 MHz at its DC current, with where the derating comes from
+function beadZ(x) {
+  const b = x.bias;
+  if (!b) return ohm(x.z100);
+  const cur = b.current ? `${fmtSI(b.current, "A")}${b.share != null ? `, ${fmt(100 * b.share, 0)} % of its rated current` : ""}: ` : "";
+  const band = b.z100_band ? ` (${ohm(b.z100_band[0])} … ${ohm(b.z100_band[1])})` : "";
+  return `<span title="${esc(cur + b.note + band)}">${ohm(x.z100)}${b.source === "none" ? (b.current ? ' <span class="warn">not derated</span>' : "") : ` <span class="muted">of ${ohm(b.z100_unbiased)}${b.estimate ? ", estimate" : ""}</span>`}</span>`;
+}
+// the filter in front of the IC `pt` from the picked noise source (default: the regulator); undefined: none
+const pdnFilters = (r, pt) => r.isolation.filter((x) => x.to === pt.label);
+const pdnFilter = (r, pt) => { const f = pdnFilters(r, pt); return f.find((x) => x.from === S.pdnFrom) || f[0]; };
+function filterHtml(r, pt, iso) {
+  const dB = (v) => `${fmt(v, 1)} dB`, lt = (w) => w.below_floor ? "≤ " : "";
+  const bias = iso.rows.some((w) => w.biased);
+  const rows = iso.rows.map((w) => `<tr><td${w.label ? ` title="${esc(w.label)}"` : ""}>${fHz(w.hz)}${w.label ? ` <span class="muted">${esc(w.label)}</span>` : ""}</td><td class="num">${ohm(w.z22)}</td><td class="num">${lt(w)}${ohm(w.z21)}</td><td class="num">${lt(w)}${dB(w.v_db)}</td><td class="num">${ohm(w.z11)}</td>${bias ? `<td class="num" title="${esc(`over the derating's band: Z22 ${w.biased.z22_band.map(ohm).join(" … ")}, Z21 ${w.biased.z21_band.map(ohm).join(" … ")}`)}">${ohm(w.biased.z22_unbiased)} · ${w.biased.unbiased_below_floor ? "≤ " : ""}${ohm(w.biased.z21_unbiased)}</td>` : ""}</tr>`).join("");
+  return `<p class="note"><b>Filter ${esc(iso.parts.join(" + "))}</b> <label>noise from <select id="pdn-from" aria-label="Noise source">${pdnFilters(r, pt).map((x) => `<option value="${esc(x.from)}"${x === iso ? " selected" : ""}>${x.kind === "regulator" ? "regulator " : ""}${esc(x.from)}</option>`).join("")}</select></label></p>
+    ${iso.notes.map((n) => `<div class="warn">${esc(n)}</div>`).join("")}
+    <div class="tablewrap"><table class="xs-table" id="pdn-filter"><thead><tr><th>f</th><th class="num" title="the IC's own impedance, Z22">Z at ${esc(pt.refdes)}</th><th class="num" title="noise voltage on one side per ampere into the other">Z21</th><th class="num" title="what arrives of a ripple standing at ${esc(iso.from)}: Z21/Z11">V2/V1</th><th class="num" title="impedance at ${esc(iso.from)}">Z11</th>${bias ? `<th class="num" title="with the beads without DC current; hover for the derating's band">no DC: Z · Z21</th>` : ""}</tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="note">A low Z21 isolates, a low Z keeps the IC's own noise small; a bead with more impedance lowers the one and raises the other. ≤, pale in the plot: below what a real board reaches (guide floor, an estimate: ground is ideal here and nothing couples past the parts). Z21 is not believable above ${fHz(iso.f_max)}.</p>`;
+}
 function renderPdnIc(host, setup, lumped) {
   if (!S.pdnIc) S.pdnIc = new Map();
   const r = pdnIcOf(setup.net);
@@ -64,12 +84,13 @@ function renderPdnIc(host, setup, lumped) {
   const own = pt.net === r.net, dn = (n) => r.domain.find((d) => d.net === n) || { voltage: r.voltage };
   const chips = r.ports.map((x) => `<button class="chip" data-ic="${esc(x.label)}" aria-pressed="${x.label === pt.label}" title="${esc(x.net)}"><i style="background:${x.above.length ? S.colors.high2 : S.colors.ok}"></i>${esc(x.label)}${x.net === r.net ? "" : ` <span class="muted">· ${esc(netName(x.net))}</span>`}</button>`).join("");
   // the rail domain: nets behind series parts, up to the regulators
-  const ser = r.series.map((x) => `<tr title="${esc(x.from)} → ${esc(x.to)}"><td>${esc(x.refdes)}</td><td>${esc(x.kind)}${x.value && x.value.toUpperCase() !== "FERRITE" ? ` <span class="muted">${esc(x.value)}</span>` : ""}</td><td>${esc(netName(x.from))} → ${esc(netName(x.to))}</td><td>${x.kind === "bead" ? `${ohm(x.rp)} ∥ ${fmtSI(x.lp, "H")}` : x.kind === "inductor" ? fmtSI(x.l, "H") : ohm(x.r)}</td><td>${ohm(x.r)}</td><td>${ohm(x.z100)}</td><td>${x.source === "estimate" ? "estimate" : esc(x.source)}</td></tr>`).join("");
+  const ser = r.series.map((x) => `<tr title="${esc(x.from)} → ${esc(x.to)}"><td>${esc(x.refdes)}</td><td>${esc(x.kind)}${x.value && x.value.toUpperCase() !== "FERRITE" ? ` <span class="muted">${esc(x.value)}</span>` : ""}</td><td>${esc(netName(x.from))} → ${esc(netName(x.to))}</td><td>${x.kind === "bead" ? `${ohm(x.rp)} ∥ ${fmtSI(x.lp, "H")}` : x.kind === "inductor" ? fmtSI(x.l, "H") : ohm(x.r)}</td><td>${ohm(x.r)}</td><td>${beadZ(x)}</td><td>${x.source === "estimate" ? "estimate" : esc(x.source)}</td></tr>`).join("");
   const domain = r.domain.length > 1 || r.boundary.length ? `<details class="acc"><summary>Rail domain: ${r.domain.length} net${r.domain.length === 1 ? "" : "s"}, ${r.series.length} series part${r.series.length === 1 ? "" : "s"}, regulator ${esc(r.regulators.join(", ") || "none")}</summary>
       <div class="tablewrap"><table class="xs-table"><thead><tr><th>Net</th><th>V</th><th>C</th><th>ICs</th><th>Regulator</th></tr></thead><tbody>${r.domain.map((d) => `<tr title="${esc(d.net)}"><td>${esc(netName(d.net))}</td><td>${fmtSI(d.voltage, "V")}</td><td>${d.caps ? `${d.caps} · ${capVal(d.c_total)}` : "–"}</td><td>${esc(d.ics.join(", ") || "–")}</td><td>${esc(d.regulators.join(", ") || "")}</td></tr>`).join("")}</tbody></table></div>
       ${ser ? `<div class="tablewrap"><table class="xs-table"><thead><tr><th>Part</th><th>Kind</th><th>Between</th><th>Model</th><th>R dc</th><th>|Z| 100 MHz</th><th>Source</th></tr></thead><tbody>${ser}</tbody></table></div>` : ""}
       ${r.boundary.map((b) => `<p class="note">Ends: ${esc(b)}</p>`).join("")}
-      <p class="note">The domain follows resistors up to 10 Ω, inductors, ferrite beads and the power tree's pass elements (load switches, fuses, …) from this rail and stops at the regulators (output: ${vrmText(r.vrm)}). Ferrites without an impedance rating in the value (e.g. 600R@100MHz) use a typical 220 Ω at 100 MHz (estimate): add a PI_SERIES field (z100, rdc) from the datasheet.</p></details>` : "";
+      <p class="note">The domain follows resistors up to 10 Ω, inductors, ferrite beads and the power tree's pass elements (load switches, fuses, …) from this rail and stops at the regulators (output: ${vrmText(r.vrm)}). Ferrites without an impedance rating in the value (e.g. 600R@100MHz) use a typical 220 Ω at 100 MHz (estimate): add a PI_SERIES field (z100, rdc, irated) from the datasheet. A DC current lowers a bead's impedance: by its own points (z100@0.5A=…), else by kisi's curve over the rated current, an estimate from two published parts.</p></details>` : "";
+  const iso = pdnFilter(r, pt), bias = pt.z_unbiased;
   const over = pt.above.map(([a, b]) => `${fHz(a)} … ${fHz(b)}`).join(", ");
   const rows = pt.caps.slice(0, 30).map((l) => {
     const c = r.caps[l.cap];
@@ -85,9 +106,10 @@ function renderPdnIc(host, setup, lumped) {
     <div class="chips">${chips}</div>
     ${domain}
     <div class="dstats"><span>${esc(pt.refdes)} · ${fmtSI(pt.current, "A")} · ${pt.pins} pin${pt.pins === 1 ? "" : "s"}${own ? "" : ` on ${esc(netName(pt.net))}`}</span><span>Target <b>${pt.target != null ? ohm(pt.target) : "–"}</b> <span class="muted">${esc(pt.target_source)}</span></span></div>
-    <div class="clegend"><span><i style="background:var(--pw-use)"></i>|Z| at ${esc(pt.refdes)} (grid)</span>${own ? `<span><i class="dash" style="border-color:var(--muted)"></i>lumped (rail)</span>` : ""}${pt.target != null ? `<span><i style="background:${S.colors.high2}"></i>target</span>` : ""}<span>▼ anti-resonance</span></div>
+    <div class="clegend"><span><i style="background:var(--pw-use)"></i>|Z| at ${esc(pt.refdes)} (grid)</span>${iso ? `<span><i style="background:var(--pw-loss)"></i>|Z21| from ${esc(iso.from)}</span>` : ""}${bias ? `<span><i class="dash" style="border-color:var(--muted)"></i>beads without DC current</span>` : ""}${own && !iso ? `<span><i class="dash" style="border-color:var(--muted)"></i>lumped (rail)</span>` : ""}${pt.target != null ? `<span><i style="background:${S.colors.high2}"></i>target</span>` : ""}<span>▼ anti-resonance</span></div>
     <div class="chart"><canvas id="ch-pdn-ic" style="height:200px" aria-label="Impedance at the IC over frequency"></canvas></div>
     ${pt.target != null ? `<div class="dstats"><span>${over ? `<b class="warn">above target: ${over}</b>` : `<b>below target up to ${fHz(pt.f_max)}</b>`}</span></div>` : ""}
+    ${iso ? filterHtml(r, pt, iso) : ""}
     ${recs ? `<p class="note"><b>Recommendations</b> (dashed circles on the board):</p><ul class="plain">${recs}</ul>` : ""}
     ${peaks ? `<p class="note"><b>Anti-resonances</b></p><ul class="plain">${peaks}</ul>` : ""}
     <div class="tablewrap"><table class="xs-table"><thead><tr><th>Capacitor</th><th>C at ${fmtSI(Math.abs(dn(pt.net).voltage), "V")}</th><th>Package</th><th class="num" title="loop inductance from the IC through the planes and vias to the capacitor pad">L path</th><th class="num" title="L path + ground-side mounting + ESL">L total</th><th class="num">Resonance</th><th class="num">mm</th></tr></thead><tbody>${rows}</tbody></table></div>
@@ -95,6 +117,7 @@ function renderPdnIc(host, setup, lumped) {
     <p class="note">AC grid (${fmt(r.cell_mm, 2)} mm cells, ${r.nodes.toLocaleString("en-US")} nodes, ${r.layers.length} layers) of the rail domain copper against ground as ideal reference: plane capacitance and μ0·d per square, vias with their barrel inductance, the IC's rail pins shorted as one port. Capacitors with ESR, ESL and ground-side mounting by package and DC-bias derating (estimates unless a PI_CAP field gives them; the rated voltage also from the parts' rating fields or value – hover a capacitor for its source); regulator ${vrmText(r.vrm)}. Targets from the IC's current step unless PI_TARGET. Recommendations add parts next to the IC until the target holds, then widen the radius as far as the result allows (estimate).</p>
     ${r.warnings.map((w) => `<div class="warn">${esc(w)}</div>`).join("")}`;
   host.querySelectorAll("[data-ic]").forEach((b) => b.onclick = () => { S.pdnIcSel = b.dataset.ic; renderPdnIc(host, setup, lumped); draw(); });
+  if (iso) $("pdn-from").onchange = (e) => { S.pdnFrom = e.target.value; renderPdnIc(host, setup, lumped); draw(); };
   const keepOpen = host.querySelector("details.acc");
   if (keepOpen) { keepOpen.open = !!S.pdnDomOpen; keepOpen.ontoggle = () => { S.pdnDomOpen = keepOpen.open; }; }
   host.querySelectorAll("[data-cap]").forEach((tr) => {
@@ -103,7 +126,11 @@ function renderPdnIc(host, setup, lumped) {
     tr.onpointerleave = () => { S.pdnIcHover = null; draw(); };
   });
   renderLegend();
-  drawZf($("ch-pdn-ic"), { freq: r.freq, series: [{ z: pt.z, color: "--pw-use", name: pt.label }].concat(own ? [{ f: lumped.freq, z: lumped.z, color: "--muted", dash: [4, 3], name: "lumped" }] : []),
+  drawZf($("ch-pdn-ic"), { freq: r.freq, series: [{ z: pt.z, color: "--pw-use", name: `Z ${pt.label}` }].concat(
+    iso ? [{ z: iso.z21, floor: r.transfer_floor, color: "--pw-loss", name: "Z21" }] : [],
+    bias ? [{ z: bias, color: "--pw-use", dash: [2, 3], name: "Z, no DC" }] : [],
+    iso && iso.z21_unbiased ? [{ z: iso.z21_unbiased, floor: r.transfer_floor, color: "--pw-loss", dash: [2, 3], name: "Z21, no DC" }] : [],
+    own && !iso ? [{ f: lumped.freq, z: lumped.z, color: "--muted", dash: [4, 3], name: "lumped" }] : []),
     target: pt.target, fEval: pt.f_max, marks: pt.peaks.map((k) => ({ f: k.f, label: "anti-resonance" })) });
 }
 // ---- outlined parts on the board (PDN per IC, jumps from the power flow) ------------------

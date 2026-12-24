@@ -309,8 +309,9 @@ connector.
   copper on all layers as an AC grid with plane capacitance (via contacts corrected as in the DC drop), capacitors with ESR/ESL and DC-bias derating
   (estimated per package unless `PI_CAP` gives the data; the rated voltage and the dielectric also from the parts'
   own fields, the Value or the Description – [Capacitor ratings](reference.md#capacitor-ratings-from-the-parts-fields)), ferrites and series parts up to the regulators
-  (typical values unless `PI_SERIES` gives them), the loop inductance of each capacitor to the IC,
-  anti-resonances, and a target from the IC's current step (or `PI_TARGET`).
+  (typical values unless `PI_SERIES` gives them); the lumped model takes the same capacitors. The loop inductance of each capacitor to the IC, a target from the IC's current step (or `PI_TARGET`),
+  and the anti-resonances: both sweeps add points around their maxima, so that a peak of high Q between two points of
+  the logarithmic grid is seen at its height.
 
 ## Temperature (estimate)
 Steady state of the board in air. One sheet per copper layer on a grid over the board outline (copper fill of

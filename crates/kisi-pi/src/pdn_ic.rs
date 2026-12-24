@@ -883,6 +883,141 @@ fn fmt_c(c: f64) -> String {
     )
 }
 
+/// A decoupling capacitor as every PDN model takes it (the lumped one and the one per IC): PI_CAP, the part's
+/// rating fields, the Value text and the package's typical values, derated to the net's DC voltage.
+pub struct CapModel {
+    pub c_nom: f64,
+    /// at the net's voltage: datasheet points from PI_CAP, else the derating curve of its class
+    pub c_eff: f64,
+    pub esr: f64,
+    pub esl: f64,
+    pub pkg: &'static str,
+    pub dielectric: String,
+    pub rating: CapRating,
+    pub rated_v: Option<f64>,
+    pub rated_assumed: bool,
+    /// the part has a PI_CAP field
+    pub from_field: bool,
+}
+
+impl CapModel {
+    /// The model of capacitor `f` with its supply and ground pads at `v` volts, and the unreadable keys of its
+    /// field; None without a readable capacitance.
+    pub fn of(
+        data: &DecapData,
+        f: &crate::board::Footprint,
+        pr: &Pad,
+        pg: &Pad,
+        v: f64,
+    ) -> (Option<Self>, Vec<String>) {
+        let (field, bad) = f.prop("PI_CAP").map(read_pi_cap).map_or((None, vec![]), |(x, b)| (Some(x), b));
+        let bad = bad.into_iter().map(|e| format!("{}: {e}", f.reference)).collect();
+        let Some(c_nom) = field.as_ref().and_then(|x| x.c).or_else(|| parse_cap(&f.value)) else {
+            return (None, bad);
+        };
+        let pkg = crate::package::chip_package(&f.lib, pr, pg);
+        // PI_CAP > the part's rating fields > the Value text > its description (cap_rating)
+        let rating = cap_rating(f, field.as_ref(), &data.rating_fields);
+        let dielectric = rating.dielectric.clone().unwrap_or_default();
+        let assumed = rating.rated_v.is_none() && DecapData::class2(&dielectric, c_nom);
+        let rated_v = rating.rated_v.or(assumed.then(|| data.rated_assumed(v)));
+        let c_eff = match field.as_ref().filter(|x| !x.c_at.is_empty()) {
+            Some(x) => {
+                let mut pts = vec![(0.0, c_nom)];
+                pts.extend(x.c_at.iter().copied());
+                pts.sort_by(|a, b| a.0.total_cmp(&b.0));
+                let r: Vec<(f64, f64)> = pts.iter().map(|&(v, c)| (v, c / c_nom)).collect();
+                c_nom * interp(&r, v.abs()).max(0.05)
+            }
+            None => c_nom * data.retention(pkg, c_nom, v, rated_v.unwrap_or(0.0), &dielectric),
+        };
+        let m = CapModel {
+            c_nom,
+            c_eff,
+            esr: field.as_ref().and_then(|x| x.esr).unwrap_or_else(|| data.esr(pkg, c_nom, &dielectric)),
+            esl: field.as_ref().and_then(|x| x.esl).unwrap_or_else(|| data.esl(pkg)),
+            pkg,
+            dielectric,
+            rating,
+            rated_v,
+            rated_assumed: assumed,
+            from_field: field.is_some(),
+        };
+        (Some(m), bad)
+    }
+}
+
+/// The warning for `n` capacitors with an assumed rated voltage.
+pub fn assumed_rating_text(n: usize, data: &DecapData) -> Option<String> {
+    (n > 0).then(|| format!("{n} class II capacitors without rated voltage: the smallest standard rating ≥ {:.1} × the net voltage assumed for the DC-bias derating – an estimate (add it to a rating field such as Voltage Rating, the value or PI_CAP)", data.rated_v.margin))
+}
+
+/// The local maxima of a sweep up to `f_hi` that stand 10 % above their valleys (indices).
+fn maxima(freq: &[f64], z: &[f64], f_hi: f64) -> Vec<usize> {
+    let peak = |i: usize| {
+        let valley = |it: &mut dyn Iterator<Item = f64>| it.take_while(|&v| v <= z[i]).fold(z[i], f64::min);
+        z[i] > z[i - 1]
+            && z[i] >= z[i + 1]
+            && z[i] >= 1.1 * valley(&mut z[..i].iter().rev().copied()).max(valley(&mut z[i + 1..].iter().copied()))
+    };
+    (1..freq.len().saturating_sub(1)).filter(|&i| freq[i] <= f_hi && peak(i)).collect()
+}
+
+/// Where the maximum at point `i` of a sweep really lies: near an anti-resonance 1/|Z|² is a parabola over the
+/// frequency, here through the point and its neighbours. None: at the point already (its height within 0.5 %).
+fn vertex(freq: &[f64], z: &[f64], i: usize) -> Option<f64> {
+    let x = |k: usize| (freq[k] / freq[i]).ln();
+    let y = |k: usize| z[k].powi(-2);
+    let (xa, xb, ya, yb) = (x(i - 1), x(i + 1), y(i - 1) - y(i), y(i + 1) - y(i));
+    // y = p·x² + q·x + y(i)
+    let p = (ya / xa - yb / xb) / (xa - xb);
+    let q = ya / xa - p * xa;
+    let v = (-q / (2.0 * p)).clamp(0.9 * xa, 0.9 * xb);
+    let gain = -(p * v + q) * v / y(i); // 1/|Z|² falls by this share
+    (p > 0.0 && v.is_finite() && v.abs() > 1e-6 && gain > 0.01).then(|| freq[i] * v.exp())
+}
+
+/// Refine a sweep of several curves around their maxima, so that an anti-resonance of high Q between two of its
+/// points is seen at its height: `eval(f)` gives every curve at `f`. `freq` stays sorted.
+pub(crate) fn refine_peaks(
+    freq: &mut Vec<f64>,
+    z: &mut [Vec<Cx>],
+    f_hi: f64,
+    eval: &mut dyn FnMut(f64) -> Result<Vec<Cx>, String>,
+) -> Result<(), String> {
+    // the peaks themselves, then two rounds of points on their flanks (the band above a target, the curve)
+    for round in 0..10 {
+        let flanks = round >= 8;
+        let mut new = Vec::new();
+        for c in z.iter() {
+            let c: Vec<f64> = c.iter().map(|x| x.abs()).collect();
+            for i in maxima(freq, &c, f_hi) {
+                if flanks {
+                    let mid = |a: f64, b: f64| (b / a > 1.02).then(|| (a * b).sqrt());
+                    new.extend(mid(freq[i - 1], freq[i]).into_iter().chain(mid(freq[i], freq[i + 1])));
+                } else {
+                    new.extend(vertex(freq, &c, i));
+                }
+            }
+        }
+        new.sort_by(f64::total_cmp);
+        // ports of one rail see the same resonance: one point for all of them
+        new.dedup_by(|a, b| *a / *b < 1.0 + 1e-4);
+        for f in new {
+            let i = freq.partition_point(|&x| x < f);
+            if freq.get(i) == Some(&f) {
+                continue;
+            }
+            let v = eval(f)?;
+            freq.insert(i, f);
+            for (c, v) in z.iter_mut().zip(v) {
+                c.insert(i, v);
+            }
+        }
+    }
+    Ok(())
+}
+
 /// A candidate for a series part of the rail domain.
 #[derive(Clone, Copy)]
 struct SeriesCand {
@@ -1648,47 +1783,20 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
         };
         let ni = dom_idx[&pr.net];
         let vrail = volt[ni];
-        let field = f.prop("PI_CAP").map(|v| {
-            let (x, bad) = read_pi_cap(v);
-            warnings.extend(bad.into_iter().map(|e| format!("{}: {e}", f.reference)));
-            x
-        });
-        let Some(c_nom) = field.as_ref().and_then(|x| x.c).or_else(|| parse_cap(&f.value)) else {
+        let (cm, bad) = CapModel::of(&data, f, pr, pg, vrail);
+        warnings.extend(bad);
+        let Some(CapModel { c_nom, c_eff, esr, esl, pkg, dielectric, rating, rated_v, rated_assumed, from_field }) = cm
+        else {
             unparsed += 1;
             continue;
         };
         let pitch = geom::len(geom::sub(pr.at, pg.at));
-        let pkg = crate::package::chip_package(&f.lib, pr, pg);
-        // PI_CAP > the part's rating fields > the Value text > its description (cap_rating)
-        let rating = cap_rating(f, field.as_ref(), &data.rating_fields);
-        let dielectric = rating.dielectric.clone().unwrap_or_default();
-        let class2 = DecapData::class2(&dielectric, c_nom);
-        let (rated_v, rated_assumed) = match rating.rated_v {
-            Some(v) => (Some(v), false),
-            None if class2 => {
-                assumed_rating += 1;
-                (Some(data.rated_assumed(vrail)), true)
-            }
-            None => (None, false),
-        };
+        assumed_rating += rated_assumed as usize;
         let rated_from = match (&rating.rated_from, rated_assumed) {
             (Some(s), _) => s.clone(),
             (None, true) => "assumed".into(),
             (None, false) => String::new(),
         };
-        // capacitance at the rail voltage: datasheet points from PI_CAP, else the derating curve
-        let c_eff = match field.as_ref().filter(|x| !x.c_at.is_empty()) {
-            Some(x) => {
-                let mut pts = vec![(0.0, c_nom)];
-                pts.extend(x.c_at.iter().copied());
-                pts.sort_by(|a, b| a.0.total_cmp(&b.0));
-                let r: Vec<(f64, f64)> = pts.iter().map(|&(v, c)| (v, c / c_nom)).collect();
-                c_nom * interp(&r, vrail).max(0.05)
-            }
-            None => c_nom * data.retention(pkg, c_nom, vrail, rated_v.unwrap_or(0.0), &dielectric),
-        };
-        let esl = field.as_ref().and_then(|x| x.esl).unwrap_or_else(|| data.esl(pkg));
-        let esr = field.as_ref().and_then(|x| x.esr).unwrap_or_else(|| data.esr(pkg, c_nom, &dielectric));
         // ground side: pad → via trace, via down to the nearest ground copper
         let pl = pg.layers[0] as usize;
         let k_pg = g.cell_of(pg.at).map(|(i, j)| j * g.nx + i);
@@ -1745,7 +1853,7 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
             esr,
             esl,
             l_gnd,
-            source: if field.is_some() { "PI_CAP".into() } else { "estimate".into() },
+            source: if from_field { "PI_CAP".into() } else { "estimate".into() },
             l_path_min: None,
             nearest_ic: None,
             flags,
@@ -1754,20 +1862,16 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
     if unparsed > 0 {
         warnings.push(format!("{unparsed} capacitors with unreadable value skipped"));
     }
-    if assumed_rating > 0 {
-        warnings.push(format!("{assumed_rating} class II capacitors without rated voltage: the smallest standard rating ≥ {:.1} × the net voltage assumed for the DC-bias derating – an estimate (add it to a rating field such as Voltage Rating, the value or PI_CAP)", data.rated_v.margin));
-    }
+    warnings.extend(assumed_rating_text(assumed_rating, &data));
     if caps.is_empty() {
         warnings.push("no decoupling capacitors found between the rail domain and ground".into());
     }
 
     // --- Z(f) at every port ---
     let nf = p.ic_npts.max(20);
-    let freq: Vec<f64> =
+    let mut freq: Vec<f64> =
         (0..nf).map(|i| p.fmin.max(1e3) * (p.fmax / p.fmin.max(1e3)).powf(i as f64 / (nf - 1) as f64)).collect();
     let n = model.n;
-    let mut zs: Vec<Vec<f64>> = vec![Vec::with_capacity(nf); ports.len()];
-    let mut zcx: Vec<Vec<Cx>> = vec![Vec::with_capacity(nf); ports.len()];
     let rhs: Vec<Vec<(f64, f64)>> = ports
         .iter()
         .map(|pt| {
@@ -1777,17 +1881,24 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
         })
         .collect();
     let mut sym = None;
-    for &f in &freq {
+    let mut at = |f: f64| -> Result<Vec<Cx>, String> {
         let (lu, s) = kisi_sparse::ComplexLu::with_symbolic(n, &model.triplets(f, true, true, &[]), sym.take())
             .map_err(|e| format!("AC grid: solver error {e}"))?;
         sym = Some(s);
         let x = lu.solve(&rhs).map_err(|e| format!("AC grid: solver error {e}"))?;
-        for (k, pt) in ports.iter().enumerate() {
-            let v = x[k][pt.node];
-            zs[k].push((v.0 * v.0 + v.1 * v.1).sqrt());
-            zcx[k].push(Cx::new(v.0, v.1));
+        Ok(ports.iter().enumerate().map(|(k, pt)| Cx::new(x[k][pt.node].0, x[k][pt.node].1)).collect())
+    };
+    let mut zcx: Vec<Vec<Cx>> = vec![Vec::with_capacity(nf); ports.len()];
+    for &f in &freq {
+        for (c, z) in zcx.iter_mut().zip(at(f)?) {
+            c.push(z);
         }
     }
+    // the anti-resonances at their height, in the band the targets apply to
+    let f_hi = ports.iter().filter_map(|pt| pt.target.as_ref()?.1).fold(crate::pdn::F_BOARD, f64::max);
+    refine_peaks(&mut freq, &mut zcx, f_hi, &mut at)?;
+    let nf = freq.len();
+    let zs: Vec<Vec<f64>> = zcx.iter().map(|c| c.iter().map(|z| z.abs()).collect()).collect();
 
     // --- path inductance capacitor ↔ IC (inductive network, ground tied once per island) ---
     let f_l = 10e6;
@@ -2636,6 +2747,28 @@ mod grid_tests {
         (main, filt)
     }
 
+    /// An anti-resonance of high Q (1.3 µH ∥ 1 µF, 5 mΩ: 139.6 kHz, Z = L/(R·C) = 260 Ω) between the points of a
+    /// sweep with ten points per decade.
+    #[test]
+    fn peaks_are_refined() {
+        let z = |f: f64| {
+            let w = 2.0 * PI * f;
+            (Cx::new(2.5e-3, w * 1.3e-6).inv() + Cx::new(2.5e-3, -1.0 / (w * 1e-6)).inv()).inv()
+        };
+        let mut freq: Vec<f64> = (0..61).map(|i| 1e3 * 10f64.powf(i as f64 / 10.0)).collect();
+        let mut c = vec![freq.iter().map(|&f| z(f)).collect::<Vec<_>>()];
+        let top = |c: &[Cx]| c.iter().map(|z| z.abs()).fold(0.0, f64::max);
+        assert!(top(&c[0]) < 40.0, "{}", top(&c[0]));
+        refine_peaks(&mut freq, &mut c, 1e8, &mut |f| Ok(vec![z(f)])).unwrap();
+        assert!((top(&c[0]) / 260.0 - 1.0).abs() < 0.01, "{}", top(&c[0]));
+        assert!(freq.windows(2).all(|w| w[0] < w[1]) && freq.len() < 80, "{}", freq.len());
+        // a smooth curve needs nothing
+        let n = freq.len();
+        let mut c = vec![freq.iter().map(|&f| Cx::new(1e-3, 1e-6 * f)).collect::<Vec<_>>()];
+        refine_peaks(&mut freq, &mut c, 1e8, &mut |_| panic!("no maximum")).unwrap();
+        assert_eq!(freq.len(), n);
+    }
+
     /// A load switch, a fuse or a diode in the tree is a series part with the tree's resistance: the regulator with
     /// its zout= and lout= feeds the rail through it. Against the ladder regulator ∥ C10 → R → C1 ∥ C2 (where the
     /// parts' own inductances do not count). An alternative source that is off is open.
@@ -2662,7 +2795,8 @@ mod grid_tests {
             let w = 2.0 * PI * f;
             let up = (Cx::new(0.01, w * 100e-9).inv() + y(cap("C10"), w)).inv();
             let z = ((up + Cx::new(0.2, w * s.l)).inv() + y(cap("C1"), w) + y(cap("C2"), w)).inv().abs();
-            assert!((r.ports[0].z[i] / z - 1.0).abs() < 0.04, "{f:.0} Hz: {} against {z}", r.ports[0].z[i]);
+            // at the filter's resonance the copper's resistance counts
+            assert!((r.ports[0].z[i] / z - 1.0).abs() < 0.06, "{f:.0} Hz: {} against {z}", r.ports[0].z[i]);
         }
         // off: no way to the regulator
         filt.sources = vec![SourceSpec { refdes: "C1".into(), ..Default::default() }];

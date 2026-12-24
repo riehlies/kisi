@@ -10,6 +10,7 @@
 use crate::board::Board;
 use crate::geom::{self, P};
 use crate::num::{Cx, C0, EPS0, MU0};
+use crate::pdn_ic::{assumed_rating_text, refine_peaks, CapModel, DecapData};
 use crate::pi::{find_net, is_ground_name, RailSetup, SourceSpec};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -85,7 +86,9 @@ impl PdnParams {
 pub struct CapInfo {
     pub refdes: String,
     pub value: String,
+    /// capacitance at the rail's DC voltage (derated) and nominal (F)
     pub c: f64,
+    pub c_nom: f64,
     pub package: &'static str,
     pub layer: u16,
     pub at: P,
@@ -168,25 +171,6 @@ pub fn parse_cap(v: &str) -> Option<f64> {
     }
     // plain number with an explicit F
     crate::quantity::number(t).filter(|c| *c > 0.0 && tok.ends_with(['F', 'f']))
-}
-
-/// (body ESL, ESR) estimates for an MLCC of this size and value; large values
-/// in big packages are treated as polymer/tantalum.
-fn esl_esr(pkg: &str, c: f64) -> (f64, f64) {
-    let esl = match pkg {
-        "0201" => 0.2e-9,
-        "0402" => 0.35e-9,
-        "0603" => 0.5e-9,
-        "0805" => 0.6e-9,
-        "1206" => 0.8e-9,
-        "1210" => 0.9e-9,
-        _ => 1.5e-9,
-    };
-    let mut esr = (0.025 * (1e-7 / c).powf(0.4)).clamp(0.002, 0.5);
-    if c >= 47e-6 && pkg == "large" {
-        esr = esr.max(0.015);
-    }
-    (esl, esr)
 }
 
 fn polygon_area(p: &[P]) -> f64 {
@@ -293,6 +277,8 @@ pub fn pdn(board: &Board, setup: &RailSetup, p: &PdnParams) -> Result<PdnResult,
     // decoupling capacitors: fitted two-pad parts between the rail and ground
     let mut caps = Vec::new();
     let mut unparsed = 0;
+    let mut assumed_rating = 0;
+    let data = DecapData::builtin();
     for (fi, f) in board.footprints.iter().enumerate() {
         let Some(pi) = fp_pads.get(&(fi as u32)) else { continue };
         let cu: Vec<&crate::board::Pad> =
@@ -311,13 +297,14 @@ pub fn pdn(board: &Board, setup: &RailSetup, p: &PdnParams) -> Result<PdnResult,
         if f.dnp || !f.reference.starts_with('C') {
             continue;
         }
-        let Some(c) = parse_cap(&f.value) else {
+        let (model, bad) = CapModel::of(&data, f, pr, pg, setup.voltage);
+        warnings.extend(bad);
+        let Some(CapModel { c_nom, c_eff: c, esr, esl, pkg, rated_assumed, .. }) = model else {
             unparsed += 1;
             continue;
         };
+        assumed_rating += rated_assumed as usize;
         let pitch = geom::len(geom::sub(pr.at, pg.at));
-        let pkg = crate::package::chip_package(&f.lib, pr, pg);
-        let (esl, esr) = esl_esr(pkg, c);
         let layer = pr.layers[0];
         // mounting: nearest via of each pad's net, loop down to the plane pair
         let near_via = |pd: &crate::board::Pad| -> Option<(f64, f64)> {
@@ -371,6 +358,7 @@ pub fn pdn(board: &Board, setup: &RailSetup, p: &PdnParams) -> Result<PdnResult,
             refdes: f.reference.clone(),
             value: f.value.clone(),
             c,
+            c_nom,
             package: pkg,
             layer,
             at: pr.at,
@@ -385,6 +373,7 @@ pub fn pdn(board: &Board, setup: &RailSetup, p: &PdnParams) -> Result<PdnResult,
     if unparsed > 0 {
         warnings.push(format!("{unparsed} capacitors with unreadable value skipped"));
     }
+    warnings.extend(assumed_rating_text(assumed_rating, &data));
     if caps.is_empty() {
         warnings.push("no decoupling capacitors found between rail and ground".into());
     }
@@ -404,25 +393,33 @@ pub fn pdn(board: &Board, setup: &RailSetup, p: &PdnParams) -> Result<PdnResult,
     }
     // frequency sweep (log)
     let n = p.npts.max(20);
-    let freq: Vec<f64> = (0..n).map(|i| p.fmin * (p.fmax / p.fmin).powf(i as f64 / (n - 1) as f64)).collect();
-    let mut z = Vec::with_capacity(n);
-    let mut z_bare = Vec::with_capacity(n);
-    for &f in &freq {
+    let grid: Vec<f64> = (0..n).map(|i| p.fmin * (p.fmax / p.fmin).powf(i as f64 / (n - 1) as f64)).collect();
+    let bare = |f: f64| {
         let w = 2.0 * PI * f;
         let y_vrm = vrm.iter().fold(Cx::new(0.0, 0.0), |y, m| y + Cx::new(m.r, w * m.l).inv());
-        let y_plane = Cx::new(w * c_plane * tand.unwrap_or(0.02), w * c_plane);
-        let mut y = y_vrm + y_plane;
-        z_bare.push(y.inv().abs());
-        for c in &caps {
-            let zc = Cx::new(c.esr, w * (c.esl + c.l_mount + c.l_spread) - 1.0 / (w * c.c));
-            y = y + zc.inv();
-        }
-        z.push(y.inv().abs());
+        y_vrm + Cx::new(w * c_plane * tand.unwrap_or(0.02), w * c_plane)
+    };
+    let mut at = |f: f64| {
+        let w = 2.0 * PI * f;
+        let y = caps
+            .iter()
+            .fold(bare(f), |y, c| y + Cx::new(c.esr, w * (c.esl + c.l_mount + c.l_spread) - 1.0 / (w * c.c)).inv());
+        Ok(vec![y.inv()])
+    };
+    let mut freq = grid.clone();
+    let mut zc = vec![Vec::with_capacity(n)];
+    for &f in &grid {
+        zc[0].extend(at(f)?);
     }
+    // the anti-resonances at their height
+    refine_peaks(&mut freq, &mut zc, F_BOARD, &mut at)?;
+    let z: Vec<f64> = zc[0].iter().map(|z| z.abs()).collect();
+    let z_bare: Vec<f64> = freq.iter().map(|&f| bare(f).inv().abs()).collect();
+    let n = freq.len();
     // grid model of the main plane above 1 MHz
     let (mut cav_freq, mut cav_z, mut cav_cells, mut cav_h) = (Vec::new(), Vec::new(), 0, 0.0);
     if let (Some(m), Some(lp), true) = (&main, load_at, p.max_cells > 0) {
-        let fq: Vec<f64> = freq.iter().cloned().filter(|&f| f >= 1e6).step_by(2).collect();
+        let fq: Vec<f64> = grid.iter().cloned().filter(|&f| f >= 1e6).step_by(2).collect();
         let mut shunts: Vec<Shunt> =
             caps.iter().map(|c| Shunt { at: c.at, r: c.esr, l: c.esl + c.l_mount, c: Some(c.c) }).collect();
         for src in &setup.sources {
@@ -442,9 +439,14 @@ pub fn pdn(board: &Board, setup: &RailSetup, p: &PdnParams) -> Result<PdnResult,
             }
         }
         let er = su.er_between(m.layer as usize, m.gnd_layer as usize);
-        if let Some(cr) = cavity(board, net, m.layer, m.d_mm, er, tand.unwrap_or(0.02), &shunts, lp, &fq, p.max_cells) {
+        let run =
+            |fq: &[f64]| cavity(board, net, m.layer, m.d_mm, er, tand.unwrap_or(0.02), &shunts, lp, fq, p.max_cells);
+        if let Some(cr) = run(&fq) {
             cav_freq = cr.freq;
-            cav_z = cr.z;
+            let mut z = vec![cr.z.iter().map(|&z| Cx::new(z, 0.0)).collect::<Vec<_>>()];
+            let mut one = |f: f64| Ok(vec![Cx::new(run(&[f]).and_then(|c| c.z.first().copied()).unwrap_or(0.0), 0.0)]);
+            refine_peaks(&mut cav_freq, &mut z, F_BOARD, &mut one)?;
+            cav_z = z[0].iter().map(|z| z.re).collect();
             cav_cells = cr.cells;
             cav_h = cr.h_mm;
         }
@@ -457,10 +459,13 @@ pub fn pdn(board: &Board, setup: &RailSetup, p: &PdnParams) -> Result<PdnResult,
     let mut above = Vec::new();
     if let Some(t) = target {
         let mut start: Option<f64> = None;
-        let comb: Vec<f64> = freq
+        // the lumped curve, from 1 MHz on the grid model's (its own points too: the peaks)
+        let mut fs: Vec<(f64, f64)> = freq.iter().copied().zip(z.iter().copied()).collect();
+        fs.extend(cav_freq.iter().filter(|f| !freq.contains(f)).map(|&f| (f, 0.0)));
+        fs.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let comb: Vec<f64> = fs
             .iter()
-            .zip(&z)
-            .map(|(&f, &zl)| {
+            .map(|&(f, zl)| {
                 if cav_freq.is_empty() || f < cav_freq[0] {
                     return zl;
                 }
@@ -477,11 +482,11 @@ pub fn pdn(board: &Board, setup: &RailSetup, p: &PdnParams) -> Result<PdnResult,
         for (i, &zi) in comb.iter().enumerate() {
             // board decoupling matters up to ~100 MHz; above, package and die capacitance take over
             let fcap = if cav_freq.is_empty() { cavity_hz.unwrap_or(f64::INFINITY).min(F_BOARD) } else { F_BOARD };
-            let bad = zi > t && freq[i] <= fcap;
+            let bad = zi > t && fs[i].0 <= fcap;
             match (bad, start) {
-                (true, None) => start = Some(freq[i]),
+                (true, None) => start = Some(fs[i].0),
                 (false, Some(s0)) => {
-                    above.push((s0, freq[i - 1]));
+                    above.push((s0, fs[i - 1].0));
                     start = None;
                 }
                 _ => {}
@@ -566,11 +571,42 @@ mod tests {
         assert_eq!(r.caps.iter().map(|c| c.refdes.as_str()).collect::<Vec<_>>(), ["C1"]);
     }
 
+    /// One capacitor model for both PDN models: PI_CAP's ESR, ESL and capacitance at the rail voltage, the
+    /// derating with a rating, an assumed one as a warning.
     #[test]
-    fn series_resonance() {
-        let (esl, esr) = esl_esr("0402", 100e-9);
-        assert!((esl - 0.35e-9).abs() < 1e-12);
-        assert!(esr > 0.01 && esr < 0.05);
+    fn same_capacitors_as_per_ic() {
+        let c = |r: &str, x: f64, v: &str, f: &str| {
+            format!(
+                r#"(footprint "Capacitor_SMD:C_0402_1005Metric" (layer "F.Cu") (at {x} 0) (property "Reference" "{r}") (property "Value" "{v}") {f}
+    (pad "1" smd rect (at 0 0) (size 0.5 0.5) (layers "F.Cu") (net 1 "+3V3")) (pad "2" smd rect (at 1 0) (size 0.5 0.5) (layers "F.Cu") (net 2 "GND")))"#
+            )
+        };
+        let b = crate::load_pcb(&format!(
+            r#"(kicad_pcb (version 20241229) (generator "pcbnew") (layers (0 "F.Cu" signal) (2 "B.Cu" signal)) (net 0 "") (net 1 "+3V3") (net 2 "GND")
+  (footprint "U" (layer "F.Cu") (at 20 0) (property "Reference" "U1") (property "Value" "x") (pad "1" smd rect (at 0 0) (size 1 1) (layers "F.Cu") (net 1 "+3V3")))
+  (segment (start 0 0) (end 20 0) (width 0.5) (layer "F.Cu") (net 1)) {} {} {})"#,
+            c("C1", 0.0, "10u", r#"(property "PI_CAP" "esr=5m esl=0.3n rated=6.3V X5R c@3.3V=4u")"#),
+            c("C2", 5.0, "10uF 6.3V X5R", ""),
+            c("C3", 10.0, "10uF", "")
+        ))
+        .unwrap();
+        let s = RailSetup {
+            net: "+3V3".into(),
+            voltage: 3.3,
+            loads: vec![crate::pi::LoadSpec { refdes: "U1".into(), current: 0.1, ..Default::default() }],
+            ..Default::default()
+        };
+        let r = pdn(&b, &s, &PdnParams::default()).unwrap();
+        let ic = crate::pdn_ic::pdn_ic(&b, &s, &[], &PdnParams::default()).unwrap();
+        for c in &ic.caps {
+            let l = r.caps.iter().find(|x| x.refdes == c.refdes).unwrap();
+            assert_eq!((l.c, l.c_nom, l.esr, l.esl), (c.c_eff, c.c_nom, c.esr, c.esl), "{}", c.refdes);
+        }
+        let c1 = r.caps.iter().find(|x| x.refdes == "C1").unwrap();
+        assert!((c1.c - 4e-6).abs() < 1e-15 && c1.esr == 5e-3 && (c1.esl - 0.3e-9).abs() < 1e-20);
+        assert!(r.caps.iter().all(|c| c.c < 0.7 * c.c_nom));
+        assert_eq!(r.warnings.iter().filter(|w| w.contains("1 class II capacitors without rated voltage")).count(), 1);
+        assert!((r.c_total - r.caps.iter().map(|c| c.c).sum::<f64>()).abs() < 1e-15);
     }
 }
 

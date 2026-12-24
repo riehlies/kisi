@@ -2489,7 +2489,7 @@
  "pdn": {
   "above_target_hz": [],
   "c_plane_f": 0.0,
-  "c_total_f": 2.17e-05,
+  "c_total_f": 1.75659e-05,
   "caps": 19,
   "cavity_first_resonance_hz": null,
   "per_ic": {
@@ -2716,8 +2716,8 @@
       {
        "above_target": false,
        "between": "filter resonance of L26 (bead, 0.96 µH below its peak) with the 18µF on this net; regulator inductance against the capacitors; lowest series resonance: C14 8.02µF (series resonance 0.5 MHz)",
-       "hz": 25118.9,
-       "z_ohm": 3.4758
+       "hz": 24631.8,
+       "z_ohm": 3.71668
       }
      ],
      "capacitors_most_effective": [
@@ -2801,20 +2801,26 @@
       {
        "above_target": false,
        "between": "filter resonance of L26 (bead, 0.96 µH below its peak) with the 18µF on this net; regulator inductance against the capacitors; lowest series resonance: C14 8.02µF (series resonance 0.8 MHz)",
-       "hz": 25118.9,
-       "z_ohm": 3.35641
+       "hz": 24631.8,
+       "z_ohm": 3.58347
       },
       {
        "above_target": false,
-       "between": "between C169 89nF (series resonance 3.7 MHz) and C210 89nF (series resonance 4.1 MHz)",
-       "hz": 3981070.0,
-       "z_ohm": 0.165179
+       "between": "between C218 89nF (series resonance 4.4 MHz) and C214 89nF (series resonance 4.5 MHz)",
+       "hz": 4405180.0,
+       "z_ohm": 0.186986
       },
       {
        "above_target": false,
        "between": "between C209 89nF (series resonance 6.3 MHz) and C208 89nF (series resonance 10.6 MHz)",
        "hz": 7943280.0,
        "z_ohm": 0.127697
+      },
+      {
+       "above_target": false,
+       "between": "between C206 89nF (series resonance 11.2 MHz) and C207 89nF (series resonance 19.4 MHz)",
+       "hz": 14508800.0,
+       "z_ohm": 0.0882925
       }
      ],
      "capacitors_most_effective": [
@@ -2898,14 +2904,14 @@
       {
        "above_target": false,
        "between": "filter resonance of L26 (bead, 0.96 µH below its peak) with the 18µF on this net; regulator inductance against the capacitors; lowest series resonance: C14 8.02µF (series resonance 0.4 MHz)",
-       "hz": 25118.9,
-       "z_ohm": 3.55874
+       "hz": 24631.8,
+       "z_ohm": 3.80955
       },
       {
        "above_target": false,
        "between": "between C217 89nF (series resonance 5.2 MHz) and C201 89nF (series resonance 17.6 MHz)",
-       "hz": 6309570.0,
-       "z_ohm": 0.637531
+       "hz": 5651460.0,
+       "z_ohm": 0.707706
       }
      ],
      "capacitors_most_effective": [
@@ -2989,8 +2995,8 @@
       {
        "above_target": false,
        "between": "filter resonance of L26 (bead, 0.96 µH below its peak) with the 18µF on this net; regulator inductance against the capacitors; lowest series resonance: C15 8.02µF (series resonance 0.4 MHz)",
-       "hz": 25118.9,
-       "z_ohm": 3.51656
+       "hz": 24631.8,
+       "z_ohm": 3.75997
       },
       {
        "above_target": false,
@@ -3080,20 +3086,20 @@
       {
        "above_target": false,
        "between": "filter resonance of L26 (bead, 0.96 µH below its peak) with the 18µF on this net; regulator inductance against the capacitors; lowest series resonance: C14 8.02µF (series resonance 0.6 MHz)",
-       "hz": 25118.9,
-       "z_ohm": 3.39933
+       "hz": 24631.8,
+       "z_ohm": 3.6312
       },
       {
        "above_target": false,
-       "between": "between C210 89nF (series resonance 3.8 MHz) and C221 89nF (series resonance 4.0 MHz)",
-       "hz": 3981070.0,
-       "z_ohm": 0.400736
+       "between": "between C217 89nF (series resonance 4.2 MHz) and C208 89nF (series resonance 6.2 MHz)",
+       "hz": 4405180.0,
+       "z_ohm": 0.455244
       },
       {
        "above_target": false,
        "between": "between C206 89nF (series resonance 7.1 MHz) and C209 89nF (series resonance 18.7 MHz)",
-       "hz": 7943280.0,
-       "z_ohm": 0.357709
+       "hz": 8053040.0,
+       "z_ohm": 0.361136
       }
      ],
      "capacitors_most_effective": [
@@ -3177,8 +3183,8 @@
       {
        "above_target": false,
        "between": "filter resonance of L26 (bead, 0.96 µH below its peak) with the 18µF on this net; regulator inductance against the capacitors; lowest series resonance: C15 8.02µF (series resonance 0.4 MHz)",
-       "hz": 25118.9,
-       "z_ohm": 3.59145
+       "hz": 24631.8,
+       "z_ohm": 3.84429
       },
       {
        "above_target": false,
@@ -3189,8 +3195,8 @@
       {
        "above_target": false,
        "between": "between C29 89nF (series resonance 5.8 MHz) and C31 89nF (series resonance 11.0 MHz)",
-       "hz": 7943280.0,
-       "z_ohm": 0.188039
+       "hz": 8773950.0,
+       "z_ohm": 0.248442
       }
      ],
      "capacitors_most_effective": [
@@ -3274,14 +3280,14 @@
       {
        "above_target": false,
        "between": "filter resonance of L26 (bead, 0.96 µH below its peak) with the 18µF on this net; regulator inductance against the capacitors; lowest series resonance: C14 8.02µF (series resonance 0.3 MHz)",
-       "hz": 25118.9,
-       "z_ohm": 3.56144
+       "hz": 24631.8,
+       "z_ohm": 3.81261
       },
       {
        "above_target": false,
-       "between": "between C217 89nF (series resonance 4.9 MHz) and C211 89nF (series resonance 5.2 MHz)",
-       "hz": 5011870.0,
-       "z_ohm": 0.64429
+       "between": "between C211 89nF (series resonance 5.2 MHz) and C132 89nF (series resonance 13.0 MHz)",
+       "hz": 5495010.0,
+       "z_ohm": 0.699577
       }
      ],
      "capacitors_most_effective": [
@@ -3365,14 +3371,14 @@
       {
        "above_target": false,
        "between": "regulator inductance against the capacitors; lowest series resonance: C77 89nF (series resonance 14.7 MHz)",
-       "hz": 25118.9,
-       "z_ohm": 4.24839
+       "hz": 24597.6,
+       "z_ohm": 4.61476
       },
       {
        "above_target": false,
        "between": "filter resonance of L26 (bead, 0.96 µH below its peak) with the 89nF on this net; regulator inductance against the capacitors; lowest series resonance: C77 89nF (series resonance 14.7 MHz)",
-       "hz": 501187.0,
-       "z_ohm": 10.9937
+       "hz": 540390.0,
+       "z_ohm": 13.5694
       }
      ],
      "capacitors_most_effective": [
@@ -3407,14 +3413,14 @@
       {
        "above_target": false,
        "between": "regulator inductance against the capacitors; lowest series resonance: C32 89nF (series resonance 13.8 MHz)",
-       "hz": 25118.9,
-       "z_ohm": 3.85767
+       "hz": 24597.6,
+       "z_ohm": 4.18853
       },
       {
        "above_target": false,
        "between": "filter resonance of L10 (bead, 0.96 µH below its peak) with the 179nF on this net; regulator inductance against the capacitors; lowest series resonance: C32 89nF (series resonance 13.8 MHz)",
-       "hz": 398107.0,
-       "z_ohm": 9.23893
+       "hz": 384051.0,
+       "z_ohm": 9.7634
       }
      ],
      "capacitors_most_effective": [
@@ -3456,14 +3462,14 @@
       {
        "above_target": false,
        "between": "regulator inductance against the capacitors; lowest series resonance: C84 89nF (series resonance 13.4 MHz)",
-       "hz": 25118.9,
-       "z_ohm": 4.03686
+       "hz": 24597.6,
+       "z_ohm": 4.38297
       },
       {
        "above_target": false,
        "between": "filter resonance of L65 (bead, 0.96 µH below its peak) with the 179nF on this net; regulator inductance against the capacitors; lowest series resonance: C84 89nF (series resonance 13.4 MHz)",
-       "hz": 398107.0,
-       "z_ohm": 7.34973
+       "hz": 380995.0,
+       "z_ohm": 7.70792
       }
      ],
      "capacitors_most_effective": [
@@ -3502,7 +3508,7 @@
     {
      "above_target_hz": [
       [
-       398107.0,
+       363655.0,
        398107.0
       ]
      ],
@@ -3510,14 +3516,14 @@
       {
        "above_target": false,
        "between": "regulator inductance against the capacitors; lowest series resonance: C54 89nF (series resonance 12.5 MHz)",
-       "hz": 25118.9,
-       "z_ohm": 3.72677
+       "hz": 24631.8,
+       "z_ohm": 4.04575
       },
       {
        "above_target": true,
        "between": "filter resonance of L64 (bead, 0.96 µH below its peak) with the 179nF on this net; regulator inductance against the capacitors; lowest series resonance: C54 89nF (series resonance 12.5 MHz)",
-       "hz": 398107.0,
-       "z_ohm": 11.1064
+       "hz": 384051.0,
+       "z_ohm": 11.8121
       }
      ],
      "capacitors_most_effective": [
@@ -3571,14 +3577,14 @@
       {
        "above_target": false,
        "between": "regulator inductance against the capacitors; lowest series resonance: C69 89nF (series resonance 11.3 MHz)",
-       "hz": 25118.9,
-       "z_ohm": 3.84603
+       "hz": 24597.6,
+       "z_ohm": 4.17805
       },
       {
        "above_target": false,
        "between": "filter resonance of L21 (bead, 0.96 µH below its peak) with the 89nF on this net; regulator inductance against the capacitors; lowest series resonance: C69 89nF (series resonance 11.3 MHz)",
-       "hz": 501187.0,
-       "z_ohm": 14.1529
+       "hz": 540847.0,
+       "z_ohm": 21.4258
       }
      ],
      "capacitors_most_effective": [
@@ -3613,14 +3619,14 @@
       {
        "above_target": false,
        "between": "regulator inductance against the capacitors; lowest series resonance: C76 89nF (series resonance 9.5 MHz)",
-       "hz": 25118.9,
-       "z_ohm": 4.05213
+       "hz": 24597.6,
+       "z_ohm": 4.40427
       },
       {
        "above_target": false,
        "between": "filter resonance of L27 (bead, 0.96 µH below its peak) with the 89nF on this net; regulator inductance against the capacitors; lowest series resonance: C76 89nF (series resonance 9.5 MHz)",
-       "hz": 501187.0,
-       "z_ohm": 12.0159
+       "hz": 532574.0,
+       "z_ohm": 13.2943
       }
      ],
      "capacitors_most_effective": [
@@ -3655,14 +3661,14 @@
       {
        "above_target": false,
        "between": "regulator inductance against the capacitors; lowest series resonance: C75 89nF (series resonance 14.2 MHz)",
-       "hz": 25118.9,
-       "z_ohm": 4.16667
+       "hz": 24597.6,
+       "z_ohm": 4.52685
       },
       {
        "above_target": false,
        "between": "filter resonance of L25 (bead, 0.96 µH below its peak) with the 89nF on this net; regulator inductance against the capacitors; lowest series resonance: C75 89nF (series resonance 14.2 MHz)",
-       "hz": 501187.0,
-       "z_ohm": 11.6737
+       "hz": 540847.0,
+       "z_ohm": 14.9438
       }
      ],
      "capacitors_most_effective": [
@@ -3697,14 +3703,14 @@
       {
        "above_target": false,
        "between": "regulator inductance against the capacitors; lowest series resonance: C70 89nF (series resonance 10.8 MHz)",
-       "hz": 25118.9,
-       "z_ohm": 3.88875
+       "hz": 24597.6,
+       "z_ohm": 4.22515
       },
       {
        "above_target": false,
        "between": "filter resonance of L22 (bead, 0.96 µH below its peak) with the 89nF on this net; regulator inductance against the capacitors; lowest series resonance: C70 89nF (series resonance 10.8 MHz)",
-       "hz": 501187.0,
-       "z_ohm": 13.8662
+       "hz": 540847.0,
+       "z_ohm": 21.0872
       }
      ],
      "capacitors_most_effective": [
@@ -3736,7 +3742,7 @@
     {
      "above_target_hz": [
       [
-       25118.9,
+       23841.5,
        25118.9
       ],
       [
@@ -3748,14 +3754,14 @@
       {
        "above_target": true,
        "between": "regulator inductance against the capacitors; lowest series resonance: C73 89nF (series resonance 9.7 MHz)",
-       "hz": 25118.9,
-       "z_ohm": 3.96194
+       "hz": 24597.6,
+       "z_ohm": 4.30522
       },
       {
        "above_target": true,
        "between": "filter resonance of L23 (bead, 0.96 µH below its peak) with the 179nF on this net; regulator inductance against the capacitors; lowest series resonance: C73 89nF (series resonance 9.7 MHz)",
-       "hz": 398107.0,
-       "z_ohm": 8.15438
+       "hz": 391418.0,
+       "z_ohm": 8.19558
       }
      ],
      "capacitors_most_effective": [
@@ -3998,13 +4004,14 @@
   "target_ohm": 0.884588,
   "warnings": [
    "rail without a plane over ground: no plane capacitance, spreading inductance over traces roughly estimated",
+   "17 class II capacitors without rated voltage: the smallest standard rating ≥ 1.8 × the net voltage assumed for the DC-bias derating – an estimate (add it to a rating field such as Voltage Rating, the value or PI_CAP)",
    "fed from VREG3V3_SWL through L4: the lumped model puts a regulator with kisi's default output (an estimate) and L4's resistance here, without its inductance and the capacitors before it – the PDN per IC follows the rail through it"
   ],
   "z_ohm": {
-   "100M": 0.586475,
-   "100k": 0.030163,
-   "10M": 0.055482,
-   "1M": 0.0496855,
+   "100M": 0.586392,
+   "100k": 0.0298802,
+   "10M": 0.0546531,
+   "1M": 0.0442229,
    "1k": 0.0230006
   }
  },

@@ -2132,7 +2132,7 @@
    ]
   ],
   "c_plane_f": 1.42939e-11,
-  "c_total_f": 0.000212,
+  "c_total_f": 0.000193667,
   "caps": 10,
   "cavity_first_resonance_hz": 3917710000.0,
   "per_ic": {
@@ -2189,7 +2189,14 @@
    "ics": [
     {
      "above_target_hz": [],
-     "anti_resonances": [],
+     "anti_resonances": [
+      {
+       "above_target": false,
+       "between": "between C159 9.76µF (series resonance 2.0 MHz) and C156 976nF (series resonance 5.9 MHz)",
+       "hz": 4675250.0,
+       "z_ohm": 0.00690019
+      }
+     ],
      "capacitors_most_effective": [
       {
        "dist_mm": 3.2,
@@ -2276,8 +2283,8 @@
       {
        "above_target": true,
        "between": "regulator inductance against the capacitors; lowest series resonance: C172 99nF (series resonance 19.5 MHz)",
-       "hz": 794328.0,
-       "z_ohm": 10.2845
+       "hz": 816525.0,
+       "z_ohm": 12.5445
       }
      ],
      "capacitors_most_effective": [
@@ -2378,11 +2385,11 @@
    "fed from +1V0_R through R116: the lumped model puts a regulator with kisi's default output (an estimate) and R116's resistance here, without its inductance and the capacitors before it – the PDN per IC follows the rail through it"
   ],
   "z_ohm": {
-   "100M": 0.229132,
-   "100k": 0.00819566,
-   "10M": 0.0233978,
-   "1M": 0.00253497,
-   "1k": 0.012001
+   "100M": 0.22913,
+   "100k": 0.00926005,
+   "10M": 0.0233757,
+   "1M": 0.00245069,
+   "1k": 0.0120011
   }
  },
  "rails": [

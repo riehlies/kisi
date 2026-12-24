@@ -17,17 +17,17 @@ function renderPdn(body, setup) {
   const groups = new Map();
   for (const c of r.caps) {
     const k = `${c.c.toExponential(3)}|${c.package}`;
-    const g = groups.get(k) || { c: c.c, pkg: c.package, n: 0, l: 0, srf: 0, refs: [] };
+    const g = groups.get(k) || { c: c.c, nom: c.c_nom, pkg: c.package, n: 0, l: 0, srf: 0, refs: [] };
     g.n++; g.l += c.esl + c.l_mount + c.l_spread; g.srf += c.srf; g.refs.push(c.refdes); groups.set(k, g);
   }
-  const rows = [...groups.values()].map((g) => `<tr title="${esc(g.refs.join(", "))}"><td>${g.n} ×</td><td>${capVal(g.c)}</td><td>${g.pkg}</td><td class="num">${fmtSI(g.l / g.n, "H")}</td><td class="num">${fHz(g.srf / g.n)}</td></tr>`).join("");
+  const rows = [...groups.values()].map((g) => `<tr title="${esc(g.refs.join(", "))}"><td>${g.n} ×</td><td title="${g.c < 0.98 * g.nom ? "nominal → at the rail's DC voltage" : ""}">${capVal(g.nom)}${g.c < 0.98 * g.nom ? ` → ${capVal(g.c)}` : ""}</td><td>${g.pkg}</td><td class="num">${fmtSI(g.l / g.n, "H")}</td><td class="num">${fHz(g.srf / g.n)}</td></tr>`).join("");
   const over = r.above_target.map(([a, b]) => `${fHz(a)} … ${fHz(b)}`).join(", ");
   body.innerHTML = `<div class="dstats"><span>Target <b>${r.target_ohm != null ? ohm(r.target_ohm) : "–"}</b>${r.target_ohm != null ? ` (3 % ripple at ${fmtSI(r.load_current * 0.5, "A")} load step)` : ""}</span><span>C total <b>${capVal(r.c_total)}</b></span><span>plane ${capVal(r.c_plane)}</span>${r.cavity_hz ? `<span>1st cavity resonance ≈ ${fHz(r.cavity_hz)}</span>` : ""}</div>
     <div class="clegend"><span><i style="background:var(--pw-use)"></i>|Z| lumped</span>${r.cav_z.length ? `<span><i style="background:var(--pw-loss)"></i>plane model (${r.cav_cells} cells)</span>` : ""}<span><i style="background:var(--muted)"></i>regulator and plane only</span>${r.target_ohm != null ? `<span><i style="background:${S.colors.high2}"></i>target</span>` : ""}</div>
     <div class="chart"><canvas id="ch-pdn" style="height:200px" aria-label="Rail impedance over frequency"></canvas></div>
     ${r.target_ohm != null ? `<div class="dstats"><span>${over ? `<b class="warn">above target: ${over}</b>` : `<b>below target up to ${fHz(r.f_eval)}</b>`}</span></div>` : ""}
     ${rows ? `<div class="tablewrap"><table class="xs-table"><thead><tr><th>Count</th><th>Value</th><th>Package</th><th class="num">L total</th><th class="num">Resonance</th></tr></thead><tbody>${rows}</tbody></table></div>` : ""}
-    <p class="note">Lumped model: regulator (${vrmText(r.vrm)}) ∥ plane capacitance ∥ capacitors with ESR/ESL by package (estimated), mounting inductance to the plane and spreading to the load centroid. ${r.cav_z.length ? ` Plane model from 1 MHz: main plane as a grid (${fmt(r.cav_h_mm, 2)} mm cells) over ideal ground; shows the shape and resonances of the plane, but copper on other layers and traces are not included. Above 1 MHz the traffic light uses the plane model.` : ""} Evaluated up to ${fHz(r.f_eval)} – above that, package and die capacitance take over.</p>
+    <p class="note">Lumped model: regulator (${vrmText(r.vrm)}) ∥ plane capacitance ∥ capacitors with ESR, ESL and DC-bias derating as in the model per IC (estimates unless PI_CAP gives them), mounting inductance to the plane and spreading to the load centroid. ${r.cav_z.length ? ` Plane model from 1 MHz: main plane as a grid (${fmt(r.cav_h_mm, 2)} mm cells) over ideal ground; shows the shape and resonances of the plane, but copper on other layers and traces are not included. Above 1 MHz the traffic light uses the plane model.` : ""} Evaluated up to ${fHz(r.f_eval)} – above that, package and die capacitance take over.</p>
     ${r.warnings.map((w) => `<div class="warn">${esc(w)}</div>`).join("")}
     <div id="pdn-ic"></div>`;
   drawPdn($("ch-pdn"), r);

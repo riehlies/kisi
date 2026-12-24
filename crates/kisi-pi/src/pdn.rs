@@ -292,7 +292,7 @@ pub fn pdn(board: &Board, setup: &RailSetup, p: &PdnParams) -> Result<PdnResult,
         warnings.push("no loads with a position on the board: spreading inductance not included".into());
     }
 
-    // decoupling capacitors: two-pad parts between the rail and ground
+    // decoupling capacitors: fitted two-pad parts between the rail and ground
     let mut caps = Vec::new();
     let mut unparsed = 0;
     for (fi, f) in board.footprints.iter().enumerate() {
@@ -310,7 +310,7 @@ pub fn pdn(board: &Board, setup: &RailSetup, p: &PdnParams) -> Result<PdnResult,
         } else {
             continue;
         };
-        if !f.reference.starts_with('C') {
+        if f.dnp || !f.reference.starts_with('C') {
             continue;
         }
         let Some(c) = parse_cap(&f.value) else {
@@ -535,6 +535,26 @@ mod tests {
         }
         assert!(parse_cap("BLM18PG").is_none());
         assert!(parse_cap("DNP").is_none());
+    }
+
+    /// A capacitor that is not fitted decouples nothing.
+    #[test]
+    fn parts_not_fitted() {
+        let c = |r: &str, x: f64, attr: &str| {
+            format!(
+                r#"(footprint "Capacitor_SMD:C_0402" (layer "F.Cu") (at {x} 0) (property "Reference" "{r}") (property "Value" "1u") (attr smd {attr})
+    (pad "1" smd rect (at 0 0) (size 0.5 0.5) (layers "F.Cu") (net 1 "+3V3")) (pad "2" smd rect (at 1 0) (size 0.5 0.5) (layers "F.Cu") (net 2 "GND")))"#
+            )
+        };
+        let b = crate::load_pcb(&format!(
+            r#"(kicad_pcb (version 20241229) (generator "pcbnew") (layers (0 "F.Cu" signal) (2 "B.Cu" signal)) (net 0 "") (net 1 "+3V3") (net 2 "GND") {} {})"#,
+            c("C1", 0.0, ""),
+            c("C2", 5.0, "dnp")
+        ))
+        .unwrap();
+        let s = RailSetup { net: "+3V3".into(), voltage: 3.3, ..Default::default() };
+        let r = pdn(&b, &s, &PdnParams::default()).unwrap();
+        assert_eq!(r.caps.iter().map(|c| c.refdes.as_str()).collect::<Vec<_>>(), ["C1"]);
     }
 
     #[test]

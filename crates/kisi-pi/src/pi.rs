@@ -382,13 +382,13 @@ fn polygon_area(p: &[P]) -> f64 {
     (a / 2.0).abs()
 }
 
-/// Rail setups from footprint fields:
+/// Rail setups from the fields of the fitted parts:
 ///   PI_SOURCE = "+3V3" or "+3V3=3.3V" (several separated by ',' or ';')
 ///   PI_LOAD   = "+1V0=2.5A, +1V8=300mA" or "+1V0=2W" (power -> current via rail voltage)
 /// Net names with spaces in double quotes (`"/Sensors/IMU VDD"=1mA`, see `field_syntax`).
 pub fn rails_from_fields(board: &Board) -> (Vec<RailSetup>, Vec<String>) {
     let mut rails: Vec<RailSetup> = Vec::new();
-    let mut warnings = Vec::new();
+    let mut warnings: Vec<String> = crate::tree::skipped_fields(board, &["PI_SOURCE", "PI_LOAD"]).into_iter().collect();
     let rail_idx = |rails: &mut Vec<RailSetup>, net: &str| -> usize {
         if let Some(i) = rails.iter().position(|r| r.net == net) {
             return i;
@@ -401,7 +401,7 @@ pub fn rails_from_fields(board: &Board) -> (Vec<RailSetup>, Vec<String>) {
         rails.len() - 1
     };
     // sources first (they may define the voltage)
-    for fp in &board.footprints {
+    for fp in board.footprints.iter().filter(|f| !f.dnp) {
         let Some(v) = fp.prop("PI_SOURCE") else { continue };
         for item in crate::field_syntax::split_unquoted(v, &[',', ';']) {
             let (name, val) = match crate::field_syntax::split_once_unquoted(item, '=') {
@@ -421,7 +421,7 @@ pub fn rails_from_fields(board: &Board) -> (Vec<RailSetup>, Vec<String>) {
             rails[i].sources.push(SourceSpec { refdes: fp.reference.clone(), pads: vec![], ..Default::default() });
         }
     }
-    for fp in &board.footprints {
+    for fp in board.footprints.iter().filter(|f| !f.dnp) {
         let Some(v) = fp.prop("PI_LOAD") else { continue };
         for item in crate::field_syntax::split_unquoted(v, &[',', ';']) {
             let Some((name, q)) = crate::field_syntax::split_once_unquoted(item, '=') else {

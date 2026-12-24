@@ -86,7 +86,8 @@ supply (`VBUS`, `VSYS`, `VBAT`, `VCC…`, `VDD…`, `VIN…`, `VIO`, …). A rai
 ## Footprint fields
 Fields on the symbol, copied to the footprint by "Update PCB from schematic" – or written into
 `<board>.kisi.json` (`fields`, below) when the KiCad files should stay untouched. Field names are not
-case-sensitive.
+case-sensitive. The power fields of a part that is not fitted (DNP, or left out by the assembly variant) are not
+used: it feeds, passes and draws nothing. A warning names them.
 
 | Field | Example | Meaning |
 |---|---|---|

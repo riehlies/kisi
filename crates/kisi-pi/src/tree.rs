@@ -1201,9 +1201,27 @@ pub fn field_document<'a>(fp: &'a crate::board::Footprint, field: &str) -> Optio
     fp.prop(&format!("{}#document", field.to_ascii_uppercase()))
 }
 
-/// Power tree from PI_REG / PI_LOAD fields. Returns None if no PI_REG field exists.
+/// The parts not fitted whose power fields are left out: they draw, feed and pass nothing in this assembly.
+pub fn skipped_fields(board: &Board, names: &[&str]) -> Option<String> {
+    let list: Vec<String> = names
+        .iter()
+        .filter_map(|n| {
+            let refs: Vec<&str> = board
+                .footprints
+                .iter()
+                .filter(|f| f.dnp && f.prop(n).is_some())
+                .map(|f| f.reference.as_str())
+                .collect();
+            let more = if refs.len() > 12 { format!(" … {} more", refs.len() - 12) } else { String::new() };
+            (!refs.is_empty()).then(|| format!("{n} of {}{more}", refs[..refs.len().min(12)].join(", ")))
+        })
+        .collect();
+    (!list.is_empty()).then(|| format!("parts not fitted (DNP or the assembly variant): {} left out", list.join("; ")))
+}
+
+/// Power tree from PI_REG / PI_LOAD fields of the fitted parts. Returns None if none has a PI_REG field.
 pub fn tree_from_fields(board: &Board) -> Option<(TreeSpec, Vec<String>)> {
-    if !board.footprints.iter().any(|f| f.prop("PI_REG").is_some()) {
+    if !board.footprints.iter().any(|f| !f.dnp && f.prop("PI_REG").is_some()) {
         return None;
     }
     let from_cfg =
@@ -1214,9 +1232,9 @@ pub fn tree_from_fields(board: &Board) -> Option<(TreeSpec, Vec<String>)> {
         "from KiCad fields (PI_REG, PI_LOAD)"
     };
     let mut spec = TreeSpec { name: name.into(), ..Default::default() };
-    let mut warnings = Vec::new();
+    let mut warnings: Vec<String> = skipped_fields(board, &["PI_REG", "PI_LOAD"]).into_iter().collect();
     let mut volts: HashMap<String, f64> = HashMap::new();
-    for fp in &board.footprints {
+    for fp in board.footprints.iter().filter(|f| !f.dnp) {
         let Some(v) = fp.prop("PI_REG") else { continue };
         let entries: Vec<&str> = crate::field_syntax::split_unquoted(v, &[';']);
         for (k, entry) in entries.iter().enumerate() {
@@ -1247,7 +1265,7 @@ pub fn tree_from_fields(board: &Board) -> Option<(TreeSpec, Vec<String>)> {
             }
         }
     }
-    for fp in &board.footprints {
+    for fp in board.footprints.iter().filter(|f| !f.dnp) {
         let Some(v) = fp.prop("PI_LOAD") else { continue };
         for item in crate::field_syntax::split_unquoted(v, &[',', ';']) {
             let Some((name, q)) = crate::field_syntax::split_once_unquoted(item, '=') else {
@@ -1647,5 +1665,43 @@ mod field_tests {
         let core = rails.iter().find(|r| r.net == "/P/VDD CORE").unwrap();
         assert_eq!((core.voltage, core.sources.len(), core.loads.len()), (0.9, 1, 1));
         assert_eq!(rails.iter().find(|r| r.net == "/06 Peripherals/IMU_VDD").unwrap().loads[0].refdes, "U11");
+    }
+
+    /// A part that is not fitted feeds and draws nothing: its PI fields are left out of the tree and of the
+    /// rails without one, and named.
+    #[test]
+    fn parts_not_fitted() {
+        let fp = |r: &str, attr: &str, field: &str| {
+            format!(
+                r#"(footprint "R" (layer "F.Cu") (at 0 0) (property "Reference" "{r}") {field} (attr smd {attr})
+    (pad "1" smd rect (at 0 0) (size 1 1) (layers "F.Cu") (net 1 "+5V")))"#
+            )
+        };
+        let board = |src: &str| {
+            let parts = [
+                fp("J1", "", &format!(r#"(property "{src}" "{}")"#, if src == "PI_REG" { "+5V input" } else { "+5V" })),
+                fp(
+                    "J2",
+                    "dnp",
+                    &format!(r#"(property "{src}" "{}")"#, if src == "PI_REG" { "+5V input" } else { "+5V" }),
+                ),
+                fp("U3", "dnp", r#"(property "PI_LOAD" "+5V=2A")"#),
+                fp("U4", "", r#"(property "PI_LOAD" "+5V=1A")"#),
+            ];
+            crate::load_pcb(&format!(
+                r#"(kicad_pcb (version 20241229) (generator "pcbnew") (layers (0 "F.Cu" signal) (2 "B.Cu" signal)) (net 0 "") (net 1 "+5V") {})"#,
+                parts.join("\n")
+            ))
+            .unwrap()
+        };
+        let b = board("PI_REG");
+        let (spec, w) = tree_from_fields(&b).unwrap();
+        assert_eq!((spec.elements.len(), spec.loads.len(), spec.loads[0].refdes.as_str()), (1, 1, "U4"));
+        assert_eq!(w, ["parts not fitted (DNP or the assembly variant): PI_REG of J2; PI_LOAD of U3 left out"]);
+        // 5 V · 1 A, not 3 A
+        assert!((solve_tree(&spec, Some(&b)).unwrap().p_input - 5.0).abs() < 1e-12);
+        let (rails, w) = crate::pi::rails_from_fields(&board("PI_SOURCE"));
+        assert_eq!((rails[0].sources.len(), rails[0].loads.len()), (1, 1));
+        assert!(w.len() == 1 && w[0].contains("PI_SOURCE of J2; PI_LOAD of U3"), "{w:?}");
     }
 }

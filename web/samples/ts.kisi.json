@@ -40,7 +40,7 @@
  },
  "notes": [
   "ThunderScope Rev5.3",
-  "Assembly variants TS-PCIe and TS-USB4 (separate BOMs and position files, parts on the sheets /TS-PCIe Components/ and /TS-USB4 Components/); TS-PCIe is analysed. The power tree is that of TS-PCIe (12 V from the slot), all four channels active; the M.2/USB4 supply path (J8, R54) is not computed. Currents from datasheets (typ.) or estimated; efficiencies estimated from typical curves.",
+  "Assembly variants TS-PCIe and TS-USB4 (separate BOMs and position files, parts on the sheets /TS-PCIe Components/ and /TS-USB4 Components/); TS-PCIe is analysed. The power tree follows the variant: TS-PCIe has 12 V from the slot, U11 at 5.36 V and R71 to +5V3; TS-USB4 has 5 V from the M.2 socket (J8, R54, the voltage is an assumption) and the boost U17 to +5V3. All four channels active. Currents from datasheets (typ.) or estimated; efficiencies estimated from typical curves.",
   "Laminate: Isola FR408HR throughout (Fab_Readme.txt), Df at 2 GHz from the data sheet; impedance targets of the QSPI flash nets assumed (50 Ω); the analog classes keep kisi's generic profiles on purpose.",
   "Not filled in (optional): thermal data (PI_THERMAL) of 14 parts – package defaults apply (estimates), the data sheets' Thermal Information tables were not entered.",
   "Power tree first converted from a kisi power tree with tools/tree_to_fields.py."
@@ -69,16 +69,16 @@
   {
    "ref": "U11",
    "name": "PI_REG",
-   "value": "+12V_PCIe_R > +VUSB@5V buck 91% 3A",
+   "value": "+12V_PCIe_R > +VUSB@5.36V buck 91% 3A",
    "source": {
     "kind": "estimate",
-    "note": "TPSM82913, buck module 12 V → 5 V, efficiency estimated from typical curves"
+    "note": "TPSM82913, buck module 12 V → 5.36 V, efficiency estimated from typical curves; output set by R73 + R95 (5.7 kΩ) and R74 (1 kΩ) at V_FB = 0.8 V (TI SLVSGJ4C, section 6.5): 0.8 V · (1 + 5.7) = 5.36 V, the headroom of the low-noise 5 V"
    }
   },
   {
    "ref": "U20",
    "name": "PI_REG",
-   "value": "+VUSB@5V > +1V0_R@1V buck 80% 2A fsw=2.4MHz isw=2.7A out=L2",
+   "value": "+VUSB > +1V0_R@1V buck 80% 2A fsw=2.4MHz isw=2.7A out=L2",
    "source": {
     "kind": "estimate",
     "note": "TPS62A02, FPGA core, efficiency estimated from typical curves; switching frequency 2.4 MHz and minimum high-side current limit 2.7 A from the datasheet (TI SLUSEG9E)"
@@ -109,7 +109,7 @@
   {
    "ref": "U21",
    "name": "PI_REG",
-   "value": "+VUSB@5V > +1V8_R@1.8V buck 86% 2A fsw=2.4MHz isw=2.7A out=L3",
+   "value": "+VUSB > +1V8_R@1.8V buck 86% 2A fsw=2.4MHz isw=2.7A out=L3",
    "source": {
     "kind": "estimate",
     "note": "TPS62A02, efficiency estimated from typical curves; switching frequency 2.4 MHz and minimum high-side current limit 2.7 A from the datasheet (TI SLUSEG9E)"
@@ -151,7 +151,7 @@
   {
    "ref": "U23",
    "name": "PI_REG",
-   "value": "+VUSB@5V > +2V5_R@2.5V buck 89% 2A fsw=2.4MHz isw=2.7A out=L4",
+   "value": "+VUSB > +2V5_R@2.5V buck 89% 2A fsw=2.4MHz isw=2.7A out=L4",
    "source": {
     "kind": "estimate",
     "note": "TPS62A02, efficiency estimated from typical curves; switching frequency 2.4 MHz and minimum high-side current limit 2.7 A from the datasheet (TI SLUSEG9E)"
@@ -226,7 +226,7 @@
   {
    "ref": "U8",
    "name": "PI_REG",
-   "value": "+VUSB@5V > +3V3_R@3.3V buck 85% 2A fsw=2.4MHz isw=2.7A out=L5",
+   "value": "+VUSB > +3V3_R@3.3V buck 85% 2A fsw=2.4MHz isw=2.7A out=L5",
    "source": {
     "kind": "estimate",
     "note": "TPS62A02, light load, efficiency in the partial-load range, efficiency estimated from typical curves; switching frequency 2.4 MHz and minimum high-side current limit 2.7 A from the datasheet (TI SLUSEG9E)"
@@ -246,7 +246,7 @@
   {
    "ref": "R89",
    "name": "PI_REG",
-   "value": "+VUSB@5V > +VUSB_R_ACQ pass",
+   "value": "+VUSB > +VUSB_R_ACQ pass",
    "source": {
     "kind": "datasheet",
     "document": "Susumu RL0816T-R010-F (Digi-Key product data)",
@@ -266,9 +266,40 @@
    }
   },
   {
+   "ref": "J8",
+   "name": "PI_REG",
+   "value": "+VUSB_M2@5V input",
+   "source": {
+    "kind": "assumption",
+    "note": "TS-USB4: supply from the USB4 adapter on the M.2 socket, 5 V assumed (net name +VUSB_M2; U17 boosts it to 5.3 V)"
+   }
+  },
+  {
+   "ref": "R54",
+   "name": "PI_REG",
+   "value": "+VUSB_M2 > +VUSB pass",
+   "source": {
+    "kind": "datasheet",
+    "document": "Susumu RL0816T-R010-F (Digi-Key product data)",
+    "url": "https://www.digikey.co.uk/en/products/detail/susumu/RL0816T-R010-F/2734782",
+    "note": "10 mΩ ±1 %, 0.25 W"
+   }
+  },
+  {
+   "ref": "R71",
+   "name": "PI_REG",
+   "value": "+VUSB > +5V3 pass",
+   "source": {
+    "kind": "datasheet",
+    "document": "Susumu RL0816T-R010-F (Digi-Key product data)",
+    "url": "https://www.digikey.co.uk/en/products/detail/susumu/RL0816T-R010-F/2734782",
+    "note": "10 mΩ ±1 %, 0.25 W"
+   }
+  },
+  {
    "ref": "R14",
    "name": "PI_REG",
-   "value": "+VUSB@5V > +VUSB_R pass",
+   "value": "+VUSB > +VUSB_R pass",
    "source": {
     "kind": "datasheet",
     "document": "Susumu RL0816T-R010-F (Digi-Key product data)",
@@ -940,6 +971,28 @@
   },
   {
    "ref": "R89",
+   "name": "PI_SERIES",
+   "value": "r=10m p=0.25W",
+   "source": {
+    "kind": "datasheet",
+    "document": "Susumu RL0816T-R010-F (Digi-Key product data)",
+    "url": "https://www.digikey.co.uk/en/products/detail/susumu/RL0816T-R010-F/2734782",
+    "note": "10 mΩ ±1 %, 0.25 W"
+   }
+  },
+  {
+   "ref": "R54",
+   "name": "PI_SERIES",
+   "value": "r=10m p=0.25W",
+   "source": {
+    "kind": "datasheet",
+    "document": "Susumu RL0816T-R010-F (Digi-Key product data)",
+    "url": "https://www.digikey.co.uk/en/products/detail/susumu/RL0816T-R010-F/2734782",
+    "note": "10 mΩ ±1 %, 0.25 W"
+   }
+  },
+  {
+   "ref": "R71",
    "name": "PI_SERIES",
    "value": "r=10m p=0.25W",
    "source": {

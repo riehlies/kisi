@@ -983,6 +983,7 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
         .enumerate()
         .map(|(fi, f)| {
             !cand_fp.contains(&(fi as u32))
+                && !f.dnp
                 && (f.prop("PI_REG").is_some()
                     || f.prop("PI_SOURCE").is_some()
                     || setups.iter().any(|s| s.sources.iter().any(|x| x.refdes == f.reference)))
@@ -990,8 +991,10 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
         .collect();
     let has_cap = |n: u32| -> bool {
         fp_all.iter().any(|(fi, pads)| {
+            let f = &board.footprints[*fi as usize];
             pads.len() == 2
-                && board.footprints[*fi as usize].reference.starts_with('C')
+                && !f.dnp
+                && f.reference.starts_with('C')
                 && ((pads[0].net == n && is_gnd(pads[1].net)) || (pads[1].net == n && is_gnd(pads[0].net)))
         })
     };

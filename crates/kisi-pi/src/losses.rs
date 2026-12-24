@@ -63,7 +63,7 @@ pub fn ground_setups(board: &Board, tree: &TreeResult) -> (Vec<RailSetup>, Vec<S
     // ground pads per component and ground net (ordered: the part a ground net hangs on must not
     // depend on hash order – native and WASM runs chose different parts)
     let mut gpads: BTreeMap<usize, BTreeMap<u32, usize>> = BTreeMap::new();
-    for p in &board.pads {
+    for p in board.pads.iter().filter(|p| !board.footprints[p.fp as usize].dnp) {
         if gnets.contains(&p.net) {
             *gpads.entry(p.fp as usize).or_default().entry(p.net).or_default() += 1;
         }

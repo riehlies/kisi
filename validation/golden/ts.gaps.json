@@ -1,7 +1,7 @@
 {
  "board": "Thunderscope_Rev5.3",
  "config": {
-  "entries": 115,
+  "entries": 120,
   "errors": [],
   "ok": true,
   "warnings": []
@@ -30,16 +30,22 @@
      "value": "ZL30260LDG1"
     },
     {
+     "heat_w": 0.457,
+     "package_default": "sot",
+     "ref": "U9",
+     "value": "NCP161ASN330T1G"
+    },
+    {
      "heat_w": 0.383,
      "package_default": "qfn",
      "ref": "U14",
      "value": "TPS7A9101"
     },
     {
-     "heat_w": 0.377,
-     "package_default": "sot",
-     "ref": "U9",
-     "value": "NCP161ASN330T1G"
+     "heat_w": 0.376,
+     "package_default": "qfn",
+     "ref": "U15",
+     "value": "TPS7A9101"
     },
     {
      "heat_w": 0.34,
@@ -64,12 +70,6 @@
      "package_default": "qfn",
      "ref": "U1009_4",
      "value": "BUF802"
-    },
-    {
-     "heat_w": 0.325,
-     "package_default": "qfn",
-     "ref": "U15",
-     "value": "TPS7A9101"
     },
     {
      "heat_w": 0.128,
@@ -212,7 +212,7 @@
    "low": 1,
    "medium": 0,
    "state": "ready",
-   "why": "36 supply rail(s)"
+   "why": "35 supply rail(s)"
   }
  }
 }

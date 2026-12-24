@@ -287,8 +287,8 @@ connector.
   beside it (and in `kisi power`, [CLI](cli.md#power)) is an estimate: the IPC-2152 conductor chart (a curve fit,
   `data/thermal.json` `via_current`) for the plating cross-section at a 10 K rise – conservative, as a via runs
   cooler than a trace of the same cross-section. A via's current is the largest of its barrel steps. On
-  ThunderScope and LibreVNA the barrels carry 5 % and 2 % of the copper loss; the most loaded vias carry 52 %
-  (0.62 A, +VUSB) and 26 % (0.35 A, +5V) of their estimate.
+  ThunderScope and LibreVNA the barrels carry 5 % and 2 % of the copper loss; the most loaded vias carry 46 %
+  (0.56 A, +VUSB) and 26 % (0.35 A, +5V) of their estimate.
 - **PDN:** a lumped model of regulator, plane and capacitors with a plane model above 1 MHz; a regulator output is a
   series R and L, `zout=` and `lout=` of its `PI_REG` or 2 mΩ and 20 nH (an estimate) – no control loop. The lumped
   model puts it at the rail's own source, also when that is a ferrite; the model per IC follows the rail through

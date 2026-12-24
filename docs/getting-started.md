@@ -144,7 +144,8 @@ boards, runs from its DC jack or from USB. Without a choice the source with the 
 ### What the viewer stores
 Stackup (εr, tanδ, thickness), profiles, the net class → profile assignment, power settings, lane directions and
 the chosen variant and supply can be edited; edits are stored in this browser per board and lie over the kisi.json (Prepare
-PCB moves them into the kisi.json). The
+PCB moves them into the kisi.json). When the board's PI data changes after such an edit (a new kisi.json, new fields in
+KiCad), the power tree names the values that differ, and you choose between the board's and yours. The
 KiCad files are never changed. Field-solver results are cached in the browser (IndexedDB); the results of the
 last three boards stay in memory while switching. The "Accuracy" section of the impedance view summarises the
 model accuracy ([Models and limits](models.md)).

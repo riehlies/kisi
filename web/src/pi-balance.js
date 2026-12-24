@@ -30,6 +30,8 @@ function renderBalance() {
   }
   const cu = piCopperLoss();
   const pin = t.p_input + cu;
+  // no share of an input power that lacks a source or does not balance
+  const effOk = pin > 0 && !t.problems.some((x) => /^error|no element feeds/.test(x));
   const regLoss = t.elements.filter((e) => e.kind !== "pass" && e.kind !== "input").reduce((a, e) => a + e.p_loss, 0);
   const passLoss = t.p_losses - regLoss;
   const kpi = (v, u, l) => `<div class="bal-kpi"><span class="v">${v}<small> ${u}</small></span><span class="l">${l}</span></div>`;
@@ -78,6 +80,12 @@ function renderBalance() {
     rows.push(`<div class="t-el"><span>${part(e.refdes, e.to, true)} ${esc(e.part)}</span><span class="t-num">${watts(e.p_out)}</span></div>`);
     walk(e.to, 0);
   }
+  // rails that no element feeds: roots of their own
+  for (const r of t.rails) {
+    if (r.fed_by || seen.has(r.net) || (!loadsOn(r.net).length && !kids(r.net).some((e) => !e.off))) continue;
+    rows.push(`<div class="t-el"><span class="err">no element feeds this rail</span></div>`);
+    walk(r.net, 0);
+  }
   // components
   const comps = t.components.filter((c) => c.consumption + c.loss >= 0.0005);
   const maxW = Math.max(...comps.map((c) => c.consumption + c.loss), 1e-9);
@@ -107,7 +115,7 @@ function renderBalance() {
   const tnote = thermal
     ? `<p class="note">Temperatures from step 3 (estimate): ${esc(S.therm.cooling.airflow_m_s ? `air flow ${S.therm.cooling.airflow_m_s} m/s` : "still air")}, ambient ${fmtT(S.therm.ambient_c)}. * estimate: package default θ by family and size or an assumed Tj max. Hover a row for all values and sources.</p>`
     : th ? "" : `<p class="note">“Thermal” (junction and case temperature, θ values and their source) after step 3 “Temperature”.</p>`;
-  const warn = (t.warnings || []).map((w) => `<div class="warn">${esc(w)}</div>`).join("");
+  const warn = piStaleHtml() + S.piFieldWarn.concat(t.warnings).map((w) => `<div class="warn">${esc(w)}</div>`).join("");
   box.innerHTML = `
     <div class="bal-head"><h3>Power tree · ${esc(t.name)}</h3><p>${esc(t.note)}</p></div>
     <div class="bal-kpis">
@@ -115,7 +123,7 @@ function renderBalance() {
       ${kpiW(t.p_loads, "consumed by components")}
       ${kpiW(regLoss, "regulator losses")}
       ${kpiW(passLoss + cu, "shunts, ferrites and copper")}
-      ${kpi(fmt(100 * t.p_loads / pin, 0), "%", "overall efficiency")}
+      ${kpi(effOk ? fmt(100 * t.p_loads / pin, 0) : "–", effOk ? "%" : "", "overall efficiency")}
     </div>
     ${warn}
     ${S.loss && S.loss.flow ? `<div class="bal-card" style="margin-bottom:12px"><h4>Power flow <em>band width ∝ power · hover for values</em></h4>
@@ -153,7 +161,8 @@ function renderBalance() {
     g.onclick = go;
     g.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } };
   });
-  $("bal-reset").onclick = () => { try { localStorage.removeItem(treeKey()); } catch (e) { /* ignore */ } initPi(S.piDefaults); setPiMode("b"); };
+  $("bal-reset").onclick = piDropEdits;
+  wirePiStale(box);
 }
 function sankeyJump(id) {
   const flow = S.loss && S.loss.flow;

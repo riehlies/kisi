@@ -1488,6 +1488,91 @@ def pre_kicad6(b, page_url, label):
     print(f"{label}: KiCad 5 board refused ({'board kept' if board else 'start screen'})")
 
 
+# USB or battery behind two diodes: alternative sources of VSYS (the board of crates/kisi-core/tests/supply.rs)
+SUPPLY_PCB = """(kicad_pcb (version 20241229) (generator "pcbnew")
+  (layers (0 "F.Cu" signal) (2 "B.Cu" signal))
+  (net 0 "") (net 1 "VBUS") (net 2 "VBAT") (net 3 "/PWR/VSYS") (net 4 "GND")
+  (footprint "J" (layer "F.Cu") (at 0 0) (property "Reference" "J1") (property "Value" "USB")
+    (pad "1" smd rect (at 0 0) (size 1 1) (layers "F.Cu") (net 1 "VBUS")) (pad "2" smd rect (at 0 9) (size 1 1) (layers "F.Cu") (net 4 "GND")))
+  (footprint "J" (layer "F.Cu") (at 0 4) (property "Reference" "BT1") (property "Value" "cell")
+    (pad "1" smd rect (at 0 0) (size 1 1) (layers "F.Cu") (net 2 "VBAT")) (pad "2" smd rect (at 2 5) (size 1 1) (layers "F.Cu") (net 4 "GND")))
+  (footprint "D" (layer "F.Cu") (at 10 0) (property "Reference" "D1") (property "Value" "PMEG")
+    (pad "1" smd rect (at 0 0) (size 1 1) (layers "F.Cu") (net 1 "VBUS")) (pad "2" smd rect (at 2 0) (size 1 1) (layers "F.Cu") (net 3 "/PWR/VSYS")))
+  (footprint "D" (layer "F.Cu") (at 10 4) (property "Reference" "D2") (property "Value" "PMEG")
+    (pad "1" smd rect (at 0 0) (size 1 1) (layers "F.Cu") (net 2 "VBAT")) (pad "2" smd rect (at 2 0) (size 1 1) (layers "F.Cu") (net 3 "/PWR/VSYS")))
+  (footprint "U" (layer "F.Cu") (at 20 0) (property "Reference" "U1") (property "Value" "MCU")
+    (pad "1" smd rect (at 0 0) (size 1 1) (layers "F.Cu") (net 3 "/PWR/VSYS")) (pad "2" smd rect (at 0 9) (size 1 1) (layers "F.Cu") (net 4 "GND")))
+  (segment (start 0 0) (end 10 0) (width 1) (layer "F.Cu") (net 1)) (segment (start 0 4) (end 10 4) (width 1) (layer "F.Cu") (net 2))
+  (segment (start 12 0) (end 20 0) (width 1) (layer "F.Cu") (net 3)) (segment (start 12 4) (end 12 0) (width 1) (layer "F.Cu") (net 3))
+  (segment (start 0 9) (end 20 9) (width 1) (layer "F.Cu") (net 4))
+  (gr_rect (start -2 -2) (end 24 12) (stroke (width 0.1) (type solid)) (fill none) (layer "Edge.Cuts")))
+"""
+
+
+def power_choices(b, page_url):
+    """Alternative sources, edited currents and warnings of the power view: a choice recomputes and stays, an edit
+    lies over a changed kisi.json only with a note and the choice, the fields' warnings outlive an edit, a rail
+    without a source and the Z(f) sentence say what holds."""
+    label, errs, d = "power choices", [], tempfile.mkdtemp(prefix="kisi-supply-")
+    pcb = os.path.join(d, "s.kicad_pcb")
+    with open(pcb, "w") as f:
+        f.write(SUPPLY_PCB)
+    base = {"J1": "VBUS@5V input", "BT1": "VBAT@4V input", "D1": "VBUS > VSYS pass r=0.1", "D2": "VBAT > VSYS pass r=0.1 imax=x"}
+    pg = b.new_page(viewport={"width": 1440, "height": 900})
+    pg.on("pageerror", lambda e: errs.append(f"pageerror: {e}"))
+    pg.on("console", lambda m: errs.append(f"console {m.type}: {m.text}") if m.type == "error" else None)
+    pg.goto(page_url)
+    pg.wait_for_function(f"{BUSY} || document.getElementById('drop').classList.contains('start')", timeout=90000)
+
+    def load(load_a, regs=base):
+        fields = [{"ref": r, "name": "PI_REG", "value": v} for r, v in regs.items()] + [{"ref": "U1", "name": "PI_LOAD", "value": f"VSYS={load_a}"}]
+        cfg = os.path.join(d, "s.kisi.json")
+        with open(cfg, "w") as f:
+            json.dump({"kisi_config": 1, "board": "s.kicad_pcb", "fields": fields}, f)
+        # (the page notices a loaded board by its scene, a new object per load)
+        pg.evaluate("S.scene && (S.scene.old = true)")
+        pg.set_input_files("#file", [pcb, cfg])
+        pg.wait_for_function(f"S.scene && !S.scene.old && S.name === 's' && {BUSY}", timeout=30000)
+        pg.click("#view-pi")
+        pg.wait_for_function("S.piMode === 'b' && document.querySelector('#pi-balance .tree')")
+
+    def want(ok, what):
+        if not ok:
+            problems.append(f"{label}: {what}")
+
+    p_in = lambda: pg.evaluate("S.treeRes.p_input")
+    note = lambda: pg.evaluate("[...document.querySelectorAll('#pi-balance [data-stale]')].filter((x) => x.offsetWidth).length")
+    load("1A")
+    want(abs(p_in() - 5) < 1e-6 and pg.is_visible("#supply-card"), f"VBUS (5 V) should feed VSYS, with the card: {p_in()} W")
+    pg.select_option("#supply-sel-0", "D2")
+    pg.wait_for_function("S.treeRes.supply[0].active === 'D2'")
+    want(abs(p_in() - 4) < 1e-6 and pg.locator(".t-off").count() == 1, f"D2 chosen: {p_in()} W")
+    warned = "S.piWarn.some((w) => w.includes('imax')) && document.querySelector('#pi-balance').textContent.includes('imax')"
+    want(pg.evaluate(warned), "the unreadable imax=x of D2 is not named")
+    pg.fill("#pi-balance [data-load]", "0.5")
+    pg.press("#pi-balance [data-load]", "Tab")
+    pg.wait_for_function("Math.abs(S.treeRes.p_input - 2) < 1e-6")
+    want(pg.evaluate(warned), "the field warning is gone after an edit")
+    load("1A")
+    want(abs(p_in() - 2) < 1e-6 and note() == 0, f"same kisi.json: choice and edit stay without a note ({p_in()} W, {note()} buttons)")
+    load("2A")
+    want(abs(p_in() - 2) < 1e-6 and note() == 2, f"changed kisi.json: the edit stays with a note ({p_in()} W, {note()} buttons)")
+    pg.click("#pi-balance [data-stale=board]")
+    want(abs(p_in() - 8) < 1e-6 and note() == 0, f"the board's values: {p_in()} W instead of 8 W")
+    pg.click("#pdn-run")
+    pg.wait_for_function("S.pdnSolved && !S.pdnRunning", timeout=60000)
+    said, zs = pg.evaluate("[document.getElementById('pdn-step').textContent, [...S.pdnRes.values()].map((r) => r.error ? 'failed' : r.target_ohm == null ? 'without a target' : r.above_target.length ? 'above' : 'below')]")
+    for k in set(zs):
+        want(f"{zs.count(k)} {k}" in said, f"Z(f): '{said}' for {zs}")
+    load("1A", {k: v for k, v in base.items() if k in ("D1", "D2")} | {"D1": "VBUS@5V > VSYS pass r=0.1", "D2": "VBAT@4V > VSYS pass r=0.1"})
+    text = pg.inner_text("#pi-balance")
+    want("no element feeds this rail" in text and "NaN" not in text and "Infinity" not in text, "rails without a source: not shown as such")
+    want("VSYS" in pg.inner_text("#pi-balance .tree"), "rails without a source: VSYS is missing in the tree")
+    problems.extend(f"{label}: {e}" for e in errs)
+    pg.close()
+    print(f"{label}: done")
+
+
 with sync_playwright() as p:
     b = getattr(p, a.browser).launch()
     layouts = a.layouts.split(",")
@@ -1496,6 +1581,7 @@ with sync_playwright() as p:
         plain = os.path.join(os.path.dirname(os.path.abspath(a.html)), "kisi.html")
         if os.path.abspath(a.html) != plain and os.path.exists(plain):
             pre_kicad6(b, "file://" + plain, "refusal (kisi.html)")
+        power_choices(b, url)
     for scheme, w, h, tag in [("light", 1440, 900, "light"), ("dark", 1440, 900, "dark"), ("light", 400, 860, "phone")]:
         if tag not in layouts:
             continue

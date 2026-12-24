@@ -2,27 +2,75 @@
 // ============================================================== supply (DC IR drop)
 const PI_PARAMS = { cell: null, plating_um: 25, rho: 1.72e-8, max_cells: 250000 };
 const piKey = () => "kisi.pi.v1." + S.name;
-function piLoadSaved() { try { const t = localStorage.getItem(piKey()); return t ? JSON.parse(t) : null; } catch (e) { return null; } }
+// the edits here are stored per board in this browser, with the board's values they were made on (KiCad fields,
+// kisi.json, example): when those change later, the card says so and offers them (S.piStale)
+// boards with a power tree: only the currents that differ, [{key, was, now}]; without: the rails, {base, setups}
+const treeKey = () => "kisi.tree.v3." + S.name;
 // loads or sources changed: Z(f), its targets and the PDN per IC are stale
 function pdnStale() { S.pdnRes = new Map(); S.pdnIc = new Map(); S.pdnSolved = false; }
 function piSave() {
   pdnStale();
   try {
-    if (S.piTree) localStorage.setItem(treeKey(), JSON.stringify(S.piTree));
-    else localStorage.setItem(piKey(), JSON.stringify([...S.piSetups.values()]));
+    if (S.piTree) { lsSet(treeKey(), treeEdits()); lsSet("kisi.tree.v2." + S.name, null); }
+    else lsSet(piKey(), { base: S.piBase, setups: [...S.piSetups.values()] });
   } catch (e) { /* storage blocked */ }
 }
-const treeKey = () => "kisi.tree.v2." + S.name;
-function treeLoadSaved() { try { const t = localStorage.getItem(treeKey()); return t ? JSON.parse(t) : null; } catch (e) { return null; } }
+// the tree's loads by part, rail and load point (the n-th of equal ones)
+function treeLoadKeys(t) {
+  const n = new Map();
+  return t.loads.map((l) => { const k = [l.refdes, l.net, l.at || ""].join("|"), i = n.get(k) || 0; n.set(k, i + 1); return k + "|" + i; });
+}
+const loadVal = (l) => (l.power != null ? { power: l.power } : { current: l.current });
+const loadText = (v) => (v.power != null ? fmtSI(v.power, "W", 4) : fmtSI(v.current, "A", 4));
+const sameVal = (a, b) => !!a && !!b && loadText(a) === loadText(b);
+// what differs from the board's tree; null: nothing
+function treeEdits() {
+  const base = new Map(treeLoadKeys(S.piDefaults).map((k, i) => [k, S.piDefaults.loads[i]]));
+  const out = treeLoadKeys(S.piTree).map((key, i) => ({ key, was: base.has(key) ? loadVal(base.get(key)) : null, now: loadVal(S.piTree.loads[i]) })).filter((e) => !sameVal(e.was, e.now));
+  return out.length ? out : null;
+}
+// the stored edits on a copy of the board's tree; S.piStale: the edited values that the board changed since
+function treeWithEdits(base) {
+  const t = JSON.parse(JSON.stringify(base)), keys = treeLoadKeys(t);
+  let saved = lsGet(treeKey());
+  if (!saved) { // up to v0.3.4 the whole tree was stored: its edited currents
+    const old = lsGet("kisi.tree.v2." + S.name);
+    if (old && Array.isArray(old.loads)) saved = treeLoadKeys(old).map((key, i) => ({ key, was: null, now: loadVal(old.loads[i]), user: old.loads[i].basis === "user" })).filter((e) => e.user);
+  }
+  for (const e of Array.isArray(saved) ? saved : []) {
+    const i = keys.indexOf(e.key), [ref, net] = e.key.split("|"), what = `${ref} on ${netShort(net)}`;
+    if (i < 0) { S.piStale.push(`${what}: no longer a load of the board (your ${loadText(e.now)} is not used)`); continue; }
+    const l = t.loads[i], was = loadVal(l);
+    if (sameVal(was, e.now)) continue;
+    if (!sameVal(was, e.was)) S.piStale.push(`${what}: ${e.was ? loadText(e.was) + " → " : ""}${loadText(was)} on the board, your ${loadText(e.now)} is used`);
+    delete l.power;
+    Object.assign(l, e.now, { basis: "user" });
+  }
+  return t;
+}
+// the note about S.piStale, with the choice between the board's values and the edits
+const piStaleHtml = () => !S.piStale.length ? "" : `<div class="warn">Your edits in this browser and the board's PI data differ. ${S.piStale.map(esc).join("; ")}. <button class="btn small" data-stale="board">Use the board's values</button> <button class="btn small" data-stale="mine">Keep my edits</button></div>`;
+function wirePiStale(box) {
+  box.querySelectorAll("[data-stale]").forEach((b) => b.onclick = () => {
+    if (b.dataset.stale === "mine") { S.piStale = []; piSave(); renderPi(); return; }
+    piDropEdits();
+  });
+}
+function piDropEdits() {
+  for (const k of [treeKey(), "kisi.tree.v2." + S.name, piKey()]) lsSet(k, null);
+  const m = S.piMode;
+  initPi(S.piDefaults);
+  if (S.piTree) setPiMode(m);
+}
 
 // power tree: solve the chain, derive the IR-drop setups of every rail
 function computeTree() {
   try {
     S.treeRes = S.engine.piTree(S.piTree);
     S.piSetups = new Map(S.treeRes.setups.map((r) => [r.net, r]));
-    S.piWarn = S.treeRes.warnings || [];
+    S.piWarn = S.piFieldWarn.concat(S.treeRes.warnings || []);
   } catch (e) {
-    S.treeRes = null; S.piSetups = new Map(); S.piWarn = ["Power tree: " + e.message];
+    S.treeRes = null; S.piSetups = new Map(); S.piWarn = S.piFieldWarn.concat("Power tree: " + e.message);
   }
   computeLosses(); // power flow of the tree (copper losses join after step 2)
 }
@@ -73,6 +121,7 @@ function piPathText(p) {
 function initPi(defaults) {
   S.piRes = new Map(); S.piSetups = new Map(); S.piImg = null; S.piWarn = []; S.piDefaults = defaults;
   S.piGround = new Map(); S.groundWarn = []; S.loss = null; S.lossImg = null; S.lossPlane = "total";
+  S.piFieldWarn = []; S.piStale = []; // what the PI fields' reading says; edits over changed board data
   S.therm = null; S.thermImg = null; S.thermLayer = 0;
   try { S.engine.piClear(); } catch (e) { /* nothing stored */ }
   S.piTree = null; S.treeRes = null; $("pi-balance").scrollTop = 0;
@@ -87,23 +136,24 @@ function initPi(defaults) {
   try { tf = S.engine.piTreeFields(); } catch (e) { tf = null; }
   if (tf && tf.spec && tf.spec.elements.length) { defaults = tf.spec; S.piDefaults = defaults; }
   if (defaults && !Array.isArray(defaults) && defaults.elements) {
-    S.piTree = treeLoadSaved() || JSON.parse(JSON.stringify(defaults));
+    S.piFieldWarn = (tf && tf.warnings) || [];
+    S.piTree = treeWithEdits(defaults);
     computeTree();
-    if (tf && tf.warnings) S.piWarn = tf.warnings.concat(S.piWarn);
     $("pi-timing").textContent = "";
     S.piRail = [...S.piSetups.keys()][0] || null; S.piLayer = -1;
     renderPi();
     return;
   }
-  const saved = piLoadSaved();
   let fromFields = { rails: [], warnings: [] };
   try { fromFields = S.engine.piFields(); } catch (e) { /* no fields */ }
-  S.piWarn = fromFields.warnings || [];
-  if (saved) for (const r of saved) S.piSetups.set(r.net, r);
-  else {
-    for (const r of defaults || []) S.piSetups.set(r.net, r);
-    for (const r of fromFields.rails) S.piSetups.set(r.net, r); // fields win over examples
-  }
+  S.piWarn = S.piFieldWarn = fromFields.warnings || [];
+  for (const r of defaults || []) S.piSetups.set(r.net, r);
+  for (const r of fromFields.rails) S.piSetups.set(r.net, r); // fields win over examples
+  const saved = lsGet(piKey());
+  S.piBase = JSON.stringify([...S.piSetups.values()]);
+  if (saved && saved.base !== S.piBase && S.piSetups.size) S.piStale.push("The board changed since; your stored rails, sources and loads are used");
+  // (up to v0.3.4 a plain list, without the board's values)
+  if (saved) S.piSetups = new Map((saved.setups || saved).map((r) => [r.net, r]));
   $("pi-timing").textContent = "";
   S.piRail = [...S.piSetups.keys()][0] || (S.piNets.find((n) => !n.ground) || {}).name || null;
   S.piLayer = -1;
@@ -149,7 +199,7 @@ async function solveAllRails() {
   for (let i = 0; i < rails.length; i++) {
     stepProgress("pi", i, n);
     await frame();
-    try { solvePiRail(rails[i].net, false, true, false); } catch (e) { stepProgress("pi", null); S.piWarn = [e.message]; renderPi(); return; }
+    try { solvePiRail(rails[i].net, false, true, false); } catch (e) { stepProgress("pi", null); S.piWarn = S.piFieldWarn.concat(e.message); renderPi(); return; }
   }
   if (S.piTree) { stepProgress("pi", rails.length, n); await frame(); solveGround(); }
   computeLosses();
@@ -234,9 +284,14 @@ function renderPiSide() {
   $("pdn-run").disabled = !nZ || !!S.pdnRunning;
   $("ps3").classList.toggle("done", !!S.pdnSolved);
   if (S.pdnSolved) {
-    const over = [...S.pdnRes.entries()].filter(([, r]) => r && r.above_target && r.above_target.length).map(([net]) => netShort(net));
-    $("pdn-step").textContent = `Done in ${S.pdnMs} ms for ${S.pdnRes.size} rail${S.pdnRes.size === 1 ? "" : "s"}. ` +
-      (over.length ? `${over.length} rail${over.length === 1 ? "" : "s"} above the target impedance: ${over.slice(0, 5).join(", ")}${over.length > 5 ? ` and ${over.length - 5} more` : ""}.` : "All rails stay below their target impedance.") + " Select a rail for the curve.";
+    const of = (f) => [...S.pdnRes].filter(([, r]) => r && f(r)).map(([net]) => netShort(net));
+    const names = (l) => l.slice(0, 5).join(", ") + (l.length > 5 ? ` and ${l.length - 5} more` : "");
+    const failed = of((r) => r.error), none = of((r) => !r.error && r.target_ohm == null), over = of((r) => r.above_target && r.above_target.length);
+    const below = S.pdnRes.size - failed.length - none.length - over.length;
+    $("pdn-step").textContent = `Done in ${S.pdnMs} ms for ${S.pdnRes.size} rail${S.pdnRes.size === 1 ? "" : "s"}: ` + [
+      over.length && `${over.length} above the target impedance (${names(over)})`, below && `${below} below`,
+      none.length && `${none.length} without a target (no load current or voltage: ${names(none)})`, failed.length && `${failed.length} failed (${names(failed)})`,
+    ].filter(Boolean).join(", ") + ". Select a rail for the curve.";
   } else {
     $("pdn-step").textContent = nZ ? `Impedance of ${nZ} rail${nZ === 1 ? "" : "s"} over frequency: regulator, plane capacitance and decoupling capacitors (ESR/ESL estimated by package), plus a plane model from 1 MHz.`
       : "No rail has a source yet.";
@@ -252,7 +307,8 @@ function renderPiSide() {
   } else $("pi-origin").textContent = S.piSetups.size
     ? `${S.piSetups.size} rail${S.piSetups.size === 1 ? "" : "s"} configured. Loads: ${o || "none"}. Each rail needs a source and a load.`
     : "No loads defined. Set PI_LOAD/PI_SOURCE (or PI_REG) fields in KiCad, add them to the board's .kisi.json or enter them in the rail editor.";
-  $("pi-warn").innerHTML = S.piWarn.concat(S.groundWarn || [], S.piSolved && S.piPaths ? S.piPaths.warnings : []).map((w) => `<span class="err">${esc(w)}</span>`).join("<br>");
+  $("pi-warn").innerHTML = S.piWarn.concat(S.groundWarn || [], S.piSolved && S.piPaths ? S.piPaths.warnings : []).map((w) => `<span class="err">${esc(w)}</span>`).join("<br>") + piStaleHtml();
+  wirePiStale($("pi-warn"));
   // rails list
   const rank = (r) => (S.piRes.get(r.name) && S.piRes.get(r.name).res ? 0 : S.piSetups.has(r.name) ? 1 : r.ground ? 3 : 2);
   const known = new Set(S.piNets.map((r) => r.name));
@@ -333,7 +389,7 @@ function renderRailEditor() {
     const l = st.loads[+inp.dataset.li]; l.current = v; l.origin = "user"; changed();
   });
   $("re-all").onclick = () => solveAllRails();
-  $("re-reset").onclick = () => { try { localStorage.removeItem(piKey()); } catch (e) { /* ignore */ } initPi(S.piDefaults); };
+  $("re-reset").onclick = piDropEdits;
   $("re-copy").onclick = (e) => {
     const t = $("re-fields").textContent;
     navigator.clipboard.writeText(t).then(() => { e.target.textContent = "Copied"; }).catch(() => {
@@ -344,7 +400,6 @@ function renderRailEditor() {
 
 // current configuration as KiCad field values, per component
 function fieldsText() {
-  if (S.piTree) return treeFieldsText(S.piTree);
   const by = new Map();
   const add = (ref, key, val) => { if (!by.has(ref)) by.set(ref, { PI_LOAD: [], PI_SOURCE: [] }); by.get(ref)[key].push(val); };
   for (const r of S.piSetups.values()) {
@@ -357,34 +412,6 @@ function fieldsText() {
     if (f.PI_LOAD.length) lines.push(`${ref}  PI_LOAD = ${f.PI_LOAD.join(", ")}`);
   }
   return lines.join("\n") || "No sources or loads yet.";
-}
-
-// power tree as KiCad fields: PI_REG on regulators / inputs / pass elements, PI_LOAD on loads
-function treeFieldsText(t) {
-  const by = new Map(), add = (ref, key, val) => { if (!by.has(ref)) by.set(ref, { PI_REG: [], PI_LOAD: [] }); by.get(ref)[key].push(val); };
-  const volt = new Map(t.rails.map((r) => [r.net, r.voltage]));
-  const rn = (n) => {
-    const v = volt.get(n), named = /^[+-]?[0-9]+V[0-9]*$/i.test(netShort(n));
-    return named || v == null ? fieldNet(n) : `${fieldNet(n)}@${+v.toFixed(3)}V`;
-  };
-  for (const e of t.elements) {
-    const parts = [e.from ? `${rn(e.from)} > ${rn(e.to)}` : `${rn(e.to)}`, e.kind];
-    if (e.eff != null) parts.push(`${+(e.eff * 100).toFixed(1)}%`);
-    if (e.imax != null) parts.push(fieldSI(e.imax, "A"));
-    if (e.iq) parts.push(`iq=${fieldSI(e.iq, "A")}`);
-    if (e.r) parts.push(`r=${fieldSI(e.r, "", 4, -3, 3)}`);
-    if (e.in_ref) parts.push(`in=${e.in_ref}`);
-    if (e.out_ref) parts.push(`out=${e.out_ref}`);
-    if (e.id && e.id !== e.refdes) parts.push(`id=${e.id.replace(/[\s;]+/g, "_")}`);
-    add(e.refdes, "PI_REG", parts.join(" "));
-  }
-  for (const l of t.loads) if (l.current) add(l.refdes, "PI_LOAD", `${fieldNet(l.net)}=${fieldSI(l.current, "A")}${l.at ? "@" + l.at.split(",").map((x) => x.trim()).join("/") : ""}`);
-  const lines = [];
-  for (const [ref, f] of [...by.entries()].sort((a, b) => a[0].localeCompare(b[0], "en", { numeric: true }))) {
-    if (f.PI_REG.length) lines.push(`${ref}  PI_REG = ${f.PI_REG.join("; ")}`);
-    if (f.PI_LOAD.length) lines.push(`${ref}  PI_LOAD = ${f.PI_LOAD.join(", ")}`);
-  }
-  return lines.join("\n");
 }
 
 function fitRail() {

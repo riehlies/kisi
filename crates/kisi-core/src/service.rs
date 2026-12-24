@@ -1373,11 +1373,16 @@ pub fn rail_vias_json(b: &Board, r: &crate::pi::PiResult) -> (Value, Vec<String>
 
 /// Power: tree balance (PI_REG fields or a JSON tree), DC drop of every rail,
 /// optional PDN impedance of one rail.
-pub fn power(p: &Project, tree: Option<crate::tree::TreeSpec>, pdn_rail: Option<&str>) -> Result<Value, String> {
-    power_from(p, &power_run(p, tree)?, pdn_rail)
+/// (`pdn`: the rail for Z(f), and an IC to take as the noise source of its filters)
+pub fn power(
+    p: &Project,
+    tree: Option<crate::tree::TreeSpec>,
+    pdn: Option<(&str, Option<&str>)>,
+) -> Result<Value, String> {
+    power_from(p, &power_run(p, tree)?, pdn)
 }
 
-pub fn power_from(p: &Project, run: &PowerRun, pdn_rail: Option<&str>) -> Result<Value, String> {
+pub fn power_from(p: &Project, run: &PowerRun, pdn_rail: Option<(&str, Option<&str>)>) -> Result<Value, String> {
     let (setups, tree_res) = (&run.setups, &run.tree);
     let refs: Vec<&crate::pi::PiResult> = run.solved.iter().map(|x| &x.1).collect();
     let ls = crate::losses::loss_summary(&p.board, tree_res.as_ref(), &refs);
@@ -1393,7 +1398,7 @@ pub fn power_from(p: &Project, run: &PowerRun, pdn_rail: Option<&str>) -> Result
         crate::losses::power_flow(t, &copper, ls.ground_w)
     });
     let pdn = match pdn_rail {
-        Some(name) => {
+        Some((name, from)) => {
             let name = p.board.net_name(p.net_id(name).map_err(|e| format!("--pdn: {e}"))?);
             let setup = setups.iter().find(|r| r.net == name).cloned().unwrap_or_else(|| crate::pi::RailSetup {
                 net: name.to_string(),
@@ -1402,8 +1407,13 @@ pub fn power_from(p: &Project, run: &PowerRun, pdn_rail: Option<&str>) -> Result
             });
             let r = crate::pdn::pdn(&p.board, &setup, &crate::pdn::PdnParams::default())?;
             let at = |f: f64| r.freq.iter().position(|&x| x >= f).map(|i| r.z[i]);
-            let per_ic = match crate::pdn_ic::pdn_ic(&p.board, &setup, setups, &crate::pdn::PdnParams::default()) {
-                Ok(ic) => pdn_ic_json(&ic),
+            let per_ic = match crate::pdn_ic::pdn_ic(
+                &p.board,
+                &setup,
+                setups,
+                &crate::pdn::PdnParams { from: from.map(str::to_string), ..Default::default() },
+            ) {
+                Ok(ic) => pdn_ic_json(&ic, from),
                 Err(e) => json!({"error": e}),
             };
             Some(
@@ -1570,14 +1580,60 @@ pub fn thermal_json(
 
 /// Summary of the PDN seen from every IC (`pdn_ic`): Z at decades, target, bands above it,
 /// anti-resonances, the most effective capacitors, recommendations, capacitor flags.
-pub fn pdn_ic_json(r: &crate::pdn_ic::IcPdnResult) -> Value {
+pub fn pdn_ic_json(r: &crate::pdn_ic::IcPdnResult, from: Option<&str>) -> Value {
     let nh = |l: f64| (l * 1e12).round() / 1e3;
+    let r1 = |x: f64| (x * 10.0).round() / 10.0;
+    let mut warnings = r.warnings.clone();
+    let filters: Vec<Value> = r
+        .isolation
+        .iter()
+        .filter(|x| from.map_or(x.kind == "regulator", |f| x.from_ref == f))
+        .map(|x| {
+            let rows: Vec<Value> = x
+                .rows
+                .iter()
+                .map(|w| {
+                    let mut v = json!({"hz": w.hz, "z11_ohm": w.z11, "z22_ohm": w.z22, "z21_ohm": w.z21, "v2_v1_db": r1(w.v_db)});
+                    if !w.label.is_empty() {
+                        v["at"] = json!(w.label);
+                    }
+                    if w.below_floor {
+                        v["z21_below_floor"] = json!(true);
+                    }
+                    if let Some(b) = &w.biased {
+                        v["z22_band_ohm"] = json!(b.z22_band);
+                        v["z21_band_ohm"] = json!(b.z21_band);
+                        v["without_dc_bias"] =
+                            json!({"z22_ohm": b.z22_unbiased, "z21_ohm": b.z21_unbiased, "v2_v1_db": r1(b.v_unbiased_db)});
+                        if b.unbiased_below_floor {
+                            v["without_dc_bias"]["z21_below_floor"] = json!(true);
+                        }
+                    }
+                    v
+                })
+                .collect();
+            let mut v = json!({"from": x.from, "from_net": x.from_net, "from_kind": x.kind, "to": x.to, "to_net": x.to_net, "series_parts": x.parts,
+                "target_ohm": r.ports.iter().find(|p| p.label == x.to).and_then(|p| p.target), "rows": rows, "z21_valid_to_hz": x.f_max, "notes": x.notes});
+            if let Some((f, g)) = x.gain {
+                v["highest_gain"] = json!({"hz": f, "v2_v1_db": r1(g)});
+            }
+            v
+        })
+        .collect();
+    if let Some(f) = from.filter(|_| filters.is_empty()) {
+        warnings.push(format!(
+            "--pdn-from {f}: no IC or regulator of this domain with a series part between it and another IC"
+        ));
+    }
     let ports: Vec<Value> = r.ports.iter().map(|pt| {
         let at = |f: f64| r.freq.iter().position(|&x| x >= f * 0.999).map(|i| pt.z[i]);
+        let peak = |z: &[f64], f_max: f64| r.freq.iter().zip(z).filter(|x| *x.0 <= f_max).fold(0.0, |a: f64, x| a.max(*x.1));
         json!({
             "ic": pt.refdes, "net": pt.net, "current_a": pt.current, "pins": pt.pins,
             "target_ohm": pt.target, "target_source": pt.target_source, "target_fmax_hz": pt.f_max,
             "z_ohm": {"10k": at(1e4), "100k": at(1e5), "1M": at(1e6), "10M": at(1e7), "100M": at(1e8), "1G": at(1e9)},
+            "z_peak_ohm": peak(&pt.z, pt.f_max),
+            "z_peak_without_dc_bias_ohm": pt.z_unbiased.as_ref().map(|z| peak(z, pt.f_max)),
             "above_target_hz": pt.above,
             "anti_resonances": pt.peaks.iter().map(|k| json!({"hz": k.f, "z_ohm": k.z, "above_target": k.above_target, "between": k.note})).collect::<Vec<_>>(),
             "capacitors_most_effective": pt.caps.iter().take(8).map(|l| json!({"ref": l.refdes, "l_total_nh": nh(l.l_total), "l_path_nh": nh(l.l_path), "srf_mhz": (l.srf_hz / 1e4).round() / 100.0, "dist_mm": (l.dist_mm * 10.0).round() / 10.0})).collect::<Vec<_>>(),
@@ -1590,17 +1646,26 @@ pub fn pdn_ic_json(r: &crate::pdn_ic::IcPdnResult) -> Value {
         .filter(|c| !c.flags.is_empty())
         .map(|c| json!({"ref": c.refdes, "value": c.value, "flags": c.flags}))
         .collect();
+    let bias = |b: &crate::series::BeadBias| {
+        json!({"current_a": b.current, "rated_a": b.irated, "current_per_rated": b.share, "z_100mhz_without_ohm": r1(b.z100_unbiased),
+            "z_100mhz_band_ohm": b.z100_band.map(|z| z.map(r1)), "source": b.source, "estimate": b.estimate, "note": b.note})
+    };
     json!({
         "ics": ports, "capacitors": r.caps.len(), "capacitor_flags": flagged, "regulators": r.regulators,
         "regulator_models": r.vrm.iter().map(|m| json!({"ref": m.refdes, "net": m.net, "zout_ohm": m.r, "lout_nh": nh(m.l), "zout_estimate": m.r_estimate, "lout_estimate": m.l_estimate})).collect::<Vec<_>>(),
         "domain": r.domain.iter().map(|d| json!({"net": d.net, "voltage": d.voltage, "capacitors": d.caps, "c_total_uf": (d.c_total * 1e8).round() / 100.0, "ics": d.ics, "regulators": d.regulators})).collect::<Vec<_>>(),
-        "series_parts": r.series.iter().map(|x| json!({"ref": x.refdes, "value": x.value, "kind": x.kind, "from": x.from, "to": x.to, "r_ohm": x.r, "l_nh": nh(x.l), "lp_nh": x.lp.map(nh), "rp_ohm": x.rp, "z_100mhz_ohm": (x.z100 * 10.0).round() / 10.0, "source": x.source})).collect::<Vec<_>>(),
+        "series_parts": r.series.iter().map(|x| json!({"ref": x.refdes, "value": x.value, "kind": x.kind, "from": x.from, "to": x.to, "r_ohm": x.r, "l_nh": nh(x.l), "lp_nh": x.lp.map(nh), "rp_ohm": x.rp, "z_100mhz_ohm": (x.z100 * 10.0).round() / 10.0, "source": x.source, "dc_bias": x.bias.as_ref().map(bias)})).collect::<Vec<_>>(),
+        "filters": filters,
+        "filters_note": FILTERS_NOTE,
         "domain_ends": r.boundary,
         "grid": {"cell_mm": r.cell_mm, "nodes": r.nodes, "layers": r.layers.len()},
-        "note": "AC grid of the rail domain (the rail and the nets behind series resistors, inductors, ferrite beads and the power tree's pass elements, up to the regulators) over all layers against ground (ideal reference); series parts with R, L and the bead's lossy part (estimates unless PI_SERIES or the value gives them); capacitors with ESR, ESL, mounting and DC-bias-derated capacitance (estimates unless PI_CAP; rated voltage and dielectric also from the parts' rating fields or value, an assumed rating otherwise); targets from each IC's current step unless PI_TARGET. Design check, not a signoff PDN simulation.",
-        "warnings": r.warnings
+        "note": "AC grid of the rail domain (the rail and the nets behind series resistors, inductors, ferrite beads and the power tree's pass elements, up to the regulators) over all layers against ground (ideal reference); series parts with R, L and the bead's lossy part (estimates unless PI_SERIES or the value gives them), a bead at its DC current from the power tree (dc_bias: kisi's curve over the rated current is an estimate with a band); capacitors with ESR, ESL, mounting and DC-bias-derated capacitance (estimates unless PI_CAP; rated voltage and dielectric also from the parts' rating fields or value, an assumed rating otherwise); targets from each IC's current step unless PI_TARGET. Design check, not a signoff PDN simulation.",
+        "warnings": warnings
     })
 }
+
+/// What `filters` of the PDN per IC means.
+const FILTERS_NOTE: &str = "Per IC behind series parts: port 1 at the nearest regulator's output (--pdn-from REF: at another IC), port 2 at the IC's supply pins, each against ground at its place, everything connected. z22 is the IC's own Z(f), against its target; z21 (= z12) the noise voltage at one side per ampere of noise current into the other; v2_v1 what arrives of a ripple standing at port 1 (above 0 dB the filter amplifies). A bead that isolates raises z22: read both. Ground is ideal and nothing couples past the parts: z21_below_floor gives a guide floor instead (estimate), nothing is believable above z21_valid_to_hz.";
 
 /// Everything in one document, written as `analysis/kisi.json` next to the board
 /// (layout of kicad-happy's analysis folder).

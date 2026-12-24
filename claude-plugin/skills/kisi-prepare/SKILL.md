@@ -97,7 +97,8 @@ Every `kisi <command>` prints JSON. Preparing needs no field solver: `gaps`, `co
      ambiguous name.
    - Ferrite beads, inductors and shunts in supply paths (`PI_SERIES`, for the PDN per IC, the DC drop and the
      rating checks): impedance at 100 MHz, DC resistance and rated current of a bead (`z100=600 rdc=0.15
-     irated=1A`), inductance, DC resistance, saturation and RMS current of an inductor (`l=2.2u dcr=50m
+     irated=1A`; the rated current derates it, and where the datasheet has curves with DC bias, `z100@0.5A=80`
+     points at the rail's current replace kisi's estimate), inductance, DC resistance, saturation and RMS current of an inductor (`l=2.2u dcr=50m
      isat=3.2A irms=2.5A`), resistance and power rating of a shunt (`r=10m p=0.25W`), from the part's
      datasheet (`kisi gaps`: bead-ratings).
    - Thermal data of hot parts (`PI_THERMAL`, gap `thermal-data`, for `kisi thermal`): the datasheet's

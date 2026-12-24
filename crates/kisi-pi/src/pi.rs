@@ -57,6 +57,9 @@ pub struct SourceSpec {
     pub zout: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub lout: Option<f64>,
+    /// switching frequency of a converter (Hz)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fsw: Option<f64>,
     /// the source is a pass element (ferrite, link, load switch, fuse, diode …), no regulator
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pass: Option<PassSpec>,

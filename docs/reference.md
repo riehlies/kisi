@@ -105,7 +105,7 @@ used: it feeds, passes and draws nothing. A warning names them.
 | | `"/Sensors/IMU VDD"=0.9mA` | net name with spaces in double quotes |
 | `PI_SOURCE` | `+3V3` or `+3V3=3.3V` | source pads for the IR drop when there is no regulator chain (several separated by `,` or `;`) |
 | `PI_CAP` | `esr=5m esl=0.45n rated=6.3V X5R c@3.3V=2.1u` | decoupling capacitor data for the PDN from its datasheet; replaces the package estimates and the DC-bias curve |
-| `PI_SERIES` | `z100=600 rdc=0.15 irated=1A` · `l=2.2u dcr=50m isat=3.2A irms=2.5A` · `r=10m p=0.25W` | ferrite bead, inductor or resistor in a supply path: its model for the PDN per IC (replaces the typical values), the DC resistance of its `pass` stage, and its ratings |
+| `PI_SERIES` | `z100=600 rdc=0.15 irated=1A z100@0.5A=80` · `l=2.2u dcr=50m isat=3.2A irms=2.5A` · `r=10m p=0.25W` | ferrite bead, inductor or resistor in a supply path: its model for the PDN per IC (replaces the typical values), the DC resistance of its `pass` stage, and its ratings |
 | `PI_TARGET` | `VCCINT=10m fmax=50M` or `15mOhm` | target impedance of an IC for a rail and the band it applies to (default: from the IC's own current step) |
 | `PI_THERMAL` | `theta_jb=17.4 theta_jc=53.6 psi_jt=1.1 tj_max=125` | thermal data from the datasheet's Thermal Information table (K/W, °C) for the temperature estimate |
 
@@ -145,7 +145,7 @@ also be written `->` or `→`.
 | Field | Keys |
 |---|---|
 | `PI_CAP` | `c=` capacitance, `esr=`, `esl=`, `rated=` (also `v=`, `vr=`) rated voltage, `c@<V>=` capacitance at a DC bias (several allowed), a dielectric word (`X5R`, `X7R`, `C0G`, …) |
-| `PI_SERIES` | `r=` (also `dcr=`, `rdc=`) DC resistance, `l=` inductance, `z100=` bead impedance at 100 MHz, or the parallel model `rp=`, `lp=`, `cp=`; ratings, checked against the power tree's DC current (an inductor's `isat=`, `irms=` and `p=` with its ripple where `fsw=` is given): `irated=` rated, `isat=` saturation, `irms=` RMS current (A), `p=` power rating (W, against I²R) |
+| `PI_SERIES` | `r=` (also `dcr=`, `rdc=`) DC resistance, `l=` inductance, `z100=` bead impedance at 100 MHz, `z100@<A>=` the same at a DC current (several allowed; before kisi's curve over `irated=`, [models](models.md#power)), or the parallel model `rp=`, `lp=`, `cp=`; ratings, checked against the power tree's DC current (an inductor's `isat=`, `irms=` and `p=` with its ripple where `fsw=` is given): `irated=` rated, `isat=` saturation, `irms=` RMS current (A), `p=` power rating (W, against I²R) |
 | `PI_TARGET` | `RAIL=<Ω>` per rail (several separated by `;` or `,`), or a bare value for any rail; `fmax=` upper end of the band (default 100 MHz), after a space or a comma. A rail the board does not have, or on which the part has no pad, is reported and kisi's own target stands |
 | `PI_THERMAL` | `theta_jb=`, `theta_jc=` (JEDEC two-resistor model; `theta_jc=` alone counts too, with the package's default θJB – an estimate, named in `data_source`), `psi_jb=` when there is no θJB (`theta_jc=` is not used with it), `psi_jt=` for the case top, `theta_ja=` only as a fallback (it describes the JEDEC test board; kisi combines it with the package's default θJB and the temperature of this board, an estimate), `tj_max=`, `p=0.2W` the heat that stays in the part (replaces the power tree's value, e.g. for a connector that passes power on) |
 

@@ -40,7 +40,7 @@ kisi <command> <board.kicad_pcb> [options] – JSON on stdout
                    [--nets A,B] [--all (all rows, not only critical)] [--max 30] [--rise-ps 35]
   profiles [ID]    interface profiles (no board needed)
   power            regulator chain, DC IR drop per rail and ground return, losses, power flow
-                                                          [--tree tree.json] [--pdn RAIL]
+                                                          [--tree tree.json] [--pdn RAIL [--pdn-from REF (noise source of the filters: an IC)]]
   thermal          temperature estimate from the power analysis: board temperature per layer, hot
                    spots, junction temperature per part (PI_THERMAL or package defaults), copper
                    temperature and IR drop at temperature per rail
@@ -193,6 +193,19 @@ have their `share` of its current and a `share_note` (by conductance, by rated c
 `alternatives` with their voltage; the others are in the balance with `off` and without current or loss
 ([Alternative sources](#alternative-sources)). `pdn.per_ic.regulator_models` gives each regulator
 output as modelled: `zout_ohm`, `lout_nh`, and whether each is an estimate.
+
+`pdn.per_ic.series_parts[]` are the parts between the domain's nets as modelled; a bead's `lp_nh`, `rp_ohm` and
+`z_100mhz_ohm` hold at its DC current. Its `dc_bias`: `current_a` (null: not known), `rated_a`, `current_per_rated`,
+`z_100mhz_without_ohm`, `z_100mhz_band_ohm`, `source` (`PI_SERIES z100@`, `curve` – kisi's, with `estimate: true` – or
+`none`: not derated) and a `note`. `ics[]` has the highest Z(f) up to the target's upper end, `z_peak_ohm`, and without DC
+bias `z_peak_without_dc_bias_ohm`.
+`pdn.per_ic.filters[]`: per IC behind series parts (`to`, `to_net`, `series_parts`, `target_ohm`) from the nearest
+regulator or, with `--pdn-from`, from another IC (`from`, `from_net`, `from_kind`). `rows[]` at the decades from 10 kHz to
+100 MHz and at the regulator's `fsw=` with two harmonics (`at`): `z22_ohm` (the IC's own impedance), `z21_ohm` (transfer
+impedance, = z12), `z11_ohm`, `v2_v1_db` (what arrives of a ripple at the source); `z21_below_floor`: the model gave
+less than a real board reaches, the guide floor stands there; with derated beads `z22_band_ohm`, `z21_band_ohm` and
+`without_dc_bias`. `highest_gain` where V2/V1 exceeds 0 dB; `notes`; nothing above `z21_valid_to_hz` is believable
+([models](models.md#power)).
 
 `rails[].voltage` is the source voltage a rail is solved from: the regulator's output, or for a rail behind a pass
 element the DC voltage at the element's input pads minus I·R (rails are solved parents first,
@@ -452,6 +465,7 @@ The text above. `kisi.mjs` also accepts `--version`.
 | `--s4p FILE` | `net` | write a pair's single-ended 4-port (Touchstone) |
 | `--tree FILE` | `power`, `thermal` | power tree as JSON instead of the fields ([format](reference.md#other-input-files)) |
 | `--pdn RAIL` | `power` | add Z(f) of this rail |
+| `--pdn-from REF` | `power` | with `--pdn`: the IC taken as the noise source of the filters (default: the nearest regulator) |
 | `--ambient °C` | `thermal` | ambient temperature (default 25) |
 | `--airflow m/s` | `thermal` | forced air flow over the board |
 | `--vertical` | `thermal` | the board stands vertically (natural convection) |

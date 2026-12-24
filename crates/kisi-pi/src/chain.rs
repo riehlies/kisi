@@ -15,7 +15,7 @@ use serde::Serialize;
 /// The pass elements that feed a rail: several where links share its current; empty when a regulator or an input
 /// does (or helps).
 pub fn pass_feeds<'t>(tree: &'t TreeResult, net: &str) -> Vec<&'t ElemFlow> {
-    let on: Vec<&ElemFlow> = tree.elements.iter().filter(|e| e.to == net && !e.off).collect();
+    let on: Vec<&ElemFlow> = tree.elements.iter().filter(|e| e.to == net && !e.off && e.share != Some(0.0)).collect();
     if on.iter().all(|e| e.kind == "pass" && e.from.is_some()) {
         on
     } else {

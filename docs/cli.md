@@ -477,7 +477,8 @@ says which one was analysed. How variants are defined: [reference](reference.md#
 A rail with several sources – USB or battery through diodes or load switches, a buck or an LDO, two supply inputs –
 is fed by one of them, the others are off: no current, no loss, no quiescent current. `--supply VSYS=D1` (over
 `"supply": {"VSYS": "D1"}` in `<board>.kisi.json`) names the element: its id, as in `balance.elements`; the rail in
-the board's spelling or its last part. `D1+D2` lets several feed together. Without a choice the source with the
+the board's spelling or its last part. `D1+D2` lets several feed together, each as far as
+its voltage and resistance allow. Without a choice the source with the
 highest voltage at the rail feeds it (the first of equals), `power` and `thermal` warn and name the alternatives, and `gaps` reports
 `supply-choice`. Run the supply cases one after the other to compare them:
 

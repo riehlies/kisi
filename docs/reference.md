@@ -298,7 +298,8 @@ two rails and equal regulators share its current; different sources – USB or b
 - the key is the rail, in the board's spelling or its last part (`VSYS` for `/Power/VSYS`); the value the id of the
   element that feeds it: the part, `U4A` from `id=`, or `U4.2` for the second entry of a part without ids. A part
   names all its elements on that rail;
-- `"D1+D2"`: these feed together – links and equal regulators share as always, anything else equally (an estimate);
+- `"D1+D2"`: these feed together – links and equal regulators share as always, anything else by voltage and
+  resistance (an estimate): a source below the rail's voltage gives nothing, with a warning;
 - without an entry the source with the highest voltage at the rail feeds it, with a warning and the gap
   `supply-choice`. `--supply` and the card "Supply" in the viewer's Power view win over the file.
 

@@ -159,10 +159,14 @@ fn alternative_sources_are_switched() {
     let r = solve(&s, &[pick("VSYS", "D9"), pick("VX", "D1")]);
     assert!(near(r.p_input, 5.0) && r.warnings.len() == 3, "{:?}", r.warnings);
     assert!(r.warnings[0].contains("no element feeds this rail") && r.warnings[1].contains("D9 does not feed"));
-    // both: equally, the rail at the lower voltage (5 − 0.05, 4 − 0.05), the higher one drops the rest
+    // both: the battery's 4 V is below the rail (4.9 V) and gives nothing – as with D1 alone, and said
     let r = solve(&s, &[pick("VSYS", "D1+D2")]);
-    assert!(near(el(&r, "D1").i_out, 0.5) && el(&r, "D1").share_estimate && near(el(&r, "D2").v_out, 3.95));
-    assert!(near(r.p_input, 4.5) && near(el(&r, "D1").p_loss, 0.525) && near(el(&r, "D2").p_loss, 0.025));
+    let (d1, d2) = (el(&r, "D1"), el(&r, "D2"));
+    assert!(near(d1.i_out, 1.0) && d1.share_estimate && near(d1.v_out, 4.9) && near(d1.p_loss, 0.1));
+    assert!(near(r.p_input, 5.0) && d2.share == Some(0.0) && !d2.off && d2.p_loss == 0.0);
+    assert!(r.warnings.len() == 1 && r.warnings[0].contains("D2 cannot reach this voltage"), "{:?}", r.warnings);
+    let v = setup(&r, "VSYS").unwrap();
+    assert_eq!((v.sources.len(), v.off.as_slice()), (1, ["D2".to_string()].as_slice()));
     assert_eq!((r.supply[0].active.as_str(), r.supply[0].alternatives.len()), ("D1+D2", 3));
     // a load given as a power draws more from the lower voltage
     let s = tree(&regs, &[("VSYS", 2.0, 'W')]);
@@ -214,4 +218,65 @@ fn choice_texts() {
     assert!(["VSYS", "=D1", "VSYS=", ""].iter().all(|t| parse_pick(t).is_err()));
     assert_eq!(pick_text("/Power/VSYS", "D1"), "VSYS=D1");
     assert_eq!(pick_text("/P/USB 5V", "D1"), "'USB 5V=D1'");
+}
+
+/// Unlike sources together: Σ (Vi − V)/Ri = I over the ones above the rail.
+#[test]
+fn unlike_sources_together() {
+    let ok = |src: &[(f64, f64)], i: f64, a: &[f64], v: f64| {
+        let (s, x) = share_by_voltage(src, i);
+        assert!(near(x, v) && s.iter().zip(a).all(|(s, a)| near(s * i, *a)), "{src:?} {i}: {s:?} {x}");
+    };
+    // 5.0 and 4.9 V behind 0.1 Ω: 2 A → 4.85 V, 1.5 and 0.5 A; 1 A → the second just does not conduct
+    ok(&[(5.0, 0.1), (4.9, 0.1)], 2.0, &[1.5, 0.5], 4.85);
+    ok(&[(4.9, 0.1), (5.0, 0.1)], 1.0, &[0.0, 1.0], 4.9);
+    // equal voltages: by conductance
+    ok(&[(5.0, 0.1), (5.0, 0.3)], 2.0, &[1.5, 0.5], 4.85);
+    // a stiff 4.9 V holds the rail, 5.0 V behind 0.1 Ω gives 1 A of 3; above it the stiff one is idle
+    ok(&[(5.0, 0.1), (4.9, 0.0)], 3.0, &[1.0, 2.0], 4.9);
+    ok(&[(5.0, 0.1), (4.9, 0.0)], 0.5, &[0.5, 0.0], 4.95);
+    ok(&[(3.3, 0.0), (3.3, 0.0), (3.2, 0.0)], 2.0, &[1.0, 1.0, 0.0], 3.3);
+    assert_eq!(share_by_voltage(&[(4.0, 0.1), (5.0, 0.1)], 0.0), (vec![0.0, 1.0], 5.0));
+
+    // in a tree: two supplies through a cable (0.4 Ω, 0.2 Ω) and a switch (0.1 Ω), a converter as load
+    let s = tree(
+        &[
+            ("J1", "VBUS@5V input"),
+            ("J2", "VAUX@4.9V input"),
+            ("R1", "VBUS > VB pass r=0.4"),
+            ("R2", "VAUX > VA pass r=0.2"),
+            ("D1", "VB > VSYS pass r=0.1"),
+            ("D2", "VA > VSYS pass r=0.1"),
+            ("U1", "VSYS > +3V3 buck 90%"),
+        ],
+        &[("+3V3", 1.8, 'A'), ("VA", 0.3, 'A')],
+    );
+    let r = solve(&s, &[pick("VSYS", "D1+D2")]);
+    assert!(r.warnings.is_empty(), "{:?}", r.warnings);
+    let (a, b) = (el(&r, "D1"), el(&r, "D2"));
+    // VAUX's branch also feeds 0.3 A at VA: 4.9 − 0.06 V behind 0.3 Ω; I = 6.6 W / V; by bisection
+    let i_at = |v: f64| (5.0 - v) / 0.5 + (4.84 - v) / 0.3;
+    let (mut lo, mut hi) = (3.0, 4.8);
+    for _ in 0..200 {
+        let v = 0.5 * (lo + hi);
+        if i_at(v) > 3.3 * 1.8 / 0.9 / v {
+            lo = v
+        } else {
+            hi = v
+        }
+    }
+    assert!((a.v_out - lo).abs() < 1e-9 && (a.i_out - (5.0 - lo) / 0.5).abs() < 1e-8, "{} {lo}", a.v_out);
+    assert!((b.i_out - (4.84 - lo) / 0.3).abs() < 1e-8 && a.share_note == "by voltage and resistance");
+    // negative rails: the magnitudes
+    let s = tree(
+        &[
+            ("J1", "VN1@-5V input"),
+            ("J2", "VN2@-4.9V input"),
+            ("D1", "VN1 > VN pass r=0.1"),
+            ("D2", "VN2 > VN pass r=0.1"),
+        ],
+        &[("VN", 2.0, 'A')],
+    );
+    let r = solve(&s, &[pick("VN", "D1+D2")]);
+    assert!(near(el(&r, "D1").i_out, 1.5) && near(el(&r, "D1").v_out, -4.85) && r.warnings.is_empty());
 }

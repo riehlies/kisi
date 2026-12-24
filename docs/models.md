@@ -266,7 +266,11 @@ connector.
   and nothing flows upstream through them. The choice is `supply` in kisi.json, `--supply` or the viewer
   ([CLI](cli.md#alternative-sources)); by default the source with the highest voltage at the rail, compared without
   load – what a diode-OR does; the forward voltage of a diode is not modelled (give it an `r=`). `D1+D2` lets named
-  sources feed together: from different rails equally, the common rail at the lowest of their voltages. Loads given
+  sources feed together. Unlike ones share by their voltages and resistances: each gives (V_i − V)/R_i, with the
+  resistance of the links before it, and V is where the currents add up to the rail's; a regulator holds its voltage
+  (R = 0), equal ones share equally. A source below the rail gives nothing and is named: kisi takes every source to
+  block, like a diode – a plain link would feed back. The split is an estimate, since tolerances of a few 10 mV
+  change it. Loads given
   as a power draw their current at the voltage of the source in use. The ground return's 0 V is an input that carries current.
 - **Supply path:** the rails are solved parents first. A rail behind a pass element starts at the DC voltage
   solved at the element's input pads on the rail before it, minus I·R, so chains of pass elements cascade; a

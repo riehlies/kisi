@@ -4,6 +4,8 @@
 //!   resistance equally (an estimate).
 //! * Regulators of one kind from one input rail to one output voltage share it by their rated current, equally
 //!   when one has none (an estimate: the real split follows their output voltages and load lines).
+//! * Several named together (`D1+D2`) that are neither: each feeds what its voltage and resistance let it
+//!   (`share_by_voltage`); one below the rail feeds nothing – it is taken to block, like a diode.
 //! * Different sources – USB or battery, a buck or an LDO, two supply inputs – are alternatives like the assembly
 //!   variants: one of them feeds the rail, the others are off (no current, no loss, no quiescent current). The
 //!   choice comes from `<board>.kisi.json` (`"supply": {"VSYS": "D1"}`), the command line (`--supply VSYS=D1`) or
@@ -59,6 +61,8 @@ pub(crate) struct Feeds {
     /// how the share came about and whether it is an estimate; None for a rail's only source
     pub note: Vec<Option<(String, bool)>>,
     pub rails: Vec<RailSupply>,
+    /// rails that unlike elements feed together: their elements; the tree finds the shares (`share_by_voltage`)
+    pub mixed: Vec<(String, Vec<usize>)>,
     /// the rails' voltages without a load
     pub nominal: HashMap<String, f64>,
 }
@@ -88,6 +92,41 @@ fn feed_voltage(e: &Elem, given: &HashMap<String, f64>, now: &HashMap<String, f6
 fn together(a: &Elem, b: &Elem, given: &HashMap<String, f64>) -> bool {
     let v = |e: &Elem| feed_voltage(e, given, given);
     a.0.kind == b.0.kind && a.0.kind != "input" && a.1 == b.1 && (a.0.kind == "pass" || same(v(a), v(b)))
+}
+
+/// One rail fed by several unlike sources, each an open-circuit voltage `v` (V, magnitude) behind a resistance
+/// `r` (Ω) that only delivers current: the shares of the rail's current `i` (A) and the rail's voltage. The sources
+/// without a resistance hold the rail at the highest of their voltages, equal ones share equally; the others give
+/// (v − rail)/r. Without a current the highest source counts.
+pub(crate) fn share_by_voltage(src: &[(f64, f64)], i: f64) -> (Vec<f64>, f64) {
+    let top = src.iter().fold(0.0, |a: f64, s| a.max(s.0));
+    let stiff = src.iter().filter(|s| s.1 <= 0.0).fold(0.0, |a: f64, s| a.max(s.0));
+    let first = |v: f64| src.iter().position(|s| same(s.0, v)).unwrap_or(0);
+    if i <= 0.0 || top <= 0.0 {
+        let k = first(top);
+        return ((0..src.len()).map(|j| if j == k { 1.0 } else { 0.0 }).collect(), top);
+    }
+    // the rail without the stiff sources: from the highest source down, as many as conduct there
+    let mut soft: Vec<(f64, f64)> = src.iter().copied().filter(|s| s.1 > 0.0 && s.0 > 0.0).collect();
+    soft.sort_by(|a, b| b.0.total_cmp(&a.0));
+    let (mut g, mut gv, mut v) = (0.0, 0.0, f64::NEG_INFINITY);
+    for s in &soft {
+        if s.0 <= v {
+            break;
+        }
+        g += 1.0 / s.1;
+        gv += s.0 / s.1;
+        v = (gv - i) / g;
+    }
+    let v = if stiff > 0.0 { v.max(stiff) } else { v };
+    let mut a: Vec<f64> = src.iter().map(|s| if s.1 > 0.0 { ((s.0 - v) / s.1).max(0.0) } else { 0.0 }).collect();
+    let rest = (i - a.iter().sum::<f64>()).max(0.0);
+    let hold: Vec<usize> = (0..src.len()).filter(|&j| src[j].1 <= 0.0 && stiff > 0.0 && same(src[j].0, v)).collect();
+    for &j in &hold {
+        a[j] = rest / hold.len() as f64;
+    }
+    let sum: f64 = a.iter().sum();
+    (a.iter().map(|x| x / sum).collect(), v)
 }
 
 /// The shares of the elements that feed one rail together, and how they came about (with "an estimate" or not).
@@ -124,8 +163,9 @@ fn shares(elems: &[Elem], set: &[usize], given: &HashMap<String, f64>) -> (Vec<f
 }
 
 /// The rails' voltages without a load, from the ones given and the feeding elements: a pass element carries its
-/// input's voltage on; where several feed together the lowest counts.
-fn nominal(elems: &[Elem], off: &[bool], given: &HashMap<String, f64>) -> HashMap<String, f64> {
+/// input's voltage on; where several feed together the lowest counts, of the unlike ones on the rails `mixed` the
+/// highest.
+fn nominal(elems: &[Elem], off: &[bool], given: &HashMap<String, f64>, mixed: &[&str]) -> HashMap<String, f64> {
     let mut v = given.clone();
     for _ in 0..elems.len() + 1 {
         let mut next = v.clone();
@@ -133,7 +173,7 @@ fn nominal(elems: &[Elem], off: &[bool], given: &HashMap<String, f64>) -> HashMa
         for (e, _) in elems.iter().zip(off).filter(|(_, off)| !**off) {
             let x = feed_voltage(e, given, &v);
             let l = low.entry(e.2.as_str()).or_insert(x);
-            if x.abs() < l.abs() {
+            if (x.abs() < l.abs()) != mixed.contains(&e.2.as_str()) {
                 *l = x;
             }
         }
@@ -226,7 +266,10 @@ pub(crate) fn resolve(
         }
     }
     // the highest voltage depends on the rails before it: a few rounds
-    let mut v = nominal(elems, &off, given);
+    let like = |s: &[usize]| s[1..].iter().all(|&i| together(&elems[s[0]], &elems[i], given));
+    let mixed: Vec<&str> =
+        alts.iter().filter(|a| a.picked.as_ref().is_some_and(|p| !like(&p.1))).map(|a| a.rail).collect();
+    let mut v = nominal(elems, &off, given, &mixed);
     for _ in 0..alts.len() + 1 {
         let mut changed = false;
         for a in alts.iter_mut().filter(|a| a.picked.is_none()) {
@@ -241,12 +284,16 @@ pub(crate) fn resolve(
         if !changed {
             break;
         }
-        v = nominal(elems, &off, given);
+        v = nominal(elems, &off, given, &mixed);
     }
     let mut f = Feeds { share: vec![1.0; elems.len()], note: vec![None; elems.len()], ..Default::default() };
-    for (_, all) in &rails {
+    for (rail, all) in &rails {
         let on: Vec<usize> = all.iter().copied().filter(|&i| !off[i]).collect();
-        let (s, note) = shares(elems, &on, given);
+        let (s, mut note) = shares(elems, &on, given);
+        if mixed.contains(rail) {
+            note = Some(("by voltage and resistance".into(), true));
+            f.mixed.push((rail.to_string(), on.clone()));
+        }
         for (&i, s) in on.iter().zip(s) {
             f.share[i] = s;
             f.note[i] = note.clone();
@@ -270,7 +317,13 @@ pub(crate) fn resolve(
                     kind: e.0.kind.clone(),
                     part: e.0.part.clone(),
                     from: e.1.clone(),
-                    voltage: feed_voltage(e, given, &v),
+                    voltage: g.iter().map(|&i| feed_voltage(&elems[i], given, &v)).fold(0.0, |a: f64, x| {
+                        if x.abs() > a.abs() {
+                            x
+                        } else {
+                            a
+                        }
+                    }),
                 }
             })
             .collect();

@@ -149,7 +149,7 @@ pub struct ElemFlow {
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub off: bool,
     /// its share of the rail's current where several elements feed it together, how it came about ("by
-    /// conductance", "by rated current", "equally") and whether it is an estimate
+    /// conductance", "by rated current", "by voltage and resistance", "equally") and whether it is an estimate
     #[serde(skip_serializing_if = "Option::is_none")]
     pub share: Option<f64>,
     #[serde(skip_serializing_if = "String::is_empty")]
@@ -673,7 +673,9 @@ pub fn solve_tree_with(spec: &TreeSpec, board: Option<&Board>, picks: &[SupplyPi
     // which elements feed each rail and share its current; alternative sources: one feeds, the others are off
     let picks: Vec<SupplyPick> =
         picks.iter().map(|p| SupplyPick { rail: canon(board, &p.rail), ..p.clone() }).collect();
-    let feeds = crate::supply::resolve(&elems, &given, &picks, &mut warnings);
+    let mut feeds = crate::supply::resolve(&elems, &given, &picks, &mut warnings);
+    let mixed = std::mem::take(&mut feeds.mixed);
+    let mut share = std::mem::take(&mut feeds.share);
     // voltages: a regulator sets its output; a pass element's output rail takes its input's voltage minus I·R
     // (with the currents, below) – a voltage given for it (name, `@V`) only stands when its input has none
     let mut volt = feeds.nominal.clone();
@@ -699,12 +701,15 @@ pub fn solve_tree_with(spec: &TreeSpec, board: Option<&Board>, picks: &[SupplyPi
         }
     }
     let pass_rails: Vec<(&String, &Vec<usize>)> = {
-        let mut v: Vec<_> = fed.iter().filter(|(_, f)| f.iter().any(|&i| elems[i].0.kind == "pass")).collect();
+        let mut v: Vec<_> = fed
+            .iter()
+            .filter(|(n, f)| f.iter().any(|&i| elems[i].0.kind == "pass") && !mixed.iter().any(|m| m.0 == **n))
+            .collect();
         v.sort();
         v
     };
     // pass outputs from their inputs at the rails' currents `cur`; the largest change (V)
-    let propagate = |volt: &mut HashMap<String, f64>, cur: &HashMap<String, f64>| -> f64 {
+    let propagate = |volt: &mut HashMap<String, f64>, cur: &HashMap<String, f64>, share: &[f64]| -> f64 {
         let mut dmax: f64 = 0.0;
         for _ in 0..pass_rails.len() + 1 {
             let mut changed = false;
@@ -717,7 +722,7 @@ pub fn solve_tree_with(spec: &TreeSpec, board: Option<&Board>, picks: &[SupplyPi
                     let x = match from.as_ref().filter(|_| e.kind == "pass") {
                         Some(n) => match volt.get(n).copied().filter(|v| *v != 0.0) {
                             // the magnitude drops (negative rails too)
-                            Some(vin) => vin - vin.signum() * i_rail * feeds.share[i] * e.r,
+                            Some(vin) => vin - vin.signum() * i_rail * share[i] * e.r,
                             None => continue,
                         },
                         None => e.v_out.or(given.get(*to).copied()).unwrap_or(0.0),
@@ -737,6 +742,57 @@ pub fn solve_tree_with(spec: &TreeSpec, board: Option<&Board>, picks: &[SupplyPi
             if !changed {
                 break;
             }
+        }
+        dmax
+    };
+
+    // the resistance of the links before a rail: what its voltage falls by per ampere more
+    let r_before = |net: &str, share: &[f64]| -> f64 {
+        let (mut r, mut n) = (0.0, net.to_string());
+        for _ in 0..elems.len() {
+            let Some(f) = fed.get(&n).filter(|f| !mixed.iter().any(|m| m.0 == n) && elems[f[0]].0.kind == "pass")
+            else {
+                break;
+            };
+            r += share[f[0]] * elems[f[0]].0.r;
+            n = elems[f[0]].1.clone().unwrap_or_default();
+        }
+        r
+    };
+    // rails that unlike sources feed together: the shares and the voltage at the current; the largest change
+    let settle = |volt: &mut HashMap<String, f64>, cur: &HashMap<String, f64>, share: &mut [f64]| -> f64 {
+        let mut dmax: f64 = 0.0;
+        for (to, on) in &mixed {
+            let i_rail = cur.get(to).copied().unwrap_or(0.0);
+            let v_now = |volt: &HashMap<String, f64>, i: usize| -> f64 {
+                let (e, from, _) = &elems[i];
+                match from.as_ref().filter(|_| e.kind == "pass") {
+                    Some(n) => volt.get(n).copied().unwrap_or(0.0),
+                    None => e.v_out.or(given.get(to).copied()).unwrap_or(0.0),
+                }
+            };
+            let sign = on.iter().map(|&i| v_now(volt, i)).find(|v| *v != 0.0).map_or(1.0, f64::signum);
+            // open-circuit voltage and resistance of every source, the links before it included
+            let src: Vec<(f64, f64)> = on
+                .iter()
+                .map(|&i| {
+                    let (e, from, _) = &elems[i];
+                    let v = (sign * v_now(volt, i)).max(0.0);
+                    match from.as_ref().filter(|_| e.kind == "pass" && v > 0.0) {
+                        Some(n) => {
+                            let r = r_before(n, share);
+                            (v + r * share[i] * i_rail, r + e.r)
+                        }
+                        None => (v, 0.0),
+                    }
+                })
+                .collect();
+            let (s, v) = crate::supply::share_by_voltage(&src, i_rail);
+            for (&i, x) in on.iter().zip(&s) {
+                dmax = dmax.max((share[i] - x).abs());
+                share[i] = *x;
+            }
+            dmax = dmax.max(volt.insert(to.clone(), sign * v).map_or(f64::INFINITY, |o| (o - sign * v).abs()));
         }
         dmax
     };
@@ -843,21 +899,11 @@ pub fn solve_tree_with(spec: &TreeSpec, board: Option<&Board>, picks: &[SupplyPi
         memo.clear();
         elem_in.clear();
         for n in &nets {
-            rail_current(
-                n,
-                &elems,
-                &children,
-                &feeds.share,
-                &direct,
-                &volt,
-                &i_in_of,
-                &mut memo,
-                &mut stack,
-                &mut elem_in,
-            )
-            .map_err(looped)?;
+            rail_current(n, &elems, &children, &share, &direct, &volt, &i_in_of, &mut memo, &mut stack, &mut elem_in)
+                .map_err(looped)?;
         }
-        if propagate(&mut volt, &memo) < 1e-12 {
+        let d = propagate(&mut volt, &memo, &share);
+        if d.max(settle(&mut volt, &memo, &mut share)) < 1e-12 {
             converged = true;
             break;
         }
@@ -867,10 +913,20 @@ pub fn solve_tree_with(spec: &TreeSpec, board: Option<&Board>, picks: &[SupplyPi
             "the power tree does not converge: a converter behind a pass element draws more than its rail can deliver through the pass resistance – currents and voltages are not valid".into(),
         );
     }
+    for (to, on) in &mixed {
+        let idle: Vec<String> = on.iter().filter(|&&i| share[i] == 0.0).map(|&i| elem_id(&elems[i].0)).collect();
+        if !idle.is_empty() && memo.get(to).is_some_and(|i| *i > 0.0) {
+            warnings.push(format!(
+                "{to} ({:.4} V): {} cannot reach this voltage and gives no current – kisi takes it to block (a diode, an ideal diode); a plain link or a synchronous converter would feed back",
+                volt.get(to).copied().unwrap_or(0.0),
+                idle.join(", ")
+            ));
+        }
+    }
     for (i, (e, from, to)) in elems.iter().enumerate().filter(|(i, x)| x.0.kind == "pass" && !feeds.off[*i]) {
         let (Some(&g), Some(f)) = (given.get(to), from.as_ref()) else { continue };
         // the voltage given for a rail with alternative sources may be the other one's
-        if g == 0.0 || feeds.share[i] == 0.0 || feeds.rails.iter().any(|r| r.rail == *to) {
+        if g == 0.0 || share[i] == 0.0 || feeds.rails.iter().any(|r| r.rail == *to) {
             continue;
         }
         let vin = volt.get(f).copied().filter(|v| *v != 0.0).unwrap_or(g);
@@ -894,7 +950,7 @@ pub fn solve_tree_with(spec: &TreeSpec, board: Option<&Board>, picks: &[SupplyPi
     for (i, (e, from, to)) in elems.iter().enumerate() {
         let v_out = v_of(to)?;
         let off = feeds.off[i];
-        let i_out = feeds.share[i] * memo.get(to).copied().unwrap_or(0.0);
+        let i_out = share[i] * memo.get(to).copied().unwrap_or(0.0);
         let (v_in, i_in) = match from {
             Some(f) if off => (v_of(f)?, 0.0),
             Some(f) => (
@@ -939,7 +995,7 @@ pub fn solve_tree_with(spec: &TreeSpec, board: Option<&Board>, picks: &[SupplyPi
             imax: e.imax,
             overload,
             off,
-            share: feeds.note[i].as_ref().map(|_| feeds.share[i]),
+            share: feeds.note[i].as_ref().map(|_| share[i]),
             share_note: feeds.note[i].as_ref().map(|n| n.0.clone()).unwrap_or_default(),
             share_estimate: feeds.note[i].as_ref().is_some_and(|n| n.1),
             r: if e.kind == "pass" { e.r } else { 0.0 },
@@ -1056,8 +1112,10 @@ pub fn solve_tree_with(spec: &TreeSpec, board: Option<&Board>, picks: &[SupplyPi
     let mut setups: Vec<RailSetup> = Vec::new();
     for n in &nets {
         let Some(f) = fed.get(n) else { continue };
+        // one that gives no current (below the rail) is no source of the rail
         let sources = f
             .iter()
+            .filter(|&&i| share[i] > 0.0)
             .map(|&i| {
                 let e = &elems[i].0;
                 let refdes = e.out_ref.clone().unwrap_or_else(|| e.refdes.clone());
@@ -1106,7 +1164,7 @@ pub fn solve_tree_with(spec: &TreeSpec, board: Option<&Board>, picks: &[SupplyPi
             voltage: volt.get(n).copied().unwrap_or(0.0),
             sources,
             off: (0..elems.len())
-                .filter(|&i| feeds.off[i] && elems[i].2 == *n)
+                .filter(|&i| (feeds.off[i] || share[i] == 0.0) && elems[i].2 == *n)
                 .map(|i| elems[i].0.refdes.clone())
                 .collect(),
             loads: ls,

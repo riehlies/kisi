@@ -378,7 +378,8 @@ models it – for circuit and RF simulators:
   top frequency and is not meant for use above it (the cells' lumped losses reflect coherently from about 1.5 × the
   top frequency). The simulators' own line elements (`T`, LTRA) and vector-fitted line models were studied and not
   used: [research/vector-fitting.md](research/vector-fitting.md).
-- **Test benches** for ngspice, Xyce and LTspice (PRBS7 between the profile's linear transmitter and receiver, the
+- **Test benches** for ngspice, Xyce and LTspice (PRBS7 between the profile's linear transmitter and receiver, ± half the
+  profile's peak-to-peak swing at the receiver, the
   LTspice one with `.meas` results) and S-parameter decks; the netlist is shared, only the decks differ (the
   simulators call analyses differently; LTspice adds a series resistance (1 mΩ) and an implicit parallel damping
   to inductors by default, so the LTspice library sets `Rser=0 Rpar=1e30` on every inductor to match ngspice and

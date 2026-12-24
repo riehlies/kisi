@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "about": "Interface profiles for the channel check. Values per line (differential channels are computed in the odd mode: r = half the differential resistance). Source 'kind': spec = from the standard or a source close to it, guideline = vendor layout guideline, kisi = kisi's own guide value without a standard behind it. Traffic-light limits: eye_h_* as a fraction of the transmit swing, eye_w_min_ui in UI, skew_ps intra-pair skew (null = 5 % UI), rl_min_db up to 1.5 × Nyquist, stub_factor = via stub resonance must lie above stub_factor × Nyquist, il_board_db = loss of the board section at Nyquist (null = no limit). This file can be extended without code changes. Order = priority of the automatic assignment (net name before class name, first matching profile); a profile with 'context' rules takes part only when one of them also matches the full net name (with its sheet path) or the class name, e.g. 'DDR3'. Pin capacitances and driver resistances are typical estimates; replace them with the part's IBIS data.",
+  "about": "Interface profiles for the channel check. Values per line (differential channels are computed in the odd mode: r = half the differential resistance). Source 'kind': spec = from the standard or a source close to it, guideline = vendor layout guideline, kisi = kisi's own guide value without a standard behind it. Traffic-light limits: eye_h_* as a fraction of the transmit swing, eye_w_min_ui in UI, skew_ps intra-pair skew (null = 5 % UI), rl_min_db up to 1.5 × Nyquist, stub_factor = via stub resonance must lie above stub_factor × Nyquist, il_board_db = loss of the board section at Nyquist (null = no limit). This file can be extended without code changes. Order = priority of the automatic assignment (net name before class name, first matching profile); a profile with 'context' rules takes part only when one of them also matches the full net name (with its sheet path) or the class name, e.g. 'DDR3'. tx.swing_mv is the peak-to-peak swing at the receiver's termination (open circuit for a high-impedance receiver): of a pair the differential peak-to-peak voltage (twice the usual |VOD|), of a single-ended line high minus low; the test benches and PyBERT drive +/- half of it. Pin capacitances and driver resistances are typical estimates; replace them with the part's IBIS data.",
   "defaults": {
     "limits": {
       "eye_h_red": 0.4,
@@ -28,7 +28,7 @@
       "z": 100,
       "z_tol_pct": 10,
       "tx": {
-        "swing_mv": 750,
+        "swing_mv": 1500,
         "r": 50,
         "c_pf": 1.0,
         "l_nh": 0,
@@ -48,6 +48,11 @@
           "kind": "guideline",
           "text": "Reference clock 100 Ω differential (TI SNLA426). HCSL: 50 Ω termination to ground at the transmitter, receiver high impedance.",
           "url": "https://www.ti.com/lit/pdf/snla426"
+        },
+        {
+          "kind": "guideline",
+          "text": "Swing: Renesas AN-891, HCSL levels (low-power HCSL) 0 to 800 mV per line; here 0 to 750 mV, 1500 mV differential peak to peak.",
+          "url": "https://www.mouser.lt/pdfDocs/REN_AN-891_APN_20231205.pdf"
         }
       ]
     },
@@ -77,6 +82,11 @@
           "kind": "guideline",
           "text": "PCIe allows 70–100 Ω differential; 100 Ω is common for Gen1/2.",
           "url": "https://www.ti.com/lit/pdf/snla426"
+        },
+        {
+          "kind": "guideline",
+          "text": "Swing: PCI Express System Architecture (MindShare), table 12-1: VTX-DIFFp-p 800 to 1200 mV; the middle.",
+          "url": "https://www.oreilly.com/library/view/pci-express-system/0321156307/0321156307_ch12lev1sec7.html"
         }
       ]
     },
@@ -106,6 +116,11 @@
           "kind": "guideline",
           "text": "PCIe allows 70–100 Ω differential.",
           "url": "https://www.ti.com/lit/pdf/snla426"
+        },
+        {
+          "kind": "guideline",
+          "text": "Swing: PCI Express System Architecture (MindShare), table 12-1: VTX-DIFFp-p 800 to 1200 mV; the middle.",
+          "url": "https://www.oreilly.com/library/view/pci-express-system/0321156307/0321156307_ch12lev1sec7.html"
         }
       ]
     },
@@ -140,6 +155,11 @@
           "kind": "guideline",
           "text": "Total channel about −20 to −22 dB at 4 GHz; from Gen3 on, transmitter (FFE) and receiver (CTLE/DFE) equalise, so the eye without equalisation is pessimistic for long channels.",
           "url": "https://www.nextpcb.com/blog/pcie-gen5-pcb-design-guidelines-impedance-loss-budget-via"
+        },
+        {
+          "kind": "guideline",
+          "text": "Swing: the range of 2.5 GT/s, VTX-DIFFp-p 800 to 1200 mV (PCI Express System Architecture, table 12-1); the middle. The behavioral transmitter of channel tolerancing has 804 mV (help text of js_2d_fields).",
+          "url": "https://www.oreilly.com/library/view/pci-express-system/0321156307/0321156307_ch12lev1sec7.html"
         }
       ]
     },
@@ -187,6 +207,11 @@
           "kind": "guideline",
           "text": "TI SNLA426: PCIe allows 70–100 Ω, add-in cards require 85 Ω; vias, capacitor pads and connectors excluded.",
           "url": "https://www.ti.com/lit/pdf/snla426"
+        },
+        {
+          "kind": "guideline",
+          "text": "Swing: the range of 2.5 GT/s, VTX-DIFFp-p 800 to 1200 mV (PCI Express System Architecture, table 12-1); the middle. The behavioral transmitter of channel tolerancing has 804 mV (help text of js_2d_fields).",
+          "url": "https://www.oreilly.com/library/view/pci-express-system/0321156307/0321156307_ch12lev1sec7.html"
         }
       ]
     },
@@ -224,6 +249,11 @@
           "kind": "guideline",
           "text": "85 Ω ±10 %, intra-pair skew < 1.5 ps per section or < 5 ps over the whole channel (secondary source, check against the PCI-SIG specification).",
           "url": "https://www.nextpcb.com/blog/pcie-gen5-pcb-design-guidelines-impedance-loss-budget-via"
+        },
+        {
+          "kind": "guideline",
+          "text": "Swing: the range of 2.5 GT/s, VTX-DIFFp-p 800 to 1200 mV (PCI Express System Architecture, table 12-1); the middle. The behavioral transmitter of channel tolerancing has 804 mV (help text of js_2d_fields).",
+          "url": "https://www.oreilly.com/library/view/pci-express-system/0321156307/0321156307_ch12lev1sec7.html"
         }
       ]
     },
@@ -236,7 +266,7 @@
       "z": 90,
       "z_tol_pct": 15,
       "tx": {
-        "swing_mv": 400,
+        "swing_mv": 800,
         "r": 45,
         "c_pf": 1.5,
         "l_nh": 0,
@@ -256,7 +286,12 @@
       "sources": [
         {
           "kind": "spec",
-          "text": "USB 2.0 HS: 90 Ω ±15 % differential, 45 Ω termination per line at both ends, 400 mV swing."
+          "text": "USB 2.0 HS: 90 Ω ±15 % differential, 45 Ω termination per line at both ends, 400 mV per line."
+        },
+        {
+          "kind": "datasheet",
+          "text": "Swing: TI TUSB2E22, high-speed output high 360 to 440 mV per line into 45 Ω, low 0 mV: ±400 mV differential, 800 mV peak to peak.",
+          "url": "https://ti.com/document-viewer/TUSB2E22/datasheet/GUID-A8316C61-4101-4FD2-A7A5-77F771C81C99"
         }
       ]
     },
@@ -290,6 +325,11 @@
         {
           "kind": "guideline",
           "text": "Typically 90 Ω ±10 % differential; coupling capacitors in the TX path (75–265 nF, receiver detection)."
+        },
+        {
+          "kind": "datasheet",
+          "text": "Swing: TI TUSB522P, transmitter differential voltage swing V(TX-DIFF-PP) 0.8 to 1.2 V; the middle.",
+          "url": "https://ti.com/document-viewer/lit/html/SLLSEV9E/GUID-92C87B57-C563-4C6E-9EBC-A28E1DD4048F"
         }
       ]
     },
@@ -323,6 +363,11 @@
           "kind": "guideline",
           "text": "congatec AN37: 85 Ω ±10 %, length matching max. 5 mil, carrier board loss max. 3.5 dB at 5 GHz (trace only), via stub < 10 mil.",
           "url": "https://www.congatec.com/fileadmin/user_upload/Documents/Application_Notes/AN37_USB3_Gen2_Design_Considerations.pdf"
+        },
+        {
+          "kind": "datasheet",
+          "text": "Swing: TI TUSB522P, transmitter differential voltage swing V(TX-DIFF-PP) 0.8 to 1.2 V; the middle.",
+          "url": "https://ti.com/document-viewer/lit/html/SLLSEV9E/GUID-92C87B57-C563-4C6E-9EBC-A28E1DD4048F"
         }
       ]
     },
@@ -335,7 +380,7 @@
       "z": 100,
       "z_tol_pct": 10,
       "tx": {
-        "swing_mv": 750,
+        "swing_mv": 1800,
         "r": 40,
         "c_pf": 2.0,
         "l_nh": 0,
@@ -365,6 +410,11 @@
           "kind": "guideline",
           "text": "Intel External Memory Interface Handbook (single-rank DDR3): DQ/DQS/DM 40 Ω driver, 60 Ω ODT; address/command 39 Ω on-board termination; CK 36 Ω per arm (72 Ω differential). Pin capacitances and edge rates here are typical estimates (DDR3 parts: CIO about 1.4–2.3 pF).",
           "url": "https://www.intel.com/content/www/us/en/docs/programmable/683385/17-0/terminations-for-single-rank-ddr3-sdram.html"
+        },
+        {
+          "kind": "guideline",
+          "text": "Swing: VDDQ 1.5 V (Microchip) divided by the driver's 40 Ω and the 60 Ω termination: 900 mV between low and high per line, 1800 mV differential peak to peak.",
+          "url": "https://onlinedocs.microchip.com/oxy/GUID-A4E7650B-AAE4-440A-A626-D12A92072872-en-US-2/GUID-F18C1993-98F5-4A04-9AB3-F9902C63B554.html"
         }
       ]
     },
@@ -377,7 +427,7 @@
       "z": 50,
       "z_tol_pct": 10,
       "tx": {
-        "swing_mv": 750,
+        "swing_mv": 800,
         "r": 34,
         "c_pf": 2.0,
         "l_nh": 0,
@@ -417,6 +467,11 @@
         {
           "kind": "guideline",
           "text": "Address/command run at the clock rate (half the data rate) through all devices in a fly-by chain to a termination at the far end; kisi checks one device-to-device section at a time, the chain's loads are not modelled."
+        },
+        {
+          "kind": "guideline",
+          "text": "Swing: VDDQ 1.5 V (Microchip) divided by the driver's 34 Ω and the 39 Ω termination: 801 mV between low and high.",
+          "url": "https://onlinedocs.microchip.com/oxy/GUID-A4E7650B-AAE4-440A-A626-D12A92072872-en-US-2/GUID-F18C1993-98F5-4A04-9AB3-F9902C63B554.html"
         }
       ]
     },
@@ -429,7 +484,7 @@
       "z": 50,
       "z_tol_pct": 10,
       "tx": {
-        "swing_mv": 750,
+        "swing_mv": 900,
         "r": 40,
         "c_pf": 2.0,
         "l_nh": 0,
@@ -460,6 +515,11 @@
           "kind": "guideline",
           "text": "Intel External Memory Interface Handbook (single-rank DDR3): DQ/DQS/DM 40 Ω driver, 60 Ω ODT; address/command 39 Ω on-board termination; CK 36 Ω per arm (72 Ω differential). Pin capacitances and edge rates here are typical estimates (DDR3 parts: CIO about 1.4–2.3 pF).",
           "url": "https://www.intel.com/content/www/us/en/docs/programmable/683385/17-0/terminations-for-single-rank-ddr3-sdram.html"
+        },
+        {
+          "kind": "guideline",
+          "text": "Swing: VDDQ 1.5 V (Microchip) divided by the driver's 40 Ω and the 60 Ω termination: 900 mV between low and high.",
+          "url": "https://onlinedocs.microchip.com/oxy/GUID-A4E7650B-AAE4-440A-A626-D12A92072872-en-US-2/GUID-F18C1993-98F5-4A04-9AB3-F9902C63B554.html"
         }
       ]
     },
@@ -472,7 +532,7 @@
       "z": 80,
       "z_tol_pct": 10,
       "tx": {
-        "swing_mv": 600,
+        "swing_mv": 1400,
         "r": 34,
         "c_pf": 1.2,
         "l_nh": 0,
@@ -493,6 +553,11 @@
         {
           "kind": "guideline",
           "text": "Vendor guidelines: 80–100 Ω differential for DQS and CK."
+        },
+        {
+          "kind": "guideline",
+          "text": "Swing: VDDQ 1.2 V (Microchip) divided by the driver's 34 Ω and the 48 Ω termination: 702 mV between low and high per line, 1405 mV differential peak to peak.",
+          "url": "https://onlinedocs.microchip.com/oxy/GUID-A4E7650B-AAE4-440A-A626-D12A92072872-en-US-2/GUID-F18C1993-98F5-4A04-9AB3-F9902C63B554.html"
         }
       ]
     },
@@ -505,7 +570,7 @@
       "z": 40,
       "z_tol_pct": 10,
       "tx": {
-        "swing_mv": 600,
+        "swing_mv": 640,
         "r": 34,
         "c_pf": 1.2,
         "l_nh": 0,
@@ -544,6 +609,11 @@
           "kind": "guideline",
           "text": "AMD UG863 (Versal), DDR4 signals: address/command/control (A, RAS_N/A16, CAS_N/A15, WE_N/A14, BA, BG, ACT_N, CKE, CS_N, ODT, PAR) fly-by with 39 Ω to VTT at the far end.",
           "url": "https://docs.amd.com/r/en-US/ug863-versal-pcb-design/Signals-and-Connections-for-DDR4-Interfaces"
+        },
+        {
+          "kind": "guideline",
+          "text": "Swing: VDDQ 1.2 V (Microchip) divided by the driver's 34 Ω and the 39 Ω termination: 641 mV between low and high.",
+          "url": "https://onlinedocs.microchip.com/oxy/GUID-A4E7650B-AAE4-440A-A626-D12A92072872-en-US-2/GUID-F18C1993-98F5-4A04-9AB3-F9902C63B554.html"
         }
       ]
     },
@@ -556,7 +626,7 @@
       "z": 40,
       "z_tol_pct": 10,
       "tx": {
-        "swing_mv": 600,
+        "swing_mv": 700,
         "r": 34,
         "c_pf": 1.2,
         "l_nh": 0,
@@ -579,6 +649,11 @@
         {
           "kind": "guideline",
           "text": "JEDEC does not specify a PCB impedance; vendor guidelines give 40–50 Ω single-ended. Driver RON 34 Ω, ODT RTT 48 Ω (POD to VDDQ, modelled here as an AC equivalent)."
+        },
+        {
+          "kind": "guideline",
+          "text": "Swing: VDDQ 1.2 V (Microchip) divided by the driver's 34 Ω and the 48 Ω termination: 702 mV between low and high.",
+          "url": "https://onlinedocs.microchip.com/oxy/GUID-A4E7650B-AAE4-440A-A626-D12A92072872-en-US-2/GUID-F18C1993-98F5-4A04-9AB3-F9902C63B554.html"
         }
       ]
     },
@@ -591,7 +666,7 @@
       "z": 40,
       "z_tol_pct": 10,
       "tx": {
-        "swing_mv": 500,
+        "swing_mv": 600,
         "r": 34,
         "c_pf": 0.8,
         "l_nh": 0,
@@ -610,6 +685,11 @@
           "kind": "guideline",
           "text": "AMD UG863 (Versal): DQ and CAC 40 Ω ±10 %, DQS/CK 75 Ω ±10 %; data max. 5000 mil (component) or 4000 mil (DIMM).",
           "url": "https://docs.amd.com/r/en-US/ug863-versal-pcb-design/Physical-Design-Rules-for-DDR5-Signals"
+        },
+        {
+          "kind": "guideline",
+          "text": "Swing: VDDQ 1.1 V (Kingston) divided by the driver's 34 Ω and the 40 Ω termination: 595 mV between low and high.",
+          "url": "https://kingston.com/en/memory/ddr5-overview"
         }
       ]
     },
@@ -622,7 +702,7 @@
       "z": 75,
       "z_tol_pct": 10,
       "tx": {
-        "swing_mv": 500,
+        "swing_mv": 1200,
         "r": 34,
         "c_pf": 0.8,
         "l_nh": 0,
@@ -639,6 +719,11 @@
           "kind": "guideline",
           "text": "AMD UG863: DQS/CK 75 Ω ±10 % differential.",
           "url": "https://docs.amd.com/r/en-US/ug863-versal-pcb-design/Physical-Design-Rules-for-DDR5-Signals"
+        },
+        {
+          "kind": "guideline",
+          "text": "Swing: VDDQ 1.1 V (Kingston) divided by the driver's 34 Ω and the 40 Ω termination: 595 mV between low and high per line, 1189 mV differential peak to peak.",
+          "url": "https://kingston.com/en/memory/ddr5-overview"
         }
       ]
     },
@@ -674,6 +759,10 @@
         {
           "kind": "guideline",
           "text": "Single-ended lines 50 Ω, receiver high impedance; without a series resistor at the driver (typ. 22–33 Ω) overshoot occurs. Driver resistance estimated here."
+        },
+        {
+          "kind": "kisi",
+          "text": "Swing: a 2.5 V supply, rail to rail at the open receiver."
         }
       ]
     },
@@ -705,6 +794,11 @@
         {
           "kind": "guideline",
           "text": "100 Ω differential, CML/LVDS-like, AC coupling is common."
+        },
+        {
+          "kind": "datasheet",
+          "text": "Swing: TI DP83867, SGMII output differential voltage 300 to 800 mV; an LVDS-like ±350 mV here.",
+          "url": "https://www.ti.com/document-viewer/lit/html/SNLS504F/GUID-41AF28BA-32E9-4F92-8848-5C8FBB32DD02"
         }
       ]
     },
@@ -717,7 +811,7 @@
       "z": 100,
       "z_tol_pct": 10,
       "tx": {
-        "swing_mv": 2000,
+        "swing_mv": 1490,
         "r": 50,
         "c_pf": 2.0,
         "l_nh": 0,
@@ -737,6 +831,11 @@
         {
           "kind": "spec",
           "text": "MDI 100 Ω differential. 1000BASE-T is PAM5 at 125 MBd through transformers – the NRZ eye is only a rough plausibility check here."
+        },
+        {
+          "kind": "datasheet",
+          "text": "Swing: TI DP83867, MDI output voltage of 1000BASE-T 0.745 V peak differential.",
+          "url": "https://www.ti.com/document-viewer/lit/html/SNLS504F/GUID-41AF28BA-32E9-4F92-8848-5C8FBB32DD02"
         }
       ]
     },
@@ -768,6 +867,11 @@
         {
           "kind": "spec",
           "text": "TMDS 100 Ω ±10 % differential; transmitter as a current source, receiver 50 Ω per line to AVcc."
+        },
+        {
+          "kind": "datasheet",
+          "text": "Swing: TI SN65DP159, TMDS differential output voltage VOD(PP) 800 to 1200 mV; the lower end.",
+          "url": "https://ti.com/document-viewer/lit/html/SLLSEJ2G/hdmi-and-dvi-tmds-output-electrical-characteristics-sllsej27566"
         }
       ]
     },
@@ -780,7 +884,7 @@
       "z": 100,
       "z_tol_pct": 10,
       "tx": {
-        "swing_mv": 350,
+        "swing_mv": 700,
         "r": 5000,
         "c_pf": 2.0,
         "l_nh": 0,
@@ -801,7 +905,7 @@
       "sources": [
         {
           "kind": "spec",
-          "text": "TIA/EIA-644: 100 Ω differential, current-source driver (3.5 mA), 100 Ω termination at the receiver, 350 mV swing."
+          "text": "TIA/EIA-644: 100 Ω differential, current-source driver (3.5 mA), 100 Ω termination at the receiver, ±350 mV: 700 mV peak to peak."
         }
       ]
     },
@@ -814,7 +918,7 @@
       "z": 100,
       "z_tol_pct": 10,
       "tx": {
-        "swing_mv": 200,
+        "swing_mv": 400,
         "r": 50,
         "c_pf": 1.0,
         "l_nh": 0,
@@ -834,6 +938,11 @@
         {
           "kind": "guideline",
           "text": "D-PHY HS mode: 100 Ω differential, 100 Ω termination at the receiver."
+        },
+        {
+          "kind": "guideline",
+          "text": "Swing: Intel AN 754, |VOD| of the high-speed transmitter 140 / 200 / 270 mV (min / typ / max): ±200 mV, 400 mV peak to peak.",
+          "url": "https://intel.com/content/www/us/en/docs/programmable/683092/current/mipi-d-phy-specifications-for-transmitter.html"
         }
       ]
     },

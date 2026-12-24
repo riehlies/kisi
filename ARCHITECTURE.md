@@ -135,7 +135,7 @@ to one thread.
   `--stackup-preset`, the viewer's Prepare PCB).
 * `accuracy.json` – typical deviations of kisi's models from its validation per accuracy level (impedance:
   formula kinds, field solver, no plane; via ladder, pairs, coaxial fallback), with the validation tables as sources.
-* `interfaces.json` – interface profiles with sources (standard / guideline / kisi guide value),
+* `interfaces.json` – interface profiles with sources (standard / guideline / kisi guide value; `tx.swing_mv` peak to peak),
   transmitter/receiver, limits, assignment rules (net/class name patterns, `context` for the generation, e.g.
   DDR3). Built into viewer and CLI.
 * `netclass_names.json` – how a net class name gives a target impedance (prefixes such as `SE50`, `Diff_100`,

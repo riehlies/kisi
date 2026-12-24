@@ -490,7 +490,7 @@ fn readme(
     } else {
         s.push_str(&format!("* Equaliser: {eq_text}.\n"));
     }
-    s.push_str(&format!("* Ends of profile `{}` in the configuration, not in the Touchstone file: source ±{} V behind `rs` {} Ω, `cout` {} pF, `rin` {} Ω, `cin` {} pF{}. The source is scaled as in the SPICE benches: ±{} V at the receiver at DC.\n", e.profile, sig4(en.vod), sig4(en.rs), sig4(en.cout), sig4(en.rin), sig4(en.cin), if diff { " (resistances between the lines, capacitances per line)" } else { " (single-ended: PyBERT puts two capacitances in series, so they are twice the pin's)" }, sig4(e.swing)));
+    s.push_str(&format!("* Ends of profile `{}` in the configuration, not in the Touchstone file: source ±{} V behind `rs` {} Ω, `cout` {} pF, `rin` {} Ω, `cin` {} pF{}. The source is scaled as in the SPICE benches: ±{} V at the receiver at DC.\n", e.profile, sig4(en.vod), sig4(en.rs), sig4(en.cout), sig4(en.rin), sig4(en.cin), if diff { " (resistances between the lines, capacitances per line)" } else { " (single-ended: PyBERT puts two capacitances in series, so they are twice the pin's)" }, sig4(e.amp)));
     s.push_str(&format!("* No noise and no jitter: kisi knows none. Set `rn` and the `tx_*` jitter of your devices; without them the bit error count says little. PyBERT's transmitter has vertical edges: the profile's edge of {} ps is not in the simulation.\n", sig4(e.rise * 1e12)));
     s.push_str(&format!("* PyBERT {} computes the received signal from S21 and the ends as if the channel were a matched line: reflections between the channel (its S11 and S22) and the pin capacitances are missing, so on lanes with strong reflections the loss near Nyquist can be off by a few dB in either direction, and the eye with it. kisi's eye and the SPICE benches include them.\n", d.pybert));
     if diff {
@@ -512,7 +512,7 @@ mod tests {
             profile: "pcie4".into(),
             bitrate: 16e9,
             rise: 18e-12,
-            swing: 0.35,
+            amp: 0.35,
             tx: EndModel { r: tx.0, c_pf: tx.1, l_nh: 0.0 },
             rx: EndModel { r: rx.0, c_pf: rx.1, l_nh: 0.0 },
             notes: vec![],

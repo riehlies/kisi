@@ -320,7 +320,7 @@ export shows it). Background: `docs/models.md` (scope, why kisi is fast); the ea
   - **PyBERT** (done, 2026-12-24: `--format pybert`, `docs/research/pybert-export.md`): a Touchstone file and a
     configuration per lane, equaliser start values from public sources, checked with PyBERT 11.2.0 in CI; the review
     skill hands lanes to PyBERT's MCP server. Open: the pin capacitances as files in cascade, which would give PyBERT the
-    reflections it leaves out; whether a profile's swing is ± or peak to peak; a CTLE for PCIe 5 and USB 3.2 Gen 2;
+    reflections it leaves out; a CTLE for PCIe 5 and USB 3.2 Gen 2;
   - Xyce and Qucs-S/Qucsator runs of the exported files (not available in the development environment so far).
 - **Channel network, M2 follow-ups** (`kisi_si::rf::network`, `rf::timedomain`, `lanenet`):
   - N-port files behind a connector: the aggressors' own board traces and transmitters (today the victim's

@@ -22,6 +22,43 @@ pub fn split_unquoted<'a>(s: &'a str, seps: &[char]) -> Vec<&'a str> {
     out.into_iter().map(str::trim).filter(|p| !p.is_empty()).collect()
 }
 
+/// The entries of a field separated by `,` or `;` (`split_unquoted`), a decimal comma being none:
+/// `+5V=1,5A, +3V3=2A` → `+5V=1,5A`, `+3V3=2A`. A comma is decimal between two digits, in an entry that has its
+/// `=` already, when what follows it has none of its own (`+5V=1,3V3=2A` stays two entries).
+pub fn items(s: &str) -> Vec<&str> {
+    let mut out = Vec::new();
+    for part in split_unquoted(s, &[';']) {
+        let base = part.as_ptr() as usize;
+        let mut last: Option<(usize, usize)> = None; // the current entry in `part`
+        for p in split_unquoted(part, &[',']) {
+            let (a, b) = (p.as_ptr() as usize - base, p.as_ptr() as usize - base + p.len());
+            let digit = |c: Option<char>| c.is_some_and(|c| c.is_ascii_digit());
+            match last {
+                Some((l0, l1))
+                    if a == l1 + 1
+                        && find_unquoted(&part[l0..l1], '=', true).is_some()
+                        && find_unquoted(p, '=', true).is_none()
+                        && digit(part[..l1].chars().next_back())
+                        && digit(p.chars().next()) =>
+                {
+                    last = Some((l0, b));
+                }
+                _ => {
+                    out.extend(last.map(|(x, y)| &part[x..y]));
+                    last = Some((a, b));
+                }
+            }
+        }
+        out.extend(last.map(|(x, y)| &part[x..y]));
+    }
+    out
+}
+
+/// The `key=value` and word tokens of a field, separated by whitespace, `,` or `;` (a decimal comma: `items`).
+pub fn values(s: &str) -> Vec<&str> {
+    s.split_whitespace().flat_map(items).collect()
+}
+
 /// Whitespace-separated tokens, a quoted name being part of one token.
 pub fn tokens(s: &str) -> Vec<&str> {
     let mut out = Vec::new();
@@ -99,7 +136,7 @@ pub fn unquote(s: &str) -> String {
 /// An `@` that is not followed by a voltage stays part of the name.
 pub fn rail_token(t: &str) -> (String, Option<f64>) {
     if let Some((n, v)) = rsplit_once_unquoted(t, '@') {
-        if let Ok(x) = v.trim_end_matches(['V', 'v']).replace(',', ".").parse::<f64>() {
+        if let Some(x) = crate::quantity::number(v.trim_end_matches(['V', 'v'])) {
             return (unquote(n), Some(x));
         }
     }
@@ -129,6 +166,18 @@ mod tests {
             tokens("\"/06 Peripherals/IMU_VDD\"@3.3V  pass r=0.5"),
             vec!["\"/06 Peripherals/IMU_VDD\"@3.3V", "pass", "r=0.5"]
         );
+        for (t, want) in [
+            ("+5V=1,5A", vec!["+5V=1,5A"]),
+            ("+5V=1,5A, +3V3=2A;+1V8=0,2A@L1", vec!["+5V=1,5A", "+3V3=2A", "+1V8=0,2A@L1"]),
+            ("+5V=1,3V3=2A", vec!["+5V=1", "3V3=2A"]),
+            ("+3V3,5V", vec!["+3V3", "5V"]),
+            ("+5V=1A,5V", vec!["+5V=1A", "5V"]),
+            ("\"/a,1 b\"=2,5mA", vec!["\"/a,1 b\"=2,5mA"]),
+        ] {
+            assert_eq!(items(t), want, "{t}");
+        }
+        assert_eq!(values("esr=1,5m,esl=2n X5R;c=1u"), vec!["esr=1,5m", "esl=2n", "X5R", "c=1u"]);
+        assert_eq!(rail_token("N@nan"), ("N@nan".to_string(), None));
         assert_eq!(split_once_unquoted("\"a=b c\"=2mA@L1", '='), Some(("\"a=b c\"", "2mA@L1")));
         assert_eq!(split_arrow("+5V -> \"/P/a>b\" ldo"), Some(("+5V", "\"/P/a>b\" ldo")));
         assert_eq!(split_arrow("\"/a b/x\" → +3V3 pass"), Some(("\"/a b/x\"", "+3V3 pass")));

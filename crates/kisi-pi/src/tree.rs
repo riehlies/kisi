@@ -17,8 +17,9 @@
 //! `irated=`, `isat=`, `irms=`, `p=`) and a regulator's current limit (`ilim=`), against the tree's DC currents.
 
 use crate::board::Board;
-use crate::pdn_ic::{is_bead, parse_pi_series, parse_resistance, SeriesField};
+use crate::pdn_ic::{is_bead, read_pi_series, SeriesField};
 use crate::pi::{find_net, LoadSpec, RailSetup, SourceSpec};
+use crate::quantity::{amps, efficiency, in_range, parse_resistance, problem, si, Range};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
@@ -461,8 +462,53 @@ fn check_ratings(
     out
 }
 
+/// The numbers of a tree that did not come through the fields' reading (a `--tree` file, the viewer's edits):
+/// the same ranges, a value outside is ignored with a warning.
+fn check_numbers(spec: &TreeSpec, warnings: &mut Vec<String>) -> TreeSpec {
+    let mut s = spec.clone();
+    for e in &mut s.elements {
+        let id = elem_id(e);
+        let mut opt = |x: &mut Option<f64>, key: &str, r: Range, instead: &str| {
+            if let Some(v) = x.filter(|v| !r.holds(*v)) {
+                let why = in_range(key, &v.to_string(), Some(v), r).err().unwrap_or_default();
+                warnings.push(format!("{id}: {}", problem(&why, instead)));
+                *x = None;
+            }
+        };
+        let limit = "this limit is not checked";
+        opt(&mut e.eff, "eff", Range::Share, "kisi's default of 85 % (an estimate)");
+        opt(&mut e.imax, "imax", Range::Positive, "no rated current, the load is not checked");
+        opt(&mut e.ilim, "ilim", Range::Positive, limit);
+        opt(&mut e.isw, "isw", Range::Positive, limit);
+        opt(&mut e.fsw, "fsw", Range::Positive, "the inductor's ripple is not added");
+        opt(&mut e.dropout, "dropout", Range::NotNegative, "no dropout data, no verdict on the headroom");
+        opt(&mut e.zout, "zout", Range::Positive, "kisi's default of 2 mΩ (an estimate)");
+        opt(&mut e.lout, "lout", Range::NotNegative, "kisi's default of 20 nH (an estimate)");
+        for (x, key) in [(&mut e.iq, "iq"), (&mut e.r, "r")] {
+            let mut o = Some(*x);
+            opt(&mut o, key, Range::NotNegative, "0");
+            *x = o.unwrap_or(0.0);
+        }
+        let n = e.eff_curve.len();
+        e.eff_curve.retain(|p| Range::Positive.holds(p.0) && Range::Share.holds(p.1));
+        if e.eff_curve.len() < n {
+            warnings
+                .push(format!("{id}: {}", problem("points of the efficiency curve out of range", "the others stand")));
+        }
+    }
+    for l in &mut s.loads {
+        if !Range::NotNegative.holds(l.current) {
+            let why = in_range("load", &format!("{} on {}", l.current, l.net), Some(l.current), Range::NotNegative);
+            warnings.push(format!("{}: {}", l.refdes, problem(&why.err().unwrap_or_default(), "0 A")));
+            l.current = 0.0;
+        }
+    }
+    s
+}
+
 pub fn solve_tree(spec: &TreeSpec, board: Option<&Board>) -> Result<TreeResult, String> {
     let mut warnings = Vec::new();
+    let spec = &check_numbers(spec, &mut warnings);
     // canonical net names
     let mut missing = Vec::new();
     let mut cn = |n: &str| -> String {
@@ -485,10 +531,8 @@ pub fn solve_tree(spec: &TreeSpec, board: Option<&Board>) -> Result<TreeResult, 
         let fp = board.and_then(|b| b.footprints.iter().find(|f| f.reference == *r));
         let Some((f, v)) = fp.and_then(|f| f.prop("PI_SERIES").map(|v| (f, v))) else { continue };
         if !series.contains_key(r) {
-            let field = parse_pi_series(v).unwrap_or_else(|e| {
-                warnings.push(format!("{r}: {e}"));
-                SeriesField::default()
-            });
+            let (field, bad) = read_pi_series(v);
+            warnings.extend(bad.into_iter().map(|e| format!("{r}: {e}")));
             let bead = is_bead(f, &field);
             series.insert(r.clone(), (field, bead));
         }
@@ -829,7 +873,7 @@ pub fn solve_tree(spec: &TreeSpec, board: Option<&Board>) -> Result<TreeResult, 
             comps[i].role = "load + regulator".into();
         }
     }
-    comps.sort_by(|a, b| (b.consumption + b.loss).partial_cmp(&(a.consumption + a.loss)).unwrap());
+    comps.sort_by(|a, b| (b.consumption + b.loss).total_cmp(&(a.consumption + a.loss)));
 
     // IR-drop setups per rail
     let mut setups: Vec<RailSetup> = Vec::new();
@@ -1079,35 +1123,14 @@ mod tests {
 
 const KINDS: &[&str] = &["input", "buck", "boost", "ldo", "inverter", "pass", "buck-boost", "sepic"];
 
-fn parse_amps(s: &str) -> Option<f64> {
-    let t = s.trim().trim_end_matches(['A', 'a']);
-    let (n, m) = if let Some(x) = t.strip_suffix('m') {
-        (x, 1e-3)
-    } else if let Some(x) = t.strip_suffix('u').or_else(|| t.strip_suffix('µ')) {
-        (x, 1e-6)
-    } else {
-        (t, 1.0)
-    };
-    n.replace(',', ".").parse::<f64>().ok().map(|v| v * m)
-}
-/// A positive, finite value (`zero`: 0 too) of a new key, else the error text.
-fn checked(k: &str, v: &str, x: Option<f64>, zero: bool) -> Result<f64, String> {
-    x.filter(|x| x.is_finite() && (*x > 0.0 || zero && *x == 0.0)).ok_or(format!("{k} '{v}' not readable"))
-}
-
 /// An efficiency curve "78%@20mA,91%@0.5A" → points (A, 0..1), sorted by the current.
 fn parse_eff_curve(s: &str) -> Result<Vec<(f64, f64)>, String> {
     let mut c = Vec::new();
     for p in s.split(',') {
         let bad = || format!("eff '{s}' not readable: '{p}' is no efficiency@current (78%@20mA, with a decimal point)");
         let (e, i) = p.split_once('@').ok_or_else(bad)?;
-        let x: f64 = e.trim_end_matches('%').parse().map_err(|_| bad())?;
-        let x = if e.ends_with('%') || x > 1.0 { x / 100.0 } else { x };
-        let i = parse_amps(i).filter(|i| i.is_finite() && *i > 0.0).ok_or_else(bad)?;
-        if !(x > 0.0 && x <= 1.0) {
-            return Err(bad());
-        }
-        c.push((i, x));
+        let x = efficiency(e).filter(|x| Range::Share.holds(*x)).ok_or_else(bad)?;
+        c.push((amps(i).filter(|i| Range::Positive.holds(*i)).ok_or_else(bad)?, x));
     }
     c.sort_by(|a, b| a.0.total_cmp(&b.0));
     if c.windows(2).any(|w| w[0].0 == w[1].0) {
@@ -1116,8 +1139,20 @@ fn parse_eff_curve(s: &str) -> Result<Vec<(f64, f64)>, String> {
     Ok(c)
 }
 
-/// One PI_REG entry → (element, rail voltages given with '@').
+/// One PI_REG entry → (element, rail voltages given with '@'); an unreadable value is an error.
 pub fn parse_reg_entry(refdes: &str, part: &str, entry: &str) -> Result<(ElemSpec, Vec<(String, f64)>), String> {
+    let (el, volts, bad) = read_reg_entry(refdes, part, entry)?;
+    bad.into_iter().next().map_or(Ok((el, volts)), Err)
+}
+
+/// One PI_REG entry → (element, rail voltages given with '@', a line per value or word that is not readable:
+/// ignored, with what stands in for it). An error: the entry has no rails to read.
+#[allow(clippy::type_complexity)]
+pub fn read_reg_entry(
+    refdes: &str,
+    part: &str,
+    entry: &str,
+) -> Result<(ElemSpec, Vec<(String, f64)>, Vec<String>), String> {
     use crate::field_syntax as fs;
     let (lhs, rhs) = fs::split_arrow(entry).unwrap_or(("", entry.trim()));
     if entry.matches('"').count() % 2 == 1 {
@@ -1137,56 +1172,84 @@ pub fn parse_reg_entry(refdes: &str, part: &str, entry: &str) -> Result<(ElemSpe
     let from = if lhs.is_empty() { None } else { Some(rail(lhs)) };
     let mut el = ElemSpec { refdes: refdes.to_string(), part: part.to_string(), to, from, ..Default::default() };
     let mut kind = None;
+    let mut bad = Vec::new();
     for t in toks {
         let tl = t.to_ascii_lowercase();
         if KINDS.contains(&tl.as_str()) {
             kind = Some(tl);
-        } else if let Some(v) = t.strip_suffix('%').filter(|v| !v.contains('=')) {
-            el.eff = v.replace(',', ".").parse::<f64>().ok().map(|x| x / 100.0);
-        } else if let Some((k, v)) = t.split_once('=') {
-            match k.to_ascii_lowercase().as_str() {
-                "iq" => el.iq = parse_amps(v).ok_or(format!("iq '{v}' not readable"))?,
-                "r" => {
-                    el.r = parse_resistance(v).ok_or(format!("r '{v}' not readable"))?;
-                    el.r_given = true;
-                }
-                "ilim" => el.ilim = Some(checked("ilim", v, parse_amps(v), false)?),
-                // below 1 kHz: a unit slip ("2.4mhz" reads as milli)
-                "fsw" => {
-                    el.fsw = Some(checked("fsw", v, crate::pdn_ic::si(v).filter(|f| *f >= 1e3), false)?);
-                }
-                "isw" => el.isw = Some(checked("isw", v, parse_amps(v), false)?),
-                "dropout" => el.dropout = Some(checked("dropout", v, crate::pdn_ic::si(v), true)?),
-                "zout" => el.zout = Some(checked("zout", v, parse_resistance(v), false)?),
-                "lout" => el.lout = Some(checked("lout", v, crate::pdn_ic::si(v), true)?),
-                "eff" if v.contains('@') => el.eff_curve = parse_eff_curve(v)?,
-                "imax" => el.imax = parse_amps(v),
-                "eff" => {
-                    el.eff = v.trim_end_matches('%').replace(',', ".").parse::<f64>().ok().map(|x| {
-                        if x > 1.0 {
-                            x / 100.0
-                        } else {
-                            x
-                        }
-                    })
-                }
-                "out" => el.out_ref = Some(v.to_string()),
-                "in" => el.in_ref = Some(v.to_string()),
-                "id" => el.id = fs::unquote(v),
-                "part" => el.part = fs::unquote(v),
-                _ => return Err(format!("unknown key '{k}'")),
+            continue;
+        }
+        // "90%" and "3A" are eff= and imax= without their key
+        let (k, v) = match t.split_once('=') {
+            Some((k, v)) => (k.to_ascii_lowercase(), v),
+            None if t.ends_with('%') => ("eff".to_string(), t),
+            None if amps(t).is_some() && t.ends_with(['A', 'a']) => ("imax".to_string(), t),
+            None => {
+                bad.push(problem(&format!("'{t}' not understood"), "the rest of the entry stands"));
+                continue;
             }
-        } else if t.ends_with(['A', 'a']) && parse_amps(t).is_some() {
-            el.imax = parse_amps(t);
-        } else {
-            return Err(format!("'{t}' not understood"));
+        };
+        const EFF: &str = "kisi's default of 85 % (an estimate)";
+        let (slot, x, range, instead) = match k.as_str() {
+            "eff" if v.contains('@') => {
+                match parse_eff_curve(v) {
+                    Ok(c) => el.eff_curve = c,
+                    Err(e) => bad.push(problem(&e, EFF)),
+                }
+                continue;
+            }
+            "eff" => (&mut el.eff, efficiency(v), Range::Share, EFF),
+            "imax" => (&mut el.imax, amps(v), Range::Positive, "no rated current, the load is not checked"),
+            "ilim" => (&mut el.ilim, amps(v), Range::Positive, "this limit is not checked"),
+            "isw" => (&mut el.isw, amps(v), Range::Positive, "this limit is not checked"),
+            // below 1 kHz: a unit slip ("2.4mhz" reads as milli)
+            "fsw" => (&mut el.fsw, si(v).filter(|f| *f >= 1e3), Range::Positive, "the inductor's ripple is not added"),
+            "dropout" => (&mut el.dropout, si(v), Range::NotNegative, "no dropout data, no verdict on the headroom"),
+            "zout" => (&mut el.zout, parse_resistance(v), Range::Positive, "kisi's default of 2 mΩ (an estimate)"),
+            "lout" => (&mut el.lout, si(v), Range::NotNegative, "kisi's default of 20 nH (an estimate)"),
+            "iq" | "r" => {
+                let (x, instead) = match k.as_str() {
+                    "iq" => (amps(v), "0 A"),
+                    _ => (parse_resistance(v), "the part's PI_SERIES r=, else 0 Ω"),
+                };
+                match in_range(&k, v, x, Range::NotNegative) {
+                    Ok(x) if k == "iq" => el.iq = x,
+                    Ok(x) => (el.r, el.r_given) = (x, true),
+                    Err(e) => bad.push(problem(&e, instead)),
+                }
+                continue;
+            }
+            "out" => {
+                el.out_ref = Some(v.to_string());
+                continue;
+            }
+            "in" => {
+                el.in_ref = Some(v.to_string());
+                continue;
+            }
+            "id" => {
+                el.id = fs::unquote(v);
+                continue;
+            }
+            "part" => {
+                el.part = fs::unquote(v);
+                continue;
+            }
+            _ => {
+                bad.push(problem(&format!("unknown key '{k}'"), "the rest of the entry stands"));
+                continue;
+            }
+        };
+        match in_range(&k, v, x, range) {
+            Ok(x) => *slot = Some(x),
+            Err(e) => bad.push(problem(&e, instead)),
         }
     }
     el.kind = kind.unwrap_or_else(|| if el.from.is_none() { "input".into() } else { "buck".into() });
     if el.kind != "input" && el.from.is_none() {
         return Err("input rail missing (form INPUT > OUTPUT type)".into());
     }
-    Ok((el, volts))
+    Ok((el, volts, bad))
 }
 
 /// Source of a field laid over the footprint from `<board>.kisi.json`
@@ -1238,8 +1301,10 @@ pub fn tree_from_fields(board: &Board) -> Option<(TreeSpec, Vec<String>)> {
         let Some(v) = fp.prop("PI_REG") else { continue };
         let entries: Vec<&str> = crate::field_syntax::split_unquoted(v, &[';']);
         for (k, entry) in entries.iter().enumerate() {
-            match parse_reg_entry(&fp.reference, &fp.part_label(), entry) {
-                Ok((mut el, vs)) => {
+            match read_reg_entry(&fp.reference, &fp.part_label(), entry) {
+                Ok((mut el, vs, bad)) => {
+                    let line = |e: String| format!("{}: PI_REG '{entry}': {e}", fp.reference);
+                    warnings.extend(bad.into_iter().map(line));
                     if let Some((_, note)) = field_source(fp, "PI_REG") {
                         el.note = note.to_string();
                     }
@@ -1261,15 +1326,18 @@ pub fn tree_from_fields(board: &Board) -> Option<(TreeSpec, Vec<String>)> {
                     }
                     spec.elements.push(el);
                 }
-                Err(e) => warnings.push(format!("{}: PI_REG '{}': {}", fp.reference, entry, e)),
+                Err(e) => warnings.push(format!("{}: PI_REG '{entry}': {e} – the entry is not used", fp.reference)),
             }
         }
     }
     for fp in board.footprints.iter().filter(|f| !f.dnp) {
         let Some(v) = fp.prop("PI_LOAD") else { continue };
-        for item in crate::field_syntax::split_unquoted(v, &[',', ';']) {
+        for item in crate::field_syntax::items(v) {
             let Some((name, q)) = crate::field_syntax::split_once_unquoted(item, '=') else {
-                warnings.push(format!("{}: PI_LOAD '{}' without value", fp.reference, item));
+                warnings.push(format!(
+                    "{}: PI_LOAD '{item}' without value (form NET=2A) – this load is not used",
+                    fp.reference
+                ));
                 continue;
             };
             let name = crate::field_syntax::unquote(name);
@@ -1289,16 +1357,31 @@ pub fn tree_from_fields(board: &Board) -> Option<(TreeSpec, Vec<String>)> {
             };
             let vr = volts.get(name).copied().or_else(|| crate::pi::voltage_from_name(name));
             let current = match crate::pi::parse_quantity(q) {
+                Some((x, u)) if x < 0.0 => {
+                    warnings.push(format!(
+                        "{}: PI_LOAD value '{}' out of range (0 {u} or above) – this load is not used",
+                        fp.reference,
+                        q.trim()
+                    ));
+                    continue;
+                }
                 Some((a, 'A')) => a,
                 Some((w, 'W')) => match vr {
                     Some(x) if x.abs() > 0.0 => w / x.abs(),
                     _ => {
-                        warnings.push(format!("{}: power for {} without known voltage", fp.reference, name));
+                        warnings.push(format!(
+                            "{}: power for {} without known voltage – this load is not used",
+                            fp.reference, name
+                        ));
                         continue;
                     }
                 },
                 _ => {
-                    warnings.push(format!("{}: PI_LOAD value '{}' not readable", fp.reference, q.trim()));
+                    warnings.push(format!(
+                        "{}: PI_LOAD value '{}' not readable – this load is not used",
+                        fp.reference,
+                        q.trim()
+                    ));
                     continue;
                 }
             };
@@ -1627,6 +1710,23 @@ mod field_tests {
             assert!(parse_reg_entry("U5", "", &format!("+5V > +3V3 ldo {bad}")).is_err(), "{bad}");
         }
         assert!(parse_reg_entry("U9", "", "+3V3 ldo").is_err());
+        // the lenient reading keeps the element, ignores the value and says what stands in for it
+        let read = |e: &str| read_reg_entry("U1", "", e).unwrap();
+        let (e, _, bad) = read("+12V > +5V buck eff=9O% imax=1,5.A iq=-1A 2A r=nan foo");
+        assert_eq!((e.kind.as_str(), e.eff, e.imax, e.iq, e.r_given), ("buck", None, Some(2.0), 0.0, false));
+        assert_eq!(
+            bad,
+            [
+                "eff '9O%' not readable – ignored: kisi's default of 85 % (an estimate)",
+                "imax '1,5.A' not readable – ignored: no rated current, the load is not checked",
+                "iq '-1A' out of range (0 or above) – ignored: 0 A",
+                "r 'nan' not readable – ignored: the part's PI_SERIES r=, else 0 Ω",
+                "'foo' not understood – ignored: the rest of the entry stands",
+            ]
+        );
+        for (t, n) in [("900%", 1), ("0%", 1), ("100%", 0), ("1,5A", 0), ("imax=0", 1), ("inf%", 1), ("infA", 1)] {
+            assert_eq!(read(&format!("+12V > +5V buck {t}")).2.len(), n, "{t}");
+        }
     }
 
     /// Hierarchical net names with spaces, quoted in PI_REG, PI_LOAD and PI_SOURCE: the tree,
@@ -1703,5 +1803,46 @@ mod field_tests {
         let (rails, w) = crate::pi::rails_from_fields(&board("PI_SOURCE"));
         assert_eq!((rails[0].sources.len(), rails[0].loads.len()), (1, 1));
         assert!(w.len() == 1 && w[0].contains("PI_SOURCE of J2; PI_LOAD of U3"), "{w:?}");
+    }
+
+    /// The same ranges for a tree that comes as JSON, and no panic on what the fields can hold.
+    #[test]
+    fn numbers_out_of_range() {
+        let s: TreeSpec = serde_json::from_str(
+            r#"{"rails": [{"net":"A","voltage":12},{"net":"B","voltage":5}],
+            "elements": [{"refdes":"J1","kind":"input","to":"A"},
+              {"refdes":"U1","kind":"buck","from":"A","to":"B","eff":9.0,"imax":0,"iq":-1,"eff_curve":[[1,2.0]]}],
+            "loads": [{"refdes":"X","net":"B","current":1},{"refdes":"Y","net":"B","current":-3}]}"#,
+        )
+        .unwrap();
+        let r = solve_tree(&s, None).unwrap();
+        assert_eq!(r.warnings.len(), 5, "{:?}", r.warnings);
+        let u1 = &r.elements[1];
+        assert!(u1.eff_estimate && !u1.overload && (u1.i_in - 5.0 / 0.85 / 12.0).abs() < 1e-12);
+        let pcb = |load: &str, reg: &str| {
+            crate::load_pcb(&format!(
+                r#"(kicad_pcb (version 20241229) (generator "pcbnew") (layers (0 "F.Cu" signal) (2 "B.Cu" signal)) (net 0 "") (net 1 "+5V") (net 2 "VA")
+  (footprint "R" (layer "F.Cu") (at 0 0) (property "Reference" "J1") (property "PI_REG" "+5V input") (pad "1" smd rect (at 0 0) (size 1 1) (layers "F.Cu") (net 1 "+5V")))
+  (footprint "R" (layer "F.Cu") (at 5 0) (property "Reference" "FB1") (property "PI_REG" "{reg}") (pad "1" smd rect (at 0 0) (size 1 1) (layers "F.Cu") (net 1 "+5V")) (pad "2" smd rect (at 2 0) (size 1 1) (layers "F.Cu") (net 2 "VA")))
+  (footprint "R" (layer "F.Cu") (at 10 0) (property "Reference" "U3") (property "PI_LOAD" "{load}") (pad "1" smd rect (at 0 0) (size 1 1) (layers "F.Cu") (net 2 "VA"))))"#
+            ))
+            .unwrap()
+        };
+        for (load, reg, p_in, n) in [
+            ("VA=1A", "+5V > VA pass r=nan", 5.0, 1),
+            ("VA=1A", "+5V > VA pass r=inf", 5.0, 1),
+            ("VA=1A", "+5V > VA pass r=-1", 5.0, 1),
+            ("VA=1,5A", "+5V > VA pass", 7.5, 0),
+            ("VA=infA", "+5V > VA pass", 0.0, 1),
+            ("VA=nan", "+5V > VA pass", 0.0, 1),
+            ("VA=-1A", "+5V > VA pass", 0.0, 1),
+            ("VA=0,5", "+5V > VA pass", 2.5, 0),
+        ] {
+            let b = pcb(load, reg);
+            let (s, w) = tree_from_fields(&b).unwrap();
+            assert_eq!(w.len(), n, "{load} {reg}: {w:?}");
+            let r = solve_tree(&s, Some(&b)).unwrap();
+            assert!((r.p_input - p_in).abs() < 1e-9, "{load} {reg}: {}", r.p_input);
+        }
     }
 }

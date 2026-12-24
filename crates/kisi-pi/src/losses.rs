@@ -238,7 +238,7 @@ pub fn loss_summary(board: &Board, tree: Option<&TreeResult>, rails: &[&PiResult
                 });
             }
         }
-        s.components.sort_by(|a, b| b.w.partial_cmp(&a.w).unwrap());
+        s.components.sort_by(|a, b| b.w.total_cmp(&a.w));
         s.notes.push("Component heat: the power a load draws is taken as heat in the part (estimate: power leaving the board, e.g. through connectors or LEDs, is included); regulator losses are put on the regulator.".into());
     }
     let mut per_layer: BTreeMap<u16, f64> = BTreeMap::new();
@@ -256,7 +256,7 @@ pub fn loss_summary(board: &Board, tree: Option<&TreeResult>, rails: &[&PiResult
             s.copper_w += r.power_loss_w
         }
     }
-    s.rails.sort_by(|a, b| b.w.partial_cmp(&a.w).unwrap());
+    s.rails.sort_by(|a, b| b.w.total_cmp(&a.w));
     s.layers = per_layer
         .into_iter()
         .map(|(l, w)| (l, su.copper.get(l as usize).map(|c| c.name.clone()).unwrap_or_default(), w))

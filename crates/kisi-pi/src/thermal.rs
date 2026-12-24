@@ -167,9 +167,9 @@ pub fn parse_pi_thermal(s: &str) -> Result<ThermalField, String> {
                 break;
             }
         }
-        t.parse::<f64>().ok().filter(|x| x.is_finite())
+        crate::quantity::number(t)
     };
-    for tok in s.split(|c: char| c.is_whitespace() || c == ',' || c == ';').filter(|t| !t.is_empty()) {
+    for tok in crate::field_syntax::values(s) {
         let bad = || {
             format!(
                 "PI_THERMAL: cannot read '{tok}' (form theta_jb=17.4 theta_jc=53.6 tj_max=125; keys {PI_THERMAL_KEYS})"
@@ -1055,7 +1055,10 @@ fn heat_parts(
         match fp.prop("PI_THERMAL").map(parse_pi_thermal) {
             Some(Ok(f)) => f,
             Some(Err(e)) => {
-                warnings.push(format!("{}: {e}", fp.reference));
+                warnings.push(format!(
+                    "{}: {e} – the field is not used: package defaults (estimates) and the power tree's heat",
+                    fp.reference
+                ));
                 ThermalField::default()
             }
             None => ThermalField::default(),

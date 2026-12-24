@@ -145,7 +145,10 @@ also be written `->` or `→`.
 | `PI_THERMAL` | `theta_jb=`, `theta_jc=` (JEDEC two-resistor model), `psi_jb=` when there is no θJB, `psi_jt=` for the case top, `theta_ja=` only as a fallback (it describes the JEDEC test board), `tj_max=`, `p=0.2W` the heat that stays in the part (replaces the power tree's value, e.g. for a connector that passes power on) |
 
 Values take SI prefixes (`5m`, `0.45n`, `2.2u`, `50M`); resistances also `4R7`, `2k2`, `4M7`, `10mR`, `1m5`: `M` is mega,
-`m` is milli – in the Value field of a resistor too.
+`m` is milli – in the Value field of a resistor too. A decimal comma reads as a point (`+5V=1,5A`), except in an
+efficiency curve. A value that is no number or out of its range (an efficiency above 100 %, a negative current or
+resistance, …) is ignored: a warning names the part, the field, the text and what is used instead, and
+`kisi config-check` counts it as an error.
 
 ### Capacitor ratings from the parts' fields
 The DC-bias derating of a class II capacitor (X5R, X7R, …) needs its rated voltage. Many libraries carry it, and

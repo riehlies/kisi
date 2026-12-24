@@ -163,13 +163,10 @@ pub fn parse_cap(v: &str) -> Option<f64> {
             return None;
         }
         let num: f64 = if rest.is_empty() { a.parse().ok()? } else { format!("{a}.{rest}").parse().ok()? };
-        return Some(num * m);
+        return Some(num * m).filter(|c| *c > 0.0);
     }
     // plain number with an explicit F
-    if tok.ends_with(['F', 'f']) {
-        return t.parse().ok();
-    }
-    None
+    crate::quantity::number(t).filter(|c| *c > 0.0 && tok.ends_with(['F', 'f']))
 }
 
 /// (body ESL, ESR) estimates for an MLCC of this size and value; large values
@@ -239,7 +236,7 @@ pub fn pdn(board: &Board, setup: &RailSetup, p: &PdnParams) -> Result<PdnResult,
         }
     }
     let c_plane: f64 = planes.iter().map(|x| x.c).fold(0.0, |a, b| a + b);
-    let main = planes.iter().max_by(|a, b| a.area_mm2.partial_cmp(&b.area_mm2).unwrap()).cloned();
+    let main = planes.iter().max_by(|a, b| a.area_mm2.total_cmp(&b.area_mm2)).cloned();
     let tand = main.as_ref().map(|m| {
         let (a, b) = (m.layer.min(m.gnd_layer) as usize, m.layer.max(m.gnd_layer) as usize);
         su.dielectrics[a..b].iter().map(|d| d.loss_tangent).sum::<f64>() / (b - a) as f64
@@ -329,7 +326,7 @@ pub fn pdn(board: &Board, setup: &RailSetup, p: &PdnParams) -> Result<PdnResult,
                 .filter(|v| v.net == pd.net)
                 .map(|v| (geom::len(geom::sub(v.at, pd.at)), v.drill))
                 .filter(|x| x.0 < 2.0)
-                .min_by(|x, y| x.0.partial_cmp(&y.0).unwrap())
+                .min_by(|x, y| x.0.total_cmp(&y.0))
         };
         let depth =
             |target: Option<usize>| -> f64 { target.map_or(0.2, |t| su.gap_between(layer as usize, t).max(0.05)) };
@@ -390,7 +387,7 @@ pub fn pdn(board: &Board, setup: &RailSetup, p: &PdnParams) -> Result<PdnResult,
     if caps.is_empty() {
         warnings.push("no decoupling capacitors found between rail and ground".into());
     }
-    caps.sort_by(|a, b| b.c.partial_cmp(&a.c).unwrap());
+    caps.sort_by(|a, b| b.c.total_cmp(&a.c));
 
     // the regulator of the lumped model: the rail's first source
     let vrm = p.vrm(&setup.sources.first().cloned().unwrap_or_default(), board.net_name(net));
@@ -535,6 +532,7 @@ mod tests {
         }
         assert!(parse_cap("BLM18PG").is_none());
         assert!(parse_cap("DNP").is_none());
+        assert!(["0n", "0F", "-1F", "infF", "nan"].iter().all(|t| parse_cap(t).is_none()));
     }
 
     /// A capacitor that is not fitted decouples nothing.
@@ -903,7 +901,7 @@ mod cavity_tests {
         };
         let freq: Vec<f64> = (0..121).map(|i| 0.5e9 + i as f64 * 0.01e9).collect();
         let r = cavity(&board, 1, 0, 0.1, 4.3, 0.02, &[], [1.0, 1.0], &freq, 1500).unwrap();
-        let (k, _) = r.z.iter().enumerate().max_by(|a, b| a.1.partial_cmp(b.1).unwrap()).unwrap();
+        let (k, _) = r.z.iter().enumerate().max_by(|a, b| a.1.total_cmp(b.1)).unwrap();
         let f_pk = freq[k];
         assert!((f_pk - 1.446e9).abs() < 0.05e9, "peak at {:.3} GHz", f_pk / 1e9);
     }

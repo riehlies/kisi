@@ -273,13 +273,13 @@ pub fn is_ground_name(name: &str) -> bool {
     n.contains("GND") || n.starts_with("VSS") || n == "0V" || n.contains("EARTH")
 }
 
-/// Value with unit: "2.5A", "300mA", "2W", "500 mW", "3.3V". Returns (value in base unit, unit char).
+/// Value with unit: "2.5A", "300mA", "1,5A", "2W", "500 mW", "3.3V". Returns (value in base unit, unit char);
+/// always finite.
 pub fn parse_quantity(s: &str) -> Option<(f64, char)> {
     let s = s.trim().replace(',', ".").replace(' ', "");
     let unit = s.chars().last()?.to_ascii_uppercase();
     if !matches!(unit, 'A' | 'W' | 'V') {
-        let v: f64 = s.parse().ok()?;
-        return Some((v, 'A'));
+        return crate::quantity::number(&s).map(|v| (v, 'A'));
     }
     let body = &s[..s.len() - 1];
     let (num, mult) = match body.chars().last() {
@@ -288,7 +288,7 @@ pub fn parse_quantity(s: &str) -> Option<(f64, char)> {
         Some('k') => (&body[..body.len() - 1], 1e3),
         _ => (body, 1.0),
     };
-    Some((num.parse::<f64>().ok()? * mult, unit))
+    crate::quantity::number(num).map(|v| (v * mult, unit))
 }
 
 /// Resolve a net name written by a user (field / config) to a net id.
@@ -367,7 +367,7 @@ pub fn power_nets(board: &Board) -> Vec<PowerNet> {
     }
     let mut v: Vec<PowerNet> =
         by.into_values().filter(|p| p.pads > 0 && (p.zone_area > 1.0 || p.voltage.is_some() || p.ground)).collect();
-    v.sort_by(|a, b| a.ground.cmp(&b.ground).then(b.zone_area.partial_cmp(&a.zone_area).unwrap()));
+    v.sort_by(|a, b| a.ground.cmp(&b.ground).then(b.zone_area.total_cmp(&a.zone_area)));
     v
 }
 
@@ -403,7 +403,7 @@ pub fn rails_from_fields(board: &Board) -> (Vec<RailSetup>, Vec<String>) {
     // sources first (they may define the voltage)
     for fp in board.footprints.iter().filter(|f| !f.dnp) {
         let Some(v) = fp.prop("PI_SOURCE") else { continue };
-        for item in crate::field_syntax::split_unquoted(v, &[',', ';']) {
+        for item in crate::field_syntax::items(v) {
             let (name, val) = match crate::field_syntax::split_once_unquoted(item, '=') {
                 Some((n, q)) => (crate::field_syntax::unquote(n), Some(q)),
                 None => (crate::field_syntax::unquote(item), None),
@@ -415,17 +415,28 @@ pub fn rails_from_fields(board: &Board) -> (Vec<RailSetup>, Vec<String>) {
             };
             let net_name = board.net_name(net).to_string();
             let i = rail_idx(&mut rails, &net_name);
-            if let Some((volts, 'V')) = val.and_then(parse_quantity) {
-                rails[i].voltage = volts;
+            match val.map(|q| (q, parse_quantity(q))) {
+                Some((_, Some((volts, 'V')))) if volts != 0.0 => rails[i].voltage = volts,
+                None => {}
+                Some((q, _)) => {
+                    let v = rails[i].voltage;
+                    let instead =
+                        if v != 0.0 { format!("{v} V from the name") } else { "the voltage is unknown".into() };
+                    let why = format!("PI_SOURCE '{name}={q}' is no voltage (form NET=3.3V)");
+                    warnings.push(format!("{}: {}", fp.reference, crate::quantity::problem(&why, &instead)));
+                }
             }
             rails[i].sources.push(SourceSpec { refdes: fp.reference.clone(), pads: vec![], ..Default::default() });
         }
     }
     for fp in board.footprints.iter().filter(|f| !f.dnp) {
         let Some(v) = fp.prop("PI_LOAD") else { continue };
-        for item in crate::field_syntax::split_unquoted(v, &[',', ';']) {
+        for item in crate::field_syntax::items(v) {
             let Some((name, q)) = crate::field_syntax::split_once_unquoted(item, '=') else {
-                warnings.push(format!("{}: PI_LOAD '{}' without value (form NET=2A)", fp.reference, item));
+                warnings.push(format!(
+                    "{}: PI_LOAD '{}' without value (form NET=2A) – this load is not used",
+                    fp.reference, item
+                ));
                 continue;
             };
             let name = crate::field_syntax::unquote(name);
@@ -443,17 +454,32 @@ pub fn rails_from_fields(board: &Board) -> (Vec<RailSetup>, Vec<String>) {
                 None => (q, vec![fp.reference.clone()]),
             };
             let current = match parse_quantity(q) {
+                Some((x, u)) if x < 0.0 => {
+                    warnings.push(format!(
+                        "{}: PI_LOAD value '{}' out of range (0 {u} or above) – this load is not used",
+                        fp.reference,
+                        q.trim()
+                    ));
+                    continue;
+                }
                 Some((a, 'A')) => a,
                 Some((w, 'W')) => {
-                    if rails[i].voltage > 0.0 {
-                        w / rails[i].voltage
+                    if rails[i].voltage != 0.0 {
+                        w / rails[i].voltage.abs()
                     } else {
-                        warnings.push(format!("{}: power for {} without known voltage", fp.reference, net_name));
+                        warnings.push(format!(
+                            "{}: power for {} without known voltage – this load is not used",
+                            fp.reference, net_name
+                        ));
                         continue;
                     }
                 }
                 _ => {
-                    warnings.push(format!("{}: PI_LOAD value '{}' not readable", fp.reference, q.trim()));
+                    warnings.push(format!(
+                        "{}: PI_LOAD value '{}' not readable – this load is not used",
+                        fp.reference,
+                        q.trim()
+                    ));
                     continue;
                 }
             };
@@ -1537,7 +1563,7 @@ pub fn solve_rail_scaled(
             d.is_finite().then(|| ViaResult { at, current: (gv * d).abs(), drill })
         })
         .collect();
-    vias.sort_by(|a, b| b.current.partial_cmp(&a.current).unwrap());
+    vias.sort_by(|a, b| b.current.total_cmp(&a.current));
     vias.truncate(30);
     let barrels: Vec<Barrel> = via_edges
         .iter()
@@ -1654,6 +1680,9 @@ mod tests {
         assert_eq!(parse_quantity("2W"), Some((2.0, 'W')));
         assert_eq!(parse_quantity("3,3V"), Some((3.3, 'V')));
         assert_eq!(parse_quantity("1.5"), Some((1.5, 'A')));
+        for t in ["nan", "nanA", "infA", "inf", "-infW", "", "A", "mA", "x"] {
+            assert_eq!(parse_quantity(t), None, "{t}");
+        }
     }
 
     #[test]

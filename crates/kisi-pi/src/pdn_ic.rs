@@ -18,6 +18,8 @@ use crate::geom::{self, BBox, P};
 use crate::num::{Cx, EPS0, MU0};
 use crate::pdn::{parse_cap, PdnParams};
 use crate::pi::{fill_polygon, fill_track, find_net, is_ground_name, pad_cells, Grid, RailSetup};
+use crate::quantity::{in_range, problem, Range};
+pub use crate::quantity::{parse_resistance, si};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::f64::consts::PI;
@@ -176,34 +178,6 @@ fn is_bulk(d: &str) -> bool {
 }
 
 // --- parsing ---------------------------------------------------------------------------------
-
-/// Number with an SI prefix and an optional unit: "5m", "0.45nH", "6.3V", "2.2u", "50MHz", "10mOhm".
-pub fn si(s: &str) -> Option<f64> {
-    let t = s.trim().replace(',', ".").replace(['µ', 'μ'], "u");
-    let lower = t.to_ascii_lowercase();
-    let mut body = t.as_str();
-    for unit in ["ohm", "Ω", "hz", "f", "h", "v", "a"] {
-        if lower.ends_with(unit) && body.len() > unit.len() {
-            let cut = body.len() - unit.len();
-            if body.is_char_boundary(cut) {
-                body = &body[..cut];
-            }
-            break;
-        }
-    }
-    let body = body.trim();
-    let (num, mult) = match body.chars().last()? {
-        'p' => (&body[..body.len() - 1], 1e-12),
-        'n' => (&body[..body.len() - 1], 1e-9),
-        'u' => (&body[..body.len() - 1], 1e-6),
-        'm' => (&body[..body.len() - 1], 1e-3),
-        'k' | 'K' => (&body[..body.len() - 1], 1e3),
-        'M' => (&body[..body.len() - 1], 1e6),
-        'G' => (&body[..body.len() - 1], 1e9),
-        _ => (body, 1.0),
-    };
-    num.trim().parse::<f64>().ok().map(|v| v * mult)
-}
 
 /// Rated voltage and dielectric from a value text such as "10uF 6.3V X5R" or "100n/16V/X7R".
 pub fn value_details(value: &str) -> (Option<f64>, String) {
@@ -449,62 +423,54 @@ pub struct CapField {
     pub c_at: Vec<(f64, f64)>,
 }
 
-pub fn parse_pi_cap(s: &str) -> Result<CapField, String> {
+/// Read a PI_CAP field: what it gives, and a line per key that is not readable (ignored).
+pub fn read_pi_cap(s: &str) -> (CapField, Vec<String>) {
     let mut f = CapField::default();
-    for tok in s.split(|c: char| c.is_whitespace() || c == ',' || c == ';').filter(|t| !t.is_empty()) {
-        let bad = || format!("PI_CAP: cannot read '{tok}'");
-        if let Some((k, v)) = tok.split_once('=') {
-            let kl = k.to_ascii_lowercase();
-            match kl.as_str() {
-                "esr" => f.esr = Some(si(v).ok_or_else(bad)?),
-                "esl" => f.esl = Some(si(v).ok_or_else(bad)?),
-                "rated" | "v" | "vr" => f.rated = Some(si(v).ok_or_else(bad)?),
-                "c" => f.c = Some(si(v).ok_or_else(bad)?),
-                _ if kl.starts_with("c@") => f.c_at.push((si(&k[2..]).ok_or_else(bad)?, si(v).ok_or_else(bad)?)),
-                _ => return Err(bad()),
-            }
-        } else {
+    let mut bad = Vec::new();
+    for tok in crate::field_syntax::values(s) {
+        let Some((k, v)) = tok.split_once('=') else {
             let (_, d) = value_details(tok);
             if d.is_empty() {
-                return Err(bad());
+                bad.push(problem(&format!("PI_CAP: cannot read '{tok}'"), "no such key"));
+            } else {
+                f.dielectric = Some(d);
             }
-            f.dielectric = Some(d);
+            continue;
+        };
+        let kl = k.to_ascii_lowercase();
+        let (slot, range, instead) = match kl.as_str() {
+            "esr" => (&mut f.esr, Range::NotNegative, "the package's typical ESR (an estimate)"),
+            "esl" => (&mut f.esl, Range::NotNegative, "the package's typical ESL (an estimate)"),
+            "rated" | "v" | "vr" => {
+                (&mut f.rated, Range::Positive, "a rating field of the part, its Value or an assumed rating")
+            }
+            "c" => (&mut f.c, Range::Positive, "the Value field"),
+            _ if kl.starts_with("c@") => {
+                let at = in_range(&format!("PI_CAP {k}"), &k[2..], si(&k[2..]), Range::NotNegative);
+                match (at, in_range(&format!("PI_CAP {k}"), v, si(v), Range::Positive)) {
+                    (Ok(a), Ok(c)) => f.c_at.push((a, c)),
+                    (Err(e), _) | (_, Err(e)) => bad.push(problem(&e, "the other bias points or the derating curve")),
+                }
+                continue;
+            }
+            _ => {
+                bad.push(problem(&format!("PI_CAP: cannot read '{tok}'"), "no such key"));
+                continue;
+            }
+        };
+        match in_range(&format!("PI_CAP {kl}"), v, si(v), range) {
+            Ok(x) => *slot = Some(x),
+            Err(e) => bad.push(problem(&e, instead)),
         }
     }
     f.c_at.sort_by(|a, b| a.0.total_cmp(&b.0));
-    Ok(f)
+    (f, bad)
 }
 
-/// Resistance from a text: "0R", "4R7", "49.9R", "2k2", "2K2", "1k", "4M7", "10", "0.05", "10mR", "1m5", "0 Ohm".
-/// `M` is mega and `m` milli (10M is a pull-up, 10m a shunt); `r`, `k` and the unit read the same in either case.
-pub fn parse_resistance(v: &str) -> Option<f64> {
-    let t: String = v.chars().filter(|c| !c.is_whitespace()).collect::<String>().replace(',', ".");
-    let low = t.to_ascii_lowercase();
-    let unit = ["ohms", "ohm", "Ω", "Ω"].into_iter().find(|u| low.ends_with(u)).map_or(0, str::len);
-    let t = &t[..t.len() - unit];
-    // the letter is the decimal point and the multiplier ("4R7", "2k2", "4M7"); an R behind a prefix is the
-    // unit ("10mR")
-    let mult = |c: char| match c {
-        'r' | 'R' => Some(1.0),
-        'k' | 'K' => Some(1e3),
-        'M' => Some(1e6),
-        'm' => Some(1e-3),
-        _ => None,
-    };
-    let x = match t.char_indices().find_map(|(i, c)| mult(c).map(|m| (i, m))) {
-        Some((i, m)) => {
-            let (a, b) = (&t[..i], &t[i + 1..]);
-            let b = if m == 1.0 { b } else { b.strip_suffix(['r', 'R']).unwrap_or(b) };
-            if !b.chars().all(|c| c.is_ascii_digit()) || (a.is_empty() && b.is_empty()) {
-                return None;
-            }
-            let a = if a.is_empty() { "0" } else { a };
-            let num = if b.is_empty() { a.to_string() } else { format!("{a}.{b}") };
-            num.parse::<f64>().ok().map(|x| x * m)
-        }
-        None => t.parse::<f64>().ok(),
-    };
-    x.filter(|x| x.is_finite())
+/// `read_pi_cap`, an unreadable key being an error (`kisi config-check`).
+pub fn parse_pi_cap(s: &str) -> Result<CapField, String> {
+    let (f, bad) = read_pi_cap(s);
+    bad.into_iter().next().map_or(Ok(f), Err)
 }
 
 /// Impedance of a ferrite bead at 100 MHz from its value: "600R@100MHz", "120 Ohm @ 100 MHz",
@@ -550,33 +516,46 @@ pub struct SeriesField {
     pub p: Option<f64>,
 }
 
-pub fn parse_pi_series(s: &str) -> Result<SeriesField, String> {
+/// Read a PI_SERIES field: what it gives, and a line per key that is not readable (ignored).
+pub fn read_pi_series(s: &str) -> (SeriesField, Vec<String>) {
     let mut f = SeriesField::default();
-    for tok in s.split(|c: char| c.is_whitespace() || c == ',' || c == ';').filter(|t| !t.is_empty()) {
-        let bad = || format!("PI_SERIES: cannot read '{tok}'");
-        let (k, v) = tok.split_once('=').ok_or_else(bad)?;
-        let x = match k.to_ascii_lowercase().as_str() {
-            "r" | "dcr" | "rdc" | "rp" | "z100" => parse_resistance(v).or_else(|| si(v)),
-            "irated" | "isat" | "irms" => si(v).filter(|x| x.is_finite() && *x > 0.0),
-            "p" => si(v.trim_end_matches(['W', 'w'])).filter(|x| x.is_finite() && *x > 0.0),
-            _ => si(v),
-        }
-        .ok_or_else(bad)?;
-        match k.to_ascii_lowercase().as_str() {
-            "r" | "dcr" | "rdc" => f.r = Some(x),
-            "l" => f.l = Some(x),
-            "z100" => f.z100 = Some(x),
-            "rp" => f.rp = Some(x),
-            "lp" => f.lp = Some(x),
-            "cp" => f.cp = Some(x),
-            "irated" => f.irated = Some(x),
-            "isat" => f.isat = Some(x),
-            "irms" => f.irms = Some(x),
-            "p" => f.p = Some(x),
-            _ => return Err(bad()),
+    let mut bad = Vec::new();
+    for tok in crate::field_syntax::values(s) {
+        let Some((k, v)) = tok.split_once('=') else {
+            bad.push(problem(&format!("PI_SERIES: cannot read '{tok}'"), "no such key"));
+            continue;
+        };
+        let kl = k.to_ascii_lowercase();
+        let ohms = || parse_resistance(v).or_else(|| si(v));
+        let typical = "the part's Value or the typical value of its kind (an estimate)";
+        let (slot, x, range, instead) = match kl.as_str() {
+            "r" | "dcr" | "rdc" => (&mut f.r, ohms(), Range::NotNegative, typical),
+            "l" => (&mut f.l, si(v), Range::NotNegative, typical),
+            "z100" => (&mut f.z100, ohms(), Range::Positive, typical),
+            "rp" => (&mut f.rp, ohms(), Range::Positive, typical),
+            "lp" => (&mut f.lp, si(v), Range::Positive, typical),
+            "cp" => (&mut f.cp, si(v), Range::NotNegative, typical),
+            "irated" => (&mut f.irated, si(v), Range::Positive, "this limit is not checked"),
+            "isat" => (&mut f.isat, si(v), Range::Positive, "this limit is not checked"),
+            "irms" => (&mut f.irms, si(v), Range::Positive, "this limit is not checked"),
+            "p" => (&mut f.p, si(v.trim_end_matches(['W', 'w'])), Range::Positive, "this limit is not checked"),
+            _ => {
+                bad.push(problem(&format!("PI_SERIES: cannot read '{tok}'"), "no such key"));
+                continue;
+            }
+        };
+        match in_range(&format!("PI_SERIES {kl}"), v, x, range) {
+            Ok(x) => *slot = Some(x),
+            Err(e) => bad.push(problem(&e, instead)),
         }
     }
-    Ok(f)
+    (f, bad)
+}
+
+/// `read_pi_series`, an unreadable key being an error (`kisi config-check`).
+pub fn parse_pi_series(s: &str) -> Result<SeriesField, String> {
+    let (f, bad) = read_pi_series(s);
+    bad.into_iter().next().map_or(Ok(f), Err)
 }
 
 /// Target from a PI_TARGET field for `net`: "VCCINT=10m fmax=50M" or "15mOhm" (any rail);
@@ -584,26 +563,27 @@ pub fn parse_pi_series(s: &str) -> Result<SeriesField, String> {
 /// Returns (Ω, fmax Hz if given).
 pub fn parse_pi_target(s: &str, net: &str) -> Result<Option<(f64, Option<f64>)>, String> {
     use crate::field_syntax as fs;
-    for part in fs::split_unquoted(s, &[';', ',']) {
+    for part in fs::items(s) {
         let mut z = None;
         let mut fmax = None;
         let mut for_net = true;
         for tok in fs::tokens(part) {
             if let Some(v) = tok.strip_prefix("fmax=") {
-                fmax = Some(si(v).ok_or_else(|| format!("PI_TARGET: cannot read '{tok}'"))?);
+                fmax = Some(in_range("PI_TARGET fmax", v, si(v), Range::Positive)?);
             } else if let Some((n, v)) = fs::rsplit_once_unquoted(tok, '=') {
                 let n = fs::unquote(n);
                 let n = n.as_str();
                 for_net = n == net
                     || n.trim_start_matches('/') == net.trim_start_matches('/')
                     || net.rsplit('/').next() == Some(n);
-                z = Some(si(v).ok_or_else(|| format!("PI_TARGET: cannot read '{tok}'"))?);
+                z = Some(v);
             } else {
-                z = Some(si(tok).ok_or_else(|| format!("PI_TARGET: cannot read '{tok}'"))?);
+                z = Some(tok);
             }
         }
         if let (true, Some(z)) = (for_net, z) {
-            return Ok(Some((z, fmax)));
+            let ohm = parse_resistance(z).or_else(|| si(z));
+            return Ok(Some((in_range("PI_TARGET", z, ohm, Range::Positive)?, fmax)));
         }
     }
     Ok(None)
@@ -953,9 +933,9 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
         if a == 0 || b == 0 || a == b || is_gnd(a) || is_gnd(b) {
             continue;
         }
-        let field_r = f.prop("PI_SERIES").and_then(|v| parse_pi_series(v).ok()).and_then(|x| x.r);
+        let field = f.prop("PI_SERIES").map(|v| read_pi_series(v).0).unwrap_or_default();
         let kind = match prefix(&f.reference).as_str() {
-            "R" => match field_r.or_else(|| parse_resistance(&f.value)) {
+            "R" => match field.r.or_else(|| parse_resistance(&f.value)) {
                 Some(r) if r <= sdata.r_max_ohm => "resistor",
                 _ => continue,
             },
@@ -964,9 +944,7 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
                 let up = f.value.to_ascii_uppercase();
                 if up.contains("FERRITE") || up.contains("BEAD") || bead_z100(&f.value).is_some() {
                     "bead"
-                } else if si(&f.value).is_some()
-                    || f.prop("PI_SERIES").and_then(|v| parse_pi_series(v).ok()).is_some_and(|x| x.l.is_some())
-                {
+                } else if si(&f.value).is_some() || field.l.is_some() {
                     "inductor"
                 } else {
                     "bead"
@@ -1363,15 +1341,8 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
         let f = &board.footprints[fi as usize];
         let pads = &fp_all[&fi];
         let pkg = crate::package::chip_package(&f.lib, pads[0], pads[1]);
-        let field = match f.prop("PI_SERIES").map(parse_pi_series) {
-            Some(Ok(x)) => Some(x),
-            Some(Err(e)) => {
-                warnings.push(format!("{}: {e}", f.reference));
-                None
-            }
-            None => None,
-        };
-        let fd = field.clone().unwrap_or_default();
+        let (fd, bad) = f.prop("PI_SERIES").map(read_pi_series).unwrap_or_default();
+        warnings.extend(bad.into_iter().map(|e| format!("{}: {e}", f.reference)));
         // DC resistance of a PI_REG pass stage ("A > B pass r=0.1")
         let pass_r = f.prop("PI_REG").filter(|v| v.contains("pass")).and_then(|v| {
             v.split_whitespace().find_map(|t| t.strip_prefix("r=")).and_then(|x| parse_resistance(x).or_else(|| si(x)))
@@ -1545,7 +1516,8 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
                 Some((z, fm, src))
             }
             Some(Err(e)) => {
-                warnings.push(format!("{refdes}: {e}"));
+                let own = "the target from the IC's own current step";
+                warnings.push(format!("{refdes}: {}", problem(&e, own)));
                 None
             }
             _ => None,
@@ -1598,14 +1570,11 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
         };
         let ni = dom_idx[&pr.net];
         let vrail = volt[ni];
-        let field = match f.prop("PI_CAP").map(parse_pi_cap) {
-            Some(Ok(x)) => Some(x),
-            Some(Err(e)) => {
-                warnings.push(format!("{}: {e}", f.reference));
-                None
-            }
-            None => None,
-        };
+        let field = f.prop("PI_CAP").map(|v| {
+            let (x, bad) = read_pi_cap(v);
+            warnings.extend(bad.into_iter().map(|e| format!("{}: {e}", f.reference)));
+            x
+        });
         let Some(c_nom) = field.as_ref().and_then(|x| x.c).or_else(|| parse_cap(&f.value)) else {
             unparsed += 1;
             continue;
@@ -2198,6 +2167,18 @@ mod tests {
         assert!(near(Some(t.0), 0.03) && t.1.is_none());
         let t = parse_pi_target("VCCINT=10m fmax=50M", "VCCINT").unwrap().unwrap();
         assert!(near(Some(t.0), 0.01) && near(t.1, 50e6));
+        for bad in ["0", "-5m", "nan", "x", "VCCINT=0", "VCCINT=5m fmax=0"] {
+            assert!(parse_pi_target(bad, "VCCINT").is_err(), "{bad}");
+        }
+        assert!(near(parse_pi_target("VCCINT=1,5m, +3V3=2m", "VCCINT").unwrap().map(|t| t.0), 1.5e-3));
+        // an unreadable key is ignored, the others stand
+        let (f, bad) = read_pi_cap("esr=nan esl=-1u c=0 c@3.3V=2,1u rated=6.3V X5R foo");
+        assert_eq!((f.esr, f.esl, f.c, f.rated, f.dielectric.as_deref()), (None, None, None, Some(6.3), Some("X5R")));
+        assert!(f.c_at.len() == 1 && (f.c_at[0].1 - 2.1e-6).abs() < 1e-18);
+        assert_eq!(bad.len(), 4, "{bad:?}");
+        assert_eq!(bad[0], "PI_CAP esr 'nan' not readable – ignored: the package's typical ESR (an estimate)");
+        let (f, bad) = read_pi_series("z100=0 rdc=-1 l=nan irated=1A");
+        assert!(f == SeriesField { irated: Some(1.0), ..Default::default() } && bad.len() == 3, "{f:?} {bad:?}");
         assert!(near(parse_pi_target("15mOhm", "X").unwrap().map(|t| t.0), 0.015));
         assert!(parse_pi_target("VCCINT=10m", "+3V3").unwrap().is_none());
         let t = parse_pi_target("\"/P/VDD CORE\"=5m fmax=20M, +3V3=30m", "/P/VDD CORE").unwrap().unwrap();

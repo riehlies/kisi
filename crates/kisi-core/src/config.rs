@@ -753,13 +753,9 @@ pub fn check(
         }
         // PDN fields: readable values
         if f.name.eq_ignore_ascii_case("PI_CAP") {
-            if let Err(e) = crate::pdn_ic::parse_pi_cap(&f.value) {
-                r.errors.push(format!("{what}: {e}"));
-            }
+            r.errors.extend(crate::pdn_ic::read_pi_cap(&f.value).1.into_iter().map(|e| format!("{what}: {e}")));
         } else if f.name.eq_ignore_ascii_case("PI_SERIES") {
-            if let Err(e) = crate::pdn_ic::parse_pi_series(&f.value) {
-                r.errors.push(format!("{what}: {e}"));
-            }
+            r.errors.extend(crate::pdn_ic::read_pi_series(&f.value).1.into_iter().map(|e| format!("{what}: {e}")));
         } else if f.name.eq_ignore_ascii_case("PI_THERMAL") {
             if let Err(e) = crate::thermal::parse_pi_thermal(&f.value) {
                 r.errors.push(format!("{what}: {e}"));
@@ -767,7 +763,7 @@ pub fn check(
         } else if f.name.eq_ignore_ascii_case("PI_TARGET") {
             // any rail name: parse with an impossible net so that only the syntax is checked
             use crate::field_syntax as fs;
-            for part in fs::split_unquoted(&f.value, &[';', ',']) {
+            for part in fs::items(&f.value) {
                 let net = fs::tokens(part)
                     .first()
                     .and_then(|t| fs::rsplit_once_unquoted(t, '='))

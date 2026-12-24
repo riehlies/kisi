@@ -14,11 +14,12 @@
 //! (value, package, count, placement radius). Design check, not a signoff PDN simulation.
 
 use crate::board::{Board, Pad};
+use crate::copper::{self, Piece, Shape};
 use crate::geom::{self, BBox, P};
 use crate::isolation::{self, Isolation};
 use crate::num::{Cx, EPS0, MU0};
 use crate::pdn::{parse_cap, PdnParams};
-use crate::pi::{fill_polygon, fill_track, find_net, is_ground_name, pad_cells, Grid, RailSetup};
+use crate::pi::{fill_polygon, find_net, is_ground_name, pad_cells, Grid, RailSetup};
 use crate::quantity::{in_range, problem, Range};
 pub use crate::quantity::{parse_resistance, si};
 use crate::series::{BeadBias, SeriesModel, SeriesZ};
@@ -1170,6 +1171,99 @@ pub(crate) fn refine_peaks(
     Ok(())
 }
 
+/// Copper that the board joins and the AC grid does not.
+const GRID_LIMIT: &str = "limit of kisi's AC grid, not of the board: the grid has lost copper";
+
+/// A plated barrel of the domain: index in `Board::vias` or `Board::pads`.
+#[derive(Clone, Copy)]
+enum Hole {
+    Via(usize),
+    Pad(usize),
+}
+
+/// One net's copper on one layer: its pieces with the nodes of their cells (u32::MAX: none), and the piece that a
+/// pad or a via (index in the board) belongs to.
+#[derive(Default)]
+struct Copper {
+    pieces: Vec<(Piece, Vec<u32>)>,
+    of_pad: HashMap<usize, usize>,
+    of_via: HashMap<usize, usize>,
+}
+
+impl Copper {
+    fn of(board: &Board, g: &Grid, net: u32, l: usize) -> Copper {
+        let on = |a: u16, b: u16| (a.min(b) as usize..=a.max(b) as usize).contains(&l);
+        let mut shapes: Vec<Shape> = Vec::new();
+        for z in board.zones.iter().filter(|z| z.net == net && z.layer as usize == l && z.pts.len() > 2) {
+            shapes.push(Shape { polys: vec![z.pts.as_slice().into()], at: None });
+        }
+        for t in board.tracks.iter().filter(|t| t.net == net && !t.pad && t.layer as usize == l) {
+            shapes.push(Shape { polys: vec![crate::pi::capsule(t).into()], at: Some(t.a) });
+        }
+        let (mut of_pad, mut of_via) = (HashMap::new(), HashMap::new());
+        for (k, q) in board.pads.iter().enumerate().filter(|(_, q)| q.net == net && q.layers.contains(&(l as u16))) {
+            of_pad.insert(k, shapes.len());
+            let polys = crate::board::pad_polygons(q).into_iter().map(Into::into).collect();
+            shapes.push(Shape { polys, at: Some(q.at) });
+        }
+        let rings = shapes.len();
+        for (k, v) in board.vias.iter().enumerate().filter(|(_, v)| v.net == net && on(v.from, v.to)) {
+            // a ring that may be left out where nothing connects counts as its barrel
+            let r = if v.remove_unused.is_some() { v.drill } else { v.size.max(v.drill) } / 2.0;
+            of_via.insert(k, shapes.len());
+            shapes.push(Shape { polys: vec![copper::ring(v.at, r).into()], at: Some(v.at) });
+        }
+        let of = copper::pieces_of(&shapes);
+        let n = of.iter().max().map_or(0, |x| x + 1);
+        let mut parts: Vec<Vec<&Shape>> = vec![Vec::new(); n];
+        let mut more = vec![false; n]; // more than the rings of vias
+        for (k, (s, &p)) in shapes.iter().zip(&of).enumerate() {
+            parts[p].push(s);
+            more[p] |= k < rings;
+        }
+        // (a ring alone on a layer is no copper of the rail there)
+        let id: Vec<Option<usize>> =
+            more.iter().scan(0, |n, &m| Some(m.then(|| std::mem::replace(n, *n + 1)))).collect();
+        let pieces = parts
+            .iter()
+            .zip(&more)
+            .filter(|x| *x.1)
+            .map(|(s, _)| {
+                let p = copper::raster(g, s);
+                let nodes = vec![u32::MAX; p.cu.len()];
+                (p, nodes)
+            })
+            .collect();
+        let piece = |m: HashMap<usize, usize>| m.into_iter().filter_map(|(k, s)| Some((k, id[of[s]]?))).collect();
+        Copper { pieces, of_pad: piece(of_pad), of_via: piece(of_via) }
+    }
+
+    /// The node of piece `p` in the grid's cell (i, j).
+    fn node(&self, p: usize, i: usize, j: usize) -> Option<u32> {
+        let (piece, nodes) = &self.pieces[p];
+        piece.index(i, j).map(|k| nodes[k]).filter(|n| *n != u32::MAX)
+    }
+}
+
+/// The parts of `model` that hang together: for every node the lowest node of its part; `pieces`: nodes that are one
+/// piece of copper on the board, whatever the grid's links say.
+fn connected(n: usize, links: &[(usize, usize, Link)], pieces: &[std::ops::Range<usize>]) -> Vec<usize> {
+    let mut uf: Vec<usize> = (0..n).collect();
+    fn root(uf: &mut [usize], mut x: usize) -> usize {
+        while uf[x] != x {
+            uf[x] = uf[uf[x]];
+            x = uf[x];
+        }
+        x
+    }
+    let copper = pieces.iter().flat_map(|r| r.clone().skip(1).map(|k| (r.start, k)));
+    for (a, b) in links.iter().map(|l| (l.0, l.1)).chain(copper) {
+        let (x, y) = (root(&mut uf, a), root(&mut uf, b));
+        uf[x.max(y)] = x.min(y);
+    }
+    (0..n).map(|k| root(&mut uf, k)).collect()
+}
+
 /// A candidate for a series part of the rail domain.
 #[derive(Clone, Copy)]
 struct SeriesCand {
@@ -1397,6 +1491,7 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
         .into_iter()
         .find(|&v| v >= raw)
         .unwrap_or(raw);
+    let cell = p.ic_cell.filter(|c| *c > 0.0).unwrap_or(cell);
     let g = Grid {
         x0: bb.min[0] - cell,
         y0: bb.min[1] - cell,
@@ -1409,24 +1504,12 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
     if per * (n_lay + ncu) > 40_000_000 {
         return Err(format!("{}: grid too large", setup.net));
     }
-    // copper weight per net and layer, ground copper per layer (all layers)
-    let mut w: Vec<Vec<Vec<f32>>> = vec![vec![Vec::new(); ncu]; nd];
+    // the domain's copper per net and layer: pieces that touch are one, separate ones stay separate (`copper`)
+    let mut coppers: Vec<Vec<Copper>> = Vec::with_capacity(nd);
     for (ni, &dn) in dom.iter().enumerate() {
-        for l in (0..ncu).filter(|&l| used_n[ni][l]) {
-            let mut wl = vec![0f32; per];
-            for z in board.zones.iter().filter(|z| z.net == dn && z.layer as usize == l) {
-                fill_polygon(&g, &z.pts, &mut wl);
-            }
-            for t in board.tracks.iter().filter(|t| t.net == dn && !t.pad && t.layer as usize == l) {
-                fill_track(&g, t.a, t.b, t.width, &mut wl);
-            }
-            for pd in board.pads.iter().filter(|q| q.net == dn && q.layers.contains(&(l as u16))) {
-                for k in pad_cells(&g, pd) {
-                    wl[k] = 1.0;
-                }
-            }
-            w[ni][l] = wl;
-        }
+        coppers.push(
+            (0..ncu).map(|l| if used_n[ni][l] { Copper::of(board, &g, dn, l) } else { Copper::default() }).collect(),
+        );
     }
     let mut gw: Vec<Vec<bool>> = vec![vec![false; per]; ncu];
     let mut gnd_any = vec![false; ncu];
@@ -1465,27 +1548,29 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
         su.dielectrics[a..b].iter().map(|d| d.loss_tangent).sum::<f64>() / (b - a) as f64
     };
 
-    // nodes: copper cells per net and layer
-    let mut node_of: Vec<Vec<Vec<u32>>> = vec![vec![Vec::new(); ncu]; nd];
-    let mut node_pos: Vec<(usize, usize, usize)> = Vec::new();
-    for ni in 0..nd {
-        for l in (0..ncu).filter(|&l| used_n[ni][l]) {
-            let mut m = vec![u32::MAX; per];
-            for k in 0..per {
-                if w[ni][l][k] > 0.0 {
-                    m[k] = node_pos.len() as u32;
-                    node_pos.push((ni, l, k));
+    // nodes: the copper cells of every piece: (net, layer, cell, copper fraction)
+    let mut node_pos: Vec<(usize, usize, usize, f32)> = Vec::new();
+    // the first node of every piece: what is one piece of copper on the board
+    let mut piece_nodes: Vec<std::ops::Range<usize>> = Vec::new();
+    for (ni, by_layer) in coppers.iter_mut().enumerate() {
+        for (l, c) in by_layer.iter_mut().enumerate() {
+            for (p, nodes) in &mut c.pieces {
+                let first = node_pos.len();
+                for (k, &cu) in p.cu.iter().enumerate().filter(|x| *x.1 > 0.0) {
+                    nodes[k] = node_pos.len() as u32;
+                    node_pos.push((ni, l, (p.j0 + k / p.nx) * g.nx + p.i0 + k % p.nx, cu));
                 }
+                piece_nodes.push(first..node_pos.len());
             }
-            node_of[ni][l] = m;
         }
     }
+    let coppers = coppers;
     let ncell = node_pos.len();
     let mut model = Model { n: ncell, links: Vec::new(), shunts: Vec::new() };
     let mut d_eff = vec![0.0f64; ncell];
     let mut no_ref = 0usize;
     let a_cell = (cell * 1e-3).powi(2);
-    for (i, &(ni, l, k)) in node_pos.iter().enumerate() {
+    for (i, &(_, l, k, cu)) in node_pos.iter().enumerate() {
         let (up, dn) = ref_of(l, k);
         let refs: Vec<(usize, f64)> = match (up, dn) {
             (None, None) => {
@@ -1499,7 +1584,7 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
         let mut tand = 0.0;
         for &(j, d) in &refs {
             let d = d.max(0.01);
-            let cj = EPS0 * su.er_between(l, j) * a_cell * w[ni][l][k] as f64 / (d * 1e-3);
+            let cj = EPS0 * su.er_between(l, j) * a_cell * cu as f64 / (d * 1e-3);
             tand += tand_between(l, j) * cj;
             c += cj;
             inv_d += 1.0 / d;
@@ -1513,76 +1598,58 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
             no_ref * 100 / ncell
         ));
     }
-    // vias and plated holes of the domain nets, their contact node on a layer: the cell at the hole, else a
-    // neighbour (a pour around a via with thermal relief can leave the centre cell empty)
-    let mut holes: Vec<(usize, P, f64, u16, u16)> =
-        board.vias.iter().filter_map(|v| dom_idx.get(&v.net).map(|&ni| (ni, v.at, v.drill, v.from, v.to))).collect();
-    for q in board.pads.iter().filter(|q| q.drill > 0.0 && q.layers.len() > 1) {
-        if let Some(&ni) = dom_idx.get(&q.net) {
-            holes.push((ni, q.at, q.drill, *q.layers.iter().min().unwrap(), *q.layers.iter().max().unwrap()));
+    // vias and plated holes of the domain nets: their contact on a layer is the cell at the hole in the piece of
+    // copper that the ring touches; None: no copper of the net at it there
+    let mut holes: Vec<(usize, P, f64, u16, u16, Hole)> = Vec::new();
+    for (k, v) in board.vias.iter().enumerate() {
+        if let Some(&ni) = dom_idx.get(&v.net) {
+            holes.push((ni, v.at, v.drill, v.from, v.to, Hole::Via(k)));
         }
     }
-    let node_at = |ni: usize, l: usize, at: P| -> Option<u32> {
-        let (ci, cj) = g.cell_of(at)?;
-        let m = &node_of[ni][l];
-        let mut best: Option<(i64, u32)> = None;
-        for dj in -1i64..=1 {
-            for di in -1i64..=1 {
-                let (x, y) = (ci as i64 + di, cj as i64 + dj);
-                if x < 0 || y < 0 || x >= g.nx as i64 || y >= g.ny as i64 {
-                    continue;
-                }
-                let n = m[y as usize * g.nx + x as usize];
-                let d = di * di + dj * dj;
-                if n != u32::MAX && best.is_none_or(|b| d < b.0) {
-                    best = Some((d, n));
-                }
-            }
+    for (k, q) in board.pads.iter().enumerate().filter(|(_, q)| q.drill > 0.0 && q.layers.len() > 1) {
+        if let Some(&ni) = dom_idx.get(&q.net) {
+            let (a, b) = (*q.layers.iter().min().unwrap(), *q.layers.iter().max().unwrap());
+            holes.push((ni, q.at, q.drill, a, b, Hole::Pad(k)));
         }
-        best.map(|b| b.1)
+    }
+    let contact = |ni: usize, l: usize, at: P, h: Hole| -> Option<(usize, u32)> {
+        let c = &coppers[ni][l];
+        let p = match h {
+            Hole::Via(k) => c.of_via.get(&k),
+            Hole::Pad(k) => c.of_pad.get(&k),
+        };
+        let (p, (i, j)) = (*p?, g.cell_of(at)?);
+        c.node(p, i, j).map(|n| (p, n))
     };
     // the barrel's contact as in the DC solver (`pi`): Peaceman's factor on the contact cell's sheet links
     // (R and L spread from the barrel alike), a barrel larger than 0.7 cell as a disc of shorted cells
     let mut pfac = vec![1f32; ncell];
-    for &(ni, at, drill, from, to) in &holes {
+    for &(ni, at, drill, from, to, h) in &holes {
         let r = drill / 2.0;
         for l in (from as usize..=(to as usize).min(ncu - 1)).filter(|&l| used_n[ni][l]) {
-            let Some(n) = node_at(ni, l, at) else { continue };
+            let Some((p, n)) = contact(ni, l, at, h) else { continue };
             if r < 0.7 * cell {
                 pfac[n as usize] = crate::pi::combine(pfac[n as usize], crate::pi::peaceman_factor(r, cell));
             } else {
                 for k in g.near(at, r + 0.35 * cell) {
-                    let m = node_of[ni][l][k];
-                    if m != u32::MAX && m != n {
+                    if let Some(m) = coppers[ni][l].node(p, k % g.nx, k / g.nx).filter(|m| *m != n) {
                         model.links.push((n as usize, m as usize, Link::Short));
                     }
                 }
             }
         }
     }
-    // in-layer links
-    for ni in 0..nd {
-        for l in (0..ncu).filter(|&l| used_n[ni][l]) {
+    // in-layer links: the copper on the faces between the cells of a piece
+    for by_layer in &coppers {
+        for (l, c) in by_layer.iter().enumerate() {
             let t_m = su.copper[l].thickness * 1e-3;
-            let (wl, m) = (&w[ni][l], &node_of[ni][l]);
-            for j in 0..g.ny {
-                for i in 0..g.nx {
-                    let k = j * g.nx + i;
-                    if m[k] == u32::MAX {
-                        continue;
-                    }
-                    for (xi, xj) in [(i + 1, j), (i, j + 1)] {
-                        if xi >= g.nx || xj >= g.ny {
-                            continue;
-                        }
-                        let k2 = xj * g.nx + xi;
-                        if m[k2] == u32::MAX {
-                            continue;
-                        }
-                        let (a, b) = (wl[k] as f64, wl[k2] as f64);
-                        let (na, nb) = (m[k] as usize, m[k2] as usize);
+            for (p, nodes) in &c.pieces {
+                for (side, d) in [(0, 1), (1, p.nx)] {
+                    for (k, &share) in p.faces[side].iter().enumerate().filter(|x| *x.1 > 0.0) {
+                        let (na, nb) = (nodes[k] as usize, nodes[k + d] as usize);
                         let f = crate::pi::combine(pfac[na], pfac[nb]);
-                        let wf = 2.0 * a * b / (a + b) * if f != 1.0 && a >= 1.0 && b >= 1.0 { f as f64 } else { 1.0 };
+                        let full = p.cu[k] >= 1.0 && p.cu[k + d] >= 1.0;
+                        let wf = share as f64 * if f != 1.0 && full { f as f64 } else { 1.0 };
                         let d_m = 0.5 * (d_eff[na] + d_eff[nb]) * 1e-3;
                         model.links.push((na, nb, Link::Sheet { t_m, d_m, wf }));
                     }
@@ -1601,13 +1668,13 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
     let near_gnd_via = |at: P| -> Option<f64> {
         gnd_vias.iter().map(|q| geom::len(geom::sub(*q, at))).filter(|&d| d < 3.0).min_by(|a, b| a.total_cmp(b))
     };
-    for &(ni, at, drill, from, to) in &holes {
+    for &(ni, at, drill, from, to, h) in &holes {
         let on: Vec<(usize, u32)> = (0..ncu)
             .filter(|&l| used_n[ni][l] && l as u16 >= from && l as u16 <= to)
-            .filter_map(|l| node_at(ni, l, at).map(|n| (l, n)))
+            .filter_map(|l| contact(ni, l, at, h).map(|(_, n)| (l, n)))
             .collect();
         let r = (drill / 2.0).max(0.05);
-        let s = near_gnd_via(at).unwrap_or(1.5).clamp(2.0 * r + 0.1, 3.0);
+        let s = near_gnd_via(at).unwrap_or(1.5).min(3.0).max(2.0 * r + 0.1);
         for pair in on.windows(2) {
             let h = su.gap_between(pair[0].0, pair[1].0).max(0.01) * 1e-3;
             let l = MU0 * h / (2.0 * PI) * (s / r).ln().max(0.2);
@@ -1623,6 +1690,8 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
     }
     let fp_by_ref: HashMap<&str, u32> =
         board.footprints.iter().enumerate().map(|(i, f)| (f.reference.as_str(), i as u32)).collect();
+    let pad_index: HashMap<*const Pad, usize> =
+        board.pads.iter().enumerate().map(|(k, q)| (std::ptr::from_ref(q), k)).collect();
     let pad_nodes = |pd: &Pad| -> Vec<usize> {
         let mut out = Vec::new();
         let Some(&ni) = dom_idx.get(&pd.net) else { return out };
@@ -1630,11 +1699,13 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
             if !used_n[ni][l as usize] {
                 continue;
             }
-            for k in pad_cells(&g, pd) {
-                let n = node_of[ni][l as usize][k];
-                if n != u32::MAX {
-                    out.push(n as usize);
-                }
+            let c = &coppers[ni][l as usize];
+            let Some(&p) = pad_index.get(&std::ptr::from_ref(pd)).and_then(|k| c.of_pad.get(k)) else { continue };
+            let n = out.len();
+            out.extend(pad_cells(&g, pd).into_iter().filter_map(|k| c.node(p, k % g.nx, k / g.nx)).map(|n| n as usize));
+            if out.len() == n {
+                // (a pad whose raster misses its copper: the node at its centre, `copper::Shape::at`)
+                out.extend(g.cell_of(pd.at).and_then(|(i, j)| c.node(p, i, j)).map(|n| n as usize));
             }
         }
         out.sort();
@@ -2078,6 +2149,8 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
         }
         roots.push(s);
     }
+    // the same on the board: a piece of copper is one, whatever the grid made of it
+    let board_comp = connected(n, &model.links, &piece_nodes);
     // ICs whose pins are not joined to a capacitor or regulator through the copper
     {
         let fed: std::collections::HashSet<usize> =
@@ -2085,13 +2158,18 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
         let size = |c: usize| comp.iter().filter(|&&x| x == c).count();
         for pt in &ports {
             if !fed.contains(&comp[pt.node]) {
-                warnings.push(format!(
-                    "{} on {}: its supply pins are not joined to a capacitor or regulator through the copper of the domain ({} grid nodes): check the connection (thin tracks below the {:.2} mm cell?)",
-                    pt.refdes,
-                    board.net_name(dom[pt.ni]),
-                    size(comp[pt.node]),
-                    cell
-                ));
+                let on = pt.refdes.as_str();
+                let net = board.net_name(dom[pt.ni]);
+                // on the board joined to one of them? Then the grid has lost the copper in between
+                let lost = model
+                    .shunts
+                    .iter()
+                    .any(|(i, sh)| !matches!(sh, Shunt::Plane { .. }) && board_comp[*i] == board_comp[pt.node]);
+                warnings.push(if lost {
+                    format!("{on} on {net}: {GRID_LIMIT} between its supply pins and the capacitors and regulators; its Z(f) is not valid")
+                } else {
+                    format!("{on} on {net}: no copper of the domain joins its supply pins to a capacitor or regulator ({} grid nodes hang together there): check the connection", size(comp[pt.node]))
+                });
             }
         }
     }
@@ -2495,7 +2573,17 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
             }
             // no IC on its net: a filter capacitor (e.g. at a regulator output before a bead)
             None if out_ports.iter().any(|pt| pt.net == cap.net) => {
-                cap.flags.push("not connected to a load IC through the rail copper".into())
+                let on = |pt: &&Port| pt.ni == cap_ni[ci] && board_comp[pt.node] == board_comp[cap_node[ci]];
+                if let Some(pt) = ports.iter().find(on) {
+                    let t = format!("{GRID_LIMIT} between it and {}: it is missing in the result", pt.refdes);
+                    warnings.push(format!("{}: {t}", cap.refdes));
+                    cap.flags.push(t);
+                } else {
+                    cap.flags.push(
+                        "on copper of its own: no pour, track, via or series part joins it to a load IC of this net"
+                            .into(),
+                    );
+                }
             }
             None => {}
         }
@@ -3092,6 +3180,90 @@ mod grid_tests {
         // real part positive semidefinite (2 × 2 of the outer nodes), reciprocal
         assert!((m.z(0, 2) - m.z(2, 0)).abs() < 1e-12);
         assert!(m.z(0, 0).re > 0.0 && m.z(0, 0).re * m.z(2, 2).re >= m.z(0, 2).re.powi(2));
+    }
+
+    /// Two pours of +3V3 over the GND plane, U1 on the left one, C1 on the right one, joined as `between` says.
+    fn two_pours(between: &str) -> (Board, RailSetup) {
+        let pour = |pts: &str| {
+            format!(r#"(zone (net 1) (net_name "+3V3") (layer "F.Cu") (filled_polygon (layer "F.Cu") (pts {pts})))"#)
+        };
+        let copper = match between {
+            // a neck 0.14 mm wide and 0.3 mm long, off the cells' centres and faces
+            "neck" => pour("(xy 0 0) (xy 10 0) (xy 10 5.03) (xy 10.3 5.03) (xy 10.3 0) (xy 20 0) (xy 20 10) (xy 10.3 10) (xy 10.3 5.17) (xy 10 5.17) (xy 10 10) (xy 0 10)"),
+            // a clearance of 0.1 mm
+            "gap" => format!("{}{}", pour("(xy 0 0) (xy 10 0) (xy 10 10) (xy 0 10)"), pour("(xy 10.1 0) (xy 20 0) (xy 20 10) (xy 10.1 10)")),
+            _ => unreachable!(),
+        };
+        let pcb = format!(
+            r#"(kicad_pcb (version 20240108) (generator "pcbnew") (layers (0 "F.Cu" signal) (1 "In1.Cu" signal) (31 "B.Cu" signal))
+  (setup (stackup (layer "F.Cu" (type "copper") (thickness 0.035)) (layer "dielectric 1" (type "prepreg") (thickness 0.2) (material "FR4") (epsilon_r 4.3) (loss_tangent 0.02))
+    (layer "In1.Cu" (type "copper") (thickness 0.035)) (layer "dielectric 2" (type "core") (thickness 1.2) (material "FR4") (epsilon_r 4.5) (loss_tangent 0.02)) (layer "B.Cu" (type "copper") (thickness 0.035))))
+  (net 0 "") (net 1 "+3V3") (net 2 "GND")
+  (footprint "U" (layer "F.Cu") (at 5 5) (property "Reference" "U1") (property "Value" "x") (pad "1" smd rect (at 0 0) (size 0.5 0.5) (layers "F.Cu") (net 1 "+3V3")))
+  (footprint "C" (layer "F.Cu") (at 15 5) (property "Reference" "C1") (property "Value" "10uF 6.3V X5R")
+    (pad "1" smd rect (at -0.5 0) (size 0.5 0.5) (layers "F.Cu") (net 1 "+3V3")) (pad "2" smd rect (at 0.5 0) (size 0.5 0.5) (layers "F.Cu") (net 2 "GND")))
+  {copper}
+  (zone (net 2) (net_name "GND") (layer "In1.Cu") (filled_polygon (layer "In1.Cu") (pts (xy 0 0) (xy 20 0) (xy 20 10) (xy 0 10)))))"#
+        );
+        let s = RailSetup {
+            net: "+3V3".into(),
+            voltage: 3.3,
+            loads: vec![LoadSpec { refdes: "U1".into(), current: 0.1, pads: vec![], origin: "field".into() }],
+            ..Default::default()
+        };
+        (crate::load_pcb(&pcb).unwrap(), s)
+    }
+
+    /// Copper that is one piece on the board stays one in the grid, also over a neck narrower than a cell, which
+    /// carries its own width; copper on either side of a clearance narrower than a cell stays separate.
+    #[test]
+    fn necks_and_clearances_below_a_cell() {
+        let (b, s) = two_pours("neck");
+        let run = |b: &Board, cell: f64| {
+            let p = PdnParams { ic_cell: Some(cell), ic_npts: 20, fmax: 1e6, ..Default::default() };
+            pdn_ic(b, &s, &[], &p).unwrap()
+        };
+        let l = |r: &IcPdnResult| r.ports[0].caps.iter().find(|l| l.refdes == "C1").map(|l| l.l_path);
+        let want = l(&run(&b, 0.05)).unwrap(); // (1.3 % below 0.025 mm)
+        for cell in [0.1, 0.15, 0.2, 0.3, 0.6, 1.0] {
+            let r = run(&b, cell);
+            let e = l(&r).expect("C1 joined over the neck") / want - 1.0;
+            eprintln!(
+                "cell {cell} mm: {:.0} pH ({:+.1} %; at 0.05 mm {:.0} pH)",
+                l(&r).unwrap() * 1e12,
+                100.0 * e,
+                want * 1e12
+            );
+            assert!(e.abs() < if cell < 0.5 { 0.12 } else { 0.7 }, "cell {cell} mm: {:+.1} %", 100.0 * e);
+            assert!(r.caps[0].flags.iter().all(|f| !f.contains("copper")), "{:?}", r.caps[0].flags);
+        }
+        let (b, _) = two_pours("gap");
+        for cell in [0.1, 0.3, 1.0] {
+            let r = run(&b, cell);
+            assert!(l(&r).is_none(), "cell {cell} mm bridges the clearance");
+            assert!(r.caps[0].flags[0].starts_with("on copper of its own"), "{:?}", r.caps[0].flags);
+            assert!(r.warnings.iter().any(|w| w.contains("U1 on +3V3: no copper of the domain")), "{:?}", r.warnings);
+        }
+    }
+
+    /// A plated hole of more than 2.9 mm (a mounting hole on the rail) is a barrel like others.
+    #[test]
+    fn a_large_plated_hole() {
+        let (mut b, s) = two_pours("neck");
+        let k = b.pads.iter().position(|q| q.net == 1).unwrap();
+        let mut hole = b.pads[k].clone();
+        (hole.size, hole.drill, hole.layers) = ([4.0, 4.0], 3.2, vec![0, 1, 2]);
+        b.pads.push(hole);
+        assert!(pdn_ic(&b, &s, &[], &PdnParams { ic_npts: 20, ..Default::default() }).is_ok());
+    }
+
+    /// Copper that the grid's links lose is told from copper that is separate on the board.
+    #[test]
+    fn a_piece_is_one_whatever_the_grid_made_of_it() {
+        // nodes 0–2 are one piece, its link 1–2 missing; 3–4 another piece; 5 a group node on 3
+        let links = [(0, 1, Link::Short), (3, 4, Link::Short), (5, 3, Link::Short)];
+        assert_eq!(connected(6, &links, &[]), [0, 0, 2, 3, 3, 3]);
+        assert_eq!(connected(6, &links, &[0..3, 3..5]), [0, 0, 0, 3, 3, 3]);
     }
 
     /// A load switch, a fuse or a diode in the tree is a series part with the tree's resistance: the regulator with

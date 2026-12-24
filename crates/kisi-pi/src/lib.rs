@@ -16,6 +16,7 @@ pub use kisi_board::{board, geom, load_pcb, num, package};
 
 pub mod cavity_modal;
 pub mod chain;
+mod copper;
 pub mod field_syntax;
 pub mod isolation;
 pub mod losses;

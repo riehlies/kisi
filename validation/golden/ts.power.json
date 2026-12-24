@@ -2127,7 +2127,7 @@
  "pdn": {
   "above_target_hz": [
    [
-    8912510.0,
+    9440610.0,
     94406100.0
    ]
   ],
@@ -2136,15 +2136,7 @@
   "caps": 10,
   "cavity_first_resonance_hz": 3917710000.0,
   "per_ic": {
-   "capacitor_flags": [
-    {
-     "flags": [
-      "not connected to a load IC through the rail copper"
-     ],
-     "ref": "C173",
-     "value": "10uF"
-    }
-   ],
+   "capacitor_flags": [],
    "capacitors": 15,
    "domain": [
     {
@@ -2193,163 +2185,163 @@
        "v2_v1_db": -0.1,
        "without_dc_bias": {
         "v2_v1_db": -0.1,
-        "z21_ohm": 0.00236231,
-        "z22_ohm": 0.0206264
+        "z21_ohm": 0.0023594,
+        "z22_ohm": 0.0196882
        },
-       "z11_ohm": 0.00239494,
+       "z11_ohm": 0.00239555,
        "z21_band_ohm": [
-        0.00236231,
-        0.00236231
+        0.00235943,
+        0.00235944
        ],
-       "z21_ohm": 0.00236231,
+       "z21_ohm": 0.00235944,
        "z22_band_ohm": [
-        0.0206264,
-        0.0206264
+        0.0196885,
+        0.0196886
        ],
-       "z22_ohm": 0.0206264
+       "z22_ohm": 0.0196885
       },
       {
        "hz": 100000.0,
-       "v2_v1_db": -5.9,
+       "v2_v1_db": -6.4,
        "without_dc_bias": {
-        "v2_v1_db": -5.9,
-        "z21_ohm": 0.00704695,
-        "z22_ohm": 0.0113404
+        "v2_v1_db": -6.7,
+        "z21_ohm": 0.00653872,
+        "z22_ohm": 0.010302
        },
-       "z11_ohm": 0.0139316,
+       "z11_ohm": 0.0136677,
        "z21_band_ohm": [
-        0.00704704,
-        0.00704709
+        0.00644444,
+        0.00661013
        ],
-       "z21_ohm": 0.00704707,
+       "z21_ohm": 0.00653979,
        "z22_band_ohm": [
-        0.0113405,
-        0.0113406
+        0.010126,
+        0.0103779
        ],
-       "z22_ohm": 0.0113406
+       "z22_ohm": 0.0102703
       },
       {
        "hz": 1000000.0,
-       "v2_v1_db": -39.3,
+       "v2_v1_db": -38.2,
        "without_dc_bias": {
-        "v2_v1_db": -39.3,
-        "z21_ohm": 2.38897e-05,
-        "z22_ohm": 0.00244876
+        "v2_v1_db": -38.2,
+        "z21_ohm": 2.70885e-05,
+        "z22_ohm": 0.00217915
        },
-       "z11_ohm": 0.00221187,
+       "z11_ohm": 0.0022068,
        "z21_band_ohm": [
-        2.33112e-05,
-        2.38858e-05
+        2.70594e-05,
+        2.70842e-05
        ],
-       "z21_ohm": 2.38472e-05,
+       "z21_ohm": 2.70779e-05,
        "z22_band_ohm": [
-        0.00240132,
-        0.00244581
+        0.00217849,
+        0.00217919
        ],
-       "z22_ohm": 0.00244125
+       "z22_ohm": 0.00217909
       },
       {
        "at": "L2 fsw",
        "hz": 2400000.0,
-       "v2_v1_db": -34.9,
+       "v2_v1_db": -33.6,
        "without_dc_bias": {
-        "v2_v1_db": -34.9,
-        "z21_ohm": 6.80647e-05,
-        "z22_ohm": 0.00259944
+        "v2_v1_db": -33.6,
+        "z21_ohm": 7.86545e-05,
+        "z22_ohm": 0.00247535
        },
-       "z11_ohm": 0.00380004,
+       "z11_ohm": 0.0037773,
        "z21_band_ohm": [
-        6.79322e-05,
-        6.80436e-05
+        7.85865e-05,
+        7.86385e-05
        ],
-       "z21_ohm": 6.80164e-05,
+       "z21_ohm": 7.86218e-05,
        "z22_band_ohm": [
-        0.00259735,
-        0.00259916
+        0.00247451,
+        0.00247517
        ],
-       "z22_ohm": 0.00259875
+       "z22_ohm": 0.00247497
       },
       {
        "at": "2 × fsw",
        "hz": 4800000.0,
-       "v2_v1_db": -27.1,
+       "v2_v1_db": -25.9,
        "without_dc_bias": {
-        "v2_v1_db": -27.1,
-        "z21_ohm": 0.000370705,
-        "z22_ohm": 0.00687063
+        "v2_v1_db": -25.9,
+        "z21_ohm": 0.000424257,
+        "z22_ohm": 0.00670034
        },
-       "z11_ohm": 0.00840452,
+       "z11_ohm": 0.00835222,
        "z21_band_ohm": [
-        0.000370196,
-        0.000370591
+        0.000423745,
+        0.000424132
        ],
-       "z21_ohm": 0.000370469,
+       "z21_ohm": 0.000424005,
        "z22_band_ohm": [
-        0.00686712,
-        0.00686991
+        0.00669662,
+        0.00669947
        ],
-       "z22_ohm": 0.0068691
+       "z22_ohm": 0.00669856
       },
       {
        "at": "3 × fsw",
        "hz": 7200000.0,
-       "v2_v1_db": -35.7,
+       "v2_v1_db": -34.4,
        "without_dc_bias": {
-        "v2_v1_db": -35.7,
-        "z21_ohm": 0.000208998,
-        "z22_ohm": 0.00432289
+        "v2_v1_db": -34.4,
+        "z21_ohm": 0.000241397,
+        "z22_ohm": 0.00418755
        },
-       "z11_ohm": 0.0127029,
+       "z11_ohm": 0.0126095,
        "z21_band_ohm": [
-        0.000209008,
-        0.000209033
+        0.000241404,
+        0.000241422
        ],
-       "z21_ohm": 0.000209017,
+       "z21_ohm": 0.000241411,
        "z22_band_ohm": [
-        0.00432343,
-        0.00432503
+        0.004188,
+        0.00418927
        ],
-       "z22_ohm": 0.00432396
+       "z22_ohm": 0.00418843
       },
       {
        "hz": 10000000.0,
-       "v2_v1_db": -38.4,
+       "v2_v1_db": -37.0,
        "without_dc_bias": {
-        "v2_v1_db": -38.4,
-        "z21_ohm": 0.000211799,
-        "z22_ohm": 0.00621523
+        "v2_v1_db": -37.0,
+        "z21_ohm": 0.000248521,
+        "z22_ohm": 0.0059362
        },
-       "z11_ohm": 0.0176733,
+       "z11_ohm": 0.0175387,
        "z21_band_ohm": [
-        0.000211747,
-        0.000211786
+        0.000248459,
+        0.000248506
        ],
-       "z21_ohm": 0.000211773,
+       "z21_ohm": 0.00024849,
        "z22_band_ohm": [
-        0.00621492,
-        0.00621516
+        0.00593582,
+        0.00593611
        ],
-       "z22_ohm": 0.00621508
+       "z22_ohm": 0.00593601
       },
       {
        "hz": 100000000.0,
-       "v2_v1_db": -35.1,
+       "v2_v1_db": -33.7,
        "without_dc_bias": {
-        "v2_v1_db": -35.1,
-        "z21_ohm": 0.00312071,
-        "z22_ohm": 0.0752289
+        "v2_v1_db": -33.7,
+        "z21_ohm": 0.00361036,
+        "z22_ohm": 0.0719837
        },
-       "z11_ohm": 0.176855,
+       "z11_ohm": 0.175485,
        "z21_band_ohm": [
-        0.00311864,
-        0.00312018
+        0.00360805,
+        0.00360978
        ],
-       "z21_ohm": 0.00311967,
+       "z21_ohm": 0.0036092,
        "z22_band_ohm": [
-        0.075205,
-        0.0752228
+        0.0719605,
+        0.0719779
        ],
-       "z22_ohm": 0.0752168
+       "z22_ohm": 0.071972
       }
      ],
      "series_parts": [
@@ -2371,60 +2363,62 @@
        "v2_v1_db": -0.1,
        "without_dc_bias": {
         "v2_v1_db": -0.1,
-        "z21_ohm": 0.00236276,
-        "z22_ohm": 0.0797434
+        "z21_ohm": 0.00238041,
+        "z22_ohm": 0.078947
        },
-       "z11_ohm": 0.00239494,
+       "z11_ohm": 0.00239555,
        "z21_band_ohm": [
-        0.00236241,
-        0.00236255
+        0.00236272,
+        0.00236979
        ],
-       "z21_ohm": 0.00236247,
+       "z21_ohm": 0.00236593,
        "z22_band_ohm": [
-        0.0786518,
-        0.0788765
+        0.0772351,
+        0.0777017
        ],
-       "z22_ohm": 0.0787182
+       "z22_ohm": 0.0774106
       },
       {
        "hz": 100000.0,
-       "v2_v1_db": -5.9,
+       "v2_v1_db": -4.0,
        "without_dc_bias": {
-        "v2_v1_db": -5.8,
-        "z21_ohm": 0.00718362,
-        "z22_ohm": 0.15957
+        "v2_v1_db": 1.3,
+        "z21_ohm": 0.0162522,
+        "z22_ohm": 0.356281
        },
-       "z11_ohm": 0.0139316,
+       "z11_ohm": 0.0136677,
        "z21_band_ohm": [
-        0.00707696,
-        0.00711941
+        0.00753182,
+        0.0102951
        ],
-       "z21_ohm": 0.00709622,
+       "z21_ohm": 0.00861946,
        "z22_band_ohm": [
-        0.067722,
-        0.0967331
+        0.0705711,
+        0.137648
        ],
-       "z22_ohm": 0.0785565
+       "z22_ohm": 0.0936656
       },
       {
        "hz": 1000000.0,
-       "v2_v1_db": -29.2,
+       "v2_v1_db": -41.0,
        "without_dc_bias": {
-        "v2_v1_db": -38.7,
-        "z21_ohm": 2.57992e-05,
-        "z22_ohm": 1.66852
+        "v2_v1_db": -41.0,
+        "z21_below_floor": true,
+        "z21_ohm": 1.96926e-05,
+        "z22_ohm": 0.0117691
        },
-       "z11_ohm": 0.00221187,
+       "z11_ohm": 0.0022068,
        "z21_band_ohm": [
-        4.14086e-05,
-        0.000239207
+        1.96926e-05,
+        1.96926e-05
        ],
-       "z21_ohm": 7.66856e-05,
+       "z21_below_floor": true,
+       "z21_ohm": 1.96926e-05,
        "z22_band_ohm": [
-        0.6162,
-        8.32952
+        0.0118406,
+        0.0120322
        ],
-       "z22_ohm": 1.83527
+       "z22_ohm": 0.0119086
       },
       {
        "at": "L2 fsw",
@@ -2434,20 +2428,20 @@
         "v2_v1_db": -39.1,
         "z21_below_floor": true,
         "z21_ohm": 4.19251e-05,
-        "z22_ohm": 0.361445
+        "z22_ohm": 0.0120196
        },
-       "z11_ohm": 0.00380004,
+       "z11_ohm": 0.0037773,
        "z21_band_ohm": [
         4.19251e-05,
-        4.72353e-05
+        4.19251e-05
        ],
        "z21_below_floor": true,
        "z21_ohm": 4.19251e-05,
        "z22_band_ohm": [
-        0.395267,
-        0.54347
+        0.0119587,
+        0.0120048
        ],
-       "z22_ohm": 0.43551
+       "z22_ohm": 0.0119897
       },
       {
        "at": "2 × fsw",
@@ -2457,9 +2451,9 @@
         "v2_v1_db": -40.2,
         "z21_below_floor": true,
         "z21_ohm": 8.20418e-05,
-        "z22_ohm": 0.158761
+        "z22_ohm": 0.0338745
        },
-       "z11_ohm": 0.00840452,
+       "z11_ohm": 0.00835222,
        "z21_band_ohm": [
         8.20418e-05,
         8.20418e-05
@@ -2467,22 +2461,22 @@
        "z21_below_floor": true,
        "z21_ohm": 8.20418e-05,
        "z22_band_ohm": [
-        0.16202,
-        0.17243
+        0.0335111,
+        0.0337827
        ],
-       "z22_ohm": 0.165382
+       "z22_ohm": 0.0336915
       },
       {
        "at": "3 × fsw",
        "hz": 7200000.0,
-       "v2_v1_db": -40.3,
+       "v2_v1_db": -40.2,
        "without_dc_bias": {
-        "v2_v1_db": -40.3,
+        "v2_v1_db": -40.2,
         "z21_below_floor": true,
         "z21_ohm": 0.000122554,
-        "z22_ohm": 0.0942954
+        "z22_ohm": 0.0658019
        },
-       "z11_ohm": 0.0127029,
+       "z11_ohm": 0.0126095,
        "z21_band_ohm": [
         0.000122554,
         0.000122554
@@ -2490,10 +2484,10 @@
        "z21_below_floor": true,
        "z21_ohm": 0.000122554,
        "z22_band_ohm": [
-        0.0951533,
-        0.0977782
+        0.0648027,
+        0.0655483
        ],
-       "z22_ohm": 0.0960199
+       "z22_ohm": 0.0652973
       },
       {
        "hz": 10000000.0,
@@ -2502,9 +2496,9 @@
         "v2_v1_db": -40.3,
         "z21_below_floor": true,
         "z21_ohm": 0.00016994,
-        "z22_ohm": 0.0556543
+        "z22_ohm": 0.149145
        },
-       "z11_ohm": 0.0176733,
+       "z11_ohm": 0.0175387,
        "z21_band_ohm": [
         0.00016994,
         0.00016994
@@ -2512,21 +2506,21 @@
        "z21_below_floor": true,
        "z21_ohm": 0.00016994,
        "z22_band_ohm": [
-        0.0559285,
-        0.0567539
+        0.14636,
+        0.148447
        ],
-       "z22_ohm": 0.0562033
+       "z22_ohm": 0.147752
       },
       {
        "hz": 100000000.0,
-       "v2_v1_db": -40.4,
+       "v2_v1_db": -40.3,
        "without_dc_bias": {
-        "v2_v1_db": -40.4,
+        "v2_v1_db": -40.3,
         "z21_below_floor": true,
         "z21_ohm": 0.00169649,
-        "z22_ohm": 0.261181
+        "z22_ohm": 0.226992
        },
-       "z11_ohm": 0.176855,
+       "z11_ohm": 0.175485,
        "z21_band_ohm": [
         0.00169649,
         0.00169649
@@ -2534,10 +2528,10 @@
        "z21_below_floor": true,
        "z21_ohm": 0.00169649,
        "z22_band_ohm": [
-        0.260915,
-        0.261113
+        0.226798,
+        0.226943
        ],
-       "z22_ohm": 0.261047
+       "z22_ohm": 0.226894
       }
      ],
      "series_parts": [
@@ -2554,7 +2548,7 @@
    "grid": {
     "cell_mm": 0.2,
     "layers": 3,
-    "nodes": 4636
+    "nodes": 5492
    },
    "ics": [
     {
@@ -2562,67 +2556,67 @@
      "anti_resonances": [
       {
        "above_target": false,
-       "between": "between C159 9.76µF (series resonance 2.0 MHz) and C156 976nF (series resonance 5.9 MHz)",
-       "hz": 4676360.0,
-       "z_ohm": 0.00689831
+       "between": "between C159 9.76µF (series resonance 2.1 MHz) and C156 976nF (series resonance 6.0 MHz)",
+       "hz": 4741140.0,
+       "z_ohm": 0.00669809
       }
      ],
      "capacitors_most_effective": [
       {
-       "dist_mm": 3.2,
-       "l_path_nh": 0.131,
-       "l_total_nh": 0.481,
-       "ref": "C154",
-       "srf_mhz": 7.34
+       "dist_mm": 2.7,
+       "l_path_nh": 0.124,
+       "l_total_nh": 0.474,
+       "ref": "C155",
+       "srf_mhz": 7.4
       },
       {
-       "dist_mm": 2.7,
-       "l_path_nh": 0.132,
-       "l_total_nh": 0.482,
-       "ref": "C155",
-       "srf_mhz": 7.34
+       "dist_mm": 3.2,
+       "l_path_nh": 0.124,
+       "l_total_nh": 0.474,
+       "ref": "C154",
+       "srf_mhz": 7.4
       },
       {
        "dist_mm": 3.4,
-       "l_path_nh": 0.147,
-       "l_total_nh": 0.497,
+       "l_path_nh": 0.135,
+       "l_total_nh": 0.485,
        "ref": "C157",
-       "srf_mhz": 7.23
+       "srf_mhz": 7.32
       },
       {
        "dist_mm": 3.2,
-       "l_path_nh": 0.123,
-       "l_total_nh": 0.623,
+       "l_path_nh": 0.113,
+       "l_total_nh": 0.613,
        "ref": "C159",
-       "srf_mhz": 2.04
+       "srf_mhz": 2.06
       },
       {
        "dist_mm": 2.1,
-       "l_path_nh": 0.175,
-       "l_total_nh": 0.675,
+       "l_path_nh": 0.162,
+       "l_total_nh": 0.662,
        "ref": "C158",
-       "srf_mhz": 1.96
+       "srf_mhz": 1.98
       },
       {
        "dist_mm": 2.4,
-       "l_path_nh": 0.39,
-       "l_total_nh": 0.74,
+       "l_path_nh": 0.361,
+       "l_total_nh": 0.711,
        "ref": "C156",
-       "srf_mhz": 5.92
+       "srf_mhz": 6.04
       },
       {
        "dist_mm": 5.7,
-       "l_path_nh": 0.182,
-       "l_total_nh": 0.782,
+       "l_path_nh": 0.16,
+       "l_total_nh": 0.76,
        "ref": "C153",
-       "srf_mhz": 0.87
+       "srf_mhz": 0.88
       },
       {
        "dist_mm": 7.1,
-       "l_path_nh": 0.22,
-       "l_total_nh": 0.82,
+       "l_path_nh": 0.188,
+       "l_total_nh": 0.788,
        "ref": "C87",
-       "srf_mhz": 0.85
+       "srf_mhz": 0.87
       }
      ],
      "current_a": 0.6,
@@ -2634,77 +2628,73 @@
      "target_ohm": 0.0992014,
      "target_source": "3 % ripple at a 50 % step of 600 mA (estimate)",
      "z_ohm": {
-      "100M": 0.0752168,
-      "100k": 0.0113406,
-      "10M": 0.00621508,
-      "10k": 0.0206264,
-      "1G": 0.781888,
-      "1M": 0.00244125
+      "100M": 0.071972,
+      "100k": 0.0102703,
+      "10M": 0.00593601,
+      "10k": 0.0196885,
+      "1G": 0.749516,
+      "1M": 0.00217909
      },
-     "z_peak_ohm": 0.0596856,
-     "z_peak_without_dc_bias_ohm": 0.0596952
+     "z_peak_ohm": 0.0571096,
+     "z_peak_without_dc_bias_ohm": 0.0571188
     },
     {
-     "above_target_hz": [
-      [
-       501187.0,
-       2511890.0
-      ]
-     ],
+     "above_target_hz": [],
      "anti_resonances": [
       {
-       "above_target": true,
-       "between": "regulator inductance against the capacitors; lowest series resonance: C172 99nF (series resonance 19.5 MHz)",
-       "hz": 1189130.0,
-       "z_ohm": 6.02523
+       "above_target": false,
+       "between": "filter resonance of FB13 (bead, 0.09 µH below its peak) with the 9.96µF on this net; regulator inductance against the capacitors; lowest series resonance: C173 9.77µF (series resonance 1.5 MHz); the regulator in front (L2) switches at 2.4 MHz",
+       "hz": 165454.0,
+       "z_ohm": 0.15434
+      },
+      {
+       "above_target": false,
+       "between": "between C173 9.77µF (series resonance 1.5 MHz) and C172 99nF (series resonance 20.0 MHz)",
+       "hz": 10848200.0,
+       "z_ohm": 0.169444
       }
      ],
      "capacitors_most_effective": [
       {
        "dist_mm": 1.5,
-       "l_path_nh": 0.31,
-       "l_total_nh": 0.66,
+       "l_path_nh": 0.282,
+       "l_total_nh": 0.632,
        "ref": "C171",
-       "srf_mhz": 19.69
+       "srf_mhz": 20.13
       },
       {
        "dist_mm": 1.6,
-       "l_path_nh": 0.325,
-       "l_total_nh": 0.675,
+       "l_path_nh": 0.29,
+       "l_total_nh": 0.64,
        "ref": "C172",
-       "srf_mhz": 19.47
+       "srf_mhz": 19.99
+      },
+      {
+       "dist_mm": 3.6,
+       "l_path_nh": 0.58,
+       "l_total_nh": 1.08,
+       "ref": "C173",
+       "srf_mhz": 1.55
       }
      ],
      "current_a": 0.18,
      "ic": "U18",
      "net": "+1V0_MGT",
      "pins": 4,
-     "recommendations": [
-      {
-       "count": 1,
-       "hz": [
-        345356.0,
-        3108210.0
-       ],
-       "note": "19µF effective each at 1.0 V (DC bias, rating 4.0 V assumed), series resonance 1.0 MHz at that distance",
-       "package": "0805",
-       "value": "22µF",
-       "within_mm": 50.0
-      }
-     ],
+     "recommendations": [],
      "target_fmax_hz": 100000000.0,
      "target_ohm": 0.326329,
      "target_source": "3 % ripple at a 50 % step of 180 mA (estimate)",
      "z_ohm": {
-      "100M": 0.261047,
-      "100k": 0.0785565,
-      "10M": 0.0562033,
-      "10k": 0.0787182,
-      "1G": 2.72532,
-      "1M": 1.83527
+      "100M": 0.226894,
+      "100k": 0.0936656,
+      "10M": 0.147752,
+      "10k": 0.0774106,
+      "1G": 2.34916,
+      "1M": 0.0119086
      },
-     "z_peak_ohm": 6.02523,
-     "z_peak_without_dc_bias_ohm": 15.7033
+     "z_peak_ohm": 0.177845,
+     "z_peak_without_dc_bias_ohm": 0.367317
     }
    ],
    "note": "AC grid of the rail domain (the rail and the nets behind series resistors, inductors, ferrite beads and the power tree's pass elements, up to the regulators) over all layers against ground (ideal reference); series parts with R, L and the bead's lossy part (estimates unless PI_SERIES or the value gives them), a bead at its DC current from the power tree (dc_bias: kisi's curve over the rated current is an estimate with a band); capacitors with ESR, ESL, mounting and DC-bias-derated capacitance (estimates unless PI_CAP; rated voltage and dielectric also from the parts' rating fields or value, an assumed rating otherwise); targets from each IC's current step unless PI_TARGET. Design check, not a signoff PDN simulation.",

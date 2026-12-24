@@ -274,7 +274,7 @@ pub fn pdn(board: &Board, setup: &RailSetup, p: &PdnParams) -> Result<PdnResult,
         warnings.push("no loads with a position on the board: spreading inductance not included".into());
     }
 
-    // decoupling capacitors: fitted two-pad parts between the rail and ground
+    // decoupling capacitors: fitted parts between the rail and ground
     let mut caps = Vec::new();
     let mut unparsed = 0;
     let mut assumed_rating = 0;
@@ -283,20 +283,14 @@ pub fn pdn(board: &Board, setup: &RailSetup, p: &PdnParams) -> Result<PdnResult,
         let Some(pi) = fp_pads.get(&(fi as u32)) else { continue };
         let cu: Vec<&crate::board::Pad> =
             pi.iter().map(|&i| &board.pads[i]).filter(|pd| !pd.layers.is_empty()).collect();
-        if cu.len() != 2 {
-            continue;
-        }
-        let (a, b) = (cu[0], cu[1]);
-        let (pr, pg) = if a.net == net && is_gnd(b.net) {
-            (a, b)
-        } else if b.net == net && is_gnd(a.net) {
-            (b, a)
-        } else {
-            continue;
+        let (pr, pg) = match crate::pdn_ic::cap_pads(f, &cu, &|n| n == net, &|n| is_gnd(n)) {
+            Some(Ok(c)) => (c.rail, c.gnd),
+            Some(Err(e)) => {
+                warnings.push(e);
+                continue;
+            }
+            None => continue,
         };
-        if f.dnp || !f.reference.starts_with('C') {
-            continue;
-        }
         let (model, bad) = CapModel::of(&data, f, pr, pg, setup.voltage);
         warnings.extend(bad);
         let Some(CapModel { c_nom, c_eff: c, esr, esl, pkg, rated_assumed, .. }) = model else {
@@ -620,6 +614,82 @@ mod tests {
         assert!(r.caps.iter().all(|c| c.c < 0.7 * c.c_nom));
         assert_eq!(r.warnings.iter().filter(|w| w.contains("1 class II capacitors without rated voltage")).count(), 1);
         assert!((r.c_total - r.caps.iter().map(|c| c.c).sum::<f64>()).abs() < 1e-15);
+    }
+
+    /// Capacitors with more than two pads: several per side, a mechanical pad, a three-terminal part with its
+    /// through path in one net and in two; a connector is none, an array is named.
+    #[test]
+    fn capacitors_with_more_pads() {
+        // pads (x, net) of a part at x0
+        let part = |r: &str, v: &str, x0: f64, field: &str, pads: &[(f64, u32)]| {
+            let p: String = pads
+                .iter()
+                .enumerate()
+                .map(|(i, (x, n))| {
+                    let name = ["", "+3V3", "GND", "+3V3F", "SIG", "SIG2"][*n as usize];
+                    format!(
+                        r#" (pad "{}" smd rect (at {x} 0) (size 0.4 0.5) (layers "F.Cu") (net {n} "{name}"))"#,
+                        i + 1
+                    )
+                })
+                .collect();
+            format!(
+                r#"(footprint "X:P" (layer "F.Cu") (at {x0} 0) (property "Reference" "{r}") (property "Value" "{v}") {field}{p})"#
+            )
+        };
+        let board = |parts: &str| {
+            crate::load_pcb(&format!(
+                r#"(kicad_pcb (version 20241229) (generator "pcbnew") (layers (0 "F.Cu" signal) (2 "B.Cu" signal)) (net 0 "") (net 1 "+3V3") (net 2 "GND") (net 3 "+3V3F") (net 4 "SIG") (net 5 "SIG2")
+  (footprint "U" (layer "F.Cu") (at 40 0) (property "Reference" "U1") (property "Value" "x") (pad "1" smd rect (at 0 0) (size 1 1) (layers "F.Cu") (net 1 "+3V3")))
+  (segment (start 0 0) (end 40 0) (width 0.3) (layer "F.Cu") (net 1)) {parts})"#
+            ))
+            .unwrap()
+        };
+        let s = RailSetup {
+            net: "+3V3".into(),
+            voltage: 3.3,
+            loads: vec![crate::pi::LoadSpec { refdes: "U1".into(), current: 0.1, ..Default::default() }],
+            ..Default::default()
+        };
+        let field = r#"(property "PI_CAP" "c=1u esr=5m esl=0.03n rated=16V C0G")"#;
+        let run = |b: &crate::board::Board| {
+            let l = pdn(b, &s, &PdnParams::default()).unwrap();
+            let i = crate::pdn_ic::pdn_ic(b, &s, &[], &PdnParams::default()).unwrap();
+            let name = |v: Vec<(String, f64)>| {
+                let mut v = v;
+                v.sort_by(|a, b| a.0.cmp(&b.0));
+                v
+            };
+            let a = name(l.caps.iter().map(|c| (c.refdes.clone(), c.c)).collect());
+            assert_eq!(a, name(i.caps.iter().map(|c| (c.refdes.clone(), c.c_eff)).collect()));
+            (a, i, l.warnings)
+        };
+        // four pads per part, a mechanical pad, in and out on the rail
+        let b = board(
+            &[
+                part("C1", "1u", 0.0, field, &[(0.0, 1), (0.6, 1), (1.4, 2), (2.0, 2)]),
+                part("C2", "1u", 6.0, field, &[(0.0, 1), (1.0, 2), (2.0, 0)]),
+                part("C3", "1u", 12.0, field, &[(0.0, 1), (0.7, 2), (1.4, 1)]),
+                part("CN1", "Conn", 18.0, "", &[(0.0, 1), (1.0, 2), (2.0, 4)]),
+                part("C9", "4x100n", 24.0, "", &[(0.0, 1), (0.5, 4), (1.0, 5), (1.5, 2), (2.0, 2)]),
+            ]
+            .join(" "),
+        );
+        let (caps, _, w) = run(&b);
+        assert_eq!(caps, [("C1".to_string(), 1e-6), ("C2".into(), 1e-6), ("C3".into(), 1e-6)]);
+        assert!(
+            w.iter().any(|w| w.contains("C9") && w.contains("capacitor array")) && !w.iter().any(|w| w.contains("CN1"))
+        );
+        assert!(!w.iter().any(|w| w.contains("unreadable")), "{w:?}");
+        // in and out on two nets: once, and the missing link is named
+        let b = board(&part("C4", "1u", 6.0, field, &[(0.0, 1), (0.7, 2), (1.4, 3)]));
+        let (caps, ic, _) = run(&b);
+        assert_eq!(caps, [("C4".to_string(), 1e-6)]);
+        assert!(
+            ic.warnings.iter().any(|w| w.contains("three-terminal capacitor between +3V3 and +3V3F")),
+            "{:?}",
+            ic.warnings
+        );
     }
 }
 

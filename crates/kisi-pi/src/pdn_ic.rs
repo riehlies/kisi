@@ -907,6 +907,63 @@ pub struct CapModel {
     pub from_field: bool,
 }
 
+/// The pads of a decoupling capacitor between a rail and ground (`cap_pads`).
+pub struct CapPads<'a> {
+    /// the supply and the ground pad closest to each other: package, pitch and mounting are taken from them
+    pub rail: &'a Pad,
+    pub gnd: &'a Pad,
+    /// all pads on `rail`'s net
+    pub rails: Vec<&'a Pad>,
+    /// a feedthrough capacitor's other supply net (its in and out pads lie on two nets)
+    pub through: Option<u32>,
+}
+
+/// How the copper pads of a part decouple the rails `on`: two pads, several per side (polymer and electrolytic
+/// parts, low-inductance MLCCs) or a three-terminal capacitor with its through path in one net or two. Pads without
+/// a net – mechanical ones – do not count. A capacitor of its own per net pair (an array) is an error text; None:
+/// no capacitor between such a rail and ground.
+pub fn cap_pads<'a>(
+    f: &crate::board::Footprint,
+    pads: &[&'a Pad],
+    on: &dyn Fn(u32) -> bool,
+    is_gnd: &dyn Fn(u32) -> bool,
+) -> Option<Result<CapPads<'a>, String>> {
+    // connectors (CN1, CON1) and arrays (CA1) have more pads, too: with more than two only a C is a capacitor
+    if f.dnp
+        || !f.reference.starts_with('C')
+        || pads.len() > 2 && !f.reference[1..].starts_with(|c: char| c.is_ascii_digit())
+    {
+        return None;
+    }
+    let (gnd, sup): (Vec<&Pad>, Vec<&Pad>) = pads.iter().copied().filter(|p| p.net != 0).partition(|p| is_gnd(p.net));
+    let mut nets: Vec<u32> = sup.iter().map(|p| p.net).collect();
+    nets.sort_unstable();
+    nets.dedup();
+    if gnd.is_empty() || !nets.iter().any(|n| on(*n)) {
+        return None;
+    }
+    if nets.len() > 2 {
+        return Some(Err(format!(
+            "{} ({}): {} nets and ground – a capacitor array is not in the PDN",
+            f.reference,
+            f.value,
+            nets.len()
+        )));
+    }
+    let d = |p: &(&Pad, &Pad)| geom::len(geom::sub(p.0.at, p.1.at));
+    let (rail, g) = sup
+        .iter()
+        .filter(|p| on(p.net))
+        .flat_map(|p| gnd.iter().map(move |g| (*p, *g)))
+        .min_by(|a, b| d(a).total_cmp(&d(b)))?;
+    Some(Ok(CapPads {
+        rail,
+        gnd: g,
+        rails: sup.iter().copied().filter(|p| p.net == rail.net).collect(),
+        through: nets.iter().copied().find(|n| *n != rail.net),
+    }))
+}
+
 impl CapModel {
     /// The model of capacitor `f` with its supply and ground pads at `v` volts, and the unreadable keys of its
     /// field; None without a readable capacitance.
@@ -1157,10 +1214,7 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
     let has_cap = |n: u32| -> bool {
         fp_all.iter().any(|(fi, pads)| {
             let f = &board.footprints[*fi as usize];
-            pads.len() == 2
-                && !f.dnp
-                && f.reference.starts_with('C')
-                && ((pads[0].net == n && is_gnd(pads[1].net)) || (pads[1].net == n && is_gnd(pads[0].net)))
+            matches!(cap_pads(f, pads, &|x| x == n, &|x| is_gnd(x)), Some(Ok(_)))
         })
     };
     let mut dom: Vec<u32> = vec![net];
@@ -1774,20 +1828,23 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
             .min_by(|x, y| x.0.total_cmp(&y.0))
     };
     for (fi, f) in board.footprints.iter().enumerate() {
-        if f.dnp || !f.reference.starts_with('C') {
-            continue;
+        let all = fp_all.get(&(fi as u32)).map_or(&[][..], |v| v.as_slice());
+        let CapPads { rail: pr, gnd: pg, rails, through } =
+            match cap_pads(f, all, &|n| dom_idx.contains_key(&n), &|n| is_gnd(n)) {
+                Some(Ok(c)) => c,
+                Some(Err(e)) => {
+                    warnings.push(e);
+                    continue;
+                }
+                None => continue,
+            };
+        if let Some(t) = through.filter(|_| !cands.iter().any(|c| c.fi == fi as u32)) {
+            let (a, b) = (board.net_name(pr.net), board.net_name(t));
+            warnings.push(format!(
+                "{}: a three-terminal capacitor between {a} and {b}; its through path is no link in the PDN and the power tree until its PI_REG says so ({a} > {b} pass r=…, or the other way round)",
+                f.reference
+            ));
         }
-        let all: Vec<&Pad> = board.pads.iter().filter(|q| q.fp == fi as u32 && !q.layers.is_empty()).collect();
-        if all.len() != 2 {
-            continue;
-        }
-        let (pr, pg) = if dom_idx.contains_key(&all[0].net) && is_gnd(all[1].net) {
-            (all[0], all[1])
-        } else if dom_idx.contains_key(&all[1].net) && is_gnd(all[0].net) {
-            (all[1], all[0])
-        } else {
-            continue;
-        };
         let ni = dom_idx[&pr.net];
         let vrail = volt[ni];
         let (cm, bad) = CapModel::of(&data, f, pr, pg, vrail);
@@ -1827,7 +1884,11 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
                 None => 1.0e-9, // no via next to the pad: longer path, rough
             };
         }
-        let nodes = pad_nodes(pr);
+        let mut nodes: Vec<usize> = rails.iter().flat_map(|p| pad_nodes(p)).collect();
+        if rails.len() > 1 {
+            nodes.sort_unstable();
+            nodes.dedup();
+        }
         let Some(&node) = nodes.first() else { continue };
         let node = if nodes.len() > 1 { add_group(&mut model, &nodes) } else { node };
         model.shunts.push((node, Shunt::Cap { r: esr, l: esl + l_gnd, c: c_eff }));

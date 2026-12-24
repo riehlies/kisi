@@ -317,7 +317,12 @@ connector.
   copper on all layers as an AC grid with plane capacitance (via contacts corrected as in the DC drop), capacitors with ESR/ESL and DC-bias derating
   (estimated per package unless `PI_CAP` gives the data; the rated voltage and the dielectric also from the parts'
   own fields, the Value or the Description – [Capacitor ratings](reference.md#capacitor-ratings-from-the-parts-fields)), ferrites and series parts up to the regulators
-  (typical values unless `PI_SERIES` gives them); the lumped model takes the same capacitors. The loop inductance of each capacitor to the IC, a target from the IC's current step (or `PI_TARGET`),
+  (typical values unless `PI_SERIES` gives them); the lumped model takes the same capacitors. A capacitor may
+  have more than two pads: several per side (polymer, electrolytic), pads without a net, or three terminals (in, out,
+  ground), counted once with the closest supply and ground pad for its mounting – without `PI_CAP esl=` the ESL is
+  the estimate of a two-pad part of its size, too high for a three-terminal one. Its through path between two nets
+  is a link only as a `pass` element of the power tree (a warning says so). Arrays with a capacitor per net are
+  left out and named. The loop inductance of each capacitor to the IC, a target from the IC's current step (or `PI_TARGET`),
   and the anti-resonances: both sweeps add points around their maxima, so that a peak of high Q between two points of
   the logarithmic grid is seen at its height.
 

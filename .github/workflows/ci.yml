@@ -256,7 +256,7 @@ jobs:
         timeout-minutes: 30
         run: |
           sh tools/ci_install.sh ngspice
-          python3 -m pip install --quiet numpy scipy scikit-rf
+          python3 -m pip install --quiet numpy scipy shapely scikit-rf
       - name: Channel export in ngspice, LTspice files (ThunderScope LVDS, clock and PCIe lanes; compact and ladder model)
         if: env.EXPORT == 'true'
         # a simulator run that hangs fails after 10 min (--timeout), the step after 30
@@ -280,6 +280,12 @@ jobs:
           python3 validation/pdn_filter/compare.py target/release/kisi-validate --ngspice --strict \
             --board examples/VNA.kicad_pcb --config web/samples/vna.kisi.json --rail '+5V/1' \
             --board examples/Thunderscope_Rev5.3.kicad_pcb --config web/samples/ts.kisi.json --rail +1V8A
+      - name: Capacitors joined to their ICs in the PDN's grid as on the board (ThunderScope, by geometry)
+        if: env.EXPORT == 'true'
+        timeout-minutes: 15
+        run: |
+          python3 validation/pdn_copper/compare.py target/release/kisi-validate --strict \
+            --board examples/Thunderscope_Rev5.3.kicad_pcb web/samples/ts.kisi.json
       - name: Reports of the channel export
         if: env.EXPORT == 'true' && always()
         uses: actions/upload-artifact@v6

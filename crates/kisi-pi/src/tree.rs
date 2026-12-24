@@ -1550,7 +1550,8 @@ pub fn read_reg_entry(
     entry: &str,
 ) -> Result<(ElemSpec, Vec<(String, f64)>, Vec<String>), String> {
     use crate::field_syntax as fs;
-    let (lhs, rhs) = fs::split_arrow(entry).unwrap_or(("", entry.trim()));
+    let tight = fs::tight(entry);
+    let (lhs, rhs) = fs::split_arrow(&tight).unwrap_or(("", &tight));
     if entry.matches('"').count() % 2 == 1 {
         return Err("unbalanced quotes (a net name with spaces goes in \"…\")".into());
     }
@@ -2006,9 +2007,6 @@ pub fn spec_to_fields(spec: &TreeSpec) -> Vec<(String, String, String)> {
         push(&e.refdes, "PI_REG", t, "; ", &mut out);
     }
     for l in &spec.loads {
-        if l.current == 0.0 {
-            continue;
-        }
         let at =
             l.at.as_deref()
                 .map(|a| {
@@ -2144,7 +2142,7 @@ mod field_tests {
         let f = spec_to_fields(&spec);
         assert!(format!("{f:?}").contains("fsw=2.4MHz isw=2.7A"), "{f:?}");
         // one efficiency in every form
-        for v in ["90%", "eff=90%", "eff=0.9", "eff=90"] {
+        for v in ["90%", "eff=90%", "eff=0.9", "eff=90", "eff = 90 %"] {
             let (e, _) = parse_reg_entry("U3", "", &format!("+12V > +5V buck {v}")).unwrap();
             assert!((e.eff.unwrap() - 0.9).abs() < 1e-12 && e.eff_curve.is_empty(), "{v}");
         }

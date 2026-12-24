@@ -264,7 +264,7 @@ function renderThermDetail() {
       <td><button class="t-part" data-tpart="${esc(p.refdes)}" title="Show ${esc(p.refdes)} on the map">${esc(p.refdes)}</button></td><td>${esc(p.part)}</td><td class="n">${fmtSI(p.w, "W")}</td><td class="n">${tCell(p.t_board_c)}</td><td class="n">${tCell(p.tj_c, p.estimate ? "*" : "")}</td><td class="n">${fmtTn(p.t_case_c)}</td><td class="n">${fmtTn(p.tj_max_c)}</td><td class="n">${viaCell(p)}</td><td>${st(p)}</td></tr>`).join("");
   const hints = t.parts.filter((p) => p.vias && p.vias.hint).map((p) => `<div class="warn"><button class="t-part" data-tpart="${esc(p.refdes)}">${esc(p.refdes)}</button>: ${esc(p.vias.hint)} (estimate)</div>`).join("");
   const rails = t.rails.filter((r) => !r.error && r.drop_mv_20c != null && r.drop_mv_hot != null).sort((a, b) => b.drop_mv_hot - a.drop_mv_hot).slice(0, 10);
-  const railRows = rails.map((r) => `<tr><td><button class="t-part" data-trail="${esc(r.net)}" title="Show where the copper of ${esc(netShort(r.net))} is hottest">${esc(netShort(r.net))}</button>${r.ground ? " <span class=\"muted\">return</span>" : ""}</td>
+  const railRows = rails.map((r) => `<tr><td><button class="t-part" data-trail="${esc(r.net)}" title="Show where the copper of ${esc(netName(r.net))} is hottest">${esc(netName(r.net))}</button>${r.ground ? " <span class=\"muted\">return</span>" : ""}</td>
       <td class="n">${tCell(r.t_max_c)}</td><td class="n">${fmtTn(r.t_mean_c)}</td><td class="n">${fmtSI(r.loss_w_hot, "W")}</td><td class="n">${fmtSI(r.drop_mv_20c * 1e-3, "V")}</td><td class="n">${fmtSI(r.drop_mv_hot * 1e-3, "V")}</td><td class="n">+${fmt(r.drop_mv_20c > 0 ? 100 * (r.drop_mv_hot / r.drop_mv_20c - 1) : 0, 0)} %</td></tr>`).join("");
   const nDef = t.parts.filter((p) => p.estimate).length;
   box.innerHTML = `<header><div><h3>Temperature · estimate</h3><div class="muted">steady state, ${fmtSI(t.parts_w + t.copper_w, "W")}, ${c.airflow_m_s ? `air flow ${c.airflow_m_s} m/s` : `still air, ${c.orientation}`}, ambient ${fmtT(t.ambient_c)} · grid ${fmtSI(t.cell * 1e-3, "m")}</div></div><button class="x" id="closePi" aria-label="Close">×</button></header>
@@ -301,6 +301,6 @@ function renderThermDetail() {
   });
   box.querySelectorAll("[data-trail]").forEach((b) => b.onclick = () => {
     const r = t.rails.find((x) => x.net === b.dataset.trail);
-    if (r && r.max_at) thermJump(r.max_at, r.max_layer, `${netShort(r.net)} ${fmtT(r.t_max_c)}`);
+    if (r && r.max_at) thermJump(r.max_at, r.max_layer, `${netName(r.net)} ${fmtT(r.t_max_c)}`);
   });
 }

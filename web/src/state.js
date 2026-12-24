@@ -28,6 +28,15 @@ const FLAGS = [
 const netLabel = (n) => String(n).replace(/\{slash\}/g, "/");
 // last part of a hierarchical net name ("/FPGA/+1V0" → "+1V0"; an escaped slash stays part of the name)
 const netShort = (n) => netLabel(String(n).split("/").pop());
+// a net as short as the board allows: its last part where no other net has it, else the full name (as the core's
+// pi::short_net writes it into gaps and hints)
+let netCount = null;
+function netName(n) {
+  const nets = (S.scene && S.scene.nets) || [];
+  if (!netCount || netCount.nets !== nets) { netCount = { nets, m: new Map() }; for (const x of nets) { const s = netShort(x); netCount.m.set(s, (netCount.m.get(s) || 0) + 1); } }
+  const s = netShort(n);
+  return netCount.m.get(s) > 1 ? netLabel(n) : s;
+}
 // a net name in a PI_REG / PI_LOAD / PI_SOURCE field: in quotes when it has spaces or separators
 const fieldNet = (n) => { const s = netLabel(n); return /[\s";,=@>→]/.test(s) ? `"${s}"` : s; };
 const fmt = (v, d = 1) => (v == null || !isFinite(v)) ? "–" : v.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });

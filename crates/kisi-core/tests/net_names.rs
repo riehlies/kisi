@@ -199,3 +199,50 @@ fn check_names() {
     let (e, w) = check(&[], json!({"suply": {"+3V3": "U2"}, "_info": 1}));
     assert!(e.is_empty() && w.len() == 1 && w[0].contains("\"suply\"") && w[0].contains("\"supply\"?"), "{w:?}");
 }
+
+/// The gap lists per IC the rails without a load entry, by names that can be typed as they stand; 0 A is an answer.
+#[test]
+fn loads_per_rail() {
+    let regs = [
+        ("FB1", "PI_REG", "+3V3 > /A/VDD pass r=0"),
+        ("FB2", "PI_REG", "+3V3 > /B/VDD pass r=0"),
+        ("U1", "PI_REG", "+5V > VCORE@0.9V buck 85% out=L1"),
+    ];
+    let gap = |loads: &[(&'static str, &'static str, &'static str)]| -> Value {
+        let f: Vec<_> = regs.iter().chain(loads).copied().collect();
+        let v = kisi("gaps b.kicad_pcb", &f, json!({}));
+        let g = v["gaps"].as_array().unwrap().iter().find(|g| g["id"] == "ic-loads").cloned();
+        g.unwrap_or(Value::Null)
+    };
+    let rails = |g: &Value, r: &str| {
+        g["items"]
+            .as_array()
+            .and_then(|i| i.iter().find(|i| i["ref"] == r))
+            .map(|i| list(&i["rails"]))
+            .unwrap_or_default()
+    };
+    let g = gap(&[]);
+    assert_eq!(g["priority"], "medium");
+    assert_eq!(rails(&g, "U3"), ["+3V3", "/A/VDD", "/B/VDD", "VCORE"]);
+    assert_eq!(rails(&g, "U4"), ["+3V3", "/B/VDD"]);
+    // one of several rails: still listed, as a hint
+    let g = gap(&[
+        ("U3", "PI_LOAD", "/A/VDD=1mA, +3V3=0"),
+        ("U4", "PI_LOAD", "VDD=1mA"),
+        ("U5", "PI_LOAD", "+3V3=1mA"),
+        ("U6", "PI_LOAD", "P1/VDDIO=1mA"),
+    ]);
+    assert_eq!(g["priority"], "low");
+    assert_eq!(
+        (rails(&g, "U3"), rails(&g, "U4")),
+        (vec!["/B/VDD".to_string(), "VCORE".into()], vec!["+3V3".to_string()])
+    );
+    assert!(rails(&g, "U5").is_empty() && g["items"][0]["partial"] == true);
+    let g = gap(&[
+        ("U3", "PI_LOAD", "/A/VDD=1mA, +3V3=0, /B/VDD=0A, VCORE=1A"),
+        ("U4", "PI_LOAD", "VDD=1mA, +3V3=0A"),
+        ("U5", "PI_LOAD", "+3V3=1mA"),
+        ("U6", "PI_LOAD", "P1/VDDIO=1mA"),
+    ]);
+    assert!(g.is_null(), "{g}");
+}

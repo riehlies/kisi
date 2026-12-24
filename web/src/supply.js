@@ -15,9 +15,9 @@ function cfgSupply(rail) {
   if (!t) return null;
   let c = {};
   try { c = JSON.parse(t).supply || {}; } catch (e) { return null; }
-  return c[rail] || c[netShort(rail)] || null;
+  return c[rail] || c[netName(rail)] || null;
 }
-const supplyText = (o) => `${o.id} – ${KIND_NAME[o.kind] || o.kind}${o.from ? ` from ${netShort(o.from)}` : ""}${o.voltage ? `, ${fmtSI(o.voltage, "V")}` : ""}${o.part ? ` (${o.part})` : ""}`;
+const supplyText = (o) => `${o.id} – ${KIND_NAME[o.kind] || o.kind}${o.from ? ` from ${netName(o.from)}` : ""}${o.voltage ? `, ${fmtSI(o.voltage, "V")}` : ""}${o.part ? ` (${o.part})` : ""}`;
 
 // side card of the power view; hidden when no rail has alternatives
 function renderSupplyCard() {
@@ -26,11 +26,11 @@ function renderSupplyCard() {
   if (!rails.length) { box.innerHTML = ""; return; }
   const open = rails.filter((r) => !r.chosen_by);
   $("supply-name").textContent = open.length ? "not chosen" : rails.map((r) => r.active).join(", ");
-  box.innerHTML = `${open.length ? `<p class="var-ask">${open.map((r) => esc(netShort(r.rail))).join(", ")} can be fed from several sources. Until you choose, the one with the highest voltage feeds it.</p>` : ""}
+  box.innerHTML = `${open.length ? `<p class="var-ask">${open.map((r) => esc(netName(r.rail))).join(", ")} can be fed from several sources. Until you choose, the one with the highest voltage feeds it.</p>` : ""}
     ${rails.map((r, i) => {
       const cv = cfgSupply(r.rail), mine = r.chosen_by === "viewer";
       const by = mine ? "Your choice, stored in this browser." : r.chosen_by === "kisi.json" ? `From ${esc(S.config ? S.config.name : "kisi.json")}.` : "Highest voltage – not chosen.";
-      return `<label class="opt" for="supply-sel-${i}"><span title="${esc(r.rail)}">${esc(netShort(r.rail))}</span><select id="supply-sel-${i}" data-supply="${i}" aria-label="Source of ${esc(netShort(r.rail))}">${r.alternatives.map((o) => `<option value="${esc(o.id)}" ${o.id === r.active ? "selected" : ""}>${esc(supplyText(o))}</option>`).join("")}</select></label>
+      return `<label class="opt" for="supply-sel-${i}"><span title="${esc(r.rail)}">${esc(netName(r.rail))}</span><select id="supply-sel-${i}" data-supply="${i}" aria-label="Source of ${esc(netName(r.rail))}">${r.alternatives.map((o) => `<option value="${esc(o.id)}" ${o.id === r.active ? "selected" : ""}>${esc(supplyText(o))}</option>`).join("")}</select></label>
       <div class="fs-row"><span class="note">${by}</span>${mine ? `<button class="btn small" data-supply-reset="${i}" title="${cv ? "Use the source of the board configuration" : "Back to the highest voltage"}">${cv ? `kisi.json: ${esc(cv)}` : "Reset"}</button>` : `<button class="btn small" data-supply-keep="${i}" ${r.chosen_by ? "hidden" : ""} title="Keep ${esc(r.active)} as your choice">Keep ${esc(r.active)}</button>`}</div>`;
     }).join("")}
     <p class="note">One source feeds the rail, the others are off: no current, no loss. “supply” in &lt;board&gt;.kisi.json sets it for everyone.</p>`;

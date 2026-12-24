@@ -10,6 +10,45 @@
  "gaps": [
   {
    "affects": [
+    "DC IR drop",
+    "power budget",
+    "PDN target impedance"
+   ],
+   "area": "power",
+   "id": "ic-loads",
+   "issue": "1 IC(s) have a load current on some of their supply rails only (items with partial): a pin may only sense or monitor the rail, which kisi cannot tell – a current where there is one, else RAIL=0A says that none flows.",
+   "items": [
+    {
+     "partial": true,
+     "rails": [
+      "Net-(U18H-VCCADC_0)"
+     ],
+     "ref": "U18",
+     "value": "IC FPGA XC7A50T-2CSG325C"
+    }
+   ],
+   "priority": "low",
+   "views": [
+    "power"
+   ],
+   "where_to_find": "Device datasheets (look up the mpn when an item has one: the Value field is not always the part number): supply current per rail in the expected operating mode (state typical or maximum in the source note); FPGAs/SoCs: the vendor's power estimator.",
+   "write": {
+    "example": {
+     "name": "PI_LOAD",
+     "ref": "U18",
+     "source": {
+      "kind": "datasheet",
+      "note": "typical, all channels active; +1V8 only monitored",
+      "page": "…",
+      "url": "…"
+     },
+     "value": "+3V3=120mA, +1V8=0A"
+    },
+    "to": "fields[] (name PI_LOAD)"
+   }
+  },
+  {
+   "affects": [
     "temperature estimate",
     "junction temperature"
    ],
@@ -126,7 +165,7 @@
  "how": "Fill the gaps in <board>.kisi.json next to the board (format: see `kisi config-template`), every value with a source; then run `kisi config-check <board>` and `kisi gaps <board>` again. Gaps marked 'not kisi.json' are fixes in KiCad.",
  "summary": {
   "high": 0,
-  "low": 1,
+  "low": 2,
   "medium": 0
  },
  "variant": {
@@ -209,7 +248,7 @@
   "power": {
    "applicable": true,
    "high": 0,
-   "low": 1,
+   "low": 2,
    "medium": 0,
    "state": "ready",
    "why": "35 supply rail(s)"

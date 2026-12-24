@@ -55,6 +55,15 @@ class Engine {
   stackupPresets() { if (this.k.kisi_stackup_presets() !== 0) throw new Error(this.out()); return JSON.parse(this.out()); }
   // stackup comparison and tolerance band on the last analysis (kisi_core::stackups::study_json)
   stackupStudy(req) { this.call(this.k.kisi_stackup_study, JSON.stringify(req)); return JSON.parse(this.out()); }
+  // one value of a power field by the core's rules (kisi_core::form::edit): {now: as shown, at} and with set the new
+  // field (value); kept, as the forms ask for every cell on each redraw
+  fieldEdit(req) {
+    const k = JSON.stringify(req), m = (this.fieldMemo = this.fieldMemo && this.fieldMemo.gen === this.stateGen && this.fieldMemo.m.size < 5000 ? this.fieldMemo : { gen: this.stateGen, m: new Map() }).m;
+    if (!m.has(k)) { this.call(this.k.kisi_field_edit, k); m.set(k, JSON.parse(this.out())); }
+    return m.get(k);
+  }
+  // the power fields in the board file itself: [{ref, name, value}]
+  boardFields() { if (this.k.kisi_board_fields() !== 0) throw new Error(this.out()); return JSON.parse(this.out()); }
   boardSheets() { if (this.k.kisi_board_sheets() !== 0) throw new Error(this.out()); return JSON.parse(this.out()); }
   // assembly variant: the state, or choose one (null: the configuration's) – the board is rebuilt
   variants() { if (this.k.kisi_variants() !== 0) throw new Error(this.out()); return JSON.parse(this.out()); }

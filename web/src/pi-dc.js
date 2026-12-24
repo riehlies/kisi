@@ -38,7 +38,7 @@ function treeWithEdits(base) {
     if (old && Array.isArray(old.loads)) saved = treeLoadKeys(old).map((key, i) => ({ key, was: null, now: loadVal(old.loads[i]), user: old.loads[i].basis === "user" })).filter((e) => e.user);
   }
   for (const e of Array.isArray(saved) ? saved : []) {
-    const i = keys.indexOf(e.key), [ref, net] = e.key.split("|"), what = `${ref} on ${netShort(net)}`;
+    const i = keys.indexOf(e.key), [ref, net] = e.key.split("|"), what = `${ref} on ${netName(net)}`;
     if (i < 0) { S.piStale.push(`${what}: no longer a load of the board (your ${loadText(e.now)} is not used)`); continue; }
     const l = t.loads[i], was = loadVal(l);
     if (sameVal(was, e.now)) continue;
@@ -114,7 +114,7 @@ const piSetupOf = (net) => S.piSetups.get(net) || (S.piGround && S.piGround.get(
 const piPathOf = (refdes, net) => S.piPaths && S.piPaths.loads.find((l) => l.refdes === refdes && l.net === net);
 function piPathText(p) {
   if (!p || p.v_pins == null) return "";
-  const parts = p.parts.map((x) => `${x.kind === "pass" ? x.name + " I·R" : netShort(x.name) + " copper"} ${x.drop_v != null ? fmtSI(x.drop_v, "V") : "?"}`);
+  const parts = p.parts.map((x) => `${x.kind === "pass" ? x.name + " I·R" : netName(x.name) + " copper"} ${x.drop_v != null ? fmtSI(x.drop_v, "V") : "?"}`);
   return `${p.source || "source"} ${fmtSI(p.v_source, "V", 4)} − ${parts.join(" − ")} = ${fmtSI(p.v_pins, "V", 5)} at the pins (drop ${fmtSI(p.drop_v, "V")}; ground return not included)`;
 }
 
@@ -284,7 +284,7 @@ function renderPiSide() {
   $("pdn-run").disabled = !nZ || !!S.pdnRunning;
   $("ps3").classList.toggle("done", !!S.pdnSolved);
   if (S.pdnSolved) {
-    const of = (f) => [...S.pdnRes].filter(([, r]) => r && f(r)).map(([net]) => netShort(net));
+    const of = (f) => [...S.pdnRes].filter(([, r]) => r && f(r)).map(([net]) => netName(net));
     const names = (l) => l.slice(0, 5).join(", ") + (l.length > 5 ? ` and ${l.length - 5} more` : "");
     const failed = of((r) => r.error), none = of((r) => !r.error && r.target_ohm == null), over = of((r) => r.above_target && r.above_target.length);
     const below = S.pdnRes.size - failed.length - none.length - over.length;
@@ -652,7 +652,7 @@ function renderPiDetail() {
     const pc = withP ? `<td class="num" title="${esc(piPathText(p))}">${p && p.drop_v != null ? fmtSI(p.drop_v, "V") : "–"}</td>` : "";
     return `<tr><td>${esc(l.refdes)}</td><td class="num">${fmtSI(l.current, "A")}</td><td class="num">${l.v_min != null ? fmtSI(l.v_min, "V", 5) : "–"}</td><td class="num">${drop != null ? fmtSI(drop * 1e-3, "V") : "not connected"}</td><td class="num">${drop != null ? fmtSig(drop / 10 / v0) : "–"}</td>${pc}${withG ? `<td class="num">${drop != null && g != null ? fmtSI((drop + g) * 1e-3, "V") : "–"}</td>` : ""}</tr>`;
   }).join("");
-  const fedNote = feed ? `<div class="dstats"><span>Starts at ${fmtSI(x.voltage, "V", 5)}: the voltage at ${esc(feeds.map((e) => e.in_at).join(" and "))}'s input pads on ${esc(netShort(feed.from))} minus ${feeds.length > 1 ? "their" : "its"} I·R ${fmtSI(feed.drop_v, "V")} (${feeds.map((e) => `${esc(e.id)}, ${fmtSI(e.r, "Ω")}${e.share != null ? `, ${fmtSI(e.i_out, "A")}` : ""}`).join("; ")}). Path: hover a load's path drop.</span></div>` : "";
+  const fedNote = feed ? `<div class="dstats"><span>Starts at ${fmtSI(x.voltage, "V", 5)}: the voltage at ${esc(feeds.map((e) => e.in_at).join(" and "))}'s input pads on ${esc(netName(feed.from))} minus ${feeds.length > 1 ? "their" : "its"} I·R ${fmtSI(feed.drop_v, "V")} (${feeds.map((e) => `${esc(e.id)}, ${fmtSI(e.r, "Ω")}${e.share != null ? `, ${fmtSI(e.i_out, "A")}` : ""}`).join("; ")}). Path: hover a load's path drop.</span></div>` : "";
   const srcs = x.sources.map((s) => `${esc(s.refdes)} ${fmtSI(s.current, "A")}`).join(" · ");
   const vias = x.vias.slice(0, 3).map((v) => `${fmtSI(v.current, "A")} (drill ${fmt(v.drill, 2)} mm)`).join(" · ");
   const tabs = `<div class="tabs" role="tablist" aria-label="Rail view">${[["dc", "DC"], ["z", "Impedance Z(f)"]].map(([k, n]) => `<button role="tab" data-pt="${k}" aria-selected="${(S.piTab || "dc") === k}">${n}</button>`).join("")}</div>`;

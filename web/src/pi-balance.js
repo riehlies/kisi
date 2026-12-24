@@ -43,13 +43,13 @@ function renderBalance() {
   // a part reference that shows the part on the board (with the rail it feeds / draws from)
   const part = (refdes, rail, bold) => `<button class="t-part${bold ? " b" : ""}" data-part="${esc(refdes)}" data-prail="${esc(rail || "")}" title="Show ${esc(refdes)} on the board">${esc(refdes)}</button>`;
   const seen = new Set(); // a rail fed by several elements stands once
-  const offRow = (e, pad) => `<div class="t-el t-off" style="padding-left:${pad}px"><span>${e.from ? "└ " : ""}${part(e.refdes, e.to, true)}${e.id !== e.refdes ? ` <span class="b">${esc(e.id)}</span>` : ""} ${esc(KIND_NAME[e.kind] || e.kind)} · ${esc(e.part)}</span><span class="t-num">off – ${esc(netShort(e.to))} is fed by ${esc(((t.supply || []).find((r) => r.rail === e.to) || { active: "another source" }).active)}</span></div>`;
+  const offRow = (e, pad) => `<div class="t-el t-off" style="padding-left:${pad}px"><span>${e.from ? "└ " : ""}${part(e.refdes, e.to, true)}${e.id !== e.refdes ? ` <span class="b">${esc(e.id)}</span>` : ""} ${esc(KIND_NAME[e.kind] || e.kind)} · ${esc(e.part)}</span><span class="t-num">off – ${esc(netName(e.to))} is fed by ${esc(((t.supply || []).find((r) => r.rail === e.to) || { active: "another source" }).active)}</span></div>`;
   const walk = (net, d) => {
     const r = t.rails.find((x) => x.net === net);
     if (!r || seen.has(net)) return;
     seen.add(net);
     const pad = `style="padding-left:${d * 16}px"`;
-    rows.push(`<div class="t-rail" ${pad}><button data-rail="${esc(net)}" title="Show voltage drop of this rail">${esc(netShort(net))}</button><span class="t-num">${fmtSI(r.voltage, "V")} · ${fmtSI(r.i_total, "A")} · ${watts(Math.abs(r.voltage) * r.i_total)}</span></div>`);
+    rows.push(`<div class="t-rail" ${pad}><button data-rail="${esc(net)}" title="Show voltage drop of this rail">${esc(netName(net))}</button><span class="t-num">${fmtSI(r.voltage, "V")} · ${fmtSI(r.i_total, "A")} · ${watts(Math.abs(r.voltage) * r.i_total)}</span></div>`);
     for (const { l, i } of loadsOn(net)) {
       // DC voltage at the pins over the whole path (after step 2)
       const p = typeof piPathOf === "function" && S.piSolved ? piPathOf(l.refdes, net) : null;
@@ -59,7 +59,7 @@ function renderBalance() {
     }
     for (const e of kids(net)) {
       if (e.off) { rows.push(offRow(e, d * 16 + 12)); continue; }
-      const shared = e.share != null ? ` · <span class="${e.share_estimate ? "est" : "muted"}" title="${esc(netShort(e.to))} is fed by several elements together; the current is shared ${esc(e.share_note)}${e.share_estimate ? " – an estimate" : ""}">${fmt(100 * e.share, 0)} % of ${esc(netShort(e.to))}, shared ${esc(e.share_note)}${e.share_estimate ? " (estimate)" : ""}</span>` : "";
+      const shared = e.share != null ? ` · <span class="${e.share_estimate ? "est" : "muted"}" title="${esc(netName(e.to))} is fed by several elements together; the current is shared ${esc(e.share_note)}${e.share_estimate ? " – an estimate" : ""}">${fmt(100 * e.share, 0)} % of ${esc(netName(e.to))}, shared ${esc(e.share_note)}${e.share_estimate ? " (estimate)" : ""}</span>` : "";
       // efficiency of the element (with its quiescent current); kisi's default when PI_REG gives none: an estimate
       const effEst = e.eff_estimate ? ` <span class="muted" title="No efficiency in the PI_REG field: kisi assumes ${fmt(100 * e.eff, 0)} %. Give the datasheet value at the expected load, e.g. “buck 90%”.">(estimate)</span>` : "";
       // the input at its pads (after step 2): an LDO's headroom, a pass element's I·R

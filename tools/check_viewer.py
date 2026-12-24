@@ -1573,6 +1573,167 @@ def power_choices(b, page_url):
     print(f"{label}: done")
 
 
+def two_vdd_pcb(field=""):
+    """A board without PI data: USB or a battery through diodes, a buck, two rails with the same last name (/MCU/VDD,
+    /RF/VDD), a core LDO. `field`: a property of U5 (a power field in the board file)."""
+    parts = [
+        ("J1", "USB_C", 5, 10, [("VBUS", "VBUS"), ("GND", "")]), ("J2", "JST", 5, 40, [("VBAT", "VBAT"), ("GND", "")]),
+        ("D1", "SS14", 15, 10, [("VBUS", ""), ("VSYS", "")]), ("D2", "SS14", 15, 40, [("VBAT", ""), ("VSYS", "")]),
+        ("U1", "TPS62130", 30, 25, [("VSYS", "VIN"), ("SW", ""), ("GND", "")]), ("L1", "2u2", 36, 25, [("SW", ""), ("+3V3", "")]),
+        ("FB1", "BLM18", 71, 10, [("+3V3", ""), ("/MCU/VDDA", "")]), ("FB2", "BLM18", 71, 45, [("+3V3", ""), ("/RF/VDD", "")]),
+        ("R5", "0", 71, 30, [("+3V3", ""), ("/MCU/VDD", "")]), ("U2", "TLV700", 71, 20, [("+3V3", ""), ("VCORE", ""), ("GND", "")]),
+        ("U5", "STM32", 97, 20, [("/MCU/VDDA", ""), ("VCORE", ""), ("/MCU/VDD", ""), ("GND", "")]), ("U6", "SX1262", 97, 45, [("/RF/VDD", ""), ("GND", "")]),
+        ("C1", "10uF", 50, 45, [("+3V3", ""), ("GND", "")]),
+    ]
+    nets = list(dict.fromkeys(n for p in parts for n, _ in p[4]))
+    nid = {n: i + 1 for i, n in enumerate(nets)}
+    s = '(kicad_pcb (version 20241229) (generator "pcbnew") (layers (0 "F.Cu" signal) (2 "B.Cu" signal)) (net 0 "")' + "".join(f'(net {i} "{n}")' for n, i in nid.items())
+    at = {}
+    for r, v, x, y, pads in parts:
+        s += f'\n(footprint "X" (layer "F.Cu") (at {x} {y}) (property "Reference" "{r}") (property "Value" "{v}") {field if r == "U5" else ""}'
+        for k, (n, pin) in enumerate(pads):
+            s += f'(pad "{k + 1}" thru_hole circle (at {2 * k} 0) (size 1.4 1.4) (drill 0.6) (layers "*.Cu") (net {nid[n]} "{n}"){f" (pinfunction {chr(34)}{pin}{chr(34)})" if pin else ""})'
+            at.setdefault(n, []).append((x + 2 * k, y))
+        s += ")"
+    # every net: tracks from its first pad to the others, GND on the bottom (they may cross: each net is solved alone)
+    for n, ps in at.items():
+        for q in ps[1:]:
+            s += f'\n(segment (start {ps[0][0]} {ps[0][1]}) (end {q[0]} {q[1]}) (width 1) (layer "{"B.Cu" if n == "GND" else "F.Cu"}") (net {nid[n]}))'
+    return s + '\n(gr_rect (start 0 0) (end 110 60) (stroke (width 0.1) (type solid)) (fill none) (layer "Edge.Cuts")))'
+
+
+def prepare_power(b, page_url):
+    """The power forms of Prepare PCB on a board without PI data, as somebody types there: plain numbers, spaces, units,
+    two rails with one last name; a step is done only with everything it asks for; fields of the board file."""
+    label, errs = "prepare power", []
+    ctx = b.new_context(viewport={"width": 1440, "height": 1000}, accept_downloads=True)
+    pg = ctx.new_page()
+    pg.on("pageerror", lambda e: errs.append(f"pageerror: {e}"))
+    pg.on("console", lambda m: errs.append(f"console {m.type}: {m.text}") if m.type == "error" else None)
+    pg.goto(page_url)
+    pg.wait_for_function(f"{BUSY} || document.getElementById('drop').classList.contains('start')", timeout=90000)
+
+    def want(have, exp, what):
+        if have != exp:
+            problems.append(f"{label}: {what}: {have!r} instead of {exp!r}")
+
+    def load(name, pcb, cfg=None):
+        prep_load(pg, f"(async () => [{json.dumps(pcb)}, null, {json.dumps(name)}])()", json.dumps(cfg) if cfg else None)
+        if not pg.is_visible("#prep"):
+            pg.click("#prep-btn")
+        prep_tab(pg, "power")
+
+    def fld(ref, name):
+        return pg.evaluate("([r, n]) => (S.prep.d.work.fields || []).filter((f) => f.ref === r && f.name === n).map((f) => f.value).join('|')", [ref, name])
+
+    def cell(gid, ref, key, text, stored, shown, name):
+        """Type into a small field and leave it: what is stored, and what the form shows at once."""
+        sel = f'article[data-gap="{gid}"] input[data-r="{ref}"][{key}]'
+        pg.fill(sel, ""); pg.type(sel, text); pg.press(sel, "Tab"); prep_tick(pg)
+        want((fld(ref, name), pg.input_value(sel)), (stored, shown), f"{ref} {key} '{text}'")
+
+    def steps():
+        return pg.evaluate("Object.fromEntries([...document.querySelectorAll('.prep-step[data-gap]')].map((e) => [e.dataset.gap, e.querySelector('header .state').textContent]))")
+
+    def source(scope, name):
+        pg.select_option(f'{scope} .prep-src[data-shared="{name}"] select', "datasheet")
+        prep_change(pg, f'{scope} .prep-src[data-shared="{name}"] input[data-k="document"]', "DS")
+
+    def new(ref, name, value, scope):
+        row = f'{scope} tr.new input[data-n="{name}"]'
+        pg.fill(f"{row}[data-k=ref]", ref); pg.press(f"{row}[data-k=ref]", "Tab"); prep_tick(pg)
+        pg.fill(f"{row}[data-k=value]", value); pg.press(f"{row}[data-k=value]", "Tab"); prep_tick(pg)
+
+    def shots(n):
+        if not a.quick:
+            for w, tag in [(1440, "light"), (400, "phone")]:
+                pg.set_viewport_size({"width": w, "height": 1000})
+                el = pg.locator(n[1]).first
+                el.scroll_into_view_if_needed(); el.screenshot(path=f"{out}/prepare_power_{n[0]}_{tag}.png")
+            pg.set_viewport_size({"width": 1440, "height": 1000})
+
+    load("two", two_vdd_pcb())
+    g, L = 'article[data-gap="power-tree"]', 'article[data-gap="ic-loads"]'
+    prep_open(pg, g); source(g, "PI_REG")
+    for r, v in [("J1", "VBUS@5 V input"), ("J2", "VBAT@3.7V input"), ("D1", "VBUS > VSYS pass r=0.08"), ("D2", "VBAT > VSYS pass r=0.08"),
+                 ("U1", "VSYS > +3V3 buck 90 % 3 A out=L1"), ("U2", "+3V3 > VCORE@900mV ldo 200mA"), ("FB1", "+3V3 > VDDA pass"), ("R5", "+3V3 > VDD pass r=0")]:
+        new(r, "PI_REG", v, g)
+    prep_apply(pg, "power-tree")
+    want([t["text"] for t in pg.evaluate("S.prep.check.messages") if t["level"] == "error"], [], "regulators: errors")
+    want(pg.evaluate("[...document.querySelectorAll('[data-b=sugg-reg]')].map((e) => e.dataset.val)").count("+3V3 > /RF/VDD pass") > 0, True, "the suggestion for FB2 names /RF/VDD in full")
+    prep_open(pg, 'article[data-gap="rails-without-voltage"]')
+    pg.click('[data-b="sugg-reg"][data-r="FB2"] >> visible=true >> nth=0'); prep_idle(pg)
+    want(fld("FB2", "PI_REG"), "+3V3 > /RF/VDD pass", "FB2 from the suggestion")
+    # loads: the rails of now (VCORE came with the draft), in full where two share a name
+    prep_open(pg, L)
+    want(pg.evaluate("[...document.querySelectorAll('article[data-gap=\"ic-loads\"] input[data-rail]')].map((e) => e.dataset.r + ' ' + e.dataset.rail)"),
+         ["U5 /MCU/VDD", "U5 VCORE", "U5 VDDA", "U6 /RF/VDD"], "rails of the load form")
+    source(L, "PI_LOAD")
+    cell("ic-loads", "U5", 'data-rail="VDDA"', "5", "VDDA=5mA", "5 mA", "PI_LOAD")
+    cell("ic-loads", "U6", 'data-rail="/RF/VDD"', "118 mA", "/RF/VDD=118mA", "118 mA", "PI_LOAD")
+    cell("ic-loads", "U5", 'data-rail="/MCU/VDD"', "0,08 A", "VDDA=5mA, /MCU/VDD=0.08A", "0.08 A", "PI_LOAD")
+    prep_apply(pg, "ic-loads")
+    want("✓" in steps()["ic-loads"] or steps()["ic-loads"] == "done", False, "the load step with VCORE of U5 open is done")
+    want("U5" in pg.inner_text(f"{L} .prep-res"), True, "the step names U5")
+    shots(("loads", L))
+    cell("ic-loads", "U5", 'data-rail="VCORE"', "0", "VDDA=5mA, /MCU/VDD=0.08A, VCORE=0A", "0 A", "PI_LOAD")
+    prep_apply(pg, "ic-loads")
+    want(steps()["ic-loads"], "done", "the load step after VCORE=0")
+    # beads: units, spaces, a value damaged before
+    B = 'article[data-gap="bead-ratings"]'
+    prep_open(pg, B); source(B, "PI_SERIES")
+    cell("bead-ratings", "FB1", 'data-k="z100"', "600 Ω", "z100=600", "600", "PI_SERIES")
+    cell("bead-ratings", "FB1", 'data-k="rdc"', "100 mΩ ", "z100=600 rdc=100m", "100 mΩ", "PI_SERIES")
+    pg.evaluate("prepSetFld('FB2', 'PI_SERIES', 'z100=600 x,rdc=0.15')")
+    cell("bead-ratings", "FB2", 'data-k="rdc"', "0,2", "z100=600 rdc=0.2", "0.2", "PI_SERIES")
+    # supply: a choice, both together, none; it stays reachable once it is made
+    prep_idle(pg)
+    F = '.prep-sec[data-sec="supply"]'
+    prep_open(pg, F)
+    sup = lambda: pg.evaluate("S.prep.d.work.supply || null")
+    pg.click(f'{F} input[type=radio][value="D2"]'); prep_idle(pg)
+    want((sup(), "supply-choice" in steps()), ({"VSYS": "D2"}, False), "D2 chosen")
+    shots(("supply", F))
+    pg.fill(f"{F} input[data-k=set]", "D1 + D2"); pg.press(f"{F} input[data-k=set]", "Tab"); prep_idle(pg)
+    want((sup(), pg.is_checked(f'{F} input[value="D2"]')), ({"VSYS": "D1+D2"}, False), "D1+D2")
+    pg.click(f"{F} [data-b=supply-clear]"); prep_idle(pg)
+    want((sup(), "supply-choice" in steps()), (None, True), "the choice cleared")
+    pg.click(f'{F} input[type=radio][value="D2"]'); prep_idle(pg)
+    # saved and loaded: the loads are where they were typed
+    cfg = json.loads(prep_download(pg))
+    want(pg.evaluate("S.treeRes.loads.filter((l) => l.current).map((l) => [l.refdes, l.net, +l.current.toPrecision(9)])"),
+         [["U5", "/MCU/VDDA", 0.005], ["U5", "/MCU/VDD", 0.08], ["U6", "/RF/VDD", 0.118]], "loads of the saved file")
+    want(pg.evaluate("[S.treeRes.supply[0].active, S.treeRes.problems]"), ["D2", []], "tree of the saved file")
+    want(pg.evaluate("[...document.querySelectorAll('.prep-sec[data-sec=supply] input:checked')].map((e) => e.value)"), ["D2"], "the saved choice in the Supply section")
+    # an ambiguous name typed into the table: an error, no green step
+    s = '.prep-sec[data-sec="f-PI_TARGET"]'
+    prep_open(pg, s); source(s, "PI_TARGET")
+    new("U1", "PI_TARGET", "VDD=10m", s)
+    want(any("'VDD' is ambiguous" in m for m in pg.evaluate("S.prep.check.errors")) and pg.is_disabled("#prep-save"), True, "PI_TARGET VDD on U1 is ambiguous and blocks saving")
+    # a field in the board file: shown; the small fields and the new row start from it
+    regs = [f for f in cfg["fields"] if f["name"] == "PI_REG"]
+    load("filed", two_vdd_pcb('(property "PI_LOAD" "VDDA=5mA, /MCU/VDD=80mA")'), {"kisi_config": 1, "fields": regs})
+    s = '.prep-sec[data-sec="f-PI_LOAD"]'
+    prep_open(pg, s)
+    want("VDDA=5mA, /MCU/VDD=80mA" in pg.inner_text(f"{s} tr.board"), True, "the board file's PI_LOAD of U5 in the table")
+    row = f'{s} tr.new input[data-n="PI_LOAD"]'
+    pg.fill(f"{row}[data-k=ref]", "U5"); pg.press(f"{row}[data-k=ref]", "Tab"); prep_tick(pg)
+    want((pg.input_value(f"{row}[data-k=value]"), fld("U5", "PI_LOAD")), ("VDDA=5mA, /MCU/VDD=80mA", ""), "the new row starts from the board's value")
+    want("replaces it" in pg.inner_text(f"{s} tr.new"), True, "the new row says that it replaces the board's")
+    shots(("board_field", s))
+    pg.fill(f"{row}[data-k=ref]", ""); pg.press(f"{row}[data-k=ref]", "Tab"); prep_tick(pg)
+    prep_open(pg, L)
+    cell("ic-loads", "U5", 'data-rail="VCORE"', "50", "VDDA=5mA, /MCU/VDD=80mA, VCORE=50mA", "50 mA", "PI_LOAD")
+    want("replaces the board file" in pg.inner_text(L), True, "the load form says that the entry replaces the board's")
+    # loaded lists keep their decimal commas
+    pg.evaluate("prepSetFld('U5', 'PI_LOAD', 'VDDA=5,5mA, VCORE=0,1A, /MCU/VDD=80mA'); prepUpdate(true); prepRender(true)"); prep_idle(pg)
+    s = '.prep-sec[data-sec="f-PI_LOAD"]'
+    cell("ic-loads", "U5", 'data-rail="VCORE"', "60", "VDDA=5,5mA, /MCU/VDD=80mA, VCORE=60mA", "60 mA", "PI_LOAD")
+    problems.extend(f"{label}: {e}" for e in errs)
+    ctx.close()
+    print(f"{label}: done")
+
+
 with sync_playwright() as p:
     b = getattr(p, a.browser).launch()
     layouts = a.layouts.split(",")
@@ -1582,6 +1743,7 @@ with sync_playwright() as p:
         if os.path.abspath(a.html) != plain and os.path.exists(plain):
             pre_kicad6(b, "file://" + plain, "refusal (kisi.html)")
         power_choices(b, url)
+        prepare_power(b, url)
     for scheme, w, h, tag in [("light", 1440, 900, "light"), ("dark", 1440, 900, "dark"), ("light", 400, 860, "phone")]:
         if tag not in layouts:
             continue

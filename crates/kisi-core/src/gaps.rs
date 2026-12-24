@@ -498,7 +498,7 @@ pub fn gaps(p: &Project, profiles: &Profiles) -> Value {
         .iter()
         .flat_map(|t| &t.supply)
         .filter(|r| r.chosen_by.is_none())
-        .map(|r| json!({"rail": r.rail, "active": r.active, "alternatives": r.alternatives.iter().map(|o| json!({"id": o.id, "text": crate::supply::option_text(o, Some(b)), "voltage": o.voltage})).collect::<Vec<_>>()}))
+        .map(|r| supply_choice_json(b, r))
         .collect();
     if !open.is_empty() {
         let rail = short(open[0]["rail"].as_str().unwrap_or(""));
@@ -533,22 +533,21 @@ pub fn gaps(p: &Project, profiles: &Profiles) -> Value {
             no_eff,
         ));
     }
-    let loaded: HashSet<&str> =
-        b.footprints.iter().filter(|f| f.prop("PI_LOAD").is_some()).map(|f| f.reference.as_str()).collect();
+    // per IC the supply rails without a PI_LOAD entry (`VDD=0A` is one: no current there)
     let mut on_rails: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    let mut given: HashMap<&str, HashSet<String>> = HashMap::new();
+    for f in b.footprints.iter().filter(|f| !f.dnp && f.prop("PI_LOAD").is_some()) {
+        given.insert(&f.reference, crate::pi::load_nets(b, f));
+    }
     let rail_names: HashSet<&str> = supplies.keys().map(|n| n.as_str()).collect();
     for pad in &b.pads {
         let Some(f) = b.footprints.get(pad.fp as usize) else { continue };
-        if f.dnp
-            || cd.role(&f.reference) != "ic"
-            || loaded.contains(f.reference.as_str())
-            || regs.contains(&f.reference)
-        {
+        if f.dnp || cd.role(&f.reference) != "ic" || regs.contains(&f.reference) {
             continue;
         }
         let net = b.net_name(pad.net);
-        if rail_names.contains(net) {
-            on_rails.entry(f.reference.clone()).or_default().insert(short(net));
+        if rail_names.contains(net) && !given.get(f.reference.as_str()).is_some_and(|g| g.contains(net)) {
+            on_rails.entry(f.reference.clone()).or_default().insert(net.to_string());
         }
     }
     if !on_rails.is_empty() {
@@ -556,16 +555,31 @@ pub fn gaps(p: &Project, profiles: &Profiles) -> Value {
             .iter()
             .map(|(r, rails)| {
                 let f = b.footprints.iter().find(|f| &f.reference == r);
-                part_json(json!({"ref": r, "value": f.map(|f| f.value.clone()), "rails": rails}), f)
+                let rails: Vec<String> = rails.iter().map(|n| short(n)).collect();
+                let mut v = json!({"ref": r, "value": f.map(|f| f.value.clone()), "rails": rails});
+                if given.contains_key(r.as_str()) {
+                    v["partial"] = json!(true);
+                }
+                part_json(v, f)
             })
             .collect();
+        let part = items.iter().filter(|i| i["partial"] == true).count();
+        let none = items.len() - part;
+        let mut issue = Vec::new();
+        if none > 0 {
+            issue.push(format!("{none} IC(s) on supply rails have no load current (field PI_LOAD): their current is missing from IR drop and budget."));
+        }
+        if part > 0 {
+            issue.push(format!("{part} IC(s) have a load current on some of their supply rails only (items with partial): a pin may only sense or monitor the rail, which kisi cannot tell – a current where there is one, else RAIL=0A says that none flows."));
+        }
         out.push(gap(
             "ic-loads",
-            "medium",
+            // a rail left out beside others is often right
+            if none > 0 { "medium" } else { "low" },
             "power",
-            format!("{} IC(s) on supply rails have no load current (field PI_LOAD): their current is missing from IR drop and budget.", items.len()),
+            issue.join(" "),
             "Device datasheets (look up the mpn when an item has one: the Value field is not always the part number): supply current per rail in the expected operating mode (state typical or maximum in the source note); FPGAs/SoCs: the vendor's power estimator.",
-            json!({"to": "fields[] (name PI_LOAD)", "example": {"ref": items[0]["ref"], "name": "PI_LOAD", "value": "+3V3=120mA", "source": {"kind": "datasheet", "url": "…", "page": "…", "note": "typical, all channels active"}}}),
+            json!({"to": "fields[] (name PI_LOAD)", "example": {"ref": items[0]["ref"], "name": "PI_LOAD", "value": "+3V3=120mA, +1V8=0A", "source": {"kind": "datasheet", "url": "…", "page": "…", "note": "typical, all channels active; +1V8 only monitored"}}}),
             items,
         ));
     }
@@ -736,7 +750,9 @@ pub fn gaps(p: &Project, profiles: &Profiles) -> Value {
             json!({"applicable": ok, "why": why, "state": state, "high": h, "medium": m, "low": l}),
         );
     }
-    json!({
+    // every rail with alternative sources, also where one is chosen
+    let supply = solved.iter().flat_map(|t| &t.supply).map(|r| supply_choice_json(b, r)).collect::<Vec<_>>();
+    let mut v = json!({
         "board": p.name,
         "variant": p.variant.summary(),
         "config": p.config_summary(),
@@ -745,7 +761,18 @@ pub fn gaps(p: &Project, profiles: &Profiles) -> Value {
         "gaps": out,
         "dismissed": dis.report(),
         "how": "Fill the gaps in <board>.kisi.json next to the board (format: see `kisi config-template`), every value with a source; then run `kisi config-check <board>` and `kisi gaps <board>` again. Gaps marked 'not kisi.json' are fixes in KiCad."
-    })
+    });
+    if !supply.is_empty() {
+        v["supply"] = json!(supply);
+    }
+    v
+}
+
+/// A rail with alternative sources, the one in use and who chose it.
+fn supply_choice_json(b: &crate::board::Board, r: &crate::supply::RailSupply) -> Value {
+    let alt = |o: &crate::supply::SupplyOption| json!({"id": o.id, "text": crate::supply::option_text(o, Some(b)), "voltage": o.voltage});
+    json!({"rail": r.rail, "name": crate::pi::short_net(b, &r.rail), "active": r.active, "chosen_by": r.chosen_by,
+        "alternatives": r.alternatives.iter().map(alt).collect::<Vec<_>>()})
 }
 
 /// A PI_CAP value from the part's own fields (rated voltage and dielectric as the schematic library
@@ -914,6 +941,9 @@ pub fn only_view(v: &mut Value, view: &str) {
     v["views"] = json!({ view: one });
     if let Some(ds) = v["dismissed"].as_array_mut() {
         ds.retain(|d| gap_views(d["gap"].as_str().unwrap_or("")).1.contains(&view));
+    }
+    if let (Some(m), false) = (v.as_object_mut(), view == "power") {
+        m.remove("supply");
     }
     v["for"] = json!(view);
 }

@@ -357,7 +357,7 @@ function renderLossDetail() {
   const layers = s.layers.map(([l, name, w]) => `<tr><td>${esc(name || (su[l] && su[l].name) || l)}</td><td class="n">${fmtSI(w, "W")}</td><td>${bar(w, maxL, "l")}</td></tr>`).join("");
   const rails = s.rails.filter((r) => r.w > 0).slice(0, 8);
   const maxR = Math.max(...rails.map((r) => r.w), 1e-12);
-  const railRows = rails.map((r) => `<tr><td><button class="linkish" data-lrail="${esc(r.net)}">${esc(netShort(r.net))}</button>${r.ground ? " <span class=\"muted\">return</span>" : ""}</td><td class="n">${fmtSI(r.w, "W")}</td><td>${bar(r.w, maxR, "l")}</td></tr>`).join("");
+  const railRows = rails.map((r) => `<tr><td><button class="linkish" data-lrail="${esc(r.net)}">${esc(netName(r.net))}</button>${r.ground ? " <span class=\"muted\">return</span>" : ""}</td><td class="n">${fmtSI(r.w, "W")}</td><td>${bar(r.w, maxR, "l")}</td></tr>`).join("");
   const comps = s.components.slice(0, 10), maxC = Math.max(...comps.map((c) => c.w), 1e-12);
   const compRows = comps.map((c) => `<tr><td>${esc(c.refdes)}</td><td>${esc(c.part)}</td><td class="n">${fmtSI(c.w, "W")}</td><td>${bar(c.w, maxC, c.role === "load" ? "u" : "l")}</td></tr>`).join("");
   box.innerHTML = `<header><div><h3>Losses · ${fmtSI(s.total_w, "W")}</h3><div class="muted">where power turns into heat: parts and copper (rails and ground return)</div></div><button class="x" id="closePi" aria-label="Close">×</button></header>
@@ -447,7 +447,7 @@ function sankeySVG(flow, opts = {}) {
     const ci = cols.indexOf(n.depth);
     const full = netLabel(n.label);
     const text = ci === last ? `${full.length > 26 ? full.slice(0, 25) + "…" : full} · ${val(n.v)}` : shortLabel(n);
-    const tip = `${n.label}: ${val(n.v)}${n.members && n.members.length > 1 ? "\n" + n.members.map((m) => netShort(m)).join(", ") : ""}`;
+    const tip = `${n.label}: ${val(n.v)}${n.members && n.members.length > 1 ? "\n" + n.members.map((m) => netName(m)).join(", ") : ""}`;
     const jump = n.kind === "rail" || ((n.kind === "load" || n.kind === "regulator" || n.kind === "input") && n.id !== "load:other");
     return `<g${jump ? ` data-node="${esc(n.id)}" tabindex="0"` : ""}><title>${esc(tip)}${jump ? `\n(click: show ${n.kind === "rail" ? "the rail" : "the part"} on the board)` : ""}</title><rect x="${n.x}" y="${n.y}" width="${nodeW}" height="${n.h}" fill="${kindCol[n.kind] || "var(--muted)"}" rx="1"></rect><text x="${n.x + nodeW + 4}" y="${n.y + Math.max(n.h, 1) / 2}" dy="0.32em" class="sk-l${n.kind === "loss" ? " sk-loss" : ""}">${esc(text)}</text></g>`;
   }).join("");

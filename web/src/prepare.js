@@ -42,7 +42,6 @@ const PREP_FIELDS = [
 ];
 const PREP_KV = { PI_SERIES: ["z100", "rdc", "irated"], PI_THERMAL: ["theta_jb", "theta_jc", "psi_jt", "tj_max"], PI_CAP: ["rated", "esr", "esl"] };
 const PREP_OPT = ["psi_jt", "tj_max", "irated"];
-const PREP_DIEL = /^(X5R|X7R|X6S|X7S|X8R|X7T|X6T|Y5V|Z5U|C0G|NP0|COG|NPO|POLYMER|TANTALUM)$/i;
 const PREP_KEY = (name) => "kisi.prep.v1." + (name ?? S.name);
 
 S.prep = { handOpen: {}, agentScope: "tab", open: false, tab: "impedance", scope: "all", cards: {}, dismissing: null, busy: false, note: "", saved: "", base: null, cur: null, check: null, d: null, mem: {}, pend: {}, takeNote: "",
@@ -147,9 +146,16 @@ function prepDiff() {
 }
 
 // ---- editing the draft
-const prepNum = (v) => { const x = parseFloat(String(v).replace(",", ".")); return isFinite(x) && /^\s*[-+]?[\d.,]+(e[-+]?\d+)?\s*$/i.test(String(v)) ? x : null; };
+const prepNum = (v) => { const t = String(v).trim().replace(",", "."); return /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(t) ? Number(t) : null; };
+// the units that may be typed behind a number: the key's own (left out), µm for mm
+const PREP_UNIT = { target_ohm: /(Ω|ohms?)$/i, r_ohm: /(Ω|ohms?)$/i, c_pf: /pf$/i, l_nh: /nh$/i, rest_loss_db: /db$/i, rest_delay_ps: /ps$/i, thickness: /mm$/i };
 // a typed value: a number where the key is numeric (unreadable text stays, the check reports it)
-function prepVal(v, num) { const t = String(v ?? "").trim(); if (!t) return undefined; return num ? (prepNum(t) ?? t) : t; }
+function prepVal(v, num, k) {
+  const t = String(v ?? "").trim();
+  if (!t || !num) return t || undefined;
+  const c = t.replace(/\s+/g, "").replace(PREP_UNIT[k] || "", ""), um = k === "thickness" && /[uµμ]m$/i.test(c) ? prepNum(c.slice(0, -2)) : null;
+  return um != null ? Math.round(um * 1e3) / 1e6 : prepNum(c) ?? t;
+}
 function prepSet(o, k, v) { if (v === undefined || v === null || v === "") delete o[k]; else o[k] = v; }
 const prepEmpty = (x) => x == null || (Array.isArray(x) ? !x.length : typeof x === "object" && !Object.keys(x).length);
 // containers the page emptied go (unless the loaded file had them)
@@ -249,48 +255,19 @@ function prepSetShared(key, k, v) {
   if (prepSrcOk(s)) for (const e of prepTableEntries(key)) if (!prepSrcOk(e.source) || (old && prepSame(e.source, old))) e.source = prepClone(s);
 }
 
-// ---- value helpers: PI_SERIES / PI_THERMAL / PI_CAP as key=value tokens, PI_LOAD as rail=current parts
-function prepKV(v) {
-  const toks = String(v || "").trim().split(/\s+/).filter(Boolean), m = {};
-  for (const t of toks) { const i = t.indexOf("="); if (i > 0) m[t.slice(0, i).toLowerCase()] = t.slice(i + 1); }
-  return { toks, m };
+// ---- one value inside a power field (a key of PI_SERIES / PI_THERMAL / PI_CAP, the current of a rail in PI_LOAD):
+// read, written and shown by the core (kisi_core::form), which knows the units, the lists and the nets
+const prepEdit = (ref, name, value, key, set) => S.engine.fieldEdit({ name, ref, value, key, set: set ?? null });
+const prepGet = (ref, name, value, key) => prepEdit(ref, name, value, key).now;
+// the field in the board file, and the value an edit starts from: a kisi.json entry replaces the board's whole field
+const prepOnBoardFile = (ref, name) => ((S.prep.boardFields || []).find((f) => f.ref === ref && f.name === name) || {}).value || "";
+const prepCur = (ref, name) => { const f = prepFld(ref, name); return f ? f.value : prepOnBoardFile(ref, name); };
+// one value typed in a form: into the draft's entry; returns what the form shows now
+function prepSetIn(ref, name, key, val) {
+  const r = prepEdit(ref, name, prepCur(ref, name), key, val);
+  prepSetFld(ref, name, r.value, name);
+  return r.now;
 }
-function prepKVSet(v, k, val) {
-  const { toks } = prepKV(v), keys = k === "rated" ? ["rated", "v", "vr"] : [k];
-  const i = toks.findIndex((t) => keys.some((x) => t.toLowerCase().startsWith(x + "=")));
-  const t = String(val ?? "").trim() ? `${k}=${String(val).trim()}` : null;
-  if (i >= 0) { if (t) toks[i] = t; else toks.splice(i, 1); } else if (t) toks.push(t);
-  return toks.join(" ");
-}
-const prepKVGet = (v, k) => { const m = prepKV(v).m; return k === "rated" ? (m.rated ?? m.v ?? m.vr ?? "") : (m[k] ?? ""); };
-const prepCapDiel = (v) => prepKV(v).toks.find((t) => PREP_DIEL.test(t)) || "";
-function prepCapDielSet(v, d) {
-  const toks = prepKV(v).toks.filter((t) => !PREP_DIEL.test(t));
-  if (String(d || "").trim()) toks.splice(toks.findIndex((t) => t.toLowerCase().startsWith("rated=")) + 1, 0, d.trim());
-  return toks.join(" ");
-}
-function prepSplitQ(v, seps) {
-  const out = []; let cur = "", q = false;
-  for (const ch of String(v || "")) { if (ch === '"') q = !q; if (!q && seps.includes(ch)) { out.push(cur); cur = ""; } else cur += ch; }
-  out.push(cur);
-  return out.map((s) => s.trim()).filter(Boolean);
-}
-// "+3V3=12mA, \"/A B/VDD\"=1mA" → [[net, amount, rest]]
-function prepLoadParts(v) {
-  return prepSplitQ(v, ",;").map((p) => {
-    const m = p.match(/^("([^"]*)"|[^=]+)=(.*)$/);
-    return m ? [m[2] ?? m[1].trim(), m[3].trim()] : [p, null];
-  });
-}
-const prepAmps = (t) => { const v = parseSI(t, "A"); return isFinite(v) ? fieldSI(v, "A") : String(t).trim(); };
-function prepLoadSet(value, rail, amount) {
-  const name = netLabel(rail), parts = prepLoadParts(value);
-  const i = parts.findIndex(([n]) => n === name || netShort(n) === netShort(name));
-  const t = String(amount ?? "").trim() ? prepAmps(amount) : null;
-  if (i >= 0) { if (t) parts[i][1] = t; else parts.splice(i, 1); } else if (t) parts.push([name, t]);
-  return parts.map(([n, a]) => a == null ? n : `${fieldNet(n)}=${a}`).join(", ");
-}
-const prepLoadGet = (value, rail) => { const name = netLabel(rail); const p = prepLoadParts(value).find(([n]) => n === name || netShort(n) === netShort(name)); return p ? p[1] ?? "" : ""; };
 const prepList = (t) => String(t || "").split(/[,;\n]/).map((s) => s.trim()).filter(Boolean);
 
 // ---- the gap list in a worker (a new analysis of the board: about a second on large boards)
@@ -358,6 +335,7 @@ function prepOnBoard() {
   S.prep.d = null; prepD();
   // a board loaded anew starts its checklist at the first open step (not after our own save)
   if (!S.prep.savedNext) for (const t of Object.keys(PREP_VIEWS)) delete S.prep.started[S.name + t];
+  try { S.prep.boardFields = S.engine.boardFields(); } catch (e) { S.prep.boardFields = []; }
   S.prep.base = null; S.prep.cur = null; S.prep.note = ""; S.prep.saved = S.prep.savedNext || ""; S.prep.savedNext = ""; S.prep.dismissing = null; S.prep.pend = {}; S.prep.takeNote = "";
   S.prep.sheets = null; S.prep.inflight = false; S.prep.again = false; S.prep.busy = false;
   clearTimeout(prepTimer); S.prep.queued = false;
@@ -411,7 +389,7 @@ function prepGapState(g, tab) {
   const now = prepGapsNow().find((x) => x.id === g.id), dis = ((S.prep.cur || {}).dismissed || []).filter((x) => x.gap === g.id && x.items.length);
   const n = (x) => { const its = tab ? prepItems(x, tab) : x.items; return x.id === "nets-without-target" ? its.reduce((s, i) => s + (i.nets || []).length, 0) : its.length; };
   if (!now || (tab && g.items.length && !n(now))) return dis.length ? { cls: "dis", text: "dismissed" } : { cls: "done", text: "✓ filled" };
-  const left = n(now), all = n(g);
+  const left = n(now), all = g.id === "ic-loads" ? Math.max(left, prepLoadItems(g, tab || "power").length) : n(g);
   if (left < all) return { cls: "", text: `${left} of ${all} left` };
   return { cls: "", text: all ? `${all} item${all === 1 ? "" : "s"}` : "open" };
 }
@@ -420,10 +398,10 @@ const prepAgentWhole = (g) => PREP_MODE[g.id] === "agent" || !!prepD().agent[g.i
 // and what identifies it (MPN or value, rails); nets without a target count per net
 function prepUnits(g, tab) {
   const its = tab ? prepItems(g, tab) : g.items;
-  if (g.id === "nets-without-target") return its.flatMap((i) => (i.nets || []).map((x) => ({ key: x.net, label: netShort(x.net), detail: x.looks_like ? `looks like ${x.looks_like}` : "" })));
+  if (g.id === "nets-without-target") return its.flatMap((i) => (i.nets || []).map((x) => ({ key: x.net, label: netName(x.net), detail: x.looks_like ? `looks like ${x.looks_like}` : "" })));
   return its.map((it) => {
-    const label = it.ref || (it.index != null ? `#${it.index} ${it.between || ""}`.trim() : "") || it.class || (it.rail ? netShort(it.rail) : "") || it.fork || it.variant || "";
-    const rails = it.rails ? it.rails.map(netShort).join(", ") : it.rail && it.ref ? netShort(it.rail) : "";
+    const label = it.ref || (it.index != null ? `#${it.index} ${it.between || ""}`.trim() : "") || it.class || (it.rail ? netName(it.rail) : "") || it.fork || it.variant || "";
+    const rails = it.rails ? it.rails.map(netName).join(", ") : it.rail && it.ref ? netName(it.rail) : "";
     const what = it.mpn || it.value || (it.why ? it.why.map((w) => w.split(" ")[0]).join(", ") : "");
     return { key: label, label, detail: [what, rails && `on ${rails}`].filter(Boolean).join(" ") };
   }).filter((u) => u.key);
@@ -564,7 +542,7 @@ function prepClassTable(names, tab, hint) {
     const c = cls(n), e = prepCls(n, false) || {}, t = c.target, a = (k) => `data-a="cls" data-c="${esc(n)}" data-k="${k}"`;
     const h = (hint && hint[n]) || {};
     const diff = e.diff ?? (t ? t.diff : h.diff ?? false);
-    const head = prepTd("class", `${esc(n)}<span class="sub">${c.nets ?? h.nets ?? 0} nets${h.examples ? " · " + esc(h.examples.slice(0, 2).map(netShort).join(", ")) : ""}</span>`, "m");
+    const head = prepTd("class", `${esc(n)}<span class="sub">${c.nets ?? h.nets ?? 0} nets${h.examples ? " · " + esc(h.examples.slice(0, 2).map(netName).join(", ")) : ""}</span>`, "m");
     if (tab === "impedance") {
       return `<tr>${head}${prepTd("target Ω", prepIn(a("target_ohm"), e.target_ohm, t ? fmtSig(t.z, 3) : "–", "num" + prepNeed(!t && prepBlank(e.target_ohm))))}
         ${prepTd("differential", `<input type="checkbox" ${a("diff")} ${diff ? "checked" : ""} aria-label="differential">`)}${prepTd("source", prepSrcCell(`cls:${n}`, prepCls(n, false)))}</tr>`;
@@ -603,7 +581,7 @@ function prepNetTargetEditor(g, items) {
     const opts = IFC.profiles.map((p) => `<option value="${p.id}" ${(e && e.profile) === p.id ? "selected" : ""}>${esc(p.name)}</option>`).join("");
     return `<div class="prep-nc"><div class="prep-row"><label>New class <input ${a("name")} value="${esc(name)}" aria-label="class name" class="ref"></label>
         <span class="note">in “${esc(items[gi].class)}” on the board; kisi.json gives these nets to it (<code>net_classes.${esc(name)}.nets</code>), KiCad stays unchanged</span></div>
-      <div class="prep-row">${nets.map((n) => `<label class="prep-chk"><input type="checkbox" data-a="ncnet" data-g="${esc(key)}" data-n="${esc(name)}" data-net="${esc(n)}" ${chosen.includes(n) ? "checked" : ""}> <code>${esc(netShort(n))}</code></label>`).join("")}
+      <div class="prep-row">${nets.map((n) => `<label class="prep-chk"><input type="checkbox" data-a="ncnet" data-g="${esc(key)}" data-n="${esc(name)}" data-net="${esc(n)}" ${chosen.includes(n) ? "checked" : ""}> <code>${esc(netName(n))}</code></label>`).join("")}
         <label>more nets or patterns ${prepIn(a("extra"), extra.join(", "), "QSPI_*, USB_D?", "grow")}</label></div>
       <div class="prep-row"><label>target Ω ${prepIn(a("target_ohm"), e ? e.target_ohm : "", lp && lp.signal === "diff" ? "90" : "50", "num" + prepNeed(!e || prepBlank(e.target_ohm)))}</label>
         <label class="prep-chk"><input type="checkbox" ${a("diff")} ${diff ? "checked" : ""}> differential</label>
@@ -624,12 +602,15 @@ function prepFieldTable(name, ph, refs) {
   const rows = fs.map((f) => {
     const a = `data-r="${esc(f.ref)}" data-n="${name}"`;
     return `<tr>${prepTd("part", `<input class="ref" data-a="fldref" ${a} value="${esc(f.ref)}" aria-label="part">`)}
-      ${prepTd(name, `<input class="wide" data-a="fld" ${a} data-k="value" value="${esc(f.value)}" aria-label="${name} value">`)}
+      ${prepTd(name, `<input class="wide" data-a="fld" ${a} data-k="value" value="${esc(f.value)}" aria-label="${name} value">${prepBoardNote(f.ref, name)}`)}
       ${prepTd("source", prepSrcCell(`fld:${f.ref}|${name}`, f))}<td><button class="btn small" data-b="del-fld" ${a} title="remove">×</button></td></tr>`;
   });
+  // fields that the board file has and the draft does not: shown, and taken over to change them
+  for (const f of (S.prep.boardFields || []).filter((f) => f.name === name && !prepFld(f.ref, name) && (!refs || refs.includes(f.ref))))
+    rows.push(`<tr class="board">${prepTd("part", `<span class="m">${esc(f.ref)}</span>`)}${prepTd(name, `<code>${esc(f.value)}</code>`)}${prepTd("source", `<span class="note">in the board file</span>`)}<td><button class="btn small" data-b="board-fld" data-r="${esc(f.ref)}" data-n="${name}" title="an entry in the kisi.json replaces it">change</button></td></tr>`);
   const p = S.prep.pend[name] || {};
   rows.push(`<tr class="new">${prepTd("part", `<input class="ref" data-a="new" data-n="${name}" data-k="ref" value="${esc(p.ref || "")}" placeholder="new: U3" aria-label="new part">`)}
-    ${prepTd(name, `<input class="wide${prepNeed(prepBlank(p.value))}" data-a="new" data-n="${name}" data-k="value" value="${esc(p.value || "")}" placeholder="${esc(ph)}" aria-label="new ${name} value">`)}
+    ${prepTd(name, `<input class="wide${prepNeed(prepBlank(p.value))}" data-a="new" data-n="${name}" data-k="value" value="${esc(p.value || "")}" placeholder="${esc(ph)}" aria-label="new ${name} value">${p.board ? `<div class="sub prep-board">the board file's value, filled in here: the entry in the kisi.json replaces it</div>` : ""}`)}
     ${prepTd("source", `<span class="note">after the value</span>`)}<td></td></tr>`);
   return `<table class="prep-ed fields"><thead><tr><th>Part</th><th>${name}</th><th>Source</th><th></th></tr></thead><tbody>${rows.join("")}</tbody></table>${prepSharedBlock(name)}`;
 }
@@ -657,18 +638,33 @@ function prepCapsEditor(g, tab) {
   const groups = prepCapGroups(pool);
   S.prep.capGroups = Object.fromEntries(groups.map((x) => [x.key, x.items.map((i) => i.ref)]));
   const rows = groups.map((x) => {
-    const refs = x.items.map((i) => i.ref), f = prepFld(refs[0], "PI_CAP"), v = f ? f.value : "";
+    const refs = x.items.map((i) => i.ref), v = prepCur(refs[0], "PI_CAP"), get = (k) => prepGet(refs[0], "PI_CAP", v, k);
     const a = (k) => `data-a="capgrp" data-g="${esc(x.key)}" data-k="${k}"`;
-    const rails = [...new Set(x.items.map((i) => i.rail))].slice(0, 3).map(netShort).join(", ");
+    const rails = [...new Set(x.items.map((i) => i.rail))].slice(0, 3).map(netName).join(", ");
     const sugg = x.suggest ? `<button class="prep-sugg" data-b="cap-sugg" data-g="${esc(x.key)}" data-val="${esc(x.suggest.value)}" data-from="${esc((x.suggest.from || []).join(", "))}" title="from the parts' own fields: ${esc((x.suggest.from || []).join(", "))}">${esc(x.suggest.value)}</button>` : "";
     return `<tr>${prepTd("parts", `${esc(x.mpn || x.value)}<span class="sub">${refs.length} × ${esc(x.value)}${x.package ? " " + esc(x.package) : ""} · ${esc(rails)}</span><details class="prep-refs"><summary>${esc(refs.slice(0, 4).join(" "))}${refs.length > 4 ? " …" : ""}</summary>${esc(refs.join(" "))}</details>`, "m")}
-      ${prepTd("rated V", prepIn(a("rated"), prepKVGet(v, "rated"), "6.3V", "num" + prepNeed(prepBlank(prepKVGet(v, "rated")))))}
-      ${prepTd("dielectric", `<select ${a("diel")} class="${prepNeed(!prepCapDiel(v)).trim()}"><option value=""></option>${["X5R", "X7R", "X6S", "X7S", "X8R", "C0G", "Y5V", "POLYMER", "TANTALUM"].map((d) => `<option ${prepCapDiel(v).toUpperCase() === d ? "selected" : ""}>${d}</option>`).join("")}</select>`)}
-      ${prepTd("ESR Ω", prepIn(a("esr"), prepKVGet(v, "esr"), "5m", "num"), "opt")}${prepTd("ESL H", prepIn(a("esl"), prepKVGet(v, "esl"), "0.45n", "num"), "opt")}
+      ${prepTd("rated V", prepIn(a("rated"), get("rated"), "6.3 V", "num" + prepNeed(prepBlank(get("rated")))))}
+      ${prepTd("dielectric", `<select ${a("diel")} class="${prepNeed(!get("diel")).trim()}"><option value=""></option>${["X5R", "X7R", "X6S", "X7S", "X8R", "C0G", "Y5V", "POLYMER", "TANTALUM"].map((d) => `<option ${get("diel").toUpperCase() === d ? "selected" : ""}>${d}</option>`).join("")}</select>`)}
+      ${prepTd("ESR mΩ", prepIn(a("esr"), get("esr"), "5 mΩ", "num"), "opt")}${prepTd("ESL nH", prepIn(a("esl"), get("esl"), "0.45 nH", "num"), "opt")}
       ${prepTd("from the parts' fields", sugg || `<span class="note">–</span>`)}</tr>`;
   });
   return `<p class="note">One row per part number (or value and package): the values go as PI_CAP on every capacitor of the group. A rating in the parts' own fields (Voltage Rating, Dielectric, Temperature Coefficient, the description, …) is read without an entry – the capacitors here have none kisi can read; what their fields do give (a dielectric, say) is offered as a suggestion – kind <code>design</code>.</p>
-    <table class="prep-ed"><thead><tr><th>Parts</th><th>Rated V</th><th>Dielectric</th><th class="opt">ESR</th><th class="opt">ESL</th><th>Suggested</th></tr></thead><tbody>${rows.join("")}</tbody></table>${prepSharedBlock("PI_CAP", "Source for the capacitor values (datasheet, vendor DC-bias curve, the BOM)")}`;
+    <table class="prep-ed"><thead><tr><th>Parts</th><th>Rated V</th><th>Dielectric</th><th class="opt">ESR mΩ</th><th class="opt">ESL nH</th><th>Suggested</th></tr></thead><tbody>${rows.join("")}</tbody></table>${prepSharedBlock("PI_CAP", "Source for the capacitor values (datasheet, vendor DC-bias curve, the BOM)")}`;
+}
+// the ICs with their rails without a current: those the core lists now (a regulator entered in the draft brings
+// rails, or takes an IC out), and those filled in here
+function prepLoadItems(g, tab) {
+  const now = S.prep.cur ? prepGapsNow().find((x) => x.id === g.id) : g, out = new Map();
+  const add = (it, rails) => { if (!rails.length) return; const o = out.get(it.ref); if (!o) out.set(it.ref, { ...it, rails: [...rails] }); else o.rails.push(...rails.filter((r) => !o.rails.includes(r))); };
+  for (const it of now ? prepItems(now, tab) : []) add(it, it.rails || []);
+  for (const it of prepItems(g, tab)) { const v = prepCur(it.ref, "PI_LOAD"); add(it, (it.rails || []).filter((r) => !prepBlank(prepGet(it.ref, "PI_LOAD", v, r)))); }
+  return [...out.values()].map((it) => ({ ...it, rails: it.rails.sort() })).sort((a, b) => a.ref.localeCompare(b.ref, "en", { numeric: true }));
+}
+// what the board file has for this field: a kisi.json entry replaces it as a whole
+function prepBoardNote(ref, name) {
+  const b = prepOnBoardFile(ref, name), f = prepFld(ref, name);
+  if (!b) return "";
+  return `<div class="sub prep-board">${f ? `replaces the board file's <code>${esc(b)}</code>` : `from the board file: <code>${esc(b)}</code>`}</div>`;
 }
 // connectors where lanes leave the board (and those in the draft)
 function prepConnectorRefs() {
@@ -722,11 +718,20 @@ function prepVariantEditor(g) {
     <span class="note">by sheets (${sheets.length} on this board), parts or a BOM; lists comma-separated</span></div>${Object.keys(w.variants || {}).length ? prepSharedBlock("variants", "Source for the variant definitions (BOM, position files)") : ""}`;
 }
 
-// the source of rails with alternatives (kisi.json "supply": rail → element id)
-function prepSupplyEditor(g) {
-  const s = prepW().supply || {}, key = (r) => (s[r] != null ? r : netShort(r));
-  return g.items.map((it, i) => { const k = key(it.rail), v = s[k]; return `<div class="prep-row${prepNeed(!v)}" role="radiogroup" aria-label="source of ${esc(netShort(it.rail))}"><b title="${esc(it.rail)}">${esc(netShort(it.rail))}</b>${it.alternatives.map((o) => `<label class="prep-chk"><input type="radio" name="prep-supply-${i}" value="${esc(o.id)}" data-a="supply" data-r="${esc(k)}" ${v === o.id ? "checked" : ""}> ${esc(o.text)}</label>`).join("")}</div>`; }).join("")
-    + `<p class="note">The chosen source feeds the rail, the others are off. Without a choice kisi takes the highest voltage. Several that feed together: “D1+D2” in the file. The other supply case for one look: the card “Supply” in the Power view.</p>`;
+// the source of rails with alternatives (kisi.json "supply": rail → element id), with what the core uses now
+const prepSupplyRails = () => (S.prep.cur || S.prep.base || {}).supply || [];
+function prepSupplyEditor(rails, id) {
+  const s = prepW().supply || {}, seen = new Set();
+  const rows = rails.map((it, i) => {
+    const k = [it.rail, it.name, netShort(it.rail)].find((x) => s[x] != null) ?? it.name, v = s[k] ?? "", o = it.alternatives;
+    seen.add(k);
+    const own = !v ? "" : `<button class="btn small" data-b="supply-clear" data-r="${esc(k)}" title="no choice in kisi.json">clear</button>`;
+    const now = prepSupplyRails().find((r) => r.rail === it.rail), view = now && now.chosen_by === "viewer" ? `<span class="note">The Power view's own choice (${esc(now.active)}) wins there.</span>` : "";
+    return `<div class="prep-row${prepNeed(!v)}" role="radiogroup" aria-label="source of ${esc(it.name)}"><b title="${esc(it.rail)}">${esc(netLabel(it.name))}</b>${o.map((o) => `<label class="prep-chk"><input type="radio" name="prep-supply-${id}-${i}" value="${esc(o.id)}" data-a="supply" data-r="${esc(k)}" ${v === o.id ? "checked" : ""}> ${esc(o.text)}</label>`).join("")}
+      <label>together <input class="ref" data-a="supply" data-k="set" data-r="${esc(k)}" value="${esc(o.some((o) => o.id === v) ? "" : v)}" placeholder="${esc(o.filter((o) => !o.id.includes("+")).slice(0, 2).map((o) => o.id).join("+"))}" aria-label="sources of ${esc(it.name)} that feed together"></label>${own}${view}</div>`;
+  });
+  for (const [k, v] of Object.entries(s)) if (id === "file" && !seen.has(k)) rows.push(`<div class="prep-row"><b>${esc(k)}</b><code>${esc(v)}</code><span class="note">no rail with alternative sources on this board</span><button class="btn small" data-b="supply-clear" data-r="${esc(k)}">clear</button></div>`);
+  return rows.join("") + `<p class="note">The chosen source feeds the rail, the others are off. Without a choice kisi takes the highest voltage. The other supply case for one look: the card “Supply” in the Power view.</p>`;
 }
 
 // the form of an open step marks what it needs (PREP_MARKING)
@@ -744,11 +749,11 @@ function prepEditor(g, gs, tab) {
   if (mode === "nettarget") return prepNetTargetEditor(g, items);
   if (mode === "classes") return prepClassTable(items.map((it) => it.class), "channel", Object.fromEntries(items.map((it) => [it.class, it])));
   if (mode === "variant") return prepVariantEditor(g);
-  if (mode === "supply") return prepSupplyEditor(g);
+  if (mode === "supply") return prepSupplyEditor(items, "gap");
   if (mode === "reg") {
     const first = gs.find((x) => PREP_MODE[x.id] === "reg"), sugg = prepRegSuggestions(g);
     const suggHtml = sugg ? `<div class="prep-row">${sugg}</div><p class="note">Suggested by <code>kisi gaps</code> (a rail behind a ferrite or link takes the voltage before it); a click adds the entry – then give r= and a source.</p>` : "";
-    const list = items.slice(0, 12).map((it) => esc(it.text ? it.text : it.ref ? `${it.ref} ${it.from || ""} → ${it.to || ""}` : netShort(it.rail) + (it.voltage ? ` (${fmtSI(it.voltage, "V")})` : ""))).join(", ");
+    const list = items.slice(0, 12).map((it) => esc(it.text ? it.text : it.ref ? `${it.ref} ${it.from || ""} → ${it.to || ""}` : netName(it.rail) + (it.voltage ? ` (${fmtSI(it.voltage, "V")})` : ""))).join(", ");
     const more = items.length > 12 ? ` … ${items.length - 12} more` : "";
     if ((first && first.id !== g.id) || g.priority === "low") {
       if (g.priority === "low" && (!first || first.id === g.id)) return `<p class="note">${list}${more}. Entered in the regulator chain – the table “Regulator chain (PI_REG)” under “In ${esc(S.name)}.kisi.json” below (${g.id === "ldo-dropout" ? "dropout= at the rated current, e.g. ldo 500mA dropout=0.25V" : "the efficiency after the type, e.g. buck 88%, or a curve eff=78%@20mA,91%@0.5A"}).</p>${suggHtml}`;
@@ -758,22 +763,22 @@ function prepEditor(g, gs, tab) {
       <p class="note">PI_REG: <code>input &gt; output kind values</code> – kinds input, buck, boost, buck-boost, sepic, inverter, ldo, pass; values 90% or eff=78%@20mA,91%@0.5A, 3A, ilim=, iq=, fsw= and isw= (buck, boost), dropout= (V, ldo), r= (pass; else PI_SERIES), zout= (Ω) and lout= (H) for the PDN, out=, id=; one PMIC channel per <code>;</code>; a rail without a voltage in its name as <code>NAME@3.3V</code>.</p>${suggHtml}`;
   }
   if (mode === "loads") {
-    const rows = items.map((it) => {
-      const f = prepFld(it.ref, "PI_LOAD"), v = f ? f.value : "", basis = f && f.source && /\bmaximum\b/.test(f.source.note || "") ? "maximum" : f && f.source && /\btypical\b/.test(f.source.note || "") ? "typical" : "";
+    const rows = prepLoadItems(g, tab).map((it) => {
+      const f = prepFld(it.ref, "PI_LOAD"), v = prepCur(it.ref, "PI_LOAD"), basis = f && f.source && /\bmaximum\b/.test(f.source.note || "") ? "maximum" : f && f.source && /\btypical\b/.test(f.source.note || "") ? "typical" : "";
       return `<tr>${prepTd("IC", `${esc(it.ref)}<span class="sub">${esc(it.mpn ? `${it.mpn} (${it.manufacturer || it.value})` : it.value || "")}</span>`, "m")}
-        ${prepTd("current per rail", (it.rails || []).map((r) => `<div class="prep-rail"><span class="m">${esc(netShort(r))}</span><input class="num${prepNeed(prepBlank(prepLoadGet(v, r)))}" data-a="load" data-r="${esc(it.ref)}" data-rail="${esc(r)}" value="${esc(prepLoadGet(v, r))}" placeholder="mA"></div>`).join(""))}
+        ${prepTd("current per rail", it.rails.map((r) => { const e = prepEdit(it.ref, "PI_LOAD", v, r); return `<div class="prep-rail"><span class="m">${esc(netLabel(r))}</span><input class="num${prepNeed(prepBlank(e.now))}" data-a="load" data-r="${esc(it.ref)}" data-rail="${esc(r)}" value="${esc(e.now)}" placeholder="mA" aria-label="current of ${esc(it.ref)} on ${esc(netLabel(r))}, a plain number is mA">${e.at ? `<span class="sub">at ${esc(e.at)}</span>` : ""}</div>`; }).join("") + prepBoardNote(it.ref, "PI_LOAD"))}
         ${prepTd("basis", `<select data-a="load" data-r="${esc(it.ref)}" data-k="basis"><option value="">–</option><option ${basis === "typical" ? "selected" : ""}>typical</option><option ${basis === "maximum" ? "selected" : ""}>maximum</option></select>`, "opt")}
         ${prepTd("source", prepSrcCell(`fld:${it.ref}|PI_LOAD`, f))}</tr>`;
     }).join("");
-    return `<table class="prep-ed"><thead><tr><th>IC</th><th>Current per rail</th><th class="opt">Basis</th><th>Source</th></tr></thead><tbody>${rows}</tbody></table>${prepSharedBlock("PI_LOAD", "Source for the load currents")}`;
+    return `<table class="prep-ed"><thead><tr><th>IC</th><th>Current per rail (mA, or with its unit)</th><th class="opt">Basis</th><th>Source</th></tr></thead><tbody>${rows}</tbody></table><p class="note">A plain number is mA: 5 is 5 mA; 1.2 A or 0.3 W as they stand. <b>0</b> says that no current flows there, e.g. where a pin only senses the rail.</p>${prepSharedBlock("PI_LOAD", "Source for the load currents")}`;
   }
   if (mode === "series" || mode === "thermal") {
     const name = mode === "series" ? "PI_SERIES" : "PI_THERMAL", keys = PREP_KV[name];
     const heads = mode === "series" ? ["Z at 100 MHz (Ω)", "DC resistance (Ω)", "Rated current (A)"] : ["θJB K/W", "θJC K/W", "ψJT K/W", "Tj max °C"];
     const rows = items.map((it) => {
-      const f = prepFld(it.ref, name), v = f ? f.value : "", z = (String(it.value).match(/^(\d+)R/) || [])[1] || "";
-      return `<tr>${prepTd(mode === "series" ? "bead" : "part", `${esc(it.ref)}<span class="sub">${esc(it.mpn || it.value || "")}${it.rail ? " · " + esc(netShort(it.rail)) : ""}${it.heat_w ? " · " + fmtSI(it.heat_w, "W") : ""}</span>`, "m")}
-        ${keys.map((k, i) => prepTd(heads[i], prepIn(`data-a="kv" data-r="${esc(it.ref)}" data-n="${name}" data-k="${k}"`, prepKVGet(v, k), k === "z100" ? z || "220" : k === "rdc" ? "0.1" : k === "irated" ? "1A" : k === "tj_max" ? "125" : "", "num" + prepNeed(!PREP_OPT.includes(k) && prepBlank(prepKVGet(v, k)))), PREP_OPT.includes(k) ? "opt" : "")).join("")}
+      const f = prepFld(it.ref, name), v = prepCur(it.ref, name), z = (String(it.value).match(/^(\d+)R/) || [])[1] || "";
+      return `<tr>${prepTd(mode === "series" ? "bead" : "part", `${esc(it.ref)}<span class="sub">${esc(it.mpn || it.value || "")}${it.rail ? " · " + esc(netName(it.rail)) : ""}${it.heat_w ? " · " + fmtSI(it.heat_w, "W") : ""}</span>`, "m")}
+        ${keys.map((k, i) => prepTd(heads[i], prepIn(`data-a="kv" data-r="${esc(it.ref)}" data-n="${name}" data-k="${k}"`, prepGet(it.ref, name, v, k), k === "z100" ? z || "220" : k === "rdc" ? "0.1" : k === "irated" ? "1 A" : k === "tj_max" ? "125" : "", "num" + prepNeed(!PREP_OPT.includes(k) && prepBlank(prepGet(it.ref, name, v, k)))), PREP_OPT.includes(k) ? "opt" : "")).join("")}
         ${prepTd("source", prepSrcCell(`fld:${it.ref}|${name}`, f))}</tr>`;
     }).join("");
     return `<table class="prep-ed"><thead><tr><th>${mode === "series" ? "Bead" : "Part"}</th>${heads.map((h, i) => `<th${PREP_OPT.includes(keys[i]) ? ' class="opt"' : ""}>${h}</th>`).join("")}<th>Source</th></tr></thead><tbody>${rows}</tbody></table>${prepSharedBlock(name, mode === "series" ? "Source for the bead data" : "Source for the thermal data (the parts' Thermal Information tables)")}`;
@@ -781,7 +786,7 @@ function prepEditor(g, gs, tab) {
   if (mode === "caps") return prepCapsEditor(g, tab);
   if (mode === "kicad") {
     const it = items[0] || {};
-    const nets = (it.nets || []).slice(0, 4).map((n) => esc(netShort(n.net) + (n.looks_like ? ` (${n.looks_like}?)` : ""))).join(", ");
+    const nets = (it.nets || []).slice(0, 4).map((n) => esc(netName(n.net) + (n.looks_like ? ` (${n.looks_like}?)` : ""))).join(", ");
     return `<p class="note">${it.class ? `Class <code>${esc(it.class)}</code>: ${nets}. ` : ""}A fix in KiCad, not in kisi.json: ${esc((g.write && g.write.to) || "")}. Reload the board after saving.</p>`;
   }
   const list = items.slice(0, 6).map((it) => esc([it.ref, it.mpn || it.value, it.rail].filter(Boolean).join(" "))).join(" · ");
@@ -797,7 +802,7 @@ function prepStale(gap) { return ((S.prep.cur || {}).dismissed || []).filter((x)
 function prepStaleList(gap) {
   const st = prepStale(gap);
   if (!st.length) return "";
-  return st.map((x) => `<div class="prep-stale"><b>Dismissed, but not reported on this board${gap ? "" : ` (<code>${esc(x.gap)}</code>)`}:</b> ${x.not_applied.map((n) => `<span class="prep-tag"><code>${esc(netShort(n))}</code> <button class="linklike" data-b="dis-drop" data-g="${esc(x.gap)}" data-item="${esc(n)}" title="remove from gaps.dismissed">remove</button></span>`).join("")}</div>`).join("");
+  return st.map((x) => `<div class="prep-stale"><b>Dismissed, but not reported on this board${gap ? "" : ` (<code>${esc(x.gap)}</code>)`}:</b> ${x.not_applied.map((n) => `<span class="prep-tag"><code>${esc(netName(n))}</code> <button class="linklike" data-b="dis-drop" data-g="${esc(x.gap)}" data-item="${esc(n)}" title="remove from gaps.dismissed">remove</button></span>`).join("")}</div>`).join("");
 }
 function prepDismissBlock(g) {
   const x = prepDis(g.id, false) || { items: [], reason: "" };
@@ -806,7 +811,7 @@ function prepDismissBlock(g) {
   // where dismissing is the only way to close the step here (a fix otherwise belongs in KiCad), the form is open
   if (S.prep.dismissing !== g.id && !x.items.length && PREP_MODE[g.id] !== "kicad") return `<div class="prep-row"><button class="btn small" data-b="dismiss" data-g="${g.id}">Dismiss…</button><span class="note">${all.length} item${all.length > 1 ? "s" : ""} found only by ${g.id === "nets-without-target" ? "their net names" : "their names"} – dismiss what is not ${g.id === "nets-without-target" ? "an interface" : "a supply"}.</span></div>`;
   return `<div class="prep-dismiss"><b>Dismiss – stored in <code>${esc(S.name)}.kisi.json</code> → <code>gaps.dismissed</code> with your reason; <code>kisi gaps</code>, the CLI and agents skip these items</b>
-    <div class="prep-row">${all.map((n) => `<label class="prep-chk"><input type="checkbox" data-a="dis-item" data-item="${esc(n)}" data-g="${g.id}" ${x.items.includes(n) ? "checked" : ""}> <code>${esc(netShort(n))}</code></label>`).join("")}</div>
+    <div class="prep-row">${all.map((n) => `<label class="prep-chk"><input type="checkbox" data-a="dis-item" data-item="${esc(n)}" data-g="${g.id}" ${x.items.includes(n) ? "checked" : ""}> <code>${esc(netName(n))}</code></label>`).join("")}</div>
     <input data-a="dis-reason" data-g="${g.id}" value="${esc(x.reason || "")}" placeholder="reason (required), e.g. QSPI flash at 50 MHz – no impedance control needed" aria-label="reason">
     <div class="prep-row"><button class="btn small" data-b="dis-all" data-g="${g.id}">Select all</button><button class="btn small" data-b="undo" data-g="${g.id}">Undo</button></div></div>`;
 }
@@ -837,7 +842,7 @@ function prepRequiredLine(g, tab) {
     case "supply-choice": return `Choose the source that feeds ${N} in the case to analyse.`;
     case "regulator-efficiency": return `Add the efficiency of ${N} to their PI_REG (e.g. buck 88%) – optional, 85 % is assumed.`;
     case "ldo-dropout": return `Add dropout= (V, at the rated current) to the PI_REG of ${N} – optional, gives the headroom a verdict.`;
-    case "ic-loads": return `Enter the current per rail for ${N}, with a source.`;
+    case "ic-loads": return `Enter the current per rail for ${prepPl(prepLoadItems(g, tab).length || n, g.id)}, with a source.`;
     case "cap-ratings": return `Enter rated voltage and dielectric for ${N} (${prepCapGroups(its).length} groups) – optional refinement.`;
     case "bead-ratings": return `Enter Z at 100 MHz and DC resistance for ${N}, with a source – optional refinement.`;
     case "thermal-data": return `Enter θJB and θJC (or ψJT) for ${N}, with a source – optional refinement.`;
@@ -850,10 +855,10 @@ function prepRequiredLine(g, tab) {
 function prepMissingLine(g, tab) {
   const now = prepGapsNow().find((x) => x.id === g.id);
   if (!now) return "";
-  const left = prepCountItems(now, tab), all = prepCountItems(g, tab);
+  const left = prepCountItems(now, tab), all = g.id === "ic-loads" ? Math.max(left, prepLoadItems(g, tab).length) : prepCountItems(g, tab);
   const its = prepItems(now, tab);
-  const label = (it) => it.ref || (it.index != null ? `#${it.index}` : "") || it.class || (it.rail ? netShort(it.rail) : "") || it.variant || it.fork || "";
-  const names = g.id === "nets-without-target" ? its.flatMap((i) => (i.nets || []).map((x) => netShort(x.net))) : its.map(label);
+  const label = (it) => it.ref || (it.index != null ? `#${it.index}` : "") || it.class || (it.rail ? netName(it.rail) : "") || it.variant || it.fork || "";
+  const names = g.id === "nets-without-target" ? its.flatMap((i) => (i.nets || []).map((x) => netName(x.net))) : its.map(label);
   const list = names.filter(Boolean).slice(0, 6).join(", ") + (names.length > 6 ? " …" : "");
   if (!all) return "Still missing – the core reports it as before.";
   return `${left} of ${prepPl(all, g.id)} still missing${list ? `: ${list}` : ""}.`;
@@ -989,6 +994,8 @@ function prepEntriesHtml(tab, gs) {
   }
   if (tab === "power") {
     const fs = w.fields || [];
+    const sup = prepSupplyRails(), ns = Object.keys(w.supply || {}).length;
+    if (sup.length || ns) out.push(prepSection("supply", "Supply (rails with alternative sources)", ns ? Object.entries(w.supply).map(([r, v]) => `${r}: ${v}`).join(", ") : "nothing chosen", prepSupplyEditor(sup, "file"), false));
     // the regulator table is in the first regulator gap's card when there is one
     const firstReg = (gs || []).find((g) => PREP_MODE[g.id] === "reg"), regCard = !!firstReg && firstReg.priority !== "low";
     for (const [name, title, ph] of PREP_FIELDS) {
@@ -1044,10 +1051,10 @@ function prepViewerEdits(tab) {
       for (const [r, e] of ce) { const w = prepW(); (w.connector_ends = w.connector_ends || {})[r] = { ...prepClone(e), source: prepClone(src) }; }
     } });
   }
-  const sup = tab === "power" ? Object.entries(lsGet(supplyKey()) || {}).filter(([r, v]) => (prepW().supply || {})[r] !== v && (prepW().supply || {})[netShort(r)] !== v) : [];
-  if (sup.length) out.push({ label: `Supply: ${sup.map(([r, v]) => `${netShort(r)} from ${v}`).join(", ")} (written as "supply")`, apply: () => {
+  const sup = tab === "power" ? Object.entries(lsGet(supplyKey()) || {}).filter(([r, v]) => (prepW().supply || {})[r] !== v && (prepW().supply || {})[netName(r)] !== v) : [];
+  if (sup.length) out.push({ label: `Supply: ${sup.map(([r, v]) => `${netName(r)} from ${v}`).join(", ")} (written as "supply")`, apply: () => {
     const w = prepW(); w.supply = w.supply || {};
-    for (const [r, v] of sup) w.supply[netShort(r) in w.supply ? netShort(r) : r] = v;
+    for (const [r, v] of sup) w.supply[netName(r) in w.supply ? netName(r) : r] = v;
   } });
   if (tab === "power") {
     let ed = [], df = [], lost = [], what = "";
@@ -1421,6 +1428,8 @@ function prepOpen(on) {
 }
 
 // ---- events: an input changes the draft (and the preview); a change redraws the forms
+// the value as the field holds it, with its unit, as soon as the input is left ("5" → "5 mA")
+function prepShow(t, now, full) { if (full && t.tagName === "INPUT") t.value = now; }
 function prepOnInput(t, full) {
   // a field that loses the focus while the forms are drawn again fires "change" from inside the redraw
   if (!t.isConnected || S.prep.drawing) return;
@@ -1461,11 +1470,11 @@ function prepOnInput(t, full) {
   } else if (a === "shared") prepSetShared(t.dataset.t, k, val);
   else if (a === "diel") {
     const i = +t.dataset.i, e = prepDiel(i, true);
-    prepSet(e, k, prepVal(val, k !== "material")); prepAutoSrc(e, "stackup"); prepPrune("diel", i);
-  } else if (a === "mask") { const e = prepMask(true); prepSet(e, k, prepVal(val, true)); prepAutoSrc(e, "stackup"); prepPrune("mask", ""); }
+    prepSet(e, k, prepVal(val, k !== "material", k)); prepAutoSrc(e, "stackup"); prepPrune("diel", i);
+  } else if (a === "mask") { const e = prepMask(true); prepSet(e, k, prepVal(val, true, k)); prepAutoSrc(e, "stackup"); prepPrune("mask", ""); }
   else if (a === "cls") {
     const c = t.dataset.c, e = prepCls(c, true);
-    if (k === "diff") e.diff = !!val; else prepSet(e, k, prepVal(val, k === "target_ohm"));
+    if (k === "diff") e.diff = !!val; else prepSet(e, k, prepVal(val, k === "target_ohm", k));
     // a target without its type: take the class's (the checkbox shows it)
     if (k === "target_ohm" && e.target_ohm != null && e.diff == null) { const cl = (S.an.classes || []).find((x) => x.name === c); e.diff = !!(cl && cl.target && cl.target.diff); }
     if (k === "target_ohm" && e.target_ohm == null && !("profile" in e)) delete e.diff;
@@ -1487,7 +1496,7 @@ function prepOnInput(t, full) {
       if (!e && a === "nc" && String(val ?? "").trim() !== "" && val !== false) { e = prepCls(name, true); }
       if (e) {
         if (nets.length) e.nets = nets; else delete e.nets;
-        if (a === "nc" && k !== "extra") { if (k === "diff") e.diff = !!val; else prepSet(e, k, prepVal(val, k === "target_ohm")); }
+        if (a === "nc" && k !== "extra") { if (k === "diff") e.diff = !!val; else prepSet(e, k, prepVal(val, k === "target_ohm", k)); }
         if (e.target_ohm != null && e.diff == null) e.diff = !!card.querySelector('input[data-k="diff"]').checked;
         prepAutoSrc(e, "classes");
         if (!e.nets && !("target_ohm" in e) && !("profile" in e)) { delete w.net_classes[name]; prepTidy(); }
@@ -1500,6 +1509,9 @@ function prepOnInput(t, full) {
     const p = (S.prep.pend[t.dataset.n] ||= {}), row = t.closest("tr");
     p[k] = val;
     if (!full) return;
+    const have = k === "ref" && !prepFld(val.trim(), t.dataset.n) ? prepOnBoardFile(val.trim(), t.dataset.n) : "";
+    if (have && prepBlank(p.value)) { p.value = have; p.board = true; clearTimeout(prepDrawTimer); prepDrawTimer = setTimeout(() => prepRender(true), 0); return; }
+    if (k === "ref" && p.board && !have) { p.value = ""; p.board = false; clearTimeout(prepDrawTimer); prepDrawTimer = setTimeout(() => prepRender(true), 0); return; }
     for (const x of row ? row.querySelectorAll('input[data-a="new"]') : []) p[x.dataset.k] = x.value;
     if (String(p.ref || "").trim() && String(p.value || "").trim()) {
       const ref = p.ref.trim(), old = prepFld(ref, t.dataset.n);
@@ -1509,14 +1521,11 @@ function prepOnInput(t, full) {
     } else return;
   } else if (a === "load") {
     const ref = t.dataset.r, f = prepFld(ref, "PI_LOAD");
-    if (t.dataset.rail) { const nf = prepSetFld(ref, "PI_LOAD", prepLoadSet(f ? f.value : "", t.dataset.rail, val), "PI_LOAD"); if (nf) prepAutoSrc(nf, "PI_LOAD"); }
+    if (t.dataset.rail) prepShow(t, prepSetIn(ref, "PI_LOAD", t.dataset.rail, val), full);
     else if (k === "basis" && f) { const s = f.source || {}; const note = String(s.note || "").replace(/\b(typical|maximum)\b,?\s*/g, "").trim(); prepSetSrc(f, "note", [val, note].filter(Boolean).join(", ")); }
-  } else if (a === "kv") { const f = prepFld(t.dataset.r, t.dataset.n); prepSetFld(t.dataset.r, t.dataset.n, prepKVSet(f ? f.value : "", k, val), t.dataset.n); }
+  } else if (a === "kv") prepShow(t, prepSetIn(t.dataset.r, t.dataset.n, k, val), full);
   else if (a === "capgrp") {
-    for (const ref of (S.prep.capGroups || {})[t.dataset.g] || []) {
-      const f = prepFld(ref, "PI_CAP"), v = f ? f.value : "";
-      prepSetFld(ref, "PI_CAP", k === "diel" ? prepCapDielSet(v, val) : prepKVSet(v, k, val), "PI_CAP");
-    }
+    for (const ref of (S.prep.capGroups || {})[t.dataset.g] || []) prepShow(t, prepSetIn(ref, "PI_CAP", k, val), full);
   } else if (a === "conn") {
     const r = t.dataset.r, e = prepConn(r, true);
     if (k.startsWith("ts_")) {
@@ -1529,10 +1538,14 @@ function prepOnInput(t, full) {
         if (Object.keys(ports).length) ts.ports = ports; else delete ts.ports;
       }
       if (ts.file) e.touchstone = ts; else delete e.touchstone;
-    } else prepSet(e, k, prepVal(val, k !== "model"));
+    } else prepSet(e, k, prepVal(val, k !== "model", k));
     prepAutoSrc(e, "conn"); prepPrune("conn", r);
   } else if (a === "variant") { prepW().variant = val; }
-  else if (a === "supply") { const w = prepW(); (w.supply = w.supply || {})[t.dataset.r] = val; }
+  else if (a === "supply") {
+    if (!full) return;
+    const w = prepW(), v = String(val).replace(/\s+/g, "");
+    if (v) (w.supply = w.supply || {})[t.dataset.r] = v; else if (k === "set" && w.supply) { delete w.supply[t.dataset.r]; prepTidy(); }
+  }
   else if (a === "vdef") {
     const v = prepVar(t.dataset.v, true);
     if (["description", "bom"].includes(k)) prepSet(v, k, prepVal(val)); else { const l = prepList(val); if (l.length) v[k] = l; else delete v[k]; }
@@ -1581,10 +1594,12 @@ $("prep").addEventListener("click", async (ev) => {
   else if (b === "undo") { prepDropDis(g); S.prep.dismissing = null; S.prep.cards[S.name + g] = true; }
   else if (b === "dis-drop") { const x = prepDis(g, false); if (x) { x.items = x.items.filter((i) => i !== t.dataset.item); if (!x.items.length) prepDropDis(g); } }
   else if (b === "del-fld") prepSetFld(t.dataset.r, t.dataset.n, "");
-  else if (b === "sugg-reg") { const old = prepFld(t.dataset.r, "PI_REG"); prepSetFld(t.dataset.r, "PI_REG", (old ? old.value + "; " : "") + t.dataset.val, "PI_REG"); S.prep.openSrc = `fld:${t.dataset.r}|PI_REG`; }
+  else if (b === "board-fld") { prepSetFld(t.dataset.r, t.dataset.n, prepOnBoardFile(t.dataset.r, t.dataset.n), t.dataset.n); S.prep.openSrc = `fld:${t.dataset.r}|${t.dataset.n}`; }
+  else if (b === "supply-clear") { const w = prepW(); if (w.supply) delete w.supply[t.dataset.r]; prepTidy(); }
+  else if (b === "sugg-reg") { const old = prepCur(t.dataset.r, "PI_REG"); prepSetFld(t.dataset.r, "PI_REG", (old ? old + "; " : "") + t.dataset.val, "PI_REG"); S.prep.openSrc = `fld:${t.dataset.r}|PI_REG`; }
   else if (b === "cap-sugg") {
     const src = { kind: "design", document: "the parts' fields in the board file", note: t.dataset.from };
-    for (const ref of (S.prep.capGroups || {})[g] || []) { const f = prepFld(ref, "PI_CAP"); let v = f ? f.value : ""; const m = prepKV(t.dataset.val); for (const tok of m.toks) v = PREP_DIEL.test(tok) ? prepCapDielSet(v, tok) : prepKVSet(v, tok.split("=")[0], tok.split("=")[1]); const nf = prepSetFld(ref, "PI_CAP", v); if (nf && !prepSrcOk(nf.source)) nf.source = prepClone(src); }
+    for (const ref of (S.prep.capGroups || {})[g] || []) { for (const tok of t.dataset.val.split(/\s+/)) { const [k, v] = tok.includes("=") ? tok.split("=") : ["diel", tok]; prepSetIn(ref, "PI_CAP", k, v); } const nf = prepFld(ref, "PI_CAP"); if (nf && !prepSrcOk(nf.source)) nf.source = prepClone(src); }
   } else if (b === "no-variant") delete prepW().variant;
   else if (b === "add-var") { const n = String($("prep-newvar").value || "").trim(); if (!n || n.toLowerCase() === "default") return; prepVar(n, true); }
   else if (b === "fab-cu-drop") { const w = prepW(); if (w.stackup) { delete w.stackup.copper; if (w.stackup.solder_mask) { delete w.stackup.solder_mask.thickness; prepPrune("mask", ""); } } prepTidy(); }

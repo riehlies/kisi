@@ -62,7 +62,7 @@ patterns, [reference](reference.md#target-impedance-from-net-class-names)), or i
 | `supply-choice` | medium | P | rails with alternative sources (USB or battery, two regulators) and none chosen: the highest voltage feeds them | `supply` |
 | `regulator-efficiency` | low | P | switching regulators without an efficiency: 85 % assumed | `PI_REG` (`buck 90%`, or a curve `eff=78%@20mA,91%@0.5A`) |
 | `ldo-dropout` | low | P | LDOs with less than 1.5 V between their rails and no dropout voltage: their headroom gets no verdict | `PI_REG` (`ldo 500mA dropout=0.25V`) |
-| `ic-loads` | medium | P | ICs on supply rails without a load current | `fields`: `PI_LOAD` |
+| `ic-loads` | medium, low | P | ICs on supply rails without a load current: medium for an IC without any, low where only some of its rails lack one (`partial`: the pins there may only monitor the rail; `RAIL=0A` says so) | `fields`: `PI_LOAD` |
 | `cap-ratings` | low | P | decoupling capacitors of 100 nF and more whose rated voltage kisi cannot find (not in `PI_CAP`, a rating field such as `Voltage Rating`, the Value or the description – [Capacitor ratings](reference.md#capacitor-ratings-from-the-parts-fields)) | `PI_CAP`, a rating field in KiCad, or the Value field (`10u 6.3V X5R`) |
 | `bead-ratings` | low | P | ferrite beads on supply rails without an impedance rating | `PI_SERIES` or the Value field |
 | `cap-values` | low | P | capacitors on supply rails whose value kisi cannot read: left out of Z(f) | the Value field in KiCad (not kisi.json) |
@@ -132,7 +132,13 @@ like an interface get a class of their own in the step (name, nets or patterns, 
 |---|---|
 | Impedance | laminate per dielectric (material, εr, tanδ, thickness) and the solder mask εr; net class targets (Ω, differential) |
 | Channel | the laminate; net class → interface profile; connector ends (model, R/C/L, the channel behind as loss and delay or a Touchstone file with its port order and ports per pin); the assembly variant to analyse and variant definitions (sheets, parts, BOM, BOM exceptions) |
-| Power | the source of rails with alternatives (`supply`), `PI_REG` (with one-click suggestions for rails behind a ferrite or link), load currents per rail, `PI_SOURCE`, `PI_SERIES` (Z at 100 MHz, DC resistance, rated current; the other keys in its text field), `PI_CAP` (rated voltage, dielectric, ESR, ESL – one row per part number or value and package, written on every capacitor of the group; capacitors whose own fields give the rating are not listed, what their fields give in part is a one-click suggestion), `PI_THERMAL`, `PI_TARGET` and any other field |
+| Power | the source of rails with alternatives (`supply`: chosen, changed or cleared in the section "Supply", also once its step is done), `PI_REG` (with one-click suggestions for rails behind a ferrite or link), load currents per IC and supply rail (`0`: no current there, for a pin that only senses the rail; the rails follow the regulators entered in the draft), `PI_SOURCE`, `PI_SERIES` (Z at 100 MHz, DC resistance, rated current; the other keys in its text field), `PI_CAP` (rated voltage, dielectric, ESR, ESL – one row per part number or value and package, written on every capacitor of the group; capacitors whose own fields give the rating are not listed, what their fields give in part is a one-click suggestion), `PI_THERMAL`, `PI_TARGET` and any other field |
+
+A plain number in a small field has the unit its column names – mA for load currents, mΩ and nH for a capacitor's ESR
+and ESL –, a typed unit counts as it stands (`118 mA`, `0,3 W`, `600 Ω`), and the field shows the result with its unit
+as soon as you leave it (`5` becomes `5 mA`). Where several nets share the last part of their name, the forms and the gap
+list give the full name (`/RF/VDD`). A power field that the board file itself has is shown with "change"; an entry in the
+kisi.json replaces it as a whole, so the new entry starts from the board's value and the form says what it replaces.
 
 Every entry has its own source (kind, document; url, page and note behind "…"); a table's shared source fills the
 rows entered without one. Name-based gaps can be dismissed with a reason; a dismissal that this board does not

@@ -54,9 +54,18 @@ pub fn items(s: &str) -> Vec<&str> {
     out
 }
 
-/// The `key=value` and word tokens of a field, separated by whitespace, `,` or `;` (a decimal comma: `items`).
-pub fn values(s: &str) -> Vec<&str> {
-    s.split_whitespace().flat_map(items).collect()
+/// The `key=value` and word tokens of a field, separated by whitespace, `,` or `;` (a decimal comma: `items`; spaces
+/// around `=` and before a unit do not count: `tight`).
+pub fn values(s: &str) -> Vec<String> {
+    tight(s).split_whitespace().flat_map(items).map(str::to_string).collect()
+}
+
+/// A unit written on its own, with an SI prefix or alone ("Ω", "mOhm", "MHz", "K/W", "m").
+fn is_unit(w: &str) -> bool {
+    let w = w.trim_end_matches([',', ';']).to_lowercase();
+    let units = ["", "ω", "ohm", "ohms", "v", "a", "w", "h", "f", "hz", "°c", "c", "k/w", "c/w", "°c/w", "%"];
+    let rest = w.strip_prefix(['p', 'n', 'u', 'µ', 'μ', 'm', 'k', 'g']);
+    !w.is_empty() && (units.contains(&w.as_str()) || rest.is_some_and(|r| units.contains(&r)))
 }
 
 /// Whitespace-separated tokens, a quoted name being part of one token.
@@ -92,9 +101,8 @@ pub fn tight(s: &str) -> String {
         if x.is_whitespace() && !quoted {
             let next = c[i..].iter().position(|y| !y.is_whitespace()).map_or(c.len(), |k| i + k);
             let word: String = c[next..].iter().take_while(|y| !y.is_whitespace()).collect();
-            let unit = !word.is_empty() && word.chars().count() <= 5 && word.chars().all(char::is_alphabetic);
-            let number = out.rsplit(['=', ' ']).next().is_some_and(|w| crate::quantity::number(w).is_some());
-            if word.starts_with('=') || out.ends_with(['=', ' ']) || (unit && number) {
+            let number = out.rsplit(['=', ' ', '@']).next().is_some_and(|w| crate::quantity::number(w).is_some());
+            if word.starts_with('=') || out.ends_with(['=', ' ']) || (is_unit(&word) && number) {
                 continue;
             }
         }
@@ -201,6 +209,8 @@ mod tests {
         ] {
             assert_eq!(items(t), want, "{t}");
         }
+        assert_eq!(values("z100 = 600 Ω, rdc=0.15 Ω irated= 1 A"), ["z100=600Ω", "rdc=0.15Ω", "irated=1A"]);
+        assert_eq!(values("rated=50 NPO c@3.3V=2.1 uF"), ["rated=50", "NPO", "c@3.3V=2.1uF"]);
         assert_eq!(values("esr=1,5m,esl=2n X5R;c=1u"), vec!["esr=1,5m", "esl=2n", "X5R", "c=1u"]);
         assert_eq!(tight("+3V3A  = 10 mOhm   fmax = 50 MHz"), "+3V3A=10mOhm fmax=50MHz");
         assert_eq!(tight("\"/P/A = 1 m\" = 5m FMAX=1M"), "\"/P/A = 1 m\"=5m FMAX=1M");
@@ -211,6 +221,7 @@ mod tests {
         assert_eq!(split_arrow("+12V input"), None);
         assert_eq!(rail_token("\"/06 Peripherals/IMU_VDD\""), ("/06 Peripherals/IMU_VDD".to_string(), None));
         assert_eq!(rail_token("\"/P/VDD CORE\"@0.9V"), ("/P/VDD CORE".to_string(), Some(0.9)));
+        assert_eq!(tight("VBAT@3.7 V > +3V3 buck 90 % 3 A"), "VBAT@3.7V > +3V3 buck 90% 3A");
         assert_eq!(rail_token("VCORE@900mV"), ("VCORE".to_string(), Some(0.9)));
         assert_eq!(rail_token("N@5m"), ("N@5m".to_string(), None));
         assert_eq!(rail_token("VCORE@0,9V"), ("VCORE".to_string(), Some(0.9)));

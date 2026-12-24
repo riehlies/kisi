@@ -1762,6 +1762,30 @@ pub extern "C" fn kisi_edits_to_fields(p: *const u8, n: usize) -> i32 {
     })())
 }
 
+/// One value of a power field, as the small inputs of the Prepare page show and write it (`kisi_core::form::edit`).
+/// Input: {"name": "PI_LOAD", "ref": "U5", "value": the field, "key": rail or key, "set": typed text | null}.
+/// Output: {"now", "at"} and with `set` the new field ("value").
+#[no_mangle]
+pub extern "C" fn kisi_field_edit(p: *const u8, n: usize) -> i32 {
+    let txt = input(p, n);
+    reply(ST.with(|st| -> Result<String, String> {
+        let st = st.borrow();
+        let b = st.board_base.as_ref().ok_or("no board loaded")?;
+        let v: serde_json::Value = serde_json::from_str(&txt).map_err(|e| e.to_string())?;
+        let s = |k: &str| v[k].as_str().unwrap_or("");
+        Ok(kisi_core::form::edit(b, s("name"), s("ref"), s("value"), s("key"), v["set"].as_str()).to_string())
+    }))
+}
+
+/// The power fields in the board file itself, without the kisi.json: [{ref, name, value}].
+#[no_mangle]
+pub extern "C" fn kisi_board_fields() -> i32 {
+    reply(ST.with(|st| -> Result<String, String> {
+        let st = st.borrow();
+        Ok(kisi_core::form::board_fields(st.board_base.as_ref().ok_or("no board loaded")?).to_string())
+    }))
+}
+
 /// The hierarchical sheets of the loaded board with their parts (for the Prepare page's variant
 /// form): [{"sheet": "/Power/", "parts": 12}].
 #[no_mangle]

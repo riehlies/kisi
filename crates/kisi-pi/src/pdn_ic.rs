@@ -429,7 +429,7 @@ pub fn read_pi_cap(s: &str) -> (CapField, Vec<String>) {
     let mut bad = Vec::new();
     for tok in crate::field_syntax::values(s) {
         let Some((k, v)) = tok.split_once('=') else {
-            let (_, d) = value_details(tok);
+            let (_, d) = value_details(&tok);
             if d.is_empty() {
                 bad.push(problem(&format!("PI_CAP: cannot read '{tok}'"), "no such key"));
             } else {

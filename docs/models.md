@@ -244,7 +244,7 @@ connector.
   size (Peaceman: a barrel smaller than the cell acts as its true radius, a larger one as an equipotential disc);
   per rail and for the ground return, which is solved like a rail with the supply input as 0 V. Every part
   returns what it draws from the supply rails minus what it feeds into them (a buck converter takes current from
-  ground). Largest drop within 1 % of a converged reference (median of 21 rails on 7 boards, at most 12 % on a
+  ground). Largest drop within 0.9 % of a converged reference (median of 18 rails on 7 boards, at most 12 % on a
   motor supply of overlapping wide tracks); see [Validation](#validation).
 - **Power tree and losses:** from `PI_REG`/`PI_LOAD`. The power a load draws counts as heat in the part (an
   estimate), regulator losses on the regulator, copper loss is I²R from the DC solutions. A switching regulator
@@ -443,7 +443,7 @@ documents ([validation/README.md](../validation/README.md) gives the overview) a
 | Vias and planes (fast models) | 3D FDTD (`crates/kisi-fdtd`) on 106 cases, itself checked against openEMS and CST | single vias TDR 2.4 / 5.1 %, pairs Zdiff 4.0 / 5.7 % (median / p90), delay 0.2 ps (median) | [validation/vias.md](../validation/vias.md) |
 | Field solver chain | HFSS/Ansys cases of Forstén's test suite | impedance within 1.7 %, RLGC within 2 % | `tools/validate_field.sh` |
 | Passivity and causality | unit tests and every lane of the example boards | passive to 25 GHz, causal | `crates/kisi-core/tests/causality.rs` |
-| DC IR drop | analytic cases (vias in a plane, tracks at any angle, necks, cut cells); kisi's own raster refined uniformly (cell/4 … cell/8, barrels as discs, line tracks) on 21 rails of 7 boards | analytic within 1.5 %; largest drop median 0.9 %, max 12 % (before the corrections 6.9 / 28 %) | [research/pi-quadtree.md](research/pi-quadtree.md) |
+| DC IR drop | analytic cases (vias in a plane, tracks at any angle, necks, cut cells); kisi's own raster refined uniformly (cell/4 … cell/8, barrels as discs, line tracks) on 18 rails of 7 boards | analytic within 1.5 %; largest drop median 0.9 %, max 12 % (before the corrections 6.9 / 28 % on 21 rails) | [research/pi-quadtree.md](research/pi-quadtree.md) |
 | Temperature | analytic cases; JEDEC JESD51-7 θJA | analytic within 0.2 %; θJA +4 … −20 % | – |
 | Channel export | ngspice on the exported circuits | S-parameters within 0.03–0.34 dB up to 1.5 × Nyquist | [research/channel-export.md](research/channel-export.md) |
 

@@ -176,8 +176,8 @@ In both modes `kisi …` below means: run it (mode A) or ask the user to run it 
    marked "exclude from BOM" in KiCad and `bom_exceptions`) → sheets (a sheet covers its sub-sheets, the
    most specific wins) → `fitted` / `not_fitted` (wildcards allowed). A BOM path is relative to the
    kisi.json.
-   Dielectric `index` 0 is the layer below F.Cu. `net_classes` can only name classes that exist in the
-   KiCad project; nets without a suitable class need one in KiCad first (tell the user).
+   Dielectric `index` 0 is the layer below F.Cu. `net_classes` names a class of the KiCad
+   project, or defines a new one with `nets` (names or patterns, `["*QSPI_*"]`) for nets that sit in "Default".
 6. **Check:** `kisi config-check <board>` – fix every error (references, ranges, missing sources,
    field syntax kisi cannot read) and look at the warnings. Then `kisi gaps <board>` again: the filled
    gaps should be gone.

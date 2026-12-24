@@ -79,7 +79,7 @@ pages show every case: `kisi-references-2d.html` and `kisi-references-3d.html` o
 | Plane cavity | the same 3D references | resonances up to 4.5 GHz within 0.8 % |
 | 3D field view | native kisi-fdtd runs, 79 checks | power balance closed within 0.8 % of the incident power on the examples |
 | Line loss | full-wave FEM | kisi's R about 2 % low, α 1 % |
-| DC IR drop | analytic cases; a refined raster on 21 rails of 7 boards | analytic within 1.5 %; largest drop median 1.0 %, max 10 % |
+| DC IR drop | analytic cases; a refined raster on 18 rails of 7 boards | analytic within 1.5 %; largest drop median 0.9 %, max 12 % |
 | Channel export | ngspice on the exported circuits | within 0.03–0.34 dB up to 1.5 × Nyquist |
 | Parasitics (`standard`) | FastCap 2.0 and FastHenry 3.0.1 on coupons and six board windows | typically within 8 % (C), 10 % (DC R), 5 % (L); 20 % for small couplings |
 | Robustness | 32 open-source boards weekly, about 200 monthly | crashes, exit codes, run times and summary numbers against stored results |

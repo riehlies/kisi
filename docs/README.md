@@ -24,6 +24,8 @@ Research and concepts (`research/`):
   contacts (Peaceman), line tracks and cut cells on analytic cases and 7 boards; the fixes in kisi's default solver.
 - [channel-export.md](research/channel-export.md) – the channel export to circuit and RF simulators: files, model,
   verification in ngspice, LTspice and KiCad.
+- [pybert-export.md](research/pybert-export.md) – the files for the link simulator PyBERT: what PyBERT does with them (from
+  its source), the comparison with kisi's pulse response and eye, PyBERT's MCP server.
 - [vector-fitting.md](research/vector-fitting.md) – compact, causal, delay-preserving models for the SPICE export:
   vector fitting, delayed and characteristic line models, passivity, what the SPICE engines implement; why the
   export uses lossless-line cells.
@@ -46,7 +48,7 @@ Validation (`../validation/`):
   lines, pads, plane pairs and board vias, and kisi's models against them.
 - [cross-sections.md](../validation/cross-sections.md) – kisi's 2D impedance chain (geometry text, field solver,
   formulas, line loss) against CST Studio Suite's 2D port modes and the full-wave FEM on 620 cross-sections.
-- `channel_export/` – `compare.py` (the export in ngspice against kisi, also in CI), `kicad_sheet.py`,
+- `channel_export/` – `compare.py` (the export in ngspice against kisi, also in CI), `pybert_check.py` (PyBERT runs the export, also in CI), `kicad_sheet.py`,
   `ltspice.py`, and the studies behind the research notes (`compact_study.py`, `ltspice_microtests.py`).
 - `golden/` – stored results of the example boards (`tools/golden.py`); the field-solver baselines
   (`field_baseline.json`, `*.ref.json`).

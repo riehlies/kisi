@@ -357,7 +357,7 @@ dismissed.
 - `kisi net … --s2p FILE` / `--s4p FILE` write the channel's S-parameters as Touchstone.
 - `kisi export` writes a lane or a bus into `analysis/export/<name>` next to the board (`--out` elsewhere): the
   subcircuit library, test benches and S-parameter decks for ngspice, Xyce and LTspice, Touchstone files, a KiCad
-  project and a README; the viewer's "Export…" gives the same files as a zip, as its export settings choose
+  project and a README, with `--format pybert` the Touchstone file and configuration(s) `<lane>_pybert…` for PyBERT; the viewer's "Export…" gives the same files as a zip, as its export settings choose
   ([CLI reference](cli.md#export)). Every exported file – and every Touchstone file of `kisi net` and the viewer –
   names the stackup it was computed with in a short comment (the README layer by layer, with the source of each
   value).

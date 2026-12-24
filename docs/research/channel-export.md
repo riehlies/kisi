@@ -245,7 +245,7 @@ Plots (|S21|/|Sdd21|, |S11|/|Sdd11|, the differences, the step responses):
   Not tested: the simulator dialog of the KiCad GUI.
 - **scikit-rf** reads every file (2-, 4- and 36-port). The lanes' Touchstone files and the bus N-port are passive
   (largest singular value 0.9993) and reciprocal.
-- **Not run here:** Xyce (no package), Qucs-S/Qucsator, PyBERT – the decks follow the Xyce reference guide
+- **Not run here:** Xyce (no package), Qucs-S/Qucsator (PyBERT has its own files since December 2026: [pybert-export.md](pybert-export.md)) – the decks follow the Xyce reference guide
   (`.lin sparcalc=1`, port devices `P`, `.print tran format=csv`) but are untested.
 
 Where the differences come from (diagnosed element by element while building the export): line ladders against

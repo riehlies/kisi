@@ -14,6 +14,17 @@ A typical session: "prepare this board for kisi" (kisi-prepare), then "review it
 (kisi-si-pi-review). The worked example of a prepared board – the Seeed XIAO nRF54LM20A – is in
 [Preparing a board](preparing-a-board.md#worked-example-seeed-studio-xiao-nrf54lm20a).
 
+### Link simulation with PyBERT
+With an equaliser, noise and jitter the review goes on in PyBERT: the skill exports the critical lanes (`kisi export --format
+pybert`) and, when PyBERT's own MCP server is set up in the assistant, simulates them there. Set it up once, in a Python
+3.10–3.13 environment:
+```sh
+pip install "PipBERT[mcp]==11.2.0"        # the PyPI package named PyBERT is another project
+claude mcp add pybert -e QT_QPA_PLATFORM=offscreen -- /path/to/that/environment/bin/pybert mcp
+```
+The server is PyBERT's, not kisi's; without it the agent runs `pybert sim` or hands you the files
+([CLI reference](cli.md#export), [what was checked](research/pybert-export.md)).
+
 ## Any assistant: the agent guide
 [KISI-AGENT-GUIDE.md](../kicad-plugin/agent/KISI-AGENT-GUIDE.md) is the same preparation as kisi-prepare, written for
 any assistant – ChatGPT, Claude, Gemini, local models in LM Studio or Ollama, coding agents. Give it to the assistant

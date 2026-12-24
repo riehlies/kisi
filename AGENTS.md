@@ -80,6 +80,11 @@ Locally, before pushing a branch, run the quick checks for what you changed:
   examples/Thunderscope_Rev5.3.kicad_pcb --config web/samples/ts.kisi.json --out /tmp/export --lane SYNC_OUT_P --strict`
   (the exported netlist in ngspice against kisi's S-parameters; needs ngspice, numpy, optionally scikit-rf); add
   `--kicad` for the KiCad project (`validation/channel_export/kicad_sheet.py`: wiring, kicad-cli netlist and ERC).
+* PyBERT export (`kisi_si::export::pybert`, `data/pybert.json`): `QT_QPA_PLATFORM=offscreen python
+  validation/channel_export/pybert_check.py target/release/kisi examples/Thunderscope_Rev5.3.kicad_pcb --config
+  web/samples/ts.kisi.json --out /tmp/pybert --lane SYNC_OUT_P --lane PCIe_PET1_P --strict` in a Python 3.10–3.13
+  environment with `PipBERT==11.2.0` (the version of `data/pybert.json`; another one: read its source again first,
+  `docs/research/pybert-export.md`).
 * Model code (`crates/`, `data/`): `python3 tools/golden.py boards target/release/kisi examples` and
   `python3 tools/golden.py vias target/release/kisi` – the stored results of the example boards and kisi's models on
   the 3D via references. An intended change: run them with `--update` and commit `validation/golden/` and

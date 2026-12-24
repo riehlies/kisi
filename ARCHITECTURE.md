@@ -55,7 +55,8 @@ line sections as RLGC ladders with fitted networks, via ladders, parts, stubs; a
 `rf::mixed::align_pair` as single-line elements and modal blocks; the via models' feed corrections applied to the
 neighbouring lines) → evaluated against kisi's cascade (`LaneCircuit::fidelity`) and written as text
 (`export::circuit::Lib`). Front ends: `kisi export` (files written by the CLIs, `_files` in the result) and
-`kisi_export` in WASM (the viewer zips the files).
+`kisi_export` in WASM (the viewer zips the files). `export::pybert` writes the files for the link simulator PyBERT from
+the same builds on a grid of its own (equaliser start values: `data/pybert.json`).
 
 Parallel check: `service::check_plan` lists the rows (lanes, nets without devices) in a fixed order; each row is a
 pure function of the project, computed on several engines and put back in that order – native: threads

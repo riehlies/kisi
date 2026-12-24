@@ -384,6 +384,13 @@ models it – for circuit and RF simulators:
   to inductors by default, so the LTspice library sets `Rser=0 Rpar=1e30` on every inductor to match ngspice and
   Xyce).
 - **Touchstone** per lane (`.s2p`, `.s4p`) and a bus as one N-port with its port map.
+- **PyBERT** (`--format pybert`, "PyBERT" in the viewer's export settings): a Touchstone file and a configuration for the
+  link simulator PyBERT 11.2.0, with the profile's ends and, for PCIe and USB 3.2, start values for the equaliser from
+  public sources. PyBERT simulates; kisi writes the files. PyBERT treats the channel as a matched line and leaves out the
+  reflections between it and the pin capacitances: on ThunderScope's PCIe lanes the loss at Nyquist comes out 2.7 dB too
+  low on one and 1.6 dB too high on another, and the eye height without equaliser at 0.63 instead of 0.51, and 0.70 instead of
+  0.75, of the swing. Its edges are vertical, and it has the noise and jitter you enter (kisi writes none).
+  Report: [research/pybert-export.md](research/pybert-export.md).
 - **Frequency range:** the top frequency (default 25 GHz; `--fmax`, or from the profile: 5 × Nyquist, or 0.5 / t_r of
   its edge where that is higher) sets the cells and ladders and ends the Touchstone grid. A lower top frequency shortens the ladder's
   transients only so far: an 85 mm LVDS pair has 38 k elements at 25 GHz and 23 k at 2.5 GHz, because every
@@ -448,6 +455,7 @@ documents ([validation/README.md](../validation/README.md) gives the overview) a
 | DC IR drop | analytic cases (vias in a plane, tracks at any angle, necks, cut cells); kisi's own raster refined uniformly (cell/4 … cell/8, barrels as discs, line tracks) on 18 rails of 7 boards | analytic within 1.5 %; largest drop median 0.9 %, max 12 % (before the corrections 6.9 / 28 % on 21 rails) | [research/pi-quadtree.md](research/pi-quadtree.md) |
 | Temperature | analytic cases; JEDEC JESD51-7 θJA | analytic within 0.2 %; θJA +4 … −20 % | – |
 | Channel export | ngspice on the exported circuits | S-parameters within 0.03–0.34 dB up to 1.5 × Nyquist | [research/channel-export.md](research/channel-export.md) |
+| PyBERT export | PyBERT 11.2.0 on the exported files, against the network solution | pulse-response cursors within 1.5 % with the ends in cascade, up to 6.4 % as PyBERT treats the ends | [research/pybert-export.md](research/pybert-export.md) |
 
 Two things the cross-checks taught: the result of a reference solver depends a lot on its setup (mesh at the metal
 edges, boundaries, loss model), and a reference can be wrong too – kisi-fdtd's inner-layer via exits needed a finer

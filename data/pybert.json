@@ -29,16 +29,18 @@
       "eq": { "name": "transmitter preset P8, reference receiver (CTLE, 1-tap DFE)", "tx_pre": -0.125, "tx_post": -0.125, "tx_search": [-0.175, -0.25, 0.025], "ctle": { "pole1_ghz": 2, "pole2_ghz": 8, "peak_db": 6, "peak_max_db": 12, "peak_step_db": 1 }, "dfe_taps": 1 },
       "sources": [
         { "kind": "guideline", "text": "Siemens white paper 84078-C1 (C. Filip, 2021): reference CTLE for 8 GT/s with poles at 2 and 8 GHz, DC gain -6 to -12 dB in 1 dB steps (table 5); 1-tap DFE; presets, P8 = -0.125 / 0.750 / -0.125.", "url": "https://static.sw.cdn.siemens.com/siemens-disw-assets/public/5XpdNUl7JPO9kHJNrjBUV6/en-US/Siemens-SW-Overview-of-Channel-Equalization-Techniques-for-Serial-Interf....pdf" },
+        { "kind": "guideline", "text": "Anritsu Technical No. 93 (2018), PCIe Gen4, table 3: the CTLE's poles for 8 GT/s at 2 and 8 GHz, DC gain -6 to -12 dB; the same in the help text of js_2d_fields (eye tab, CTLE).", "url": "https://dl.cdn-anritsu.com/ja-jp/test-measurement/reffiles/About-Anritsu/R_D/Technical/93/93-03.pdf" },
         { "kind": "guideline", "text": "Intel L-/H-tile transceiver PHY user guide, link equalization for Gen3: recommends preset P8 for the Stratix 10 receiver (the reason for P8 as the start here).", "url": "https://www.intel.com/content/www/us/en/docs/programmable/683621/current/link-equalization-for-gen3.html" },
         { "kind": "kisi", "text": "Start of the CTLE at its smallest boost; search range and step of the transmitter: the range of the published presets, kisi's step." }
       ]
     },
     "pcie4": {
-      "eq": { "name": "transmitter preset P8, reference receiver (CTLE, 2-tap DFE)", "tx_pre": -0.125, "tx_post": -0.125, "tx_search": [-0.175, -0.25, 0.025], "ctle": { "pole1_ghz": 2, "pole2_ghz": 16, "peak_db": 6, "peak_max_db": 12, "peak_step_db": 1 }, "dfe_taps": 2 },
+      "eq": { "name": "transmitter preset P8, 2-tap DFE", "tx_pre": -0.125, "tx_post": -0.125, "tx_search": [-0.175, -0.25, 0.025], "dfe_taps": 2, "missing": "public sources agree on the reference CTLE's upper pole for 16 GT/s (16 GHz) but not on the lower one (2 or 4 GHz): the CTLE is off" },
       "sources": [
-        { "kind": "guideline", "text": "Siemens white paper 84078-C1 (C. Filip, 2021): reference CTLE for 16 GT/s with poles at 2 and 16 GHz, DC gain -6 to -12 dB in 1 dB steps (table 5); 2-tap DFE.", "url": "https://static.sw.cdn.siemens.com/siemens-disw-assets/public/5XpdNUl7JPO9kHJNrjBUV6/en-US/Siemens-SW-Overview-of-Channel-Equalization-Techniques-for-Serial-Interf....pdf" },
+        { "kind": "guideline", "text": "Siemens white paper 84078-C1 (C. Filip, 2021): 2-tap DFE for 16 GT/s.", "url": "https://static.sw.cdn.siemens.com/siemens-disw-assets/public/5XpdNUl7JPO9kHJNrjBUV6/en-US/Siemens-SW-Overview-of-Channel-Equalization-Techniques-for-Serial-Interf....pdf" },
+        { "kind": "guideline", "text": "The CTLE's lower pole for 16 GT/s: 2 GHz in the help text of js_2d_fields (eye tab), 4 GHz in Anritsu Technical No. 93 (2018), table 3; both 16 GHz for the upper one.", "url": "https://dl.cdn-anritsu.com/ja-jp/test-measurement/reffiles/About-Anritsu/R_D/Technical/93/93-03.pdf" },
         { "kind": "guideline", "text": "MathWorks SerDes Toolbox, PCIe4 IBIS-AMI example: the presets' tap weights (P8 = -0.125 / 0.750 / -0.125), two DFE taps.", "url": "https://www.mathworks.com/help/serdes/ug/PCIe4TxRxIBISAMIModel.html" },
-        { "kind": "kisi", "text": "P8 as at 8 GT/s; start of the CTLE at its smallest boost; search range and step of the transmitter: the range of the published presets, kisi's step." }
+        { "kind": "kisi", "text": "P8 as at 8 GT/s; search range and step of the transmitter: the range of the published presets, kisi's step." }
       ]
     },
     "pcie5": {

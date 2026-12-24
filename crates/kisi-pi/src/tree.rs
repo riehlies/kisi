@@ -1897,7 +1897,10 @@ pub fn pad_notes(board: &Board, spec: &TreeSpec) -> Vec<String> {
             }
         }
     }
-    for l in &spec.loads {
+    for (i, l) in spec.loads.iter().enumerate() {
+        if spec.loads[..i].iter().any(|x| (&x.refdes, &x.net, &x.at) == (&l.refdes, &l.net, &l.at)) {
+            out.push(format!("{}: PI_LOAD: {} stands twice, both currents count", l.refdes, l.net));
+        }
         let at = parts_of(&l.at);
         for r in if at.is_empty() { vec![l.refdes.as_str()] } else { at } {
             if missing(r, &l.net) {

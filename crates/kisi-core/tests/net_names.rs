@@ -189,6 +189,7 @@ fn check_names() {
     for (r, n, v, want) in [
         ("U1", "PI_REG", "+5V > VCORE@0.9V buck 85%", "U1 has no pad on VCORE"),
         ("U4", "PI_LOAD", "+5V=1A", "U4 has no pad on +5V"),
+        ("U4", "PI_LOAD", "+3V3=1A, +3V3=2A", "+3V3 stands twice, both currents count"),
     ] {
         let (e, w) = check(&[(r, n, v)], json!({}));
         assert!(e.is_empty() && w.len() == 1 && w[0].contains(want), "{v}: {e:?} {w:?}");

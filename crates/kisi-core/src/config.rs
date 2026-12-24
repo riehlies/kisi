@@ -834,7 +834,7 @@ pub fn check(
             r.errors.push(format!("{what}: no items"));
         }
         for it in &d.items {
-            if crate::pi::find_net(board, it).is_none() {
+            if crate::pi::nets_named(board, it).is_empty() {
                 r.errors.push(format!("{what}: no net '{it}' on the board"));
             }
         }

@@ -13,6 +13,7 @@ sources point here.
 | Robustness | kisi on 32 (weekly) or about 200 (monthly) open-source boards | [corpus/README.md](corpus/README.md) | weekly and monthly |
 | Parasitic extraction (`kisi parasitics`) | MIT FastCap 2.0, FastHenry 3.0.1 (built from source) and analytic values on seven coupons, every accuracy preset; six windows of ThunderScope and LibreVNA; not covered: `eqs` | [parasitics.md](parasitics.md) | `parasitics/coupons.py`, `tools/golden.py parasitics` |
 | Channel export | ngspice on the exported circuits against kisi's S-parameters | `channel_export/compare.py`; results in [docs/research/channel-export.md](../docs/research/channel-export.md) | on changes of the export |
+| PyBERT export | PyBERT 11.2.0 runs the exported files; its pulse response and eye against the network solution and kisi's eye | `channel_export/pybert_check.py`; results in [docs/research/pybert-export.md](../docs/research/pybert-export.md) | on changes of the export |
 
 ## Current accuracy
 
@@ -63,6 +64,8 @@ python3 validation/cst_xs/compare.py                      # the cross-section co
 python3 tools/corpus.py fetch && python3 tools/corpus.py compare target/release/kisi
 python3 validation/channel_export/compare.py target/release/kisi examples/Thunderscope_Rev5.3.kicad_pcb \
   --config web/samples/ts.kisi.json --out /tmp/export --lane SYNC_OUT_P --strict   # needs ngspice
+QT_QPA_PLATFORM=offscreen python validation/channel_export/pybert_check.py target/release/kisi \
+  examples/Thunderscope_Rev5.3.kicad_pcb --config web/samples/ts.kisi.json --lane SYNC_OUT_P --strict  # pip: PipBERT==11.2.0
 python3 validation/parasitics/coupons.py compare target/release/kisi --strict   # kisi parasitics on its coupons
 python3 validation/fdtd/make_viewer.py validation/via_ref dist/kisi-references-3d.html
 python3 validation/cst_xs/make_viewer.py validation/cst_xs dist/kisi-references-2d.html
@@ -78,6 +81,6 @@ repository. How to recompute them: [vias.md](vias.md#reproduce-and-extend), [cro
 | `via_ref/<case>/` | per 3D case: kisi-fdtd (`kisi.sNp`, `kisi_base.sNp`), openEMS, CST, kisi's models (`kisi_model.sNp`, `ladder.s2p`, `model.s2p`), `meta.json`, `fields.json` |
 | `cst_xs/` | the cross-section cases, the CST, full-wave and kisi results, the comparison |
 | `golden/`, `corpus/` | stored results of the example boards and of the corpus run |
-| `channel_export/` | the export check in ngspice and LTspice, the KiCad sheet check |
+| `channel_export/` | the export check in ngspice and LTspice, in PyBERT, the KiCad sheet check |
 | `parasitics/` | the coupons and board windows of `kisi parasitics`, the reference solvers' build, the benchmark, the stored references and results |
 | `*.json` (here) | the field solver's anchors for `tools/validate_field.sh`: Forstén's test suite, ThunderScope cross-sections, asymmetric striplines, the baseline |

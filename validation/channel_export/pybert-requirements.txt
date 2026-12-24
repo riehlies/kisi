@@ -1,0 +1,8 @@
+# The environment of pybert_check.py (Python 3.12): PyBERT (PyPI: PipBERT, the version of data/pybert.json) and the
+# packages it leaves open; it pins the others itself.
+PipBERT==11.2.0
+PyChOpMarg==3.4.0
+pyibis-ami==10.1.0
+numpy==2.5.5
+scipy==1.18.1
+pandas==3.1.2

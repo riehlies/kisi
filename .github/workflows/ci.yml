@@ -21,6 +21,8 @@
 #   export              the channel export (kisi export) in ngspice against kisi's S-parameters, scikit-rf reads
 #                       the Touchstone files (validation/channel_export/compare.py; the KiCad project check with
 #                       --kicad runs locally only)
+#   pybert              the PyBERT export (kisi export --format pybert) run in PyBERT, pinned, against kisi's pulse response
+#                       and eye (validation/channel_export/pybert_check.py)
 #   parasitics          kisi parasitics on its coupons against FastCap 2.0, FastHenry 3.0.1 and analytic values at every
 #                       accuracy preset (validation/parasitics/coupons.py: the stored results and data/accuracy.json);
 #                       the two solvers built from source at pinned commits (cached) and the stored references
@@ -77,6 +79,7 @@ jobs:
       refpage: ${{ steps.c.outputs.refpage }}
       docs: ${{ steps.c.outputs.docs }}
       export: ${{ steps.c.outputs.export }}
+      pybert: ${{ steps.c.outputs.pybert }}
       parasitics: ${{ steps.c.outputs.parasitics }}
       upstream: ${{ steps.c.outputs.upstream }}
       kicad: ${{ steps.c.outputs.kicad }}
@@ -110,11 +113,12 @@ jobs:
       SOLVER: ${{ needs.changes.outputs.solver }}
       MODELS: ${{ needs.changes.outputs.models }}
       EXPORT: ${{ needs.changes.outputs.export }}
+      PYBERT: ${{ needs.changes.outputs.pybert }}
       PARASITICS: ${{ needs.changes.outputs.parasitics }}
       FULL: ${{ needs.changes.outputs.full }}
-      BUILD: ${{ needs.changes.outputs.rust == 'true' || needs.changes.outputs.viewer == 'true' || needs.changes.outputs.advanced == 'true' || needs.changes.outputs.cli == 'true' || needs.changes.outputs.solver == 'true' || needs.changes.outputs.models == 'true' || needs.changes.outputs.export == 'true' || needs.changes.outputs.parasitics == 'true' }}
+      BUILD: ${{ needs.changes.outputs.rust == 'true' || needs.changes.outputs.viewer == 'true' || needs.changes.outputs.advanced == 'true' || needs.changes.outputs.cli == 'true' || needs.changes.outputs.solver == 'true' || needs.changes.outputs.models == 'true' || needs.changes.outputs.export == 'true' || needs.changes.outputs.pybert == 'true' || needs.changes.outputs.parasitics == 'true' }}
       BUNDLES: ${{ needs.changes.outputs.viewer == 'true' || needs.changes.outputs.advanced == 'true' || needs.changes.outputs.cli == 'true' || needs.changes.outputs.solver == 'true' }}
-      EXAMPLES: ${{ needs.changes.outputs.viewer == 'true' || needs.changes.outputs.advanced == 'true' || needs.changes.outputs.cli == 'true' || needs.changes.outputs.solver == 'true' || needs.changes.outputs.models == 'true' || needs.changes.outputs.export == 'true' || needs.changes.outputs.parasitics == 'true' }}
+      EXAMPLES: ${{ needs.changes.outputs.viewer == 'true' || needs.changes.outputs.advanced == 'true' || needs.changes.outputs.cli == 'true' || needs.changes.outputs.solver == 'true' || needs.changes.outputs.models == 'true' || needs.changes.outputs.export == 'true' || needs.changes.outputs.pybert == 'true' || needs.changes.outputs.parasitics == 'true' }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -280,6 +284,24 @@ jobs:
           name: export-reports
           path: export-reports
           if-no-files-found: ignore
+      - name: Package cache (PyBERT)
+        if: env.PYBERT == 'true'
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/pip
+          key: pip-pybert-${{ runner.os }}-${{ hashFiles('validation/channel_export/pybert-requirements.txt') }}
+      - name: PyBERT export run in PyBERT (ThunderScope LVDS and PCIe, LibreVNA USB)
+        if: env.PYBERT == 'true'
+        timeout-minutes: 25
+        run: |
+          sh tools/ci_install.sh qt
+          python3 -m venv $RUNNER_TEMP/pybert
+          $RUNNER_TEMP/pybert/bin/pip install --quiet -r validation/channel_export/pybert-requirements.txt
+          P="$RUNNER_TEMP/pybert/bin/python -W ignore validation/channel_export/pybert_check.py target/release/kisi"
+          $P examples/Thunderscope_Rev5.3.kicad_pcb --config web/samples/ts.kisi.json --out $RUNNER_TEMP/pybert_ts \
+            --lane SYNC_OUT_P --lane PCIe_PET1_P --report pybert.md --strict
+          $P examples/VNA.kicad_pcb --config web/samples/vna.kisi.json --out $RUNNER_TEMP/pybert_vna --lane USB_DP --report pybert.md --strict
+          cat pybert.md >> "$GITHUB_STEP_SUMMARY"
       - name: Field solver validation (HFSS / baseline, viewer bundle)
         if: env.SOLVER == 'true'
         run: sh tools/validate_field.sh

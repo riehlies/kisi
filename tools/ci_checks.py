@@ -52,6 +52,9 @@ GROUPS = {
                                "validation/fdtd/results/kisi_models.json", "tools/golden.py", "docs/examples/*"],
     # the channel export run in ngspice against kisi's S-parameters
     "export": CODE + BOARDS + ["validation/channel_export/*"],
+    # the PyBERT export run in PyBERT (validation/channel_export/pybert_check.py)
+    "pybert": ["crates/kisi-si/*", "crates/kisi-core/src/channel_export.rs", "crates/kisi-core/src/commands.rs", "data/pybert.json",
+               "data/interfaces.json", "data/components.json", "validation/channel_export/pybert*"],
     # kisi parasitics on its coupons against FastCap, FastHenry and analytic values (validation/parasitics/coupons.py)
     "parasitics": CODE + ["validation/parasitics/*"],
     # the reference pages: 3D via cases, 2D cross-sections

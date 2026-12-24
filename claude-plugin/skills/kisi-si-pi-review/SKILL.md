@@ -85,7 +85,24 @@ or older …") – ask the user to open it in KiCad 6 or newer and save it; ther
    `--kicad-style compact` for one lane symbol) into `analysis/export/<name>`;
    `check_against_kisi` in the output says how closely the circuit follows kisi's S-parameters. The benches use
    the profile's linear ends; IBIS ends are for the user to add in KiCad.
-8. For the interactive view (2D field solver, charts, editable profiles), the user opens `kisi.html`
+8. When the user wants a link simulation with equaliser, noise or jitter (kisi has none): PyBERT.
+   - Choose the lanes: the red and yellow ones of `kisi check`, else the lane with the most loss per interface. Per lane
+     `kisi export <board> --lane NAME --format pybert` writes `<lane>_pybert.yaml` (no equaliser, compares with kisi's eye),
+     for PCIe and USB 3.2 `<lane>_pybert_eq.yaml` (start values), and the Touchstone file. `lanes[].pybert` in the output
+     has the ends and `notes`; a refused lane (reference clock, 1000BASE-T) says why.
+   - With PyBERT's MCP server (tools `get_config`, `run_simulation`, `optimize_eq`, …; version 11.2.0): `get_config` on the
+     file, set `ch_file` in the returned config to the **absolute** path of the Touchstone file, ask the user for the noise
+     (`rn`, V) and jitter (`tx_rj`, `tx_dj`, UI) of the devices – never invent them –, then `run_simulation` with
+     `target_ber` (e.g. 1e-12). With start values: run them, then `optimize_eq` and `run_simulation` on its `config`, and
+     compare with the run without equaliser: the optimiser can make the eye narrower. A failed call gives no
+     reason; check the path first.
+   - Without the server: `QT_QPA_PLATFORM=offscreen pybert sim <file>.yaml` in the lane's folder (package `PipBERT==11.2.0`,
+     **not** `PyBERT`), or give the user the files. Install nothing without asking.
+   - Report `n_errs_dfe`, `eye_margin_ui`, `eye_heights_v` (V, at `target_ber`) and the settings used; say that 0 errors
+     in about 10 000 bits is no bit error rate, that start values are no device's setting, that a lane to a connector
+     lacks the rest of the channel, and that PyBERT 11.2.0 leaves out reflections between the channel and the pin
+     capacitances (its eye can be better or worse than kisi's for that reason).
+9. For the interactive view (2D field solver, charts, editable profiles), the user opens `kisi.html`
    and drops the board files (and kisi.json) into it.
 
 ## Reporting

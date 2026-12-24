@@ -85,7 +85,7 @@ shows and edits it. The check judges every lane on loss, return loss, skew, via 
 - Parts from a lane's net to ground (a shunt capacitor) are in its channel at their pads.
 - **Export…** in the lane detail and in the bus card (once the check has computed the lane) downloads the lane or
   the whole bus as SPICE subcircuits with test benches, Touchstone files and a KiCad project for circuit and RF
-  simulators; the card "Export for simulators" sets what is written and the frequency range
+  simulators, and on request with a configuration for the link simulator PyBERT; the card "Export for simulators" sets what is written and the frequency range
   ([Channel export](models.md#channel-export)).
 
 The board map shows the channels of the chosen variant – before the check in one colour, after it by result.
@@ -242,7 +242,7 @@ node kisi.mjs gaps     board.kicad_pcb   # what the analyses miss
 node kisi.mjs overview board.kicad_pcb   # stackup and impedance per net class
 node kisi.mjs check    board.kicad_pcb   # channel check of all interfaces
 node kisi.mjs power    board.kicad_pcb   # regulator chain, IR drop, losses
-node kisi.mjs export   board.kicad_pcb --lane NET   # a lane for SPICE, Touchstone and KiCad
+node kisi.mjs export   board.kicad_pcb --lane NET   # a lane for SPICE, Touchstone and KiCad (--format pybert: for PyBERT)
 ```
 Every command prints JSON and states the models and assumptions it used. The first run of a field-solver command
 on a board can take a few minutes; results are cached. All commands and options: [CLI reference](cli.md).

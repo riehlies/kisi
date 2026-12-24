@@ -1270,11 +1270,18 @@ def run(pg, tag, desktop):
             if pg.locator("#ch-detail [data-ct=eye]").count():
                 pg.click("#ch-detail [data-ct=eye]"); pg.wait_for_timeout(600)
             step("lane")
-            # the lane's export (zip): the subcircuit library, the benches, Touchstone, KiCad project, README
+            # the lane's export (zip): the subcircuit library, the benches, Touchstone, KiCad project, README; PyBERT's
+            # files only when ticked (unticked by default)
             if tag == "light" and pg.locator("#ch-export").count():
+                if pg.evaluate("$('ex-pb').checked || exportFormats(exportSettings()).includes('pybert')"):
+                    problems.append(f"{tag}: the PyBERT export is ticked by default")
+                pg.evaluate("$('ex-pb').checked = true")
                 with pg.expect_download(timeout=120000) as dl:
                     pg.click("#ch-export")
+                pg.evaluate("$('ex-pb').checked = false")
                 names = zip_names(dl.value.path())
+                if not any(n.endswith("_pybert.yaml") for n in names):
+                    problems.append(f"{tag}: lane export without PyBERT's configuration: {names}")
                 if not (any(n.endswith(".lib") for n in names) and "README.md" in names and any(n.endswith(".kicad_sch") for n in names)):
                     problems.append(f"{tag}: lane export zip incomplete: {names}")
                 else:

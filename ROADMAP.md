@@ -321,8 +321,8 @@ export shows it). Background: `docs/models.md` (scope, why kisi is fast); the ea
     channel behind a connector (a Touchstone block as a subcircuit);
   - **PyBERT** (done, 2026-12-24: `--format pybert`, `docs/research/pybert-export.md`): a Touchstone file and a
     configuration per lane, equaliser start values from public sources, checked with PyBERT 11.2.0 in CI; the review
-    skill hands lanes to PyBERT's MCP server. Open: the pin capacitances as files in cascade, which would give PyBERT the
-    reflections it leaves out; a CTLE for PCIe 5 and USB 3.2 Gen 2;
+    skill hands lanes to PyBERT's MCP server; the pins' capacitances are in the Touchstone file, so that PyBERT has all
+    reflections. Open: a CTLE for PCIe 4 (its lower pole: sources disagree), PCIe 5 and USB 3.2 Gen 2;
   - Xyce and Qucs-S/Qucsator runs of the exported files (not available in the development environment so far).
 - **Channel network, M2 follow-ups** (`kisi_si::rf::network`, `rf::timedomain`, `lanenet`):
   - N-port files behind a connector: the aggressors' own board traces and transmitters (today the victim's
@@ -364,4 +364,15 @@ export shows it). Background: `docs/models.md` (scope, why kisi is fast); the ea
 - Keep `data/interfaces.json` (standards) and `data/components.json` (package parasitics) current, with sources.
 
 ### Small fixes (independent, can be done in parallel)
-- (none open)
+- **Microstrip dispersion follows the grid's top frequency** (`LineModel::eps_model`, `rf/line.rs`; found 2026-12-24). The
+  Lorentz term has its resonance at f_r = max(fp/√G, 2 × f max), its strength is matched to Getsinger at f max and limited
+  to ε∞ ≥ 1. Thin microstrip (h 0.1 mm: fp/√G 175 GHz) does not care; the short pieces over a cut-out with a plane 1.42 mm away
+  do (f_r 50 / 80 / 120 GHz at f max 25 / 40 / 60). Setting only those back to f max 25 removes 96 % of the difference.
+  ThunderScope, f max 40 and 60 against 25: PCIe_PER0_P Sdd21 0.017 / 0.023 dB to 12 GHz (1.5 × Nyquist) and 0.20 / 0.26 dB to 25 GHz, Sdd11 0.012 / 0.016
+  and 0.15 / 0.20, eye 0.7195 / 0.7206 / 0.7217; PCIe_PER1_P 0.020 / 0.026 dB and 0.20 / 0.26 dB, Sdd11 0.011 / 0.015 and 0.16 / 0.22, eye 0.706 / 0.698 / 0.698
+  (0.707 at all three with the band cut at 25 GHz); REFINOUT2 (70 mm, thin) 0.000 dB and 0.05 / 0.13 dB, S11 0.000 and 0.005 / 0.014, eye 0.660 at all three. Every verdict stays yellow. For the thick piece
+  (Z0 97 Ω, ε_eff 2.37) Kirschning-Jansen gives a rise of 0.146 at 15 GHz and 0.295 at 25 GHz; kisi 0.136 / 0.457 with f max 25,
+  0.050 / 0.149 with 40, 0.022 / 0.062 with 60 (Getsinger 0.377 / 0.677): f max 25 is closest up to 20 GHz, above 25 GHz the model
+  has too little dispersion. Proposal: a resonance that does not depend on the grid, f_r = max(fp/√G, 50 GHz) with a little
+  damping (a grid beyond 50 GHz then contains it), matched to Kirschning-Jansen below 25 GHz; it changes little at the default f max.
+  Needs golden, the via references and the cross-section comparison

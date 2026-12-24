@@ -280,3 +280,47 @@ fn unlike_sources_together() {
     let r = solve(&s, &[pick("VN", "D1+D2")]);
     assert!(near(el(&r, "D1").i_out, 1.5) && near(el(&r, "D1").v_out, -4.85) && r.warnings.is_empty());
 }
+
+/// Rails that unlike sources feed together behind each other: the laws that define the solution, on random trees.
+#[test]
+fn nested_unlike_sources() {
+    let mut seed = 7u64;
+    let mut rnd = |lo: f64, hi: f64| {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        lo + (hi - lo) * ((seed >> 33) as f64 / (1u64 << 31) as f64)
+    };
+    let picks = [pick("VX", "D0+D1"), pick("VZ", "D2+D3")];
+    let mut idle = 0;
+    for _ in 0..1500 {
+        let v: Vec<f64> = (0..3).map(|_| rnd(3.6, 5.0)).collect();
+        let r: Vec<f64> = (0..5).map(|_| rnd(0.02, 0.4)).collect();
+        let e = [
+            format!("VA@{}V input", v[0]),
+            format!("VB@{}V input", v[1]),
+            format!("VC@{}V input", v[2]),
+            format!("VA > VA1 pass r={}", r[0]),
+            format!("VA1 > VX pass r={}", r[1]),
+            format!("VB > VX pass r={}", r[2]),
+            format!("VX > VZ pass r={}", r[3]),
+            format!("VC > VZ pass r={}", r[4]),
+            "VZ > +1V8 buck 90%".to_string(),
+        ];
+        let id = ["J1", "J2", "J3", "R0", "D0", "D1", "D2", "D3", "U1"];
+        let regs: Vec<(&str, &str)> = id.iter().copied().zip(e.iter().map(|x| x.as_str())).collect();
+        let s = tree(&regs, &[("VA1", rnd(0.0, 0.5), 'A'), ("VX", rnd(0.0, 0.5), 'A'), ("+1V8", rnd(0.0, 1.5), 'A')]);
+        let t = solve(&s, &picks);
+        assert!(!t.warnings.iter().any(|w| w.contains("converge")), "{e:?} {:?}", t.warnings);
+        let volt = |n: &str| t.rails.iter().find(|x| x.net == n).unwrap();
+        for (d, r) in [("D0", r[1]), ("D1", r[2]), ("D2", r[3]), ("D3", r[4])] {
+            let x = el(&t, d);
+            let (a, b) = (volt(x.from.as_deref().unwrap()).voltage, volt(&x.to).voltage);
+            // conducting: exactly I·R between the rails; idle: its input is not above the rail
+            assert!(x.i_out >= 0.0 && if x.i_out > 0.0 { (a - b - x.i_out * r).abs() < 1e-8 } else { a <= b + 1e-8 });
+            idle += (x.i_out == 0.0) as usize;
+        }
+        for (n, a, b) in [("VX", "D0", "D1"), ("VZ", "D2", "D3")] {
+            assert!((volt(n).i_total - el(&t, a).i_out - el(&t, b).i_out).abs() < 1e-9);
+        }
+    }
+    assert!(idle > 300, "{idle}");
+}

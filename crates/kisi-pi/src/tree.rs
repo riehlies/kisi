@@ -20,7 +20,7 @@ use crate::board::Board;
 use crate::pdn_ic::{is_bead, read_pi_series, SeriesField};
 use crate::pi::{find_net, LoadSpec, PassSpec, RailSetup, SourceSpec};
 use crate::quantity::{amps, efficiency, in_range, parse_resistance, problem, si, Range};
-use crate::supply::{RailSupply, SupplyPick};
+use crate::supply::{Elem, RailSupply, SupplyPick};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
@@ -746,21 +746,32 @@ pub fn solve_tree_with(spec: &TreeSpec, board: Option<&Board>, picks: &[SupplyPi
         dmax
     };
 
-    // the resistance of the links before a rail: what its voltage falls by per ampere more
-    let r_before = |net: &str, share: &[f64]| -> f64 {
-        let (mut r, mut n) = (0.0, net.to_string());
-        for _ in 0..elems.len() {
-            let Some(f) = fed.get(&n).filter(|f| !mixed.iter().any(|m| m.0 == n) && elems[f[0]].0.kind == "pass")
-            else {
-                break;
-            };
-            r += share[f[0]] * elems[f[0]].0.r;
-            n = elems[f[0]].1.clone().unwrap_or_default();
+    // what a rail's voltage falls by per ampere more: the links before it, and where unlike sources feed it together
+    // the ones that give current in parallel
+    fn r_before(
+        net: &str,
+        elems: &[Elem],
+        fed: &HashMap<String, Vec<usize>>,
+        mixed: &[(String, Vec<usize>)],
+        share: &[f64],
+        depth: usize,
+    ) -> f64 {
+        let Some(on) = fed.get(net).filter(|_| depth > 0) else { return 0.0 };
+        let r_of = |i: usize| match &elems[i].1 {
+            Some(n) if elems[i].0.kind == "pass" => elems[i].0.r + r_before(n, elems, fed, mixed, share, depth - 1),
+            _ => 0.0,
+        };
+        if mixed.iter().any(|m| m.0 == net) {
+            let g: f64 = on.iter().filter(|&&i| share[i] > 0.0).map(|&i| 1.0 / r_of(i)).sum();
+            return if g > 0.0 { 1.0 / g } else { 0.0 };
         }
-        r
-    };
+        match elems[on[0]].1.as_ref().filter(|_| elems[on[0]].0.kind == "pass") {
+            Some(n) => share[on[0]] * elems[on[0]].0.r + r_before(n, elems, fed, mixed, share, depth - 1),
+            None => 0.0,
+        }
+    }
     // rails that unlike sources feed together: the shares and the voltage at the current; the largest change
-    let settle = |volt: &mut HashMap<String, f64>, cur: &HashMap<String, f64>, share: &mut [f64]| -> f64 {
+    let settle = |volt: &mut HashMap<String, f64>, cur: &HashMap<String, f64>, share: &mut [f64], step: f64| -> f64 {
         let mut dmax: f64 = 0.0;
         for (to, on) in &mixed {
             let i_rail = cur.get(to).copied().unwrap_or(0.0);
@@ -780,7 +791,7 @@ pub fn solve_tree_with(spec: &TreeSpec, board: Option<&Board>, picks: &[SupplyPi
                     let v = (sign * v_now(volt, i)).max(0.0);
                     match from.as_ref().filter(|_| e.kind == "pass" && v > 0.0) {
                         Some(n) => {
-                            let r = r_before(n, share);
+                            let r = r_before(n, &elems, &fed, &mixed, share, elems.len());
                             (v + r * share[i] * i_rail, r + e.r)
                         }
                         None => (v, 0.0),
@@ -790,7 +801,7 @@ pub fn solve_tree_with(spec: &TreeSpec, board: Option<&Board>, picks: &[SupplyPi
             let (s, v) = crate::supply::share_by_voltage(&src, i_rail);
             for (&i, x) in on.iter().zip(&s) {
                 dmax = dmax.max((share[i] - x).abs());
-                share[i] = *x;
+                share[i] += step * (x - share[i]);
             }
             dmax = dmax.max(volt.insert(to.clone(), sign * v).map_or(f64::INFINITY, |o| (o - sign * v).abs()));
         }
@@ -895,7 +906,7 @@ pub fn solve_tree_with(spec: &TreeSpec, board: Option<&Board>, picks: &[SupplyPi
     // currents at the voltages, the pass outputs' voltages at the currents (a switching converter behind a
     // pass element draws more at its lower input voltage, an efficiency curve follows the current): a few rounds
     let mut converged = false;
-    for _ in 0..500 {
+    for round in 0..500 {
         memo.clear();
         elem_in.clear();
         for n in &nets {
@@ -903,14 +914,14 @@ pub fn solve_tree_with(spec: &TreeSpec, board: Option<&Board>, picks: &[SupplyPi
                 .map_err(looped)?;
         }
         let d = propagate(&mut volt, &memo, &share);
-        if d.max(settle(&mut volt, &memo, &mut share)) < 1e-12 {
+        if d.max(settle(&mut volt, &memo, &mut share, if round < 60 { 1.0 } else { 0.5 })) < 1e-12 {
             converged = true;
             break;
         }
     }
     if !converged {
         problems.push(
-            "the power tree does not converge: a converter behind a pass element draws more than its rail can deliver through the pass resistance – currents and voltages are not valid".into(),
+            "the power tree does not converge: a converter behind a pass element draws more than its rail can deliver through the pass resistance, or sources that feed together (supply …=D1+D2) find no common voltage – currents and voltages are not valid".into(),
         );
     }
     for (to, on) in &mixed {

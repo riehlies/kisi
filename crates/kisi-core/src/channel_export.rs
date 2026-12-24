@@ -5,6 +5,7 @@
 
 use crate::board::Board;
 use crate::export::files::{lane_files, stem, touchstone, BenchEnds, ExportFile, Formats};
+use crate::export::pybert;
 use crate::export::{lane_circuit, renormalize, sig4, ExportOpts, LaneCircuit};
 use crate::extract::{Analysis, FieldResult, Params};
 use crate::eye::{ConnEnd, EndModel};
@@ -60,6 +61,8 @@ pub struct Done {
     lc: LaneCircuit,
     ends: BenchEnds,
     files: Vec<ExportFile>,
+    /// the PyBERT files' summary (`--format pybert`)
+    pybert: Option<Value>,
     z_mean: Option<f64>,
     corners: Vec<(&'static str, String, LaneCircuit, Option<f64>)>,
 }
@@ -253,6 +256,11 @@ pub fn export_req(
     if l.ends.len() < 2 {
         return Err(format!("lane {}: open (one end), nothing to export", l.name));
     }
+    // a lane PyBERT cannot simulate: an error when nothing else is asked for, else a note with the other files
+    let refused = if f.pybert { pybert::supported(&req.profile, req.gbps).err() } else { None };
+    if let (Some(e), false) = (&refused, f.others()) {
+        return Err(format!("lane {}: {e}", l.name));
+    }
     // the ends as the channel check's eye uses them (connector end models, a termination next to
     // the receiver as the receiver's termination)
     let ev = topology::lane_eval(
@@ -306,16 +314,60 @@ pub fn export_req(
             &format!("{dir}{}/", c.tag),
         );
         cf.retain(|x| !x.path.ends_with("README.md"));
-        let line = vec![format!("tolerance corner {}: {} (kisi's fab tolerances)", c.tag, c.what)];
+        let line = vec![corner_line(c)];
         stamp(&mut cf, &line, &line);
         files.extend(cf);
         cs.push((c.tag, c.what.clone(), clc, lane_z(&c.an, l)));
     }
-    let mut d = Done { lc, ends, files, z_mean: lane_z(an, l), corners: cs };
+    // PyBERT: its own grid, whatever --fmin and --fmax are; the corners in their folders
+    let mut pb = None;
+    if let Some(e) = &refused {
+        pb = Some(json!({"not_written": e}));
+        if let Some(r) = files.iter_mut().find(|x| x.path == format!("{dir}README.md")) {
+            r.content.push_str(&format!("\n## PyBERT\n\nNot written: {e}.\n"));
+        }
+    } else if f.pybert {
+        let one = |board: &Board, an: &Analysis, lane: &Lane, lc: &LaneCircuit, dir: &str| -> Result<_, String> {
+            let q = pybert::Req {
+                board,
+                an,
+                field,
+                lane,
+                target: req.target,
+                rp: &req.rp,
+                reversed: req.reversed,
+                cd: &cd,
+                ends: &ends,
+                board_name,
+                port_info: &lc.port_info,
+            };
+            pybert::lane_files(&q, dir)
+        };
+        let (pf, v, readme) = one(board, an, l, &lc, dir)?;
+        files.extend(pf);
+        for c in corners {
+            let mut lane = l.clone();
+            lane.name = format!("{}_{}", l.name, c.tag);
+            let (mut pf, ..) = one(&c.board, &c.an, &lane, &lc, &format!("{dir}{}/", c.tag))?;
+            let line = vec![corner_line(c)];
+            stamp(&mut pf, &line, &line);
+            files.extend(pf);
+        }
+        if let Some(r) = files.iter_mut().find(|x| x.path == format!("{dir}README.md")) {
+            r.content.push_str(&readme);
+        }
+        pb = Some(v);
+    }
+    let mut d = Done { lc, ends, files, pybert: pb, z_mean: lane_z(an, l), corners: cs };
     if !d.corners.is_empty() {
         corner_readme(&mut d, req.gbps * 0.5e9, dir);
     }
     Ok(d)
+}
+
+/// The comment line of a tolerance corner's files.
+fn corner_line(c: &Corner) -> String {
+    format!("tolerance corner {}: {} (kisi's fab tolerances)", c.tag, c.what)
 }
 
 /// The README's section on the tolerance corners: the three variants, their files, what each
@@ -388,6 +440,9 @@ fn req_of<'a>(
 
 fn lane_json(d: &Done) -> Value {
     let mut v = lane_meta(&d.lc, &d.ends);
+    if let Some(p) = &d.pybert {
+        v["pybert"] = p.clone();
+    }
     if !d.corners.is_empty() {
         let f_nyq = d.ends.bitrate * 0.5;
         v["z_mean_ohm"] = json!(d.z_mean);
@@ -478,7 +533,7 @@ pub fn export(
 
 /// Put a comment block (the stackup used, the tolerances; ASCII lines) at the head of every file of
 /// an export, in each format's comment syntax: SPICE files (`.lib`, `.cir`) and Touchstone files the
-/// short form after their leading comment lines (`*`, `!` – the title line of a deck stays first), the
+/// short form after their leading comment lines (`*`, `!`, PyBERT's configuration `#` – the title line of a deck stays first), the
 /// README the full one as a section at its end, the KiCad sheet the first line as a comment of its
 /// title block. Other files stay as they are.
 pub fn stamp(files: &mut [ExportFile], short: &[String], lines: &[String]) {
@@ -512,6 +567,8 @@ pub fn stamp(files: &mut [ExportFile], short: &[String], lines: &[String]) {
         let ext = f.path.rsplit('.').next().unwrap_or("").to_ascii_lowercase();
         if ext == "lib" || ext == "cir" {
             f.content = after_comments(&f.content, '*', "* ");
+        } else if ext == "yaml" {
+            f.content = after_comments(&f.content, '#', "# ");
         } else if ext.starts_with('s')
             && ext.ends_with('p')
             && ext[1..ext.len() - 1].chars().all(|c| c.is_ascii_digit())
@@ -558,7 +615,13 @@ pub fn bus_result(
     let name = stem(&bus.replace(' ', "_").replace('↔', "-"));
     let mut files: Vec<ExportFile> = done.iter().flat_map(|d| d.files.iter().cloned()).collect();
     let dev_a = devices.first().cloned().unwrap_or_default();
-    let (bus_files, port_map, nports, z_bus) = bus_level(&done, &dev_a, bus, board, f, &name);
+    let (mut bus_files, port_map, nports, z_bus) = bus_level(&done, &dev_a, bus, board, f, &name);
+    if let (Some(r), false) = (bus_files.iter_mut().find(|x| x.path == "README.md"), skipped.is_empty()) {
+        r.content.push_str("\n## Lanes not exported\n\n");
+        for s in &skipped {
+            r.content.push_str(&format!("* {s}\n"));
+        }
+    }
     files.extend(bus_files);
     let v = json!({"export": "bus", "name": bus, "devices": devices,
         "lanes": done.iter().map(lane_json).collect::<Vec<_>>(), "skipped": skipped,
@@ -685,6 +748,9 @@ fn bus_level(
     }
     if f.spice || f.xyce || f.kicad {
         r.push_str(&format!("* `{name}.lib` – subcircuit `{name}_bus` with all lanes, ports in the same order as the N-port, then the reference.\n"));
+    }
+    if f.pybert {
+        r.push_str("* PyBERT: a Touchstone file and configuration per lane, in the lane's folder; run PyBERT there. PyBERT has one lane at a time: no crosstalk.\n");
     }
     r.push_str("\n| port | lane | at |\n|---|---|---|\n");
     for pm in &port_map {

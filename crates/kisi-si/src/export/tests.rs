@@ -663,3 +663,72 @@ fn bench_gear_for_open_receiver() {
         assert_eq!(get(".kicad_sch").contains(".options method=gear"), gear);
     }
 }
+
+/// The PyBERT files of a pair: lines 1→2 and 3→4 (P, N at the transmitter: 1, 3), a real 0 Hz point,
+/// the same S-parameters as the ordinary Touchstone file on the same grid; a refused profile says why.
+#[test]
+fn pybert_pair_files() {
+    let (board, an, lanes) = setup();
+    let l = lanes.iter().find(|l| l.diff).expect("pair lane");
+    let field = HashMap::new();
+    let cd = ComponentData::builtin();
+    let (step, fmax) = pybert::grid(1.0);
+    let rp = RfParams { fmax, npts: (fmax / step).round() as usize, ..rp() };
+    let rev = l.rx_end == 0;
+    let lc = lane_circuit(&board, &an, &field, l, Some((100.0, true)), &rp, rev, &cd, 5e8, &compact()).unwrap();
+    let mut ends = files::BenchEnds {
+        profile: "lvds".into(),
+        bitrate: 1e9,
+        rise: 300e-12,
+        swing: 0.35,
+        tx: crate::eye::EndModel { r: 5000.0, c_pf: 2.0, l_nh: 0.0 },
+        rx: crate::eye::EndModel { r: 50.0, c_pf: 2.0, l_nh: 0.0 },
+        notes: vec![],
+    };
+    let run = |ends: &files::BenchEnds| {
+        let q = pybert::Req {
+            board: &board,
+            an: &an,
+            field: &field,
+            lane: l,
+            target: Some((100.0, true)),
+            rp: &rp,
+            reversed: rev,
+            cd: &cd,
+            ends,
+            board_name: "t.kicad_pcb",
+            port_info: &lc.port_info,
+        };
+        pybert::lane_files(&q, "x/")
+    };
+    let (fs, v, readme) = run(&ends).unwrap();
+    assert_eq!(fs.len(), 2, "no start values for LVDS: one configuration");
+    assert!(fs[0].path.ends_with("_pybert.s4p") && fs[1].path.ends_with("_pybert.yaml"));
+    assert!(readme.contains("PipBERT") && v["equaliser"]["start_values"] == false);
+    // four data lines per frequency, the first with the frequency
+    let rows: Vec<Vec<f64>> = fs[0]
+        .content
+        .lines()
+        .filter(|l| !l.starts_with(['!', '#']))
+        .map(|l| l.split_whitespace().map(|x| x.parse().unwrap()).collect())
+        .collect();
+    assert_eq!(rows.len(), 4 * (rp.npts + 1));
+    let s = |k: usize, i: usize, j: usize| {
+        let (r, o) = (&rows[4 * k + i], if i == 0 { 1 } else { 0 });
+        Cx::new(r[o + 2 * j], r[o + 2 * j + 1])
+    };
+    assert!(rows[0][0] == 0.0 && (0..4).all(|i| (0..4).all(|j| s(0, i, j).im == 0.0)));
+    assert!(s(0, 1, 0).re > 0.9 && s(0, 3, 2).re > 0.9 && s(0, 2, 0).re.abs() < 0.1, "1 -> 2 and 3 -> 4");
+    assert!((rows[4][0] - step).abs() < 1.0);
+    let order = [0, 2, 1, 3];
+    for k in [0, 99, rp.npts - 1] {
+        let want = renormalize(&lc.s_kisi[k], 4, lc.z_ref, 50.0);
+        for i in 0..4 {
+            for j in 0..4 {
+                assert!((s(k + 1, i, j) - want[order[i] * 4 + order[j]]).abs() < 1e-5, "{k} {i} {j}");
+            }
+        }
+    }
+    ends.profile = "pcie_refclk".into();
+    assert!(run(&ends).err().unwrap().contains("carries no data"));
+}

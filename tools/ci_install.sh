@@ -7,6 +7,7 @@
 #   sh tools/ci_install.sh ngspice            ngspice; .deb files kept in ~/apt-debs (cached)
 #   sh tools/ci_install.sh playwright NAME    Playwright's NAME browser (chromium, firefox, webkit) with its
 #                                             system packages; the Python package is installed by the caller
+#   sh tools/ci_install.sh qt                 the system libraries Qt needs without a display (PyBERT's PySide6), if missing
 #
 # A stalled apt phase is stopped, apt's leftovers are cleared (a killed apt-get keeps its lock and would fail every
 # retry at once), and the retry uses the next Ubuntu mirror: the runners' default (azure.archive.ubuntu.com) stalled
@@ -83,6 +84,22 @@ case "${1:-}" in
     sudo chown -R "$(id -u):$(id -g)" "$HOME/apt-debs"
     rm -rf "$HOME/apt-debs/partial" "$HOME/apt-debs/lock"
     ;;
+  qt)
+    miss=""
+    for l in libEGL.so.1 libGL.so.1 libxkbcommon.so.0 libdbus-1.so.3 libfontconfig.so.1 libglib-2.0.so.0; do
+      ldconfig -p | grep -q "$l" || miss="$miss $l"
+    done
+    if [ -z "$miss" ]; then
+      note "qt: every library is there"
+      exit 0
+    fi
+    note "qt: missing$miss"
+    # shellcheck disable=SC2086
+    phase "apt-get update" 180 3 1 sudo apt-get $APT_OPTS update || exit 1
+    # shellcheck disable=SC2086
+    phase "apt-get install (Qt libraries)" 300 3 1 sudo apt-get $APT_OPTS install -y --no-install-recommends \
+      libegl1 libgl1 libxkbcommon0 libdbus-1-3 libfontconfig1 libglib2.0-0t64 || exit 1
+    ;;
   playwright)
     b=${2:?browser name}
     # system packages (apt) and the browser download (Playwright's CDN) separately, to see which one is slow.
@@ -94,7 +111,7 @@ case "${1:-}" in
     phase "playwright install $b" 300 3 0 python3 -m playwright install "$b" || exit 1
     ;;
   *)
-    sed -n '2,12p' "$0"
+    sed -n '2,13p' "$0"
     exit 2
     ;;
 esac

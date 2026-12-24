@@ -276,7 +276,8 @@ connector.
   sources named together, are voltages behind resistances in the rail's linear system: the voltage at a link's input
   pads without the current of these links, and in series the link's own resistance, the copper of its input rail (from
   unit currents at the links' pads) and the links before that rail. So the links and the copper on both sides find
-  their split together – as solving both rails at once does, within 1 % of the drop in random nets of tracks. Two
+  their split together – as solving both rails at once does, within 1.4 % of the drop in 103 random nets of tracks
+  (median 0.12 %). Two
   0.1 Ω links 80 mm apart with a load of 2 A beside one give 1.16 A and 0.84 A, not 1 A each. A link that would take
   current back blocks; a source that gives nothing in the tree stays out. Regulators that share by their rating or
   equally keep the tree's shares as given currents, the highest of their outputs at the rail's voltage: their split

@@ -810,6 +810,8 @@ pub fn check(
         let mine = |w: &String| refs.iter().any(|r| w.starts_with(&format!("{r}:")));
         let (_, w1) = crate::pi::rails_from_fields(&b);
         let w2 = crate::tree::tree_from_fields(&b).map(|t| t.1).unwrap_or_default();
+        // a contradiction between two entries belongs to neither
+        r.warnings.extend(w2.iter().filter(|w| w.contains(": two voltages given")).cloned());
         for w in w1.iter().chain(&w2).filter(|w| mine(w)) {
             if !r.errors.contains(w) {
                 r.errors.push(w.clone());

@@ -134,7 +134,10 @@ also be written `->` or `→`.
   `p=` ([how](models.md#power)). Without them `isat=` and `irms=` are compared with the DC current.
 - **PDN:** `zout=5m` (Ω) and `lout=50n` (H), the series R and L of the regulator's output; each one not given stays
   at kisi's default of 2 mΩ and 20 nH, marked as an estimate.
-- **voltages:** from the net name (`+3V3`, `1V8`, `-5V`), else `NAME@<V>V` wherever the rail appears.
+- **voltages:** from the net name (`+3V3`, `1V8`, `-5V`), else `NAME@<V>V` wherever the rail appears. A `-` is a sign
+  only at the start of the name's last part: `-5V` and `/PWR/-5V` are negative, `USB-5V` is +5 V. A rail is one net
+  in every spelling (`VCORE`, `/P/VCORE`); two different voltages for it are a warning, the one of the entry that
+  feeds the rail is used.
 
 ### `PI_CAP`, `PI_SERIES`, `PI_TARGET`, `PI_THERMAL` keys
 | Field | Keys |

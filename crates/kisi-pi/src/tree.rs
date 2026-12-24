@@ -50,6 +50,9 @@ pub struct ElemSpec {
     pub kind: String,
     pub from: Option<String>,
     pub to: String,
+    /// the voltage given for its output (`NAME@<V>V`): the rail's while this element feeds it
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub v_out: Option<f64>,
     /// efficiency of switching converters (0..1); `None`: kisi's default `DEFAULT_EFF` (an estimate)
     pub eff: Option<f64>,
     /// efficiency over the output current: (A, 0..1) points, interpolated in log I (`eff_at`); before `eff`
@@ -561,7 +564,17 @@ pub fn solve_tree(spec: &TreeSpec, board: Option<&Board>) -> Result<TreeResult, 
 
     // voltages: explicit; a pass element's output rail takes its input's voltage minus I·R (with the
     // currents, below) – a voltage given for it (name, `@V`) only stands when its input has none
-    let mut volt: HashMap<String, f64> = rails_v.iter().cloned().collect();
+    let mut volt: HashMap<String, f64> = HashMap::new();
+    for (n, v) in &rails_v {
+        // one net in two spellings: 0 V (unknown) gives way, two voltages are named
+        let o = volt.entry(n.clone()).or_insert(*v);
+        if *o == 0.0 {
+            *o = *v;
+        } else if *v != 0.0 && (*v - *o).abs() > 1e-6 * o.abs() {
+            let (a, b) = (field_num(*o), field_num(*v));
+            warnings.push(format!("rail {n}: two voltages given, {a} V and {b} V – {a} V is used"));
+        }
+    }
     let pass_idx: Vec<usize> =
         elems.iter().enumerate().filter(|(_, (e, f, _))| e.kind == "pass" && f.is_some()).map(|(i, _)| i).collect();
     let mut given: HashMap<String, f64> = HashMap::new();
@@ -1160,19 +1173,24 @@ pub fn read_reg_entry(
     }
     let mut toks = fs::tokens(rhs).into_iter();
     let mut volts = Vec::new();
-    let mut rail = |t: &str| -> String {
+    let mut bad = Vec::new();
+    let mut rail = |t: &str| -> (String, Option<f64>) {
         let (n, v) = fs::rail_token(t);
-        if let Some(x) = v {
-            volts.push((n.clone(), x));
+        if v == Some(0.0) {
+            bad.push(problem(
+                &format!("{n}@0V is no supply voltage"),
+                "the voltage in the name or from the element before",
+            ));
         }
-        n
+        let v = v.filter(|v| *v != 0.0);
+        volts.extend(v.map(|x| (n.clone(), x)));
+        (n, v)
     };
     let to_tok = toks.next().ok_or("output rail missing")?;
-    let to = rail(to_tok);
-    let from = if lhs.is_empty() { None } else { Some(rail(lhs)) };
-    let mut el = ElemSpec { refdes: refdes.to_string(), part: part.to_string(), to, from, ..Default::default() };
+    let (to, v_out) = rail(to_tok);
+    let from = (!lhs.is_empty()).then(|| rail(lhs).0);
+    let mut el = ElemSpec { refdes: refdes.to_string(), part: part.to_string(), to, from, v_out, ..Default::default() };
     let mut kind = None;
-    let mut bad = Vec::new();
     for t in toks {
         let tl = t.to_ascii_lowercase();
         if KINDS.contains(&tl.as_str()) {
@@ -1296,7 +1314,10 @@ pub fn tree_from_fields(board: &Board) -> Option<(TreeSpec, Vec<String>)> {
     };
     let mut spec = TreeSpec { name: name.into(), ..Default::default() };
     let mut warnings: Vec<String> = skipped_fields(board, &["PI_REG", "PI_LOAD"]).into_iter().collect();
-    let mut volts: HashMap<String, f64> = HashMap::new();
+    // one net has one name: "VCORE" and "/P/VCORE" are the board's spelling
+    let canon = |n: &str| canon(Some(board), n);
+    // voltages given with '@': (net, V, element, as its output)
+    let mut given: Vec<(String, f64, String, bool)> = Vec::new();
     for fp in board.footprints.iter().filter(|f| !f.dnp) {
         let Some(v) = fp.prop("PI_REG") else { continue };
         let entries: Vec<&str> = crate::field_syntax::split_unquoted(v, &[';']);
@@ -1321,13 +1342,51 @@ pub fn tree_from_fields(board: &Board) -> Option<(TreeSpec, Vec<String>)> {
                             el.refdes, el.kind
                         ));
                     }
-                    for (n, x) in vs {
-                        volts.insert(n, x);
+                    let out = el.v_out.is_some() as usize;
+                    for (k, (n, x)) in vs.into_iter().enumerate() {
+                        given.push((canon(&n), x, elem_id(&el), k < out));
                     }
+                    el.to = canon(&el.to);
+                    el.from = el.from.as_deref().map(canon);
                     spec.elements.push(el);
                 }
                 Err(e) => warnings.push(format!("{}: PI_REG '{entry}': {e} – the entry is not used", fp.reference)),
             }
+        }
+    }
+    // the voltage of a rail: from an entry that feeds it, else from one that draws from it, else its name; an
+    // entry that contradicts it is named. Two elements that feed one rail may differ (`solve_tree` switches them)
+    given.sort_by_key(|g| !g.3);
+    let same = |a: f64, b: f64| (a - b).abs() <= 1e-6 * a.abs().max(b.abs());
+    let mut volts: HashMap<String, f64> = HashMap::new();
+    for (i, (n, x, id, out)) in given.iter().enumerate() {
+        volts.entry(n.clone()).or_insert(*x);
+        let mut before = given[..i].iter().filter(|g| g.0 == *n).peekable();
+        if let Some((_, y, by, _)) = before.peek().copied().filter(|_| !out) {
+            if before.all(|g| !same(g.1, *x)) {
+                warnings.push(format!(
+                    "rail {n}: two voltages given, {} V by {by} and {} V by {id} – {} V is used",
+                    field_num(*y),
+                    field_num(*x),
+                    field_num(*y)
+                ));
+            }
+        }
+    }
+    let named =
+        |volts: &HashMap<String, f64>, n: &str| volts.get(n).copied().or_else(|| crate::pi::voltage_from_name(n));
+    // pass elements (ferrite, shunt) carry the input voltage to their output rail
+    for _ in 0..spec.elements.len().min(32) {
+        let mut changed = false;
+        for e in spec.elements.iter().filter(|e| e.kind == "pass") {
+            let Some(v) = e.from.as_ref().and_then(|f| named(&volts, f)) else { continue };
+            if named(&volts, &e.to).is_none() {
+                volts.insert(e.to.clone(), v);
+                changed = true;
+            }
+        }
+        if !changed {
+            break;
         }
     }
     for fp in board.footprints.iter().filter(|f| !f.dnp) {
@@ -1340,7 +1399,7 @@ pub fn tree_from_fields(board: &Board) -> Option<(TreeSpec, Vec<String>)> {
                 ));
                 continue;
             };
-            let name = crate::field_syntax::unquote(name);
+            let name = canon(&crate::field_syntax::unquote(name));
             let name = name.as_str();
             // load point on other parts: "NET=60mA@L32/L33" (current split over them)
             let (q, at) = match q.split_once('@') {
@@ -1355,7 +1414,7 @@ pub fn tree_from_fields(board: &Board) -> Option<(TreeSpec, Vec<String>)> {
                 }
                 None => (q, None),
             };
-            let vr = volts.get(name).copied().or_else(|| crate::pi::voltage_from_name(name));
+            let vr = named(&volts, name);
             let current = match crate::pi::parse_quantity(q) {
                 Some((x, u)) if x < 0.0 => {
                     warnings.push(format!(
@@ -1412,22 +1471,8 @@ pub fn tree_from_fields(board: &Board) -> Option<(TreeSpec, Vec<String>)> {
             names.push(l.net.clone());
         }
     }
-    // pass elements (ferrite, shunt) carry the input voltage to their output rail
-    for _ in 0..4 {
-        for e in &spec.elements {
-            if e.kind != "pass" {
-                continue;
-            }
-            let Some(f) = &e.from else { continue };
-            let vin = volts.get(f).copied().or_else(|| crate::pi::voltage_from_name(f));
-            if let (Some(v), false) = (vin, volts.contains_key(&e.to) || crate::pi::voltage_from_name(&e.to).is_some())
-            {
-                volts.insert(e.to.clone(), v);
-            }
-        }
-    }
     for n in names {
-        let v = volts.get(&n).copied().or_else(|| crate::pi::voltage_from_name(&n));
+        let v = named(&volts, &n);
         if v.is_none() {
             warnings.push(format!("rail {n}: voltage unknown (put it in the name or write {n}@1.0V)"));
         }
@@ -1837,6 +1882,8 @@ mod field_tests {
             ("VA=nan", "+5V > VA pass", 0.0, 1),
             ("VA=-1A", "+5V > VA pass", 0.0, 1),
             ("VA=0,5", "+5V > VA pass", 2.5, 0),
+            // a power behind a pass element: at its input's voltage
+            ("VA=2.5W", "+5V > VA pass", 2.5, 0),
         ] {
             let b = pcb(load, reg);
             let (s, w) = tree_from_fields(&b).unwrap();
@@ -1844,5 +1891,48 @@ mod field_tests {
             let r = solve_tree(&s, Some(&b)).unwrap();
             assert!((r.p_input - p_in).abs() < 1e-9, "{load} {reg}: {}", r.p_input);
         }
+    }
+
+    /// "VCORE" and "/P/VCORE" are one net with one voltage; an entry that contradicts it is named, 0 V never
+    /// replaces a voltage.
+    #[test]
+    fn one_net_two_spellings() {
+        let pcb = |out: &str, load: &str| {
+            let nets = ["+5V", "/P/VCORE", "/P/VB"];
+            let part = |r: &str, f: &str, v: &str, n: usize| {
+                format!(
+                    r#"(footprint "R" (layer "F.Cu") (at {n} 0) (property "Reference" "{r}") (property "{f}" "{v}") (pad "1" smd rect (at 0 0) (size 1 1) (layers "F.Cu") (net {n} "{}")))"#,
+                    nets[n - 1]
+                )
+            };
+            crate::load_pcb(&format!(
+                r#"(kicad_pcb (version 20241229) (generator "pcbnew") (layers (0 "F.Cu" signal) (2 "B.Cu" signal)) (net 0 "") (net 1 "+5V") (net 2 "/P/VCORE") (net 3 "/P/VB") {} {} {} {})"#,
+                part("J1", "PI_REG", "+5V input", 1),
+                part("U1", "PI_REG", &format!("+5V > {out} buck 90%"), 2),
+                part("FB1", "PI_REG", load, 3),
+                part("U3", "PI_LOAD", "/P/VCORE=2A, VB=0.9W", 3),
+            ))
+            .unwrap()
+        };
+        let run = |out: &str, load: &str| {
+            let b = pcb(out, load);
+            let (s, mut w) = tree_from_fields(&b).unwrap();
+            let r = solve_tree(&s, Some(&b)).unwrap();
+            w.extend(r.warnings.iter().cloned());
+            (r, w)
+        };
+        let (r, w) = run("VCORE@0.9V", "VCORE > VB pass");
+        assert!(w.is_empty(), "{w:?}");
+        assert_eq!(r.rails.len(), 3);
+        // 2 A and 0.9 W at 0.9 V over 90 %
+        assert!((r.p_input - 0.9 * 3.0 / 0.9).abs() < 1e-9 && r.p_loads > 2.69, "{}", r.p_input);
+        let (r, w) = run("VCORE@0.9V", "/P/VCORE@0V > VB pass");
+        assert!(
+            (r.p_input - 3.0).abs() < 1e-9 && w.len() == 1 && w[0].contains("VCORE@0V is no supply voltage"),
+            "{w:?}"
+        );
+        let (r, w) = run("VCORE@0.9V", "/P/VCORE@1V > VB pass");
+        assert!((r.p_input - 3.0).abs() < 1e-9, "{}", r.p_input);
+        assert_eq!(w, ["rail /P/VCORE: two voltages given, 0.9 V by U1 and 1 V by FB1 – 0.9 V is used"]);
     }
 }

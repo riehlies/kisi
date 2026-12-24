@@ -189,7 +189,8 @@ pub struct PiResult {
 // --- fields & helpers -------------------------------------------------------------
 
 /// Nominal voltage from a net name: "+3V3" 3.3, "1V0" 1.0, "+5V" 5, "VCC_1V8" 1.8,
-/// "+1.2V" 1.2, "12V_IN" 12. None if no voltage is recognisable.
+/// "+1.2V" 1.2, "12V_IN" 12. A `-` is a sign only at the start of the name's last part ("-5V", "/PWR/-5V"; "USB-5V"
+/// is a 5 V rail of USB). None if no voltage is recognisable.
 pub fn voltage_from_name(name: &str) -> Option<f64> {
     let n = name.rsplit('/').next().unwrap_or(name).to_uppercase();
     let c: Vec<char> = n.chars().collect();
@@ -212,7 +213,7 @@ pub fn voltage_from_name(name: &str) -> Option<f64> {
                 let s = if frac.is_empty() { int } else { format!("{int}.{frac}") };
                 if let Ok(v) = s.parse::<f64>() {
                     if v > 0.0 && v <= 60.0 {
-                        let neg = st > 0 && c[st - 1] == '-';
+                        let neg = st == 1 && c[0] == '-';
                         return Some(if neg { -v } else { v });
                     }
                 }
@@ -1675,6 +1676,9 @@ mod tests {
         assert_eq!(voltage_from_name("12V_IN"), Some(12.0));
         assert_eq!(voltage_from_name("GND"), None);
         assert_eq!(voltage_from_name("-5V"), Some(-5.0));
+        assert_eq!(voltage_from_name("/PWR/-5V_R"), Some(-5.0));
+        assert_eq!(voltage_from_name("USB-5V"), Some(5.0));
+        assert_eq!(voltage_from_name("/A-B/MCU-3V3"), Some(3.3));
         assert_eq!(voltage_from_name("SPI_CLK"), None);
         assert_eq!(parse_quantity("300mA"), Some((0.3, 'A')));
         assert_eq!(parse_quantity("2W"), Some((2.0, 'W')));

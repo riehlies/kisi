@@ -186,12 +186,30 @@ fn nominal(elems: &[Elem], off: &[bool], given: &HashMap<String, f64>, mixed: &[
     v
 }
 
+/// The rail of a choice in the board's spelling: of several nets the name fits, the one that the named elements feed.
+/// An error: no such net, or still several.
+pub(crate) fn pick_rail(board: Option<&Board>, elems: &[Elem], rail: &str, source: &str) -> Result<String, String> {
+    let Some(b) = board else { return Ok(rail.to_string()) };
+    let c: Vec<&str> = crate::pi::nets_named(b, rail).into_iter().map(|n| b.net_name(n)).collect();
+    let words: Vec<&str> = source.split('+').map(str::trim).collect();
+    let named = |e: &ElemSpec| words.iter().any(|w| elem_id(e) == *w || e.refdes == *w);
+    let fed: Vec<&str> = c.iter().copied().filter(|n| elems.iter().any(|e| e.2 == *n && named(&e.0))).collect();
+    match (&c[..], &fed[..]) {
+        // (a rail of a tree that the board does not have)
+        ([], _) if elems.iter().any(|e| e.2 == rail) => Ok(rail.to_string()),
+        ([], _) => Err(format!("no net '{rail}' on the board")),
+        ([n], _) | (_, [n]) => Ok(n.to_string()),
+        _ => Err(crate::pi::ambiguous(rail, &c)),
+    }
+}
+
 /// Which elements feed each rail, their shares, and the choice between alternative sources. `given`: the voltages
 /// written for the rails; `picks` with the rails in the board's spelling.
 pub(crate) fn resolve(
     elems: &[Elem],
     given: &HashMap<String, f64>,
     picks: &[SupplyPick],
+    board: Option<&Board>,
     warnings: &mut Vec<String>,
 ) -> Feeds {
     let mut rails: Vec<(&str, Vec<usize>)> = Vec::new();
@@ -329,14 +347,14 @@ pub(crate) fn resolve(
             .collect();
         let active = label(elems, on);
         if a.picked.is_none() {
-            let list: Vec<String> = alternatives.iter().map(option_text).collect();
+            let list: Vec<String> = alternatives.iter().map(|o| option_text(o, board)).collect();
             let other = alternatives.iter().find(|o| o.id != active).map_or("", |o| o.id.as_str());
             warnings.push(format!(
                 "{} has {} alternative sources: {} – {active} feeds it (the highest voltage), the others are off; choose with --supply {}, \"supply\" in <board>.kisi.json or in the viewer",
                 a.rail,
                 list.len(),
                 list.join(", "),
-                pick_text(a.rail, other)
+                pick_text(&short(board, a.rail), other)
             ));
         }
         f.rails.push(RailSupply {
@@ -351,16 +369,21 @@ pub(crate) fn resolve(
     f
 }
 
+/// A rail as short as the board allows (`pi::short_net`).
+fn short(board: Option<&Board>, n: &str) -> String {
+    board.map_or_else(|| n.rsplit('/').next().unwrap_or(n).to_string(), |b| crate::pi::short_net(b, n))
+}
+
 /// "D1 (pass from VBUS, 5 V)".
-pub fn option_text(o: &SupplyOption) -> String {
-    let from = o.from.as_ref().map(|f| format!(" from {}", f.rsplit('/').next().unwrap_or(f))).unwrap_or_default();
+pub fn option_text(o: &SupplyOption, board: Option<&Board>) -> String {
+    let from = o.from.as_ref().map(|f| format!(" from {}", short(board, f))).unwrap_or_default();
     let v = if o.voltage != 0.0 { format!(", {} V", field_num(o.voltage)) } else { ", voltage unknown".into() };
     format!("{} ({}{from}{v})", o.id, o.kind)
 }
 
 /// A choice as the command line takes it: `VSYS=D1`, in quotes where the shell needs them.
 pub fn pick_text(rail: &str, source: &str) -> String {
-    let t = format!("{}={source}", rail.rsplit('/').next().unwrap_or(rail));
+    let t = format!("{}={source}", if rail.contains('=') { format!("\"{rail}\"") } else { rail.to_string() });
     if t.chars()
         .any(|c| c.is_whitespace() || matches!(c, '"' | '$' | '(' | ')' | '{' | '}' | '&' | ';' | '*' | '<' | '>'))
     {
@@ -383,13 +406,17 @@ pub fn check(choices: &BTreeMap<String, String>, board: &Board) -> (Vec<String>,
     let mut b = board.clone();
     b.footprints.iter_mut().for_each(|f| f.dnp = false);
     let elems = crate::tree::tree_from_fields(&b).map(|t| t.0.elements).unwrap_or_default();
+    let elems: Vec<Elem> = elems.into_iter().map(|e| (e.clone(), e.from, e.to)).collect();
     for (rail, source) in choices {
         let what = format!("supply.{rail}");
-        let Some(net) = crate::pi::find_net(&b, rail).map(|n| b.net_name(n)) else {
-            errors.push(format!("{what}: no net '{rail}' on the board"));
-            continue;
+        let net = match pick_rail(Some(&b), &elems, rail, source) {
+            Ok(n) => n,
+            Err(e) => {
+                errors.push(format!("{what}: {e}"));
+                continue;
+            }
         };
-        let feeds: Vec<&ElemSpec> = elems.iter().filter(|e| e.to == net).collect();
+        let feeds: Vec<&ElemSpec> = elems.iter().filter(|e| e.2 == net).map(|e| &e.0).collect();
         let ids: Vec<String> = feeds.iter().map(|e| elem_id(e)).collect();
         let list =
             if ids.is_empty() { "no PI_REG entry feeds it".into() } else { format!("it has {}", ids.join(", ")) };

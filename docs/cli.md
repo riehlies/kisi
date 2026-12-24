@@ -389,7 +389,9 @@ no field solver.
 
 ### `config-check`
 Checks `<board>.kisi.json` against the board: format, ranges, references, sources, field syntax kisi cannot read,
-variants and the files they name, dismissed gaps. Prints `ok`, `errors`, `warnings`, the number of entries, and
+names – nets and parts (`in=`, `out=`, `@`) the board does not have, a net name that fits several nets –, variants and
+the files they name, dismissed gaps. Warnings do not stop anything: a load or a regulator on a rail on which its part
+has no pad (it counts in the budget, not in the IR drop), an unknown top-level key. Prints `ok`, `errors`, `warnings`, the number of entries, and
 `messages` – every error and warning with the categories (`views`) of the entry it is about.
 
 ### `config-template`

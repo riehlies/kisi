@@ -319,8 +319,8 @@ impl Project {
         format!("{imp} Losses: Wheeler/Huray/Djordjevic-Sarkar.")
     }
 
-    pub fn net_id(&self, name: &str) -> Option<u32> {
-        crate::pi::find_net(&self.board, name)
+    pub fn net_id(&self, name: &str) -> Result<u32, String> {
+        crate::pi::resolve_net(&self.board, name, &[])
     }
 
     /// impedance target of the net's class: (Ω, differential)
@@ -451,14 +451,14 @@ fn tol_shares(nets: &[&crate::extract::NetStat]) -> Value {
 
 /// S-parameters of one net's channel as Touchstone (.s2p) text.
 pub fn net_touchstone(p: &Project, net_name: &str, rp: &RfParams) -> Result<String, String> {
-    let net = p.net_id(net_name).ok_or_else(|| format!("net '{net_name}' not found"))?;
+    let net = p.net_id(net_name)?;
     let ch = rf::channel_dir(&p.board, &p.an, net, &p.params.field, p.target(net), rp, false, lane_hint(p, net))?;
     net_touchstone2(p, net, rp, &ch)
 }
 
 /// Single-ended 4-port of a differential pair as Touchstone (.s4p) text.
 pub fn net_touchstone4(p: &Project, net_name: &str, rp: &RfParams) -> Result<String, String> {
-    let net = p.net_id(net_name).ok_or_else(|| format!("net '{net_name}' not found"))?;
+    let net = p.net_id(net_name)?;
     let m = rf::mixed_mode(&p.board, &p.an, net, &p.params.field, p.target(net), rp, false, lane_hint(p, net))?;
     Ok(rf::touchstone4(&m))
 }
@@ -536,7 +536,7 @@ fn path_json(ch: &rf::Channel) -> Value {
 
 /// One net: impedance along the path, losses, TDR extremes, vias, crosstalk.
 pub fn net_detail(p: &Project, net_name: &str, rp: &RfParams) -> Result<Value, String> {
-    let net = p.net_id(net_name).ok_or_else(|| format!("net '{net_name}' not found"))?;
+    let net = p.net_id(net_name)?;
     let st = p.an.nets.iter().find(|n| n.net == net);
     let field = &p.params.field;
     let ch = rf::channel_dir(&p.board, &p.an, net, field, p.target(net), rp, false, lane_hint(p, net))?;
@@ -610,7 +610,7 @@ pub fn net_detail(p: &Project, net_name: &str, rp: &RfParams) -> Result<Value, S
 /// Victims of the coupling scan: the named nets, else all nets with a target.
 pub fn xt_nets(p: &Project, names: Option<&[String]>) -> Result<Vec<u32>, String> {
     match names {
-        Some(ns) => ns.iter().map(|n| p.net_id(n).ok_or_else(|| format!("net '{n}' not found"))).collect(),
+        Some(ns) => ns.iter().map(|n| p.net_id(n)).collect(),
         None => Ok(p.an.nets.iter().filter(|s| s.target.is_some()).map(|s| s.net).collect()),
     }
 }
@@ -1370,15 +1370,12 @@ pub fn power_from(p: &Project, run: &PowerRun, pdn_rail: Option<&str>) -> Result
     });
     let pdn = match pdn_rail {
         Some(name) => {
-            let setup = setups
-                .iter()
-                .find(|r| r.net == name || r.net.rsplit('/').next() == Some(name))
-                .cloned()
-                .unwrap_or_else(|| crate::pi::RailSetup {
-                    net: name.to_string(),
-                    voltage: crate::pi::voltage_from_name(name).unwrap_or(0.0),
-                    ..Default::default()
-                });
+            let name = p.board.net_name(p.net_id(name).map_err(|e| format!("--pdn: {e}"))?);
+            let setup = setups.iter().find(|r| r.net == name).cloned().unwrap_or_else(|| crate::pi::RailSetup {
+                net: name.to_string(),
+                voltage: crate::pi::voltage_from_name(name).unwrap_or(0.0),
+                ..Default::default()
+            });
             let r = crate::pdn::pdn(&p.board, &setup, &crate::pdn::PdnParams::default())?;
             let at = |f: f64| r.freq.iter().position(|&x| x >= f).map(|i| r.z[i]);
             let per_ic = match crate::pdn_ic::pdn_ic(&p.board, &setup, setups, &crate::pdn::PdnParams::default()) {

@@ -100,7 +100,7 @@ used: it feeds, passes and draws nothing. A warning names them.
 | | `+3V3 > +3V3A pass r=0.05` | ferrite, 0 Ω link, load switch or shunt with its series resistance (Ω): its output rail takes the input's voltage minus I·R. Without `r=` the part's `PI_SERIES`; with neither 0 Ω and a warning (`r=0`: meant) |
 | | `+5V > VCORE@0.9V buck 85% id=U4A` | rail without a voltage in its name; one IC with several channels: entries separated by `;`, each with its own `id=` |
 | | `+3V3 > "/Sensors/IMU VDD" pass r=0.5` | net name with spaces (hierarchical name) in double quotes, also `"/Power/VDD CORE"@0.9V` |
-| `PI_LOAD` | `+1V0=2.5A, +1V8=300mA` or `+1V0=2W` | load current (or power) per rail |
+| `PI_LOAD` | `+1V0=2.5A, +1V8=300mA` or `+1V0=2W` | load current (or power) per rail; a plain number is A. `+1V8=0A`: no current there (a pin that only monitors the rail) |
 | | `+5V=60mA@L32/L33` | current that enters the board at other parts' pads (e.g. the inductors of an output stage); the IC still returns it into ground |
 | | `"/Sensors/IMU VDD"=0.9mA` | net name with spaces in double quotes |
 | `PI_SOURCE` | `+3V3` or `+3V3=3.3V` | source pads for the IR drop when there is no regulator chain (several separated by `,` or `;`) |
@@ -134,7 +134,7 @@ also be written `->` or `→`.
   `p=` ([how](models.md#power)). Without them `isat=` and `irms=` are compared with the DC current.
 - **PDN:** `zout=5m` (Ω) and `lout=50n` (H), the series R and L of the regulator's output; each one not given stays
   at kisi's default of 2 mΩ and 20 nH, marked as an estimate.
-- **voltages:** from the net name (`+3V3`, `1V8`, `-5V`), else `NAME@<V>V` wherever the rail appears. A `-` is a sign
+- **voltages:** from the net name (`+3V3`, `1V8`, `-5V`), else `NAME@<V>V` (`VCORE@0.9V`, `VCORE@900mV`) wherever the rail appears. A `-` is a sign
   only at the start of the name's last part: `-5V` and `/PWR/-5V` are negative, `USB-5V` is +5 V. A rail is one net
   in every spelling (`VCORE`, `/P/VCORE`); two different voltages for it are a warning, the one of the entry that
   feeds the rail is used. Alternative sources of one rail may give it different voltages (`VUSB > VSYS@5V buck …`,
@@ -145,7 +145,7 @@ also be written `->` or `→`.
 |---|---|
 | `PI_CAP` | `c=` capacitance, `esr=`, `esl=`, `rated=` (also `v=`, `vr=`) rated voltage, `c@<V>=` capacitance at a DC bias (several allowed), a dielectric word (`X5R`, `X7R`, `C0G`, …) |
 | `PI_SERIES` | `r=` (also `dcr=`, `rdc=`) DC resistance, `l=` inductance, `z100=` bead impedance at 100 MHz, or the parallel model `rp=`, `lp=`, `cp=`; ratings, checked against the power tree's DC current (an inductor's `isat=`, `irms=` and `p=` with its ripple where `fsw=` is given): `irated=` rated, `isat=` saturation, `irms=` RMS current (A), `p=` power rating (W, against I²R) |
-| `PI_TARGET` | `RAIL=<Ω>` per rail (several separated by `;` or `,`), or a bare value for any rail; `fmax=` upper end of the band |
+| `PI_TARGET` | `RAIL=<Ω>` per rail (several separated by `;` or `,`), or a bare value for any rail; `fmax=` upper end of the band (default 100 MHz), after a space or a comma. A rail the board does not have, or on which the part has no pad, is reported and kisi's own target stands |
 | `PI_THERMAL` | `theta_jb=`, `theta_jc=` (JEDEC two-resistor model), `psi_jb=` when there is no θJB, `psi_jt=` for the case top, `theta_ja=` only as a fallback (it describes the JEDEC test board; kisi combines it with the package's default θJB and the temperature of this board, an estimate), `tj_max=`, `p=0.2W` the heat that stays in the part (replaces the power tree's value, e.g. for a connector that passes power on) |
 
 Values take SI prefixes (`5m`, `0.45n`, `2.2u`, `50M`); resistances also `4R7`, `2k2`, `4M7`, `10mR`, `1m5`: `M` is mega,
@@ -177,7 +177,11 @@ capacitor's row in the PDN table. A field of this list given in `<board>.kisi.js
 
 ### Net names in fields
 Net names are written as in KiCad, or as the last part of a hierarchical name (`IMU_VDD` for
-`/Sensors/IMU_VDD`) when that is unique on the board. A name with spaces or one of `; , = @ >` goes in double
+`/Sensors/IMU_VDD`). Where several nets have that last part (`/MCU/VDD` and `/RF/VDD`), `VDD` is the one on which the
+part of the entry has a pad – with `out=`, `in=` or a load point `@L1` first that part's; in `supply` the one that the
+named element feeds. If that leaves none or several, the name is ambiguous: `kisi config-check` reports an error with
+the nets it fits, the power results warn, and the entry is not used. The full name always works. This holds for every net
+name kisi reads, also on the command line (`--supply`, `--pdn`, `kisi net`). A name with spaces or one of `; , = @ >` goes in double
 quotes (`PI_REG`, `PI_LOAD`, `PI_SOURCE`, `PI_TARGET`); inside `<board>.kisi.json` the quotes are escaped as `\"`.
 
 ## Board configuration `<board>.kisi.json`
@@ -224,6 +228,9 @@ variants; `kisi config-check <board>` checks it (the viewer runs the same check 
 | `supply` | which source feeds a rail that has alternatives, rail → element id: `{"VSYS": "D1"}` (below) |
 | `gaps` | `dismissed`: items of name-based gaps that do not apply, with a reason (below) |
 | `notes` | free text: what was assumed and why |
+
+A key that kisi does not know is a warning in `config-check` (`suply`: meant `supply`?) and has no effect; keys that
+start with `_` or `$` are yours.
 
 Every value needs a `source`: `kind` plus at least one of `document`, `url`, `note` (`page` optional). Kinds:
 `datasheet`, `standard`, `application_note`, `measurement`, `simulation`, `design` (the project's own BOM,
@@ -295,7 +302,7 @@ two rails and equal regulators share its current; different sources – USB or b
 ```json
 "supply": {"VSYS": "D1", "+3V3": "U4A"}
 ```
-- the key is the rail, in the board's spelling or its last part (`VSYS` for `/Power/VSYS`); the value the id of the
+- the key is the rail, in the board's spelling or its last part (`VSYS` for `/Power/VSYS`; [names](#net-names-in-fields)); the value the id of the
   element that feeds it: the part, `U4A` from `id=`, or `U4.2` for the second entry of a part without ids. A part
   names all its elements on that rail;
 - `"D1+D2"`: these feed together – links and equal regulators share as always, anything else by voltage and

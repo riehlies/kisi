@@ -11,7 +11,7 @@ use crate::board::Board;
 use crate::geom::{self, P};
 use crate::num::{Cx, C0, EPS0, MU0};
 use crate::pdn_ic::{assumed_rating_text, refine_peaks, CapModel, DecapData};
-use crate::pi::{find_net, is_ground_name, RailSetup, SourceSpec};
+use crate::pi::{is_ground_name, resolve_net, RailSetup, SourceSpec};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::f64::consts::PI;
@@ -186,7 +186,7 @@ fn polygon_area(p: &[P]) -> f64 {
 
 pub fn pdn(board: &Board, setup: &RailSetup, p: &PdnParams) -> Result<PdnResult, String> {
     let su = board.stackup();
-    let net = find_net(board, &setup.net).ok_or_else(|| format!("net {} not found", setup.net))?;
+    let net = resolve_net(board, &setup.net, &[])?;
     let mut warnings = Vec::new();
     let is_gnd = |n: u32| n != 0 && is_ground_name(board.net_name(n));
 

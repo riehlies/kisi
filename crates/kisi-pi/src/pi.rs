@@ -24,9 +24,10 @@
 //! Configuration comes from footprint fields in the board (PI_SOURCE,
 //! PI_LOAD), the board configuration, or the viewer.
 
-use crate::board::{pad_polygon, pad_polygons, Board, Pad, Track};
+use crate::board::{pad_polygon, pad_polygons, Board, Footprint, Pad, Track};
 use crate::geom::{self, BBox, P};
 use serde::{Deserialize, Serialize};
+use std::borrow::Cow;
 use std::collections::{HashMap, VecDeque};
 
 // --- configuration -------------------------------------------------------------
@@ -314,21 +315,80 @@ pub fn parse_quantity(s: &str) -> Option<(f64, char)> {
     crate::quantity::number(num).map(|v| (v * mult, unit))
 }
 
-/// Resolve a net name written by a user (field / config) to a net id.
-pub fn find_net(board: &Board, name: &str) -> Option<u32> {
+/// The nets a name written by a user fits: the net of exactly this name; else all whose full name (without its first
+/// `/`, in either case) or last part it is.
+pub fn nets_named(board: &Board, name: &str) -> Vec<u32> {
     let want = name.trim();
-    let strip = |s: &str| s.trim_start_matches('/').to_string();
-    for (i, n) in board.nets.iter().enumerate() {
-        if n == want {
-            return Some(i as u32);
+    if let Some(i) = board.nets.iter().position(|n| n == want) {
+        return vec![i as u32];
+    }
+    let want = unescape(want);
+    let full = want.trim_start_matches('/');
+    let fits = |n: &str| unescape(n.trim_start_matches('/')).eq_ignore_ascii_case(full) || last_part(n) == want;
+    board.nets.iter().enumerate().skip(1).filter(|(_, n)| fits(n)).map(|(i, _)| i as u32).collect()
+}
+
+/// The last part of a hierarchical net name ("/MCU/VDD" → "VDD"; an escaped slash belongs to it).
+fn last_part(n: &str) -> Cow<'_, str> {
+    unescape(n.rsplit('/').next().unwrap_or(n))
+}
+
+/// KiCad writes a slash that belongs to a name as `{slash}`.
+fn unescape(n: &str) -> Cow<'_, str> {
+    if n.contains("{slash}") {
+        Cow::Owned(n.replace("{slash}", "/"))
+    } else {
+        Cow::Borrowed(n)
+    }
+}
+
+/// Resolve a net name written by a user (field, configuration, command line) to a net id. A name that fits several nets
+/// (`nets_named`) means the one on which the parts it stands with have pads – `parts` in the order they count, e.g.
+/// the regulator's `out=` part before the regulator; if that leaves several, it is an error with the candidates.
+pub fn resolve_net(board: &Board, name: &str, parts: &[&str]) -> Result<u32, String> {
+    let mut c = nets_named(board, name);
+    if c.is_empty() {
+        return Err(format!("no net '{}' on the board", name.trim()));
+    }
+    for r in parts {
+        if c.len() == 1 {
+            break;
+        }
+        let on: Vec<u32> = c.iter().copied().filter(|&n| on_net(board, r, n)).collect();
+        if !on.is_empty() {
+            c = on;
         }
     }
-    for (i, n) in board.nets.iter().enumerate() {
-        if strip(n).eq_ignore_ascii_case(&strip(want)) || n.rsplit('/').next() == Some(want) {
-            return Some(i as u32);
-        }
+    match c[..] {
+        [n] => Ok(n),
+        _ => Err(ambiguous(name, &c.iter().map(|&n| board.net_name(n)).collect::<Vec<_>>())),
     }
-    None
+}
+
+/// What to say about a name that fits the nets `c`.
+pub(crate) fn ambiguous(name: &str, c: &[&str]) -> String {
+    let list: Vec<String> = c.iter().take(6).map(|n| crate::field_syntax::quote_name(n)).collect();
+    let more = if c.len() > 6 { format!(" and {} more", c.len() - 6) } else { String::new() };
+    format!("'{}' is ambiguous, it fits {}{more} – write the full name", name.trim(), list.join(", "))
+}
+
+/// Whether part `refdes` has a pad on `net`.
+pub fn on_net(board: &Board, refdes: &str, net: u32) -> bool {
+    board.pads.iter().any(|p| p.net == net && board.footprints[p.fp as usize].reference == refdes)
+}
+
+/// `resolve_net` for a name that stands alone; None: no such net, or several.
+pub fn find_net(board: &Board, name: &str) -> Option<u32> {
+    resolve_net(board, name, &[]).ok()
+}
+
+/// The shortest name of a net that `find_net` reads back: its last part where no other net has it, else its full name.
+pub fn short_net(board: &Board, name: &str) -> String {
+    let s = last_part(name);
+    match nets_named(board, &s)[..] {
+        [n] if board.net_name(n) == name => s.into_owned(),
+        _ => name.to_string(),
+    }
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -405,25 +465,134 @@ fn polygon_area(p: &[P]) -> f64 {
     (a / 2.0).abs()
 }
 
+/// A net named in a PI field of part `refdes`: the board's spelling, or the name as written with what is wrong with
+/// it. `at`: the parts named with it (`in=`, `out=`, a load point), which count before the part itself.
+pub(crate) fn field_net(board: &Board, name: &str, refdes: &str, at: &[&str]) -> Result<String, String> {
+    let parts: Vec<&str> = at.iter().copied().chain([refdes]).collect();
+    resolve_net(board, name, &parts).map(|n| board.net_name(n).to_string()).map_err(|e| {
+        // "VCORE@O.9V": the @ belongs to the name, as no voltage follows it
+        let hint = if name.contains('@') { " (a voltage is written NAME@0.9V)" } else { "" };
+        format!("{e}{hint}")
+    })
+}
+
+/// One load of a PI_LOAD field.
+pub(crate) struct LoadEntry {
+    /// in the board's spelling (as written when the board has no such net)
+    pub net: String,
+    pub on_board: bool,
+    /// a current (A) or a power (W)
+    pub value: f64,
+    pub unit: char,
+    /// the parts at whose pads the current enters (`@L32/L33`); empty: the part itself
+    pub at: Vec<String>,
+}
+
+/// The loads of a part's PI_LOAD field, and a line per entry that is not used or cannot be right.
+pub(crate) fn read_loads(board: &Board, fp: &Footprint) -> (Vec<LoadEntry>, Vec<String>) {
+    use crate::field_syntax as fs;
+    let (mut out, mut bad) = (Vec::new(), Vec::new());
+    let r = &fp.reference;
+    for item in fs::items(fp.prop("PI_LOAD").unwrap_or("")) {
+        let Some((name, q)) = fs::split_once_unquoted(item, '=') else {
+            bad.push(format!("{r}: PI_LOAD '{item}' without value (form NET=2A) – this load is not used"));
+            continue;
+        };
+        let name = fs::unquote(name);
+        // "NET=60mA@L32/L33": the current enters at these parts' pads (split evenly)
+        let (q, at) = q.split_once('@').unwrap_or((q, ""));
+        let at: Vec<String> = at.split(['/', '+']).map(|r| r.trim().to_string()).filter(|r| !r.is_empty()).collect();
+        for a in at.iter().filter(|a| !board.footprints.iter().any(|f| f.reference == **a)) {
+            bad.push(format!("{r}: PI_LOAD load point {a} not on the board"));
+        }
+        let (value, unit) = match parse_quantity(q) {
+            Some((x, u)) if x < 0.0 => {
+                bad.push(format!(
+                    "{r}: PI_LOAD value '{}' out of range (0 {u} or above) – this load is not used",
+                    q.trim()
+                ));
+                continue;
+            }
+            Some((x, u @ ('A' | 'W'))) => (x, u),
+            _ => {
+                bad.push(format!("{r}: PI_LOAD value '{}' not readable – this load is not used", q.trim()));
+                continue;
+            }
+        };
+        let refs: Vec<&str> = at.iter().map(String::as_str).collect();
+        let (net, on_board) = match field_net(board, &name, r, &refs) {
+            Ok(n) => (n, true),
+            Err(e) => {
+                let ambiguous = !nets_named(board, &name).is_empty();
+                let what = if ambiguous { "this load is not used" } else { "no IR drop for this load" };
+                bad.push(format!("{r}: PI_LOAD '{item}': {e} – {what}"));
+                if ambiguous {
+                    continue;
+                }
+                (name, false)
+            }
+        };
+        out.push(LoadEntry { net, on_board, value, unit, at });
+    }
+    (out, bad)
+}
+
+/// The nets for which a part's PI_LOAD field has an entry, also one of 0 A.
+pub fn load_nets(board: &Board, fp: &Footprint) -> std::collections::HashSet<String> {
+    read_loads(board, fp).0.into_iter().map(|l| l.net).collect()
+}
+
 /// Rail setups from the fields of the fitted parts:
 ///   PI_SOURCE = "+3V3" or "+3V3=3.3V" (several separated by ',' or ';')
 ///   PI_LOAD   = "+1V0=2.5A, +1V8=300mA" or "+1V0=2W" (power -> current via rail voltage)
 /// Net names with spaces in double quotes (`"/Sensors/IMU VDD"=1mA`, see `field_syntax`).
 pub fn rails_from_fields(board: &Board) -> (Vec<RailSetup>, Vec<String>) {
-    let mut rails: Vec<RailSetup> = Vec::new();
+    let (mut rails, sources) = sources_from_fields(board);
     let mut warnings: Vec<String> = crate::tree::skipped_fields(board, &["PI_SOURCE", "PI_LOAD"]).into_iter().collect();
-    let rail_idx = |rails: &mut Vec<RailSetup>, net: &str| -> usize {
-        if let Some(i) = rails.iter().position(|r| r.net == net) {
-            return i;
+    warnings.extend(sources);
+    for fp in board.footprints.iter().filter(|f| !f.dnp && f.prop("PI_LOAD").is_some()) {
+        let (loads, bad) = read_loads(board, fp);
+        warnings.extend(bad);
+        for l in loads.into_iter().filter(|l| l.on_board) {
+            let i = rail_idx(&mut rails, &l.net);
+            let current = match l.unit {
+                'A' => l.value,
+                _ if rails[i].voltage != 0.0 => l.value / rails[i].voltage.abs(),
+                _ => {
+                    warnings.push(format!(
+                        "{}: power for {} without known voltage – this load is not used",
+                        fp.reference, l.net
+                    ));
+                    continue;
+                }
+            };
+            let at = if l.at.is_empty() { vec![fp.reference.clone()] } else { l.at };
+            for r in &at {
+                rails[i].loads.push(LoadSpec {
+                    refdes: r.clone(),
+                    current: current / at.len() as f64,
+                    pads: vec![],
+                    origin: "field".into(),
+                });
+            }
         }
-        rails.push(RailSetup {
-            net: net.to_string(),
-            voltage: voltage_from_name(net).unwrap_or(0.0),
-            ..Default::default()
-        });
-        rails.len() - 1
-    };
-    // sources first (they may define the voltage)
+    }
+    (rails, warnings)
+}
+
+fn rail_idx(rails: &mut Vec<RailSetup>, net: &str) -> usize {
+    if let Some(i) = rails.iter().position(|r| r.net == net) {
+        return i;
+    }
+    let voltage = voltage_from_name(net).unwrap_or(0.0);
+    rails.push(RailSetup { net: net.to_string(), voltage, ..Default::default() });
+    rails.len() - 1
+}
+
+/// The rails named in the PI_SOURCE fields of the fitted parts, with a line per entry that is not used.
+pub fn sources_from_fields(board: &Board) -> (Vec<RailSetup>, Vec<String>) {
+    let mut rails: Vec<RailSetup> = Vec::new();
+    let mut warnings = Vec::new();
     for fp in board.footprints.iter().filter(|f| !f.dnp) {
         let Some(v) = fp.prop("PI_SOURCE") else { continue };
         for item in crate::field_syntax::items(v) {
@@ -431,12 +600,13 @@ pub fn rails_from_fields(board: &Board) -> (Vec<RailSetup>, Vec<String>) {
                 Some((n, q)) => (crate::field_syntax::unquote(n), Some(q)),
                 None => (crate::field_syntax::unquote(item), None),
             };
-            let name = name.as_str();
-            let Some(net) = find_net(board, name) else {
-                warnings.push(format!("{}: PI_SOURCE names unknown net '{}'", fp.reference, name));
-                continue;
+            let net_name = match field_net(board, &name, &fp.reference, &[]) {
+                Ok(n) => n,
+                Err(e) => {
+                    warnings.push(format!("{}: PI_SOURCE '{item}': {e} – this source is not used", fp.reference));
+                    continue;
+                }
             };
-            let net_name = board.net_name(net).to_string();
             let i = rail_idx(&mut rails, &net_name);
             match val.map(|q| (q, parse_quantity(q))) {
                 Some((_, Some((volts, 'V')))) if volts != 0.0 => rails[i].voltage = volts,
@@ -450,70 +620,6 @@ pub fn rails_from_fields(board: &Board) -> (Vec<RailSetup>, Vec<String>) {
                 }
             }
             rails[i].sources.push(SourceSpec { refdes: fp.reference.clone(), pads: vec![], ..Default::default() });
-        }
-    }
-    for fp in board.footprints.iter().filter(|f| !f.dnp) {
-        let Some(v) = fp.prop("PI_LOAD") else { continue };
-        for item in crate::field_syntax::items(v) {
-            let Some((name, q)) = crate::field_syntax::split_once_unquoted(item, '=') else {
-                warnings.push(format!(
-                    "{}: PI_LOAD '{}' without value (form NET=2A) – this load is not used",
-                    fp.reference, item
-                ));
-                continue;
-            };
-            let name = crate::field_syntax::unquote(name);
-            let Some(net) = find_net(board, &name) else {
-                warnings.push(format!("{}: PI_LOAD names unknown net '{}'", fp.reference, name));
-                continue;
-            };
-            let net_name = board.net_name(net).to_string();
-            let i = rail_idx(&mut rails, &net_name);
-            // "NET=60mA@L32/L33": the current enters at these parts' pads (split evenly)
-            let (q, at): (&str, Vec<String>) = match q.split_once('@') {
-                Some((q, a)) => {
-                    (q, a.split(['/', '+']).map(|r| r.trim().to_string()).filter(|r| !r.is_empty()).collect())
-                }
-                None => (q, vec![fp.reference.clone()]),
-            };
-            let current = match parse_quantity(q) {
-                Some((x, u)) if x < 0.0 => {
-                    warnings.push(format!(
-                        "{}: PI_LOAD value '{}' out of range (0 {u} or above) – this load is not used",
-                        fp.reference,
-                        q.trim()
-                    ));
-                    continue;
-                }
-                Some((a, 'A')) => a,
-                Some((w, 'W')) => {
-                    if rails[i].voltage != 0.0 {
-                        w / rails[i].voltage.abs()
-                    } else {
-                        warnings.push(format!(
-                            "{}: power for {} without known voltage – this load is not used",
-                            fp.reference, net_name
-                        ));
-                        continue;
-                    }
-                }
-                _ => {
-                    warnings.push(format!(
-                        "{}: PI_LOAD value '{}' not readable – this load is not used",
-                        fp.reference,
-                        q.trim()
-                    ));
-                    continue;
-                }
-            };
-            for r in &at {
-                rails[i].loads.push(LoadSpec {
-                    refdes: r.clone(),
-                    current: current / at.len() as f64,
-                    pads: vec![],
-                    origin: "field".into(),
-                });
-            }
         }
     }
     (rails, warnings)
@@ -1041,7 +1147,7 @@ pub fn solve_rail_scaled(
 ) -> Result<PiResult, String> {
     let su = board.stackup();
     let ncu = su.n();
-    let net = find_net(board, &setup.net).ok_or_else(|| format!("net '{}' not found", setup.net))?;
+    let net = resolve_net(board, &setup.net, &[])?;
     if setup.voltage == 0.0 && !setup.ground {
         return Err(format!("{}: no nominal voltage given", setup.net));
     }

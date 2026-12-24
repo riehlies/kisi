@@ -423,7 +423,7 @@ pub fn gaps(p: &Project, profiles: &Profiles) -> Value {
     let supplies = &supplies;
     let regs: HashSet<String> =
         tree.as_ref().map(|t| t.0.elements.iter().map(|e| e.refdes.clone()).collect()).unwrap_or_default();
-    let short = |s: &str| s.rsplit('/').next().unwrap_or(s).to_string();
+    let short = |s: &str| crate::pi::short_net(b, s);
     let board_name =
         |n: &str| crate::pi::find_net(b, n).map(|i| b.net_name(i).to_string()).unwrap_or_else(|| n.to_string());
     let sourced: HashSet<String> = rails
@@ -498,7 +498,7 @@ pub fn gaps(p: &Project, profiles: &Profiles) -> Value {
         .iter()
         .flat_map(|t| &t.supply)
         .filter(|r| r.chosen_by.is_none())
-        .map(|r| json!({"rail": r.rail, "active": r.active, "alternatives": r.alternatives.iter().map(|o| json!({"id": o.id, "text": crate::supply::option_text(o), "voltage": o.voltage})).collect::<Vec<_>>()}))
+        .map(|r| json!({"rail": r.rail, "active": r.active, "alternatives": r.alternatives.iter().map(|o| json!({"id": o.id, "text": crate::supply::option_text(o, Some(b)), "voltage": o.voltage})).collect::<Vec<_>>()}))
         .collect();
     if !open.is_empty() {
         let rail = short(open[0]["rail"].as_str().unwrap_or(""));

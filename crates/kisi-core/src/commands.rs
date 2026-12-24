@@ -438,7 +438,7 @@ pub fn field_plan(p: &Project, o: &Opts) -> Vec<(String, String, f64)> {
         xt_plan(p, &nets, false)
     } else if o.cmd == "net" {
         // only the geometries along this net (and its partner)
-        let Some(net) = o.pos.get(1).and_then(|n| p.net_id(n)) else { return vec![] };
+        let Some(net) = o.pos.get(1).and_then(|n| p.net_id(n).ok()) else { return vec![] };
         let partner = p.an.nets.iter().find(|s| s.net == net).and_then(|s| s.partner);
         let nets: HashSet<u32> = std::iter::once(net).chain(partner).collect();
         let mut w: HashMap<u32, f64> = HashMap::new();
@@ -724,7 +724,9 @@ pub fn run_with(
             // the stackup used and the band of the lanes' classes at the head of every file
             let classes: Vec<String> = v["lanes"]
                 .as_array()
-                .map(|a| a.iter().filter_map(|l| pr.net_id(l["lane"].as_str()?)).map(|n| pr.class_name(n)).collect())
+                .map(|a| {
+                    a.iter().filter_map(|l| pr.net_id(l["lane"].as_str()?).ok()).map(|n| pr.class_name(n)).collect()
+                })
                 .unwrap_or_default();
             let (short, full) = header(pr, o, Some(&classes));
             crate::channel_export::stamp(&mut files, &short, &full);
@@ -946,7 +948,10 @@ pub fn config_template(p: &Project) -> Value {
         v["supply"] = json!({});
         v["_supply_choices"] = json!(alts
             .iter()
-            .map(|r| (r.rail.clone(), json!(r.alternatives.iter().map(crate::supply::option_text).collect::<Vec<_>>())))
+            .map(|r| (
+                r.rail.clone(),
+                json!(r.alternatives.iter().map(|o| crate::supply::option_text(o, Some(&p.board))).collect::<Vec<_>>())
+            ))
             .collect::<serde_json::Map<_, _>>());
         v["_supply_note"] = json!("These rails have alternative sources: choose one per rail, \"supply\": {\"VSYS\": \"D1\"} (\"D1+D2\": both).");
     }

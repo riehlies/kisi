@@ -216,8 +216,8 @@ fn choice_texts() {
     assert_eq!(parse_pick("VSYS=D1").unwrap(), ("VSYS".into(), "D1".into()));
     assert_eq!(parse_pick("\"/P/V=1\"=D1+D2").unwrap(), ("/P/V=1".into(), "D1+D2".into()));
     assert!(["VSYS", "=D1", "VSYS=", ""].iter().all(|t| parse_pick(t).is_err()));
-    assert_eq!(pick_text("/Power/VSYS", "D1"), "VSYS=D1");
-    assert_eq!(pick_text("/P/USB 5V", "D1"), "'USB 5V=D1'");
+    assert_eq!(pick_text("VSYS", "D1"), "VSYS=D1");
+    assert_eq!(pick_text("USB 5V", "D1"), "'USB 5V=D1'");
 }
 
 /// Unlike sources together: Σ (Vi − V)/Ri = I over the ones above the rail.

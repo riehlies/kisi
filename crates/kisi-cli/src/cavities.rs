@@ -50,7 +50,7 @@ pub fn run(args: &[String]) {
         let diff = row["diff"].as_bool().unwrap_or(false);
         for nn in row["nets"].as_array().cloned().unwrap_or_default() {
             let Some(name) = nn.as_str() else { continue };
-            let Some(net) = p.net_id(name) else { continue };
+            let Ok(net) = p.net_id(name) else { continue };
             let ch =
                 match kisi_core::rf::channel_dir(board, &p.an, net, &p.params.field, p.target(net), &rp, false, None) {
                     Ok(c) => c,

@@ -18,7 +18,7 @@
 
 use crate::board::Board;
 use crate::pdn_ic::{is_bead, read_pi_series, SeriesField};
-use crate::pi::{find_net, LoadSpec, PassSpec, RailSetup, SourceSpec};
+use crate::pi::{LoadSpec, PassSpec, RailSetup, SourceSpec};
 use crate::quantity::{amps, efficiency, in_range, parse_resistance, problem, si, Range};
 use crate::supply::{Elem, RailSupply, SupplyPick};
 use serde::{Deserialize, Serialize};
@@ -383,12 +383,25 @@ pub fn elem_id(e: &ElemSpec) -> String {
     }
 }
 
-/// Map a net name of the spec to the board's spelling (if a board is given).
-fn canon(board: Option<&Board>, net: &str) -> String {
-    match board.and_then(|b| find_net(b, net).map(|n| b.net_name(n).to_string())) {
-        Some(n) => n,
-        None => net.to_string(),
+/// A net name of the spec in the board's spelling (if a board is given), read with the parts it stands with
+/// (`pi::resolve_net`); a name the board does not have stays and is noted in `missing`. An error: it fits several.
+fn canon(board: Option<&Board>, net: &str, parts: &[&str], missing: &mut Vec<String>) -> Result<String, String> {
+    let Some(b) = board else { return Ok(net.to_string()) };
+    match crate::pi::resolve_net(b, net, parts) {
+        Ok(n) => Ok(b.net_name(n).to_string()),
+        Err(_) if crate::pi::nets_named(b, net).is_empty() => {
+            if !missing.iter().any(|m| m == net) {
+                missing.push(net.to_string());
+            }
+            Ok(net.to_string())
+        }
+        Err(e) => Err(e),
     }
+}
+
+/// The parts that a comma-separated list of load points names.
+fn parts_of(at: &Option<String>) -> Vec<&str> {
+    at.as_deref().unwrap_or("").split(',').map(str::trim).filter(|s| !s.is_empty()).collect()
 }
 
 /// The limits of every element and of the parts that carry its current (a pass element itself, the `in=` /
@@ -599,17 +612,38 @@ pub fn solve_tree_with(spec: &TreeSpec, board: Option<&Board>, picks: &[SupplyPi
     let spec = &check_numbers(spec, &mut warnings);
     // canonical net names
     let mut missing = Vec::new();
-    let mut cn = |n: &str| -> String {
-        let c = canon(board, n);
-        if board.is_some() && board.and_then(|b| find_net(b, n)).is_none() && !missing.contains(&n.to_string()) {
-            missing.push(n.to_string());
-        }
-        c
-    };
-    let rails_v: Vec<(String, f64)> = spec.rails.iter().map(|r| (cn(&r.net), r.voltage)).collect();
-    let mut elems: Vec<(ElemSpec, Option<String>, String)> =
-        spec.elements.iter().map(|e| (e.clone(), e.from.as_deref().map(&mut cn), cn(&e.to))).collect();
-    let mut loads: Vec<(LoadDef, String)> = spec.loads.iter().map(|l| (l.clone(), cn(&l.net))).collect();
+    let mut elems: Vec<Elem> = Vec::with_capacity(spec.elements.len());
+    for e in &spec.elements {
+        let mut cn = |n: &str, at: &Option<String>| {
+            let parts: Vec<&str> = at.iter().map(String::as_str).chain([e.refdes.as_str()]).collect();
+            canon(board, n, &parts, &mut missing).map_err(|x| format!("{}: {x}", elem_id(e)))
+        };
+        let from = e.from.as_deref().map(|n| cn(n, &e.in_ref)).transpose()?;
+        elems.push((e.clone(), from, cn(&e.to, &e.out_ref)?));
+    }
+    let mut loads: Vec<(LoadDef, String)> = Vec::with_capacity(spec.loads.len());
+    for l in &spec.loads {
+        let parts: Vec<&str> = parts_of(&l.at).into_iter().chain([l.refdes.as_str()]).collect();
+        let net = canon(board, &l.net, &parts, &mut missing).map_err(|x| format!("load {}: {x}", l.refdes))?;
+        loads.push((l.clone(), net));
+    }
+    let mut rails_v: Vec<(String, f64)> = Vec::with_capacity(spec.rails.len());
+    for r in &spec.rails {
+        let net = canon(board, &r.net, &[], &mut missing).or_else(|x| {
+            // the one of them that the elements and loads use
+            let b = board.ok_or(x.clone())?;
+            let used = |n: &&u32| {
+                let n = b.net_name(**n);
+                elems.iter().any(|e| e.2 == n || e.1.as_deref() == Some(n)) || loads.iter().any(|l| l.1 == n)
+            };
+            let c = crate::pi::nets_named(b, &r.net);
+            match c.iter().filter(used).collect::<Vec<_>>()[..] {
+                [n] => Ok(b.net_name(*n).to_string()),
+                _ => Err(format!("rail {x}")),
+            }
+        })?;
+        rails_v.push((net, r.voltage));
+    }
     for m in &missing {
         warnings.push(format!("net '{m}' not on the board"));
     }
@@ -671,9 +705,14 @@ pub fn solve_tree_with(spec: &TreeSpec, board: Option<&Board>, picks: &[SupplyPi
         }
     }
     // which elements feed each rail and share its current; alternative sources: one feeds, the others are off
-    let picks: Vec<SupplyPick> =
-        picks.iter().map(|p| SupplyPick { rail: canon(board, &p.rail), ..p.clone() }).collect();
-    let mut feeds = crate::supply::resolve(&elems, &given, &picks, &mut warnings);
+    let mut own: Vec<SupplyPick> = Vec::new();
+    for p in picks {
+        match crate::supply::pick_rail(board, &elems, &p.rail, &p.source) {
+            Ok(rail) => own.push(SupplyPick { rail, ..p.clone() }),
+            Err(e) => warnings.push(format!("supply {}={} ({}): {e} – the choice is not used", p.rail, p.source, p.by)),
+        }
+    }
+    let mut feeds = crate::supply::resolve(&elems, &given, &own, board, &mut warnings);
     let mixed = std::mem::take(&mut feeds.mixed);
     let mut share = std::mem::take(&mut feeds.share);
     // voltages: a regulator sets its output; a pass element's output rail takes its input's voltage minus I·R
@@ -1149,9 +1188,9 @@ pub fn solve_tree_with(spec: &TreeSpec, board: Option<&Board>, picks: &[SupplyPi
         };
         for (l, net) in loads.iter().filter(|(_, net)| net == n) {
             let _ = net;
-            let at: Vec<String> = match &l.at {
-                Some(a) => a.split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect(),
-                None => vec![l.refdes.clone()],
+            let at = match parts_of(&l.at)[..] {
+                [] => vec![l.refdes.as_str()],
+                ref a => a.to_vec(),
             };
             for r in &at {
                 add(&mut ls, r, l.current / at.len() as f64, if l.basis.is_empty() { "estimate" } else { &l.basis });
@@ -1191,9 +1230,9 @@ pub fn solve_tree_with(spec: &TreeSpec, board: Option<&Board>, picks: &[SupplyPi
             refdes: l.refdes.clone(),
             net: net.clone(),
             current: l.current,
-            at: match &l.at {
-                Some(a) => a.split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect(),
-                None => vec![l.refdes.clone()],
+            at: match parts_of(&l.at)[..] {
+                [] => vec![l.refdes.clone()],
+                ref a => a.iter().map(|r| r.to_string()).collect(),
             },
         })
         .collect();
@@ -1658,44 +1697,68 @@ pub fn tree_from_fields(board: &Board) -> Option<(TreeSpec, Vec<String>)> {
     };
     let mut spec = TreeSpec { name: name.into(), ..Default::default() };
     let mut warnings: Vec<String> = skipped_fields(board, &["PI_REG", "PI_LOAD"]).into_iter().collect();
-    // one net has one name: "VCORE" and "/P/VCORE" are the board's spelling
-    let canon = |n: &str| canon(Some(board), n);
-    // voltages given with '@': (net, V, element, as its output)
+    // voltages given with '@': (net, V, element, as its output); nets are in the board's spelling, so that "VCORE"
+    // and "/P/VCORE" are one
     let mut given: Vec<(String, f64, String, bool)> = Vec::new();
+    let part = |r: &str| board.footprints.iter().any(|f| f.reference == r);
     for fp in board.footprints.iter().filter(|f| !f.dnp) {
         let Some(v) = fp.prop("PI_REG") else { continue };
         let entries: Vec<&str> = crate::field_syntax::split_unquoted(v, &[';']);
         for (k, entry) in entries.iter().enumerate() {
-            match read_reg_entry(&fp.reference, &fp.part_label(), entry) {
-                Ok((mut el, vs, bad)) => {
-                    let line = |e: String| format!("{}: PI_REG '{entry}': {e}", fp.reference);
-                    warnings.extend(bad.into_iter().map(line));
-                    if let Some((_, note)) = field_source(fp, "PI_REG") {
-                        el.note = note.to_string();
-                    }
-                    if el.id.is_empty() && entries.len() > 1 {
-                        el.id = format!("{}.{}", fp.reference, k + 1);
-                    }
-                    if el.dropout.is_some() && el.kind != "ldo" {
-                        warnings
-                            .push(format!("{}: PI_REG dropout= applies to an ldo, not to a {}", el.refdes, el.kind));
-                    }
-                    if (el.fsw.is_some() || el.isw.is_some()) && !matches!(el.kind.as_str(), "buck" | "boost") {
-                        warnings.push(format!(
-                            "{}: PI_REG fsw= and isw= apply to a buck or a boost, not to a {} – not checked",
-                            el.refdes, el.kind
-                        ));
-                    }
-                    let out = el.v_out.is_some() as usize;
-                    for (k, (n, x)) in vs.into_iter().enumerate() {
-                        given.push((canon(&n), x, elem_id(&el), k < out));
-                    }
-                    el.to = canon(&el.to);
-                    el.from = el.from.as_deref().map(canon);
-                    spec.elements.push(el);
+            let line = |e: String| format!("{}: PI_REG '{entry}': {e}", fp.reference);
+            let (mut el, vs, bad) = match read_reg_entry(&fp.reference, &fp.part_label(), entry) {
+                Ok(x) => x,
+                Err(e) => {
+                    warnings.push(line(format!("{e} – the entry is not used")));
+                    continue;
                 }
-                Err(e) => warnings.push(format!("{}: PI_REG '{entry}': {e} – the entry is not used", fp.reference)),
+            };
+            warnings.extend(bad.into_iter().map(line));
+            // the pads that carry the current name the rail: out= and in= before the part itself
+            let mut net = |n: &str, at: &Option<String>| -> Option<String> {
+                let at: Vec<&str> = at.iter().map(String::as_str).collect();
+                match crate::pi::field_net(board, n, &fp.reference, &at) {
+                    Ok(x) => Some(x),
+                    Err(e) if crate::pi::nets_named(board, n).is_empty() => {
+                        warnings.push(line(format!("{e} – no IR drop for this rail")));
+                        Some(n.to_string())
+                    }
+                    Err(e) => {
+                        warnings.push(line(format!("{e} – the entry is not used")));
+                        None
+                    }
+                }
+            };
+            let to = net(&el.to, &el.out_ref);
+            let from = el.from.as_deref().map(|n| net(n, &el.in_ref));
+            let (Some(to), true) = (to, from != Some(None)) else { continue };
+            (el.to, el.from) = (to, from.flatten());
+            for (r, key) in [(&el.in_ref, "in="), (&el.out_ref, "out=")] {
+                if let Some(r) = r.as_ref().filter(|r| !part(r)) {
+                    warnings.push(line(format!("{key}{r}: no part {r} on the board – no IR drop through it")));
+                }
             }
+            if let Some((_, note)) = field_source(fp, "PI_REG") {
+                el.note = note.to_string();
+            }
+            if el.id.is_empty() && entries.len() > 1 {
+                el.id = format!("{}.{}", fp.reference, k + 1);
+            }
+            if el.dropout.is_some() && el.kind != "ldo" {
+                warnings.push(format!("{}: PI_REG dropout= applies to an ldo, not to a {}", el.refdes, el.kind));
+            }
+            if (el.fsw.is_some() || el.isw.is_some()) && !matches!(el.kind.as_str(), "buck" | "boost") {
+                warnings.push(format!(
+                    "{}: PI_REG fsw= and isw= apply to a buck or a boost, not to a {} – not checked",
+                    el.refdes, el.kind
+                ));
+            }
+            let out = el.v_out.is_some() as usize;
+            for (k, (_, x)) in vs.into_iter().enumerate() {
+                let n = if k < out { Some(&el.to) } else { el.from.as_ref() };
+                given.extend(n.map(|n| (n.clone(), x, elem_id(&el), k < out)));
+            }
+            spec.elements.push(el);
         }
     }
     // the voltage of a rail: from an entry that feeds it, else from one that draws from it, else its name; an
@@ -1734,71 +1797,31 @@ pub fn tree_from_fields(board: &Board) -> Option<(TreeSpec, Vec<String>)> {
         }
     }
     for fp in board.footprints.iter().filter(|f| !f.dnp) {
-        let Some(v) = fp.prop("PI_LOAD") else { continue };
-        for item in crate::field_syntax::items(v) {
-            let Some((name, q)) = crate::field_syntax::split_once_unquoted(item, '=') else {
-                warnings.push(format!(
-                    "{}: PI_LOAD '{item}' without value (form NET=2A) – this load is not used",
-                    fp.reference
-                ));
-                continue;
-            };
-            let name = canon(&crate::field_syntax::unquote(name));
-            let name = name.as_str();
-            // load point on other parts: "NET=60mA@L32/L33" (current split over them)
-            let (q, at) = match q.split_once('@') {
-                Some((q, a)) => {
-                    let refs: Vec<&str> = a.split(['/', '+']).map(str::trim).filter(|s| !s.is_empty()).collect();
-                    for r in &refs {
-                        if !board.footprints.iter().any(|f| f.reference == *r) {
-                            warnings.push(format!("{}: PI_LOAD load point {} not on the board", fp.reference, r));
-                        }
-                    }
-                    (q, Some(refs.join(",")))
-                }
-                None => (q, None),
-            };
-            let vr = named(&volts, name);
-            let (current, power) = match crate::pi::parse_quantity(q) {
-                Some((x, u)) if x < 0.0 => {
-                    warnings.push(format!(
-                        "{}: PI_LOAD value '{}' out of range (0 {u} or above) – this load is not used",
-                        fp.reference,
-                        q.trim()
-                    ));
-                    continue;
-                }
-                Some((a, 'A')) => (a, None),
-                Some((w, 'W')) => match vr {
-                    Some(x) if x.abs() > 0.0 => (w / x.abs(), Some(w)),
-                    _ => {
-                        warnings.push(format!(
-                            "{}: power for {} without known voltage – this load is not used",
-                            fp.reference, name
-                        ));
-                        continue;
-                    }
-                },
+        let (loads, bad) = crate::pi::read_loads(board, fp);
+        warnings.extend(bad);
+        // basis: the kisi.json source kind (datasheet, estimate, …) or "field" for a KiCad field
+        let (basis, note) = field_source(fp, "PI_LOAD").unwrap_or(("field", ""));
+        for l in loads {
+            let (current, power) = match (l.unit, named(&volts, &l.net)) {
+                ('A', _) => (l.value, None),
+                (_, Some(x)) if x.abs() > 0.0 => (l.value / x.abs(), Some(l.value)),
                 _ => {
                     warnings.push(format!(
-                        "{}: PI_LOAD value '{}' not readable – this load is not used",
-                        fp.reference,
-                        q.trim()
+                        "{}: power for {} without known voltage – this load is not used",
+                        fp.reference, l.net
                     ));
                     continue;
                 }
             };
-            // basis: the kisi.json source kind (datasheet, estimate, …) or "field" for a KiCad field
-            let (basis, note) = field_source(fp, "PI_LOAD").unwrap_or(("field", ""));
             spec.loads.push(LoadDef {
                 refdes: fp.reference.clone(),
-                net: name.to_string(),
+                net: l.net,
                 current,
                 power,
                 part: fp.part_label(),
                 basis: basis.into(),
                 note: note.into(),
-                at,
+                at: (!l.at.is_empty()).then(|| l.at.join(",")),
             });
         }
     }
@@ -1821,12 +1844,44 @@ pub fn tree_from_fields(board: &Board) -> Option<(TreeSpec, Vec<String>)> {
         if v.is_none() {
             warnings.push(format!("rail {n}: voltage unknown (put it in the name or write {n}@1.0V)"));
         }
-        if crate::pi::find_net(board, &n).is_none() {
-            warnings.push(format!("rail {n}: net not on the board"));
-        }
         spec.rails.push(RailV { net: n, voltage: v.unwrap_or(0.0) });
     }
     Some((spec, warnings))
+}
+
+/// Entries on a rail on which their part has no pad: they count in the power budget, the IR drop cannot place them.
+pub fn pad_notes(board: &Board, spec: &TreeSpec) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    // (a net or a part that the board does not have is named by the fields' reading)
+    let missing = |r: &str, net: &str| {
+        board.footprints.iter().any(|f| f.reference == r)
+            && board.nets.iter().position(|n| n == net).is_some_and(|n| !crate::pi::on_net(board, r, n as u32))
+    };
+    for e in &spec.elements {
+        let ends = [(Some(&e.to), &e.out_ref, "out=", "output"), (e.from.as_ref(), &e.in_ref, "in=", "input")];
+        for (net, at, key, what) in ends {
+            let (Some(net), r) = (net, at.as_ref().unwrap_or(&e.refdes)) else { continue };
+            if missing(r, net) {
+                out.push(format!(
+                    "{}: PI_REG: {r} has no pad on {net} – no IR drop from there; {key}<part> names the part that carries the {what} current (e.g. the inductor)",
+                    e.refdes
+                ));
+            }
+        }
+    }
+    for l in &spec.loads {
+        let at = parts_of(&l.at);
+        for r in if at.is_empty() { vec![l.refdes.as_str()] } else { at } {
+            if missing(r, &l.net) {
+                out.push(format!(
+                    "{}: PI_LOAD: {r} has no pad on {} – its current counts in the power budget, not in the IR drop; check the rail, or name the part at whose pads it enters (NET=1A@L1)",
+                    l.refdes, l.net
+                ));
+            }
+        }
+    }
+    out.dedup();
+    out
 }
 
 /// A number for a field value: up to six significant digits, no trailing zeros ("91", "0.08").
@@ -1983,7 +2038,7 @@ mod field_tests {
     #[test]
     fn spec_to_fields_round_trip() {
         let pcb = r#"(kicad_pcb (version 20240108) (generator "pcbnew") (layers (0 "F.Cu" signal) (31 "B.Cu" signal))
-  (net 0 "") (net 1 "+12V") (net 2 "VSYS") (net 3 "+3V3") (net 4 "/Power/IMU VDD") (net 5 "VBAT") (net 6 "+1V8")
+  (net 0 "") (net 1 "+12V") (net 2 "VSYS") (net 3 "+3V3") (net 4 "/Power/IMU VDD") (net 5 "VBAT") (net 6 "+1V8") (net 7 "VC") (net 8 "VD") (net 9 "VE")
   (footprint "J" (layer "F.Cu") (at 0 0) (property "Reference" "J1") (property "Value" "x") (pad "1" smd rect (at 0 0) (size 1 1) (layers "F.Cu") (net 1 "+12V")))
   (footprint "U" (layer "F.Cu") (at 1 0) (property "Reference" "U1") (property "Value" "x") (pad "1" smd rect (at 0 0) (size 1 1) (layers "F.Cu") (net 2 "VSYS")))
   (footprint "U" (layer "F.Cu") (at 2 0) (property "Reference" "U2") (property "Value" "x") (pad "1" smd rect (at 0 0) (size 1 1) (layers "F.Cu") (net 3 "+3V3")))

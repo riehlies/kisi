@@ -250,13 +250,56 @@ pub struct BoardConfig {
     #[serde(skip_serializing_if = "GapsEntry::is_empty")]
     pub gaps: GapsEntry,
     pub notes: Vec<String>,
+    /// keys of the file that kisi does not know (`parse`); the check names them
+    #[serde(skip)]
+    pub unknown: Vec<String>,
+}
+
+/// The keys of the file; others that start with `_` or `$` are information.
+const KEYS: &[&str] = &[
+    "kisi_config",
+    "board",
+    "stackup",
+    "tolerances",
+    "net_classes",
+    "connector_ends",
+    "fields",
+    "variant",
+    "variants",
+    "supply",
+    "gaps",
+    "notes",
+];
+
+/// The key a mistyped one was probably meant to be: at most two letters added, left out or changed.
+fn near_key(k: &str) -> Option<&'static str> {
+    let dist = |a: &str, b: &str| {
+        let b: Vec<char> = b.chars().collect();
+        let mut row: Vec<usize> = (0..=b.len()).collect();
+        for (i, x) in a.chars().enumerate() {
+            let mut prev = row[0];
+            row[0] = i + 1;
+            for j in 0..b.len() {
+                let up = row[j + 1];
+                row[j + 1] = (prev + (x != b[j]) as usize).min(up + 1).min(row[j] + 1);
+                prev = up;
+            }
+        }
+        row[b.len()]
+    };
+    let k = k.to_lowercase();
+    KEYS.iter().copied().map(|c| (dist(&k, c), c)).filter(|x| x.0 <= 2).min().map(|x| x.1)
 }
 
 /// Fields kisi evaluates (others are laid over too, but have no effect).
 pub const KNOWN_FIELDS: &[&str] = &["PI_LOAD", "PI_SOURCE", "PI_REG", "PI_CAP", "PI_TARGET", "PI_SERIES", "PI_THERMAL"];
 
 pub fn parse(text: &str) -> Result<BoardConfig, String> {
-    serde_json::from_str(text).map_err(|e| format!("kisi.json: {e}"))
+    let mut c: BoardConfig = serde_json::from_str(text).map_err(|e| format!("kisi.json: {e}"))?;
+    if let Ok(m) = serde_json::from_str::<BTreeMap<String, serde::de::IgnoredAny>>(text) {
+        c.unknown = m.into_keys().filter(|k| !KEYS.contains(&k.as_str()) && !k.starts_with(['_', '$'])).collect();
+    }
+    Ok(c)
 }
 
 /// What the configuration changes for the analyses.
@@ -541,6 +584,10 @@ pub fn check(
             r.errors.push(format!("this kisi.json was written for '{want}', but the loaded board is '{have}' – wrong file or wrong board? (the errors below follow from that)"));
         }
     }
+    for k in &cfg.unknown {
+        let hint = near_key(k).map(|n| format!(" – meant \"{n}\"?")).unwrap_or_default();
+        r.warnings.push(format!("\"{k}\": kisi does not know this key and ignores it{hint}"));
+    }
     let su = board.stackup();
     for d in &cfg.stackup.dielectrics {
         r.entries += 1;
@@ -766,19 +813,6 @@ pub fn check(
             if let Err(e) = crate::thermal::parse_pi_thermal(&f.value) {
                 r.errors.push(format!("{what}: {e}"));
             }
-        } else if f.name.eq_ignore_ascii_case("PI_TARGET") {
-            // any rail name: parse with an impossible net so that only the syntax is checked
-            use crate::field_syntax as fs;
-            for part in fs::items(&f.value) {
-                let net = fs::tokens(part)
-                    .first()
-                    .and_then(|t| fs::rsplit_once_unquoted(t, '='))
-                    .map(|x| fs::unquote(x.0))
-                    .unwrap_or_default();
-                if let Err(e) = crate::pdn_ic::parse_pi_target(part, &net) {
-                    r.errors.push(format!("{what}: {e}"));
-                }
-            }
         }
         src(what, &f.source, &mut r);
     }
@@ -822,8 +856,13 @@ pub fn check(
         cfg.apply(&mut b);
         let refs: Vec<&str> = cfg.fields.iter().map(|f| f.refdes.as_str()).collect();
         let mine = |w: &String| refs.iter().any(|r| w.starts_with(&format!("{r}:")));
-        let (_, w1) = crate::pi::rails_from_fields(&b);
-        let w2 = crate::tree::tree_from_fields(&b).map(|t| t.1).unwrap_or_default();
+        // the loads belong to the power tree where there is one (it knows the voltages given with @<V>V)
+        let tree = crate::tree::tree_from_fields(&b);
+        let w1 = if tree.is_some() { crate::pi::sources_from_fields(&b).1 } else { crate::pi::rails_from_fields(&b).1 };
+        let mut w2 = tree.as_ref().map(|t| t.1.clone()).unwrap_or_default();
+        w2.extend(b.footprints.iter().flat_map(|f| crate::pdn_ic::read_pi_target(&b, f).1));
+        let notes = tree.map(|t| crate::tree::pad_notes(&b, &t.0)).unwrap_or_default();
+        r.warnings.extend(notes.into_iter().filter(mine));
         // a contradiction between two entries belongs to neither
         r.warnings.extend(w2.iter().filter(|w| w.contains(": two voltages given")).cloned());
         for w in w1.iter().chain(&w2).filter(|w| mine(w)) {

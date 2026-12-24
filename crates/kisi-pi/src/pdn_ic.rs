@@ -565,35 +565,78 @@ pub fn parse_pi_series(s: &str) -> Result<SeriesField, String> {
     bad.into_iter().next().map_or(Ok(f), Err)
 }
 
-/// Target from a PI_TARGET field for `net`: "VCCINT=10m fmax=50M" or "15mOhm" (any rail);
-/// a rail name with spaces in quotes ("\"/P/VDD CORE\"=5m").
-/// Returns (Ω, fmax Hz if given).
-pub fn parse_pi_target(s: &str, net: &str) -> Result<Option<(f64, Option<f64>)>, String> {
+/// One entry of a PI_TARGET field: the rail as written (None: any rail), Z (Ω) and fmax (Hz) if given.
+struct TargetEntry {
+    text: String,
+    rail: Option<String>,
+    z: f64,
+    fmax: Option<f64>,
+}
+
+/// The entries of a PI_TARGET field, and a line per entry that is not readable. Entries are separated as in PI_LOAD;
+/// `fmax=` (either case) follows after a space or a comma, spaces around `=` and before a unit do not count.
+fn target_entries(s: &str) -> (Vec<TargetEntry>, Vec<String>) {
     use crate::field_syntax as fs;
-    for part in fs::items(s) {
-        let mut z = None;
-        let mut fmax = None;
-        let mut for_net = true;
-        for tok in fs::tokens(part) {
-            if let Some(v) = tok.strip_prefix("fmax=") {
-                fmax = Some(in_range("PI_TARGET fmax", v, si(v), Range::Positive)?);
-            } else if let Some((n, v)) = fs::rsplit_once_unquoted(tok, '=') {
-                let n = fs::unquote(n);
-                let n = n.as_str();
-                for_net = n == net
-                    || n.trim_start_matches('/') == net.trim_start_matches('/')
-                    || net.rsplit('/').next() == Some(n);
-                z = Some(v);
-            } else {
-                z = Some(tok);
+    let (mut out, mut bad): (Vec<TargetEntry>, Vec<String>) = (Vec::new(), Vec::new());
+    for item in fs::items(s) {
+        let tight = fs::tight(item);
+        let (mut rail, mut z, mut fmax) = (None, None, None);
+        for tok in fs::tokens(&tight) {
+            match fs::rsplit_once_unquoted(tok, '=') {
+                Some((k, v)) if k.eq_ignore_ascii_case("fmax") => fmax = Some(v),
+                Some((n, v)) => (rail, z) = (Some(fs::unquote(n)), Some(v)),
+                None => z = Some(tok),
             }
         }
-        if let (true, Some(z)) = (for_net, z) {
-            let ohm = parse_resistance(z).or_else(|| si(z));
-            return Ok(Some((in_range("PI_TARGET", z, ohm, Range::Positive)?, fmax)));
+        let fm = fmax.map(|v| in_range("PI_TARGET fmax", v, si(v), Range::Positive)).transpose();
+        let fm = fm.unwrap_or_else(|e| {
+            bad.push(problem(&e, "the target applies up to 100 MHz"));
+            None
+        });
+        match (z, out.last_mut()) {
+            (Some(z), _) => match in_range("PI_TARGET", z, parse_resistance(z).or_else(|| si(z)), Range::Positive) {
+                Ok(x) => out.push(TargetEntry { text: item.to_string(), rail, z: x, fmax: fm }),
+                Err(e) => bad.push(problem(&e, OWN_TARGET)),
+            },
+            // "+1V0=10m, fmax=50M": of the entry before it
+            (None, Some(l)) if fmax.is_some() => l.fmax = fm.or(l.fmax),
+            _ => bad.push(problem(&format!("PI_TARGET '{item}' without a value (form NET=10m)"), OWN_TARGET)),
         }
     }
-    Ok(None)
+    (out, bad)
+}
+
+/// What stands in for a target that is not used.
+const OWN_TARGET: &str = "kisi's target from the IC's own current step";
+
+/// The targets of a part's PI_TARGET field: (net, None: any rail; Ω; fmax in Hz if given), and a line per entry that
+/// is not used: not readable, a rail the board does not have or on which the part has no pad.
+#[allow(clippy::type_complexity)]
+pub fn read_pi_target(
+    board: &Board,
+    fp: &crate::board::Footprint,
+) -> (Vec<(Option<u32>, f64, Option<f64>)>, Vec<String>) {
+    let (entries, mut bad) = target_entries(fp.prop("PI_TARGET").unwrap_or(""));
+    let mut out = Vec::new();
+    for t in entries {
+        let net = match &t.rail {
+            None => None,
+            Some(n) => match crate::pi::resolve_net(board, n, &[&fp.reference]) {
+                Ok(id) if crate::pi::on_net(board, &fp.reference, id) => Some(id),
+                Ok(id) => {
+                    let why = format!("PI_TARGET '{}': {} has no pad on {}", t.text, fp.reference, board.net_name(id));
+                    bad.push(problem(&why, OWN_TARGET));
+                    continue;
+                }
+                Err(e) => {
+                    bad.push(problem(&format!("PI_TARGET '{}': {e}", t.text), OWN_TARGET));
+                    continue;
+                }
+            },
+        };
+        out.push((net, t.z, t.fmax));
+    }
+    (out, bad.into_iter().map(|b| format!("{}: {b}", fp.reference)).collect())
 }
 
 // --- results -------------------------------------------------------------------------------
@@ -1103,7 +1146,7 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
     let sdata = SeriesData::builtin();
     let su = board.stackup();
     let ncu = su.n();
-    let net = find_net(board, &setup.net).ok_or_else(|| format!("net {} not found", setup.net))?;
+    let net = crate::pi::resolve_net(board, &setup.net, &[])?;
     let vrail0 = setup.voltage.abs();
     let mut warnings: Vec<String> = Vec::new();
     let is_gnd = |n: u32| n != 0 && is_ground_name(board.net_name(n));
@@ -1782,20 +1825,15 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
             pads.iter().map(|q| q.at[1]).sum::<f64>() / pads.len() as f64,
         ];
         let fp = &board.footprints[fi as usize];
-        let target = match fp.prop("PI_TARGET").map(|v| parse_pi_target(v, board.net_name(dn))) {
-            Some(Ok(Some((z, fm)))) => {
-                let src = crate::tree::field_source(fp, "PI_TARGET")
-                    .map(|(k, n)| format!("PI_TARGET ({k}{}{n})", if n.is_empty() { "" } else { ", " }))
-                    .unwrap_or_else(|| "PI_TARGET".into());
-                Some((z, fm, src))
-            }
-            Some(Err(e)) => {
-                let own = "the target from the IC's own current step";
-                warnings.push(format!("{refdes}: {}", problem(&e, own)));
-                None
-            }
-            _ => None,
-        };
+        let (targets, bad) = read_pi_target(board, fp);
+        // (once per part, also with several rails here)
+        warnings.extend(bad.into_iter().filter(|_| !ports.iter().any(|p| p.fi == fi)));
+        let target = targets.iter().find(|t| t.0.is_none_or(|n| n == dn)).map(|&(_, z, fm)| {
+            let src = crate::tree::field_source(fp, "PI_TARGET")
+                .map(|(k, n)| format!("PI_TARGET ({k}{}{n})", if n.is_empty() { "" } else { ", " }))
+                .unwrap_or_else(|| "PI_TARGET".into());
+            (z, fm, src)
+        });
         let id = add_group(&mut model, &nodes);
         ports.push(Port {
             refdes: refdes.clone(),
@@ -2409,6 +2447,12 @@ mod tests {
 
     #[test]
     fn parse_fields() {
+        // the target for a rail by its written name
+        let target = |s: &str, net: &str| {
+            let (e, bad) = target_entries(s);
+            assert!(bad.is_empty(), "{bad:?}");
+            e.into_iter().find(|t| t.rail.as_deref().is_none_or(|r| r == net)).map(|t| (t.z, t.fmax))
+        };
         let near = |a: Option<f64>, b: f64| a.is_some_and(|a| (a - b).abs() <= 1e-9 * b.abs());
         assert!(near(si("5m"), 5e-3));
         assert!(near(si("0.45nH"), 0.45e-9));
@@ -2420,14 +2464,23 @@ mod tests {
         assert_eq!(f.dielectric.as_deref(), Some("X5R"));
         assert!(f.c_at.len() == 1 && near(Some(f.c_at[0].0), 3.3) && near(Some(f.c_at[0].1), 2.1e-6));
         assert!(parse_pi_cap("foo").is_err());
-        let t = parse_pi_target("VCCINT=10m fmax=50M; +3V3=30m", "+3V3").unwrap().unwrap();
+        let t = target("VCCINT=10m fmax=50M; +3V3=30m", "+3V3").unwrap();
         assert!(near(Some(t.0), 0.03) && t.1.is_none());
-        let t = parse_pi_target("VCCINT=10m fmax=50M", "VCCINT").unwrap().unwrap();
-        assert!(near(Some(t.0), 0.01) && near(t.1, 50e6));
-        for bad in ["0", "-5m", "nan", "x", "VCCINT=0", "VCCINT=5m fmax=0"] {
-            assert!(parse_pi_target(bad, "VCCINT").is_err(), "{bad}");
+        for t in [
+            "VCCINT=10m fmax=50M",
+            "VCCINT=10m, fmax=50M",
+            "VCCINT=10m;FMAX=50M",
+            "VCCINT = 10 mOhm FMax = 50 MHz",
+            "+3V3=1m, VCCINT = 10m , fmax=50M",
+            "10m, fmax=50M",
+        ] {
+            let x = target(t, "VCCINT").unwrap();
+            assert!(near(Some(x.0), 0.01) && near(x.1, 50e6), "{t}: {x:?}");
         }
-        assert!(near(parse_pi_target("VCCINT=1,5m, +3V3=2m", "VCCINT").unwrap().map(|t| t.0), 1.5e-3));
+        for bad in ["0", "-5m", "nan", "x", "VCCINT=0", "VCCINT=5m fmax=0", "fmax=5M", "VCCINT="] {
+            assert_eq!(target_entries(bad).1.len(), 1, "{bad}");
+        }
+        assert!(near(target("VCCINT=1,5m, +3V3=2m", "VCCINT").map(|t| t.0), 1.5e-3));
         // an unreadable key is ignored, the others stand
         let (f, bad) = read_pi_cap("esr=nan esl=-1u c=0 c@3.3V=2,1u rated=6.3V X5R foo");
         assert_eq!((f.esr, f.esl, f.c, f.rated, f.dielectric.as_deref()), (None, None, None, Some(6.3), Some("X5R")));
@@ -2436,9 +2489,9 @@ mod tests {
         assert_eq!(bad[0], "PI_CAP esr 'nan' not readable – ignored: the package's typical ESR (an estimate)");
         let (f, bad) = read_pi_series("z100=0 rdc=-1 l=nan irated=1A");
         assert!(f == SeriesField { irated: Some(1.0), ..Default::default() } && bad.len() == 3, "{f:?} {bad:?}");
-        assert!(near(parse_pi_target("15mOhm", "X").unwrap().map(|t| t.0), 0.015));
-        assert!(parse_pi_target("VCCINT=10m", "+3V3").unwrap().is_none());
-        let t = parse_pi_target("\"/P/VDD CORE\"=5m fmax=20M, +3V3=30m", "/P/VDD CORE").unwrap().unwrap();
+        assert!(near(target("15mOhm", "X").map(|t| t.0), 0.015));
+        assert!(target("VCCINT=10m", "+3V3").is_none());
+        let t = target("\"/P/VDD CORE\"=5m fmax=20M, +3V3=30m", "/P/VDD CORE").unwrap();
         assert!(near(Some(t.0), 0.005) && near(t.1, 20e6));
         assert_eq!(value_details("10uF 6.3V X5R"), (Some(6.3), "X5R".into()));
         assert_eq!(value_details("100n/16V/X7R"), (Some(16.0), "X7R".into()));
@@ -2685,6 +2738,21 @@ mod grid_tests {
         let p2 = &r2.ports[0];
         assert!(p2.target_source.starts_with("PI_TARGET"));
         assert!(!p2.above.is_empty() && !p2.recommendations.is_empty(), "{:?}", p2.above);
+        // either case and spaces read the same; a rail the board or the part does not have is said, not passed over
+        let run = |t: &str| {
+            pdn_ic(&board(&format!(r#"(property "PI_TARGET" "{t}")"#)), &setup(), &[], &PdnParams::default()).unwrap()
+        };
+        let r3 = run("+3v3 = 5m, FMAX=100M");
+        assert_eq!((r3.ports[0].target, r3.ports[0].f_max), (p2.target, p2.f_max));
+        for (t, why) in [("+3V4=5m", "no net '+3V4'"), ("GND=5m", "U1 has no pad on GND"), ("+3V3=x", "not readable")] {
+            let r = run(t);
+            assert!(!r.ports[0].target_source.starts_with("PI_TARGET"), "{t}");
+            assert!(
+                r.warnings.iter().any(|w| w.contains(why) && w.contains("own current step")),
+                "{t}: {:?}",
+                r.warnings
+            );
+        }
         for rc in &p2.recommendations {
             eprintln!(
                 "{:.2}-{:.2} MHz: {} × {} {} within {:.1} mm ({})",

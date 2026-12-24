@@ -502,7 +502,7 @@ pub fn scan(b: &Board) -> Vec<String> {
 pub fn list(b: &Board, net: &str) -> Result<Vec<String>, String> {
     let su = b.stackup();
     let lname = |k: u16| su.copper[k as usize].name.clone();
-    let net = crate::pi::find_net(b, net).ok_or_else(|| format!("net {net} not found"))?;
+    let net = crate::pi::resolve_net(b, net, &[])?;
     Ok(b.vias
         .iter()
         .filter(|v| v.net == net)
@@ -529,7 +529,7 @@ pub fn export(b: &Board, an: &Analysis, o: &Opts) -> Result<Output, CutError> {
     let nl = su.n();
     let z = copper_z(b);
     let lname = |k: u16| su.copper[k as usize].name.clone();
-    let net = crate::pi::find_net(b, &o.net).ok_or_else(|| cut("net", format!("net {} not found", o.net), ""))?;
+    let net = crate::pi::resolve_net(b, &o.net, &[]).map_err(|e| cut("net", e, ""))?;
     let partner = crate::extract::diff_partners(&b.nets).get(net as usize).copied().flatten();
     let vias: Vec<&Via> = b.vias.iter().filter(|v| v.net == net).collect();
     if vias.is_empty() {

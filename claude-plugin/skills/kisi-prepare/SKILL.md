@@ -92,7 +92,9 @@ Every `kisi <command>` prints JSON. Preparing needs no field solver: `gaps`, `co
      `/06 Peripherals/IMU_VDD`) go in double quotes, in every power field: `+3V3 > "/06 Peripherals/IMU_VDD"
      pass r=0.5` on the bead, `"/06 Peripherals/IMU_VDD"=0.9mA` on the load, `"/Power/VDD CORE"@0.9V` with a
      voltage. In kisi.json the quotes are escaped: `"value": "+3V3 > \"/06 Peripherals/IMU_VDD\" pass r=0.5"`.
-     The last part of a hierarchical name (`IMU_VDD`) also works when it is unique on the board.
+     The last part of a hierarchical name (`IMU_VDD`) also works when it is unique on the board; where several nets
+     share it (`/MCU/VDD`, `/RF/VDD`), write the full name as `kisi gaps` lists it – config-check reports an
+     ambiguous name.
    - Ferrite beads, inductors and shunts in supply paths (`PI_SERIES`, for the PDN per IC, the DC drop and the
      rating checks): impedance at 100 MHz, DC resistance and rated current of a bead (`z100=600 rdc=0.15
      irated=1A`), inductance, DC resistance, saturation and RMS current of an inductor (`l=2.2u dcr=50m

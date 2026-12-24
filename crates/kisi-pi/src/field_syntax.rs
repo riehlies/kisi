@@ -81,6 +81,28 @@ pub fn tokens(s: &str) -> Vec<&str> {
     out
 }
 
+/// Without the whitespace around `=` and between a number and its unit, outside quotes: `+1V0 = 10 mOhm fmax = 50 MHz`
+/// → `+1V0=10mOhm fmax=50MHz`.
+pub fn tight(s: &str) -> String {
+    let c: Vec<char> = s.trim().chars().collect();
+    let mut out = String::with_capacity(s.len());
+    let mut quoted = false;
+    for (i, &x) in c.iter().enumerate() {
+        quoted ^= x == '"';
+        if x.is_whitespace() && !quoted {
+            let next = c[i..].iter().position(|y| !y.is_whitespace()).map_or(c.len(), |k| i + k);
+            let word: String = c[next..].iter().take_while(|y| !y.is_whitespace()).collect();
+            let unit = !word.is_empty() && word.chars().count() <= 5 && word.chars().all(char::is_alphabetic);
+            let number = out.rsplit(['=', ' ']).next().is_some_and(|w| crate::quantity::number(w).is_some());
+            if word.starts_with('=') || out.ends_with(['=', ' ']) || (unit && number) {
+                continue;
+            }
+        }
+        out.push(x);
+    }
+    out
+}
+
 /// Byte position of the first (`first`) or last `sep` outside quotes.
 fn find_unquoted(s: &str, sep: char, first: bool) -> Option<usize> {
     let mut quoted = false;
@@ -136,8 +158,11 @@ pub fn unquote(s: &str) -> String {
 /// An `@` that is not followed by a voltage stays part of the name.
 pub fn rail_token(t: &str) -> (String, Option<f64>) {
     if let Some((n, v)) = rsplit_once_unquoted(t, '@') {
-        if let Some(x) = crate::quantity::number(v.trim_end_matches(['V', 'v'])) {
-            return (unquote(n), Some(x));
+        // "0.9V", "0.9", "900mV"
+        let t = v.trim_end_matches(['V', 'v']);
+        let (t, k) = t.strip_suffix('m').filter(|_| t.len() < v.len()).map_or((t, 1.0), |x| (x, 1e-3));
+        if let Some(x) = crate::quantity::number(t) {
+            return (unquote(n), Some(x * k));
         }
     }
     (unquote(t), None)
@@ -177,6 +202,8 @@ mod tests {
             assert_eq!(items(t), want, "{t}");
         }
         assert_eq!(values("esr=1,5m,esl=2n X5R;c=1u"), vec!["esr=1,5m", "esl=2n", "X5R", "c=1u"]);
+        assert_eq!(tight("+3V3A  = 10 mOhm   fmax = 50 MHz"), "+3V3A=10mOhm fmax=50MHz");
+        assert_eq!(tight("\"/P/A = 1 m\" = 5m FMAX=1M"), "\"/P/A = 1 m\"=5m FMAX=1M");
         assert_eq!(rail_token("N@nan"), ("N@nan".to_string(), None));
         assert_eq!(split_once_unquoted("\"a=b c\"=2mA@L1", '='), Some(("\"a=b c\"", "2mA@L1")));
         assert_eq!(split_arrow("+5V -> \"/P/a>b\" ldo"), Some(("+5V", "\"/P/a>b\" ldo")));
@@ -184,6 +211,8 @@ mod tests {
         assert_eq!(split_arrow("+12V input"), None);
         assert_eq!(rail_token("\"/06 Peripherals/IMU_VDD\""), ("/06 Peripherals/IMU_VDD".to_string(), None));
         assert_eq!(rail_token("\"/P/VDD CORE\"@0.9V"), ("/P/VDD CORE".to_string(), Some(0.9)));
+        assert_eq!(rail_token("VCORE@900mV"), ("VCORE".to_string(), Some(0.9)));
+        assert_eq!(rail_token("N@5m"), ("N@5m".to_string(), None));
         assert_eq!(rail_token("VCORE@0,9V"), ("VCORE".to_string(), Some(0.9)));
         assert_eq!(rail_token("\"N@1\"@1.8V"), ("N@1".to_string(), Some(1.8)));
         assert_eq!(rail_token("U11-NC@P10"), ("U11-NC@P10".to_string(), None));

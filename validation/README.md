@@ -12,6 +12,7 @@ sources point here.
 | Example boards | kisi's own stored output of ThunderScope and LibreVNA | [golden/README.md](golden/README.md) | `tools/golden.py boards` |
 | Robustness | kisi on 32 (weekly) or about 200 (monthly) open-source boards | [corpus/README.md](corpus/README.md) | weekly and monthly |
 | Parasitic extraction (`kisi parasitics`) | MIT FastCap 2.0, FastHenry 3.0.1 (built from source) and analytic values on seven coupons, every accuracy preset; six windows of ThunderScope and LibreVNA; not covered: `eqs` | [parasitics.md](parasitics.md) | `parasitics/coupons.py`, `tools/golden.py parasitics` |
+| Supply filters (self and transfer impedance in the PDN per IC) | an independent nodal analysis (scipy) and ngspice on kisi's own networks of three small boards, LibreVNA +5V/1 and ThunderScope +1V8A; a ladder by hand and the bead's closed form on the small ones. This checks the solution, not the model: no measurement | `pdn_filter/compare.py` | with the channel export |
 | Channel export | ngspice on the exported circuits against kisi's S-parameters | `channel_export/compare.py`; results in [docs/research/channel-export.md](../docs/research/channel-export.md) | on changes of the export |
 
 ## Current accuracy
@@ -63,6 +64,8 @@ python3 validation/cst_xs/compare.py                      # the cross-section co
 python3 tools/corpus.py fetch && python3 tools/corpus.py compare target/release/kisi
 python3 validation/channel_export/compare.py target/release/kisi examples/Thunderscope_Rev5.3.kicad_pcb \
   --config web/samples/ts.kisi.json --out /tmp/export --lane SYNC_OUT_P --strict   # needs ngspice
+python3 validation/pdn_filter/compare.py target/release/kisi-validate --board examples/VNA.kicad_pcb \
+  --config web/samples/vna.kisi.json --rail '+5V/1' --ngspice --strict   # supply filters; needs scipy, ngspice
 python3 validation/parasitics/coupons.py compare target/release/kisi --strict   # kisi parasitics on its coupons
 python3 validation/fdtd/make_viewer.py validation/via_ref dist/kisi-references-3d.html
 python3 validation/cst_xs/make_viewer.py validation/cst_xs dist/kisi-references-2d.html

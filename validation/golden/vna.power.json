@@ -1175,7 +1175,7 @@
    {
     "from": "in:J4",
     "to": "loss:ground",
-    "w": 0.000289035
+    "w": 0.000314988
    },
    {
     "from": "rail:+5V",
@@ -1195,7 +1195,7 @@
    {
     "from": "rail:+5V",
     "to": "loss:copper",
-    "w": 0.015407
+    "w": 0.015294
    },
    {
     "from": "rail:+6V",
@@ -1220,7 +1220,7 @@
    {
     "from": "rail:+6V",
     "to": "loss:copper",
-    "w": 0.00684371
+    "w": 0.00675881
    },
    {
     "from": "rail:/1.LO/3V3_LDO1_LO1",
@@ -1230,7 +1230,7 @@
    {
     "from": "rail:/1.LO/3V3_LDO1_LO1",
     "to": "loss:copper",
-    "w": 0.000124164
+    "w": 0.000122735
    },
    {
     "from": "rail:/1.LO/3V3_LDO1_LO1",
@@ -1245,7 +1245,7 @@
    {
     "from": "rail:/1.LO/3V3_LDO2_LO1",
     "to": "loss:copper",
-    "w": 4.19903e-05
+    "w": 4.122e-05
    },
    {
     "from": "rail:/1.LO/3V3_LDO2_LO1",
@@ -1270,7 +1270,7 @@
    {
     "from": "rail:/HF Source/3V3_LDO2_SRC",
     "to": "loss:copper",
-    "w": 5.34579e-05
+    "w": 5.2564e-05
    },
    {
     "from": "rail:/HF Source/3V3_LDO2_SRC",
@@ -1285,7 +1285,7 @@
    {
     "from": "rail:/HF Source/3v3_LDO1_SRC",
     "to": "loss:copper",
-    "w": 0.000214044
+    "w": 0.00020777
    },
    {
     "from": "rail:/HF Source/3v3_LDO1_SRC",
@@ -1370,7 +1370,7 @@
    {
     "from": "rail:/Power Supply/VREG3V3_SWL",
     "to": "loss:copper",
-    "w": 0.00164618
+    "w": 0.00164284
    },
    {
     "from": "rail:/Power Supply/VREG3V3_SWL",
@@ -1400,7 +1400,7 @@
    {
     "from": "rail:/Power Supply/VREG5V{slash}1",
     "to": "loss:copper",
-    "w": 0.000568122
+    "w": 0.000560319
    },
    {
     "from": "rail:/Power Supply/VREG5V{slash}1",
@@ -1430,7 +1430,7 @@
    {
     "from": "rail:/Power Supply/VREG5V{slash}2",
     "to": "loss:copper",
-    "w": 0.00241709
+    "w": 0.00236419
    },
    {
     "from": "rail:/Power Supply/VREG5V{slash}2",
@@ -1460,7 +1460,7 @@
    {
     "from": "rail:/Power Supply/VREG5V{slash}3",
     "to": "loss:copper",
-    "w": 0.000444941
+    "w": 0.00043861
    },
    {
     "from": "rail:/Power Supply/VREG5V{slash}3",
@@ -1490,7 +1490,7 @@
    {
     "from": "rail:/Power Supply/VREG5V{slash}4",
     "to": "loss:copper",
-    "w": 0.000614011
+    "w": 0.000611222
    },
    {
     "from": "rail:/Power Supply/VREG5V{slash}4",
@@ -1505,7 +1505,7 @@
    {
     "from": "rail:Net-(IC25-OUT)",
     "to": "loss:copper",
-    "w": 3.88778e-08
+    "w": 3.8069e-08
    },
    {
     "from": "rail:Net-(IC30-OUT)",
@@ -1515,7 +1515,7 @@
    {
     "from": "rail:Net-(IC30-OUT)",
     "to": "loss:copper",
-    "w": 1.91916e-08
+    "w": 1.86639e-08
    },
    {
     "from": "rail:Net-(IC34-OUT)",
@@ -1525,12 +1525,12 @@
    {
     "from": "rail:Net-(IC34-OUT)",
     "to": "loss:copper",
-    "w": 2.05125e-08
+    "w": 1.95834e-08
    },
    {
     "from": "rail:USB_POWER",
     "to": "loss:copper",
-    "w": 8.57673e-22
+    "w": 2.22428e-22
    },
    {
     "from": "rail:VCCINT",
@@ -1540,7 +1540,7 @@
    {
     "from": "rail:VCCINT",
     "to": "loss:copper",
-    "w": 9.82841e-05
+    "w": 9.77745e-05
    }
   ],
   "nodes": [
@@ -2201,290 +2201,290 @@
    }
   ],
   "components_w": 5.57821,
-  "copper_ground_w": 0.000289035,
-  "copper_rails_w": 0.0284731,
+  "copper_ground_w": 0.000314988,
+  "copper_rails_w": 0.0281921,
   "notes": [
    "Component heat: the power a load draws is taken as heat in the part (estimate: power leaving the board, e.g. through connectors or LEDs, is included); regulator losses are put on the regulator."
   ],
   "per_layer": [
    {
-    "copper_w": 0.00276639,
+    "copper_w": 0.00275326,
     "layer": "F.Cu"
    },
    {
-    "copper_w": 5.2182e-05,
+    "copper_w": 5.99589e-05,
     "layer": "In1.Cu"
    },
    {
-    "copper_w": 4.79455e-05,
+    "copper_w": 5.46758e-05,
     "layer": "In2.Cu"
    },
    {
-    "copper_w": 0.0178512,
+    "copper_w": 0.0176657,
     "layer": "In3.Cu"
    },
    {
-    "copper_w": 0.00794189,
+    "copper_w": 0.0078575,
     "layer": "In4.Cu"
    },
    {
-    "copper_w": 0.000102523,
+    "copper_w": 0.000115995,
     "layer": "B.Cu"
    }
   ],
   "per_rail": [
    {
-    "copper_w": 0.015407,
+    "copper_w": 0.015294,
     "ground_return": false,
     "rail": "+5V"
    },
    {
-    "copper_w": 0.00684371,
+    "copper_w": 0.00675881,
     "ground_return": false,
     "rail": "+6V"
    },
    {
-    "copper_w": 0.00225569,
+    "copper_w": 0.00220464,
     "ground_return": false,
     "rail": "+5V{slash}2"
    },
    {
-    "copper_w": 0.00140919,
+    "copper_w": 0.00140788,
     "ground_return": false,
     "rail": "+3V3"
    },
    {
-    "copper_w": 0.000495393,
+    "copper_w": 0.000493203,
     "ground_return": false,
     "rail": "+5V{slash}4"
    },
    {
-    "copper_w": 0.000408956,
+    "copper_w": 0.000402505,
     "ground_return": false,
     "rail": "+5V{slash}1"
    },
    {
-    "copper_w": 0.000336174,
+    "copper_w": 0.000330909,
     "ground_return": false,
     "rail": "+5V{slash}3"
    },
    {
-    "copper_w": 0.000289035,
+    "copper_w": 0.000314988,
     "ground_return": true,
     "rail": "GND"
    },
    {
-    "copper_w": 0.000204531,
-    "ground_return": false,
-    "rail": "/HF Source/3V3_SRC_1"
-   },
-   {
-    "copper_w": 0.000203939,
+    "copper_w": 0.000202979,
     "ground_return": false,
     "rail": "/Power Supply/VREG3V3_SWL"
    },
    {
-    "copper_w": 0.000118618,
+    "copper_w": 0.000198278,
+    "ground_return": false,
+    "rail": "/HF Source/3V3_SRC_1"
+   },
+   {
+    "copper_w": 0.000118019,
     "ground_return": false,
     "rail": "/Power Supply/VREG5V{slash}4"
    },
    {
-    "copper_w": 0.000113476,
+    "copper_w": 0.000112291,
     "ground_return": false,
     "rail": "/1.LO/3V3_LO1_1"
    },
    {
-    "copper_w": 9.82841e-05,
+    "copper_w": 9.77745e-05,
     "ground_return": false,
     "rail": "VCCINT"
    },
    {
-    "copper_w": 8.30506e-05,
+    "copper_w": 8.17814e-05,
     "ground_return": false,
     "rail": "Net-(IC29-VPDT)"
    },
    {
-    "copper_w": 8.21883e-05,
+    "copper_w": 8.12632e-05,
     "ground_return": false,
     "rail": "Net-(IC24-VPDT)"
    },
    {
-    "copper_w": 5.29645e-05,
+    "copper_w": 5.27088e-05,
     "ground_return": false,
     "rail": "/Power Supply/VREG5V{slash}1"
    },
    {
-    "copper_w": 5.284e-05,
+    "copper_w": 5.25669e-05,
     "ground_return": false,
     "rail": "/Power Supply/VREG5V{slash}3"
    },
    {
-    "copper_w": 5.24009e-05,
+    "copper_w": 5.20662e-05,
     "ground_return": false,
     "rail": "/Power Supply/VREG5V{slash}2"
    },
    {
-    "copper_w": 4.8107e-05,
+    "copper_w": 4.72222e-05,
     "ground_return": false,
     "rail": "/HF Source/3V3_SRC_2"
    },
    {
-    "copper_w": 3.76833e-05,
+    "copper_w": 3.69269e-05,
     "ground_return": false,
     "rail": "/1.LO/3V3_LO1_2"
    },
    {
-    "copper_w": 3.27675e-05,
+    "copper_w": 3.23675e-05,
     "ground_return": false,
     "rail": "Net-(IC33-VPDT)"
    },
    {
-    "copper_w": 2.04525e-05,
+    "copper_w": 2.03354e-05,
     "ground_return": false,
     "rail": "Net-(C119-Pad1)"
    },
    {
-    "copper_w": 1.96009e-05,
-    "ground_return": false,
-    "rail": "/Attenuator Amp Switches/3V3_HBLB_AMP"
-   },
-   {
-    "copper_w": 1.9085e-05,
+    "copper_w": 1.89126e-05,
     "ground_return": false,
     "rail": "Net-(C156-Pad1)"
    },
    {
-    "copper_w": 1.78641e-05,
+    "copper_w": 1.88843e-05,
+    "ground_return": false,
+    "rail": "/Attenuator Amp Switches/3V3_HBLB_AMP"
+   },
+   {
+    "copper_w": 1.77395e-05,
     "ground_return": false,
     "rail": "Net-(C190-Pad1)"
    },
    {
-    "copper_w": 1.06879e-05,
+    "copper_w": 1.04441e-05,
     "ground_return": false,
     "rail": "/1.LO/3V3_LDO1_LO1"
    },
    {
-    "copper_w": 9.51354e-06,
+    "copper_w": 9.49176e-06,
     "ground_return": false,
     "rail": "/HF Source/3v3_LDO1_SRC"
    },
    {
-    "copper_w": 6.83658e-06,
+    "copper_w": 6.75801e-06,
     "ground_return": false,
     "rail": "Net-(IC27-VCC)"
    },
    {
-    "copper_w": 6.41408e-06,
+    "copper_w": 6.22351e-06,
     "ground_return": false,
     "rail": "/2.LO + Ref Clock/3V3_CLKGEN"
    },
    {
-    "copper_w": 5.35088e-06,
+    "copper_w": 5.34179e-06,
     "ground_return": false,
     "rail": "/HF Source/3V3_LDO2_SRC"
    },
    {
-    "copper_w": 5.26848e-06,
+    "copper_w": 5.00071e-06,
     "ground_return": false,
     "rail": "Net-(IC36-VCC)"
    },
    {
-    "copper_w": 4.307e-06,
+    "copper_w": 4.29319e-06,
     "ground_return": false,
     "rail": "/1.LO/3V3_LDO2_LO1"
    },
    {
-    "copper_w": 3.83747e-06,
+    "copper_w": 3.69552e-06,
     "ground_return": false,
     "rail": "/1.LO/3V3_LO1_3"
    },
    {
-    "copper_w": 3.53063e-06,
+    "copper_w": 3.47758e-06,
     "ground_return": false,
     "rail": "Net-(IC22-VCC)"
    },
    {
-    "copper_w": 3.20018e-06,
+    "copper_w": 3.16869e-06,
     "ground_return": false,
     "rail": "/HF Source/3V3_SRC_3"
    },
    {
-    "copper_w": 3.88778e-08,
+    "copper_w": 3.8069e-08,
     "ground_return": false,
     "rail": "Net-(IC25-OUT)"
    },
    {
-    "copper_w": 2.68862e-08,
+    "copper_w": 2.6083e-08,
     "ground_return": false,
     "rail": "Net-(IC28-V_{S+})"
    },
    {
-    "copper_w": 2.27445e-08,
+    "copper_w": 2.13947e-08,
     "ground_return": false,
     "rail": "Net-(IC23-V_{S+})"
    },
    {
-    "copper_w": 2.05125e-08,
+    "copper_w": 1.95834e-08,
     "ground_return": false,
     "rail": "Net-(IC34-OUT)"
    },
    {
-    "copper_w": 1.949e-08,
+    "copper_w": 1.87239e-08,
     "ground_return": false,
     "rail": "Net-(IC32-V_{S+})"
    },
    {
-    "copper_w": 1.91916e-08,
+    "copper_w": 1.86639e-08,
     "ground_return": false,
     "rail": "Net-(IC30-OUT)"
    },
    {
-    "copper_w": 7.40078e-09,
+    "copper_w": 7.3085e-09,
     "ground_return": false,
     "rail": "Net-(IC25-EN)"
    },
    {
-    "copper_w": 6.84965e-09,
+    "copper_w": 6.80532e-09,
     "ground_return": false,
     "rail": "Net-(IC34-EN)"
    },
    {
-    "copper_w": 4.61555e-09,
+    "copper_w": 4.598e-09,
     "ground_return": false,
     "rail": "Net-(IC30-EN)"
    },
    {
-    "copper_w": 3.06272e-10,
+    "copper_w": 2.83186e-10,
     "ground_return": false,
     "rail": "/Attenuator Amp Switches/3V3_P1_SWITCH"
    },
    {
-    "copper_w": 2.72898e-10,
+    "copper_w": 2.65678e-10,
     "ground_return": false,
     "rail": "/Attenuator Amp Switches/3V3_HBLB_ATT"
    },
    {
-    "copper_w": 2.27701e-10,
+    "copper_w": 2.23292e-10,
     "ground_return": false,
     "rail": "/Attenuator Amp Switches/3V3_HBLB_SWITCH"
    },
    {
-    "copper_w": 1.73645e-10,
+    "copper_w": 1.71423e-10,
     "ground_return": false,
     "rail": "/Attenuator Amp Switches/3V3_P12_SWITCH"
    },
    {
-    "copper_w": 1.68414e-10,
+    "copper_w": 1.66654e-10,
     "ground_return": false,
     "rail": "/Attenuator Amp Switches/3V3_P2_SWITCH"
    },
    {
-    "copper_w": 8.57673e-22,
+    "copper_w": 2.22428e-22,
     "ground_return": false,
     "rail": "USB_POWER"
    }
   ],
-  "total_w": 5.60697
+  "total_w": 5.60672
  },
  "pdn": {
   "above_target_hz": [],
@@ -2574,7 +2574,7 @@
      ],
      "net": "+3V3",
      "regulators": [],
-     "voltage": 3.29435
+     "voltage": 3.29436
     },
     {
      "c_total_uf": 0.09,
@@ -2594,7 +2594,7 @@
      ],
      "net": "/2.LO + Ref Clock/3V3_CLKGEN",
      "regulators": [],
-     "voltage": 3.28256
+     "voltage": 3.28258
     },
     {
      "c_total_uf": 0.18,
@@ -2614,7 +2614,7 @@
      ],
      "net": "/HF Source/3V3_SRC_3",
      "regulators": [],
-     "voltage": 3.2833
+     "voltage": 3.28331
     },
     {
      "c_total_uf": 0.09,
@@ -2624,7 +2624,7 @@
      ],
      "net": "/Attenuator Amp Switches/3V3_HBLB_SWITCH",
      "regulators": [],
-     "voltage": 3.28745
+     "voltage": 3.28746
     },
     {
      "c_total_uf": 0.09,
@@ -2634,7 +2634,7 @@
      ],
      "net": "/Attenuator Amp Switches/3V3_P1_SWITCH",
      "regulators": [],
-     "voltage": 3.28826
+     "voltage": 3.28827
     },
     {
      "c_total_uf": 0.09,
@@ -2662,7 +2662,7 @@
      "ics": [],
      "net": "FPGA_M1",
      "regulators": [],
-     "voltage": 3.29435
+     "voltage": 3.29436
     },
     {
      "c_total_uf": 0.09,
@@ -2672,7 +2672,7 @@
      ],
      "net": "/Attenuator Amp Switches/3V3_HBLB_ATT",
      "regulators": [],
-     "voltage": 3.28675
+     "voltage": 3.28676
     },
     {
      "c_total_uf": 0.18,
@@ -2682,7 +2682,7 @@
      ],
      "net": "/Attenuator Amp Switches/3V3_HBLB_AMP",
      "regulators": [],
-     "voltage": 3.26615
+     "voltage": 3.26617
     },
     {
      "c_total_uf": 0.0,
@@ -2698,7 +2698,7 @@
      "ics": [],
      "net": "/Attenuator Amp Switches/RF_HBLB_AMP",
      "regulators": [],
-     "voltage": 3.29435
+     "voltage": 3.29436
     }
    ],
    "domain_ends": [
@@ -2716,7 +2716,7 @@
       {
        "above_target": false,
        "between": "filter resonance of L26 (bead, 0.96 µH below its peak) with the 18µF on this net; regulator inductance against the capacitors; lowest series resonance: C14 8.02µF (series resonance 0.5 MHz)",
-       "hz": 24631.8,
+       "hz": 24631.9,
        "z_ohm": 3.71668
       }
      ],
@@ -2784,7 +2784,7 @@
      "pins": 17,
      "recommendations": [],
      "target_fmax_hz": 100000000.0,
-     "target_ohm": 3.95322,
+     "target_ohm": 3.95323,
      "target_source": "3 % ripple at a 50 % step of 50 mA (estimate)",
      "z_ohm": {
       "100M": 0.10271,
@@ -2801,7 +2801,7 @@
       {
        "above_target": false,
        "between": "filter resonance of L26 (bead, 0.96 µH below its peak) with the 18µF on this net; regulator inductance against the capacitors; lowest series resonance: C14 8.02µF (series resonance 0.8 MHz)",
-       "hz": 24631.8,
+       "hz": 24631.9,
        "z_ohm": 3.58347
       },
       {
@@ -2887,12 +2887,12 @@
      "pins": 6,
      "recommendations": [],
      "target_fmax_hz": 100000000.0,
-     "target_ohm": 6.5887,
+     "target_ohm": 6.58871,
      "target_source": "3 % ripple at a 50 % step of 30 mA (estimate)",
      "z_ohm": {
       "100M": 0.310112,
       "100k": 0.089727,
-      "10M": 0.0525811,
+      "10M": 0.0525812,
       "10k": 0.176769,
       "1G": 3.2218,
       "1M": 0.0279042
@@ -2904,7 +2904,7 @@
       {
        "above_target": false,
        "between": "filter resonance of L26 (bead, 0.96 µH below its peak) with the 18µF on this net; regulator inductance against the capacitors; lowest series resonance: C14 8.02µF (series resonance 0.4 MHz)",
-       "hz": 24631.8,
+       "hz": 24631.9,
        "z_ohm": 3.80955
       },
       {
@@ -2978,7 +2978,7 @@
      "pins": 2,
      "recommendations": [],
      "target_fmax_hz": 100000000.0,
-     "target_ohm": 681.59,
+     "target_ohm": 681.591,
      "target_source": "3 % ripple at a 50 % step of 0 mA (estimate)",
      "z_ohm": {
       "100M": 0.549611,
@@ -2995,7 +2995,7 @@
       {
        "above_target": false,
        "between": "filter resonance of L26 (bead, 0.96 µH below its peak) with the 18µF on this net; regulator inductance against the capacitors; lowest series resonance: C15 8.02µF (series resonance 0.4 MHz)",
-       "hz": 24631.8,
+       "hz": 24631.9,
        "z_ohm": 3.75997
       },
       {
@@ -3069,7 +3069,7 @@
      "pins": 2,
      "recommendations": [],
      "target_fmax_hz": 100000000.0,
-     "target_ohm": 681.59,
+     "target_ohm": 681.591,
      "target_source": "3 % ripple at a 50 % step of 0 mA (estimate)",
      "z_ohm": {
       "100M": 0.802567,
@@ -3086,7 +3086,7 @@
       {
        "above_target": false,
        "between": "filter resonance of L26 (bead, 0.96 µH below its peak) with the 18µF on this net; regulator inductance against the capacitors; lowest series resonance: C14 8.02µF (series resonance 0.6 MHz)",
-       "hz": 24631.8,
+       "hz": 24631.9,
        "z_ohm": 3.6312
       },
       {
@@ -3166,7 +3166,7 @@
      "pins": 3,
      "recommendations": [],
      "target_fmax_hz": 100000000.0,
-     "target_ohm": 98.8305,
+     "target_ohm": 98.8307,
      "target_source": "3 % ripple at a 50 % step of 2 mA (estimate)",
      "z_ohm": {
       "100M": 0.432096,
@@ -3183,7 +3183,7 @@
       {
        "above_target": false,
        "between": "filter resonance of L26 (bead, 0.96 µH below its peak) with the 18µF on this net; regulator inductance against the capacitors; lowest series resonance: C15 8.02µF (series resonance 0.4 MHz)",
-       "hz": 24631.8,
+       "hz": 24631.9,
        "z_ohm": 3.84429
       },
       {
@@ -3263,7 +3263,7 @@
      "pins": 1,
      "recommendations": [],
      "target_fmax_hz": 100000000.0,
-     "target_ohm": 7.32078,
+     "target_ohm": 7.32079,
      "target_source": "3 % ripple at a 50 % step of 27 mA (estimate)",
      "z_ohm": {
       "100M": 1.41498,
@@ -3280,14 +3280,14 @@
       {
        "above_target": false,
        "between": "filter resonance of L26 (bead, 0.96 µH below its peak) with the 18µF on this net; regulator inductance against the capacitors; lowest series resonance: C14 8.02µF (series resonance 0.3 MHz)",
-       "hz": 24631.8,
+       "hz": 24631.9,
        "z_ohm": 3.81261
       },
       {
        "above_target": false,
        "between": "between C211 89nF (series resonance 5.2 MHz) and C132 89nF (series resonance 13.0 MHz)",
        "hz": 5495010.0,
-       "z_ohm": 0.699577
+       "z_ohm": 0.699578
       }
      ],
      "capacitors_most_effective": [
@@ -3354,12 +3354,12 @@
      "pins": 2,
      "recommendations": [],
      "target_fmax_hz": 100000000.0,
-     "target_ohm": 681.59,
+     "target_ohm": 681.591,
      "target_source": "3 % ripple at a 50 % step of 0 mA (estimate)",
      "z_ohm": {
       "100M": 1.02693,
       "100k": 0.24954,
-      "10M": 0.128579,
+      "10M": 0.12858,
       "10k": 0.338147,
       "1G": 10.4102,
       "1M": 0.260606
@@ -3377,7 +3377,7 @@
       {
        "above_target": false,
        "between": "filter resonance of L26 (bead, 0.96 µH below its peak) with the 89nF on this net; regulator inductance against the capacitors; lowest series resonance: C77 89nF (series resonance 14.7 MHz)",
-       "hz": 540390.0,
+       "hz": 540391.0,
        "z_ohm": 13.5694
       }
      ],
@@ -3396,7 +3396,7 @@
      "pins": 1,
      "recommendations": [],
      "target_fmax_hz": 100000000.0,
-     "target_ohm": 985.46,
+     "target_ohm": 985.462,
      "target_source": "3 % ripple at a 50 % step of 0 mA (estimate)",
      "z_ohm": {
       "100M": 0.806027,
@@ -3404,7 +3404,7 @@
       "10M": 0.101041,
       "10k": 1.12267,
       "1G": 8.29979,
-      "1M": 2.42825
+      "1M": 2.42826
      }
     },
     {
@@ -3420,7 +3420,7 @@
        "above_target": false,
        "between": "filter resonance of L10 (bead, 0.96 µH below its peak) with the 179nF on this net; regulator inductance against the capacitors; lowest series resonance: C32 89nF (series resonance 13.8 MHz)",
        "hz": 384051.0,
-       "z_ohm": 9.7634
+       "z_ohm": 9.76341
       }
      ],
      "capacitors_most_effective": [
@@ -3450,7 +3450,7 @@
      "z_ohm": {
       "100M": 0.460685,
       "100k": 0.83482,
-      "10M": 0.0451398,
+      "10M": 0.0451399,
       "10k": 0.689184,
       "1G": 4.88018,
       "1M": 1.03375
@@ -3494,7 +3494,7 @@
      "pins": 2,
      "recommendations": [],
      "target_fmax_hz": 100000000.0,
-     "target_ohm": 9.83954,
+     "target_ohm": 9.83956,
      "target_source": "3 % ripple at a 50 % step of 20 mA (estimate)",
      "z_ohm": {
       "100M": 0.491618,
@@ -3516,7 +3516,7 @@
       {
        "above_target": false,
        "between": "regulator inductance against the capacitors; lowest series resonance: C54 89nF (series resonance 12.5 MHz)",
-       "hz": 24631.8,
+       "hz": 24631.9,
        "z_ohm": 4.04575
       },
       {
@@ -3551,7 +3551,7 @@
        "count": 1,
        "hz": [
         182134.0,
-        1639200.0
+        1639210.0
        ],
        "note": "32µF effective each at 3.3 V (DC bias, rating 6.3 V assumed), series resonance 0.5 MHz at that distance",
        "package": "1206",
@@ -3560,11 +3560,11 @@
       }
      ],
      "target_fmax_hz": 100000000.0,
-     "target_ohm": 9.84989,
+     "target_ohm": 9.84992,
      "target_source": "3 % ripple at a 50 % step of 20 mA (estimate)",
      "z_ohm": {
       "100M": 0.587159,
-      "100k": 0.72877,
+      "100k": 0.728769,
       "10M": 0.0337014,
       "10k": 0.554983,
       "1G": 6.00611,
@@ -3584,7 +3584,7 @@
        "above_target": false,
        "between": "filter resonance of L21 (bead, 0.96 µH below its peak) with the 89nF on this net; regulator inductance against the capacitors; lowest series resonance: C69 89nF (series resonance 11.3 MHz)",
        "hz": 540847.0,
-       "z_ohm": 21.4258
+       "z_ohm": 21.4259
       }
      ],
      "capacitors_most_effective": [
@@ -3602,7 +3602,7 @@
      "pins": 1,
      "recommendations": [],
      "target_fmax_hz": 100000000.0,
-     "target_ohm": 986.236,
+     "target_ohm": 986.239,
      "target_source": "3 % ripple at a 50 % step of 0 mA (estimate)",
      "z_ohm": {
       "100M": 1.3664,
@@ -3644,7 +3644,7 @@
      "pins": 1,
      "recommendations": [],
      "target_fmax_hz": 100000000.0,
-     "target_ohm": 986.479,
+     "target_ohm": 986.481,
      "target_source": "3 % ripple at a 50 % step of 0 mA (estimate)",
      "z_ohm": {
       "100M": 1.96664,
@@ -3686,7 +3686,7 @@
      "pins": 1,
      "recommendations": [],
      "target_fmax_hz": 100000000.0,
-     "target_ohm": 985.463,
+     "target_ohm": 985.465,
      "target_source": "3 % ripple at a 50 % step of 0 mA (estimate)",
      "z_ohm": {
       "100M": 0.867801,
@@ -3728,7 +3728,7 @@
      "pins": 2,
      "recommendations": [],
      "target_fmax_hz": 100000000.0,
-     "target_ohm": 1095.58,
+     "target_ohm": 1095.59,
      "target_source": "3 % ripple at a 50 % step of 0 mA (estimate)",
      "z_ohm": {
       "100M": 1.52011,
@@ -3761,7 +3761,7 @@
        "above_target": true,
        "between": "filter resonance of L23 (bead, 0.96 µH below its peak) with the 179nF on this net; regulator inductance against the capacitors; lowest series resonance: C73 89nF (series resonance 9.7 MHz)",
        "hz": 391418.0,
-       "z_ohm": 8.19558
+       "z_ohm": 8.19559
       }
      ],
      "capacitors_most_effective": [
@@ -3789,7 +3789,7 @@
        "count": 1,
        "hz": [
         181795.0,
-        1636150.0
+        1636160.0
        ],
        "note": "32µF effective each at 3.3 V (DC bias, rating 6.3 V assumed), series resonance 0.5 MHz at that distance",
        "package": "1206",
@@ -3798,12 +3798,12 @@
       }
      ],
      "target_fmax_hz": 100000000.0,
-     "target_ohm": 3.56307,
+     "target_ohm": 3.56309,
      "target_source": "3 % ripple at a 50 % step of 55 mA (estimate)",
      "z_ohm": {
       "100M": 0.895533,
       "100k": 0.922425,
-      "10M": 0.0375446,
+      "10M": 0.0375445,
       "10k": 0.805555,
       "1G": 9.14245,
       "1M": 1.02513
@@ -4001,7 +4001,7 @@
    ]
   },
   "rail": "+3V3",
-  "target_ohm": 0.884588,
+  "target_ohm": 0.884589,
   "warnings": [
    "rail without a plane over ground: no plane capacitance, spreading inductance over traces roughly estimated",
    "17 class II capacitors without rated voltage: the smallest standard rating ≥ 1.8 × the net voltage assumed for the DC-bias derating – an estimate (add it to a rating field such as Voltage Rating, the value or PI_CAP)",
@@ -4017,10 +4017,10 @@
  },
  "rails": [
   {
-   "copper_loss_mw": 8.57673e-19,
+   "copper_loss_mw": 2.22428e-19,
    "load_a": 0.0,
-   "max_drop_mv": 1.18483e-09,
-   "max_j_a_mm2": 5.84403e-08,
+   "max_drop_mv": 4.9738e-10,
+   "max_j_a_mm2": 5.03625e-08,
    "rail": "USB_POWER",
    "vias": {
     "barrel_loss_mw": 0.0,
@@ -4036,13 +4036,13 @@
    "warnings": []
   },
   {
-   "copper_loss_mw": 15.407,
+   "copper_loss_mw": 15.294,
    "load_a": 1.11564,
-   "max_drop_mv": 14.4152,
-   "max_j_a_mm2": 130.892,
+   "max_drop_mv": 14.3127,
+   "max_j_a_mm2": 103.391,
    "rail": "+5V",
    "vias": {
-    "barrel_loss_mw": 0.269391,
+    "barrel_loss_mw": 0.268853,
     "count": 18,
     "highest_current": [
      {
@@ -4051,12 +4051,12 @@
        57.254
       ],
       "capacity_a": 1.36808,
-      "current_a": 0.3463,
-      "current_per_capacity": 0.253129,
+      "current_a": 0.343866,
+      "current_per_capacity": 0.25135,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 19.5966,
-      "loss_mw": 0.101399,
+      "j_a_mm2": 19.4588,
+      "loss_mw": 0.0999778,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -4068,12 +4068,12 @@
        58.054
       ],
       "capacity_a": 1.36808,
-      "current_a": 0.306188,
-      "current_per_capacity": 0.223809,
+      "current_a": 0.303713,
+      "current_per_capacity": 0.222,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 17.3267,
-      "loss_mw": 0.0792688,
+      "j_a_mm2": 17.1867,
+      "loss_mw": 0.0779926,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -4085,12 +4085,12 @@
        58.854
       ],
       "capacity_a": 1.36808,
-      "current_a": 0.274675,
-      "current_per_capacity": 0.200775,
+      "current_a": 0.279585,
+      "current_per_capacity": 0.204363,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 15.5434,
-      "loss_mw": 0.0637918,
+      "j_a_mm2": 15.8213,
+      "loss_mw": 0.0660925,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -4102,12 +4102,12 @@
        49.654
       ],
       "capacity_a": 1.36808,
-      "current_a": 0.0961097,
-      "current_per_capacity": 0.0702516,
+      "current_a": 0.0958615,
+      "current_per_capacity": 0.0700702,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 5.4387,
-      "loss_mw": 0.00781017,
+      "j_a_mm2": 5.42465,
+      "loss_mw": 0.00776987,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -4136,12 +4136,12 @@
        56.904
       ],
       "capacity_a": 1.36808,
-      "current_a": 0.0665667,
-      "current_per_capacity": 0.0486571,
+      "current_a": 0.0660107,
+      "current_per_capacity": 0.0482507,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 3.76691,
-      "loss_mw": 0.00374662,
+      "j_a_mm2": 3.73544,
+      "loss_mw": 0.0036843,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -4153,12 +4153,12 @@
        51.054
       ],
       "capacity_a": 1.36808,
-      "current_a": 0.0553347,
-      "current_per_capacity": 0.040447,
+      "current_a": 0.0552376,
+      "current_per_capacity": 0.0403761,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 3.1313,
-      "loss_mw": 0.00258893,
+      "j_a_mm2": 3.12581,
+      "loss_mw": 0.00257986,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -4170,12 +4170,12 @@
        51.654
       ],
       "capacity_a": 1.36808,
-      "current_a": 0.0457147,
-      "current_per_capacity": 0.0334153,
+      "current_a": 0.0456089,
+      "current_per_capacity": 0.0333379,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 2.58692,
-      "loss_mw": 0.001767,
+      "j_a_mm2": 2.58093,
+      "loss_mw": 0.00175883,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -4187,12 +4187,12 @@
        62.204
       ],
       "capacity_a": 1.36808,
-      "current_a": 0.0391462,
-      "current_per_capacity": 0.028614,
+      "current_a": 0.0391121,
+      "current_per_capacity": 0.0285891,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 2.21522,
-      "loss_mw": 0.0012957,
+      "j_a_mm2": 2.21329,
+      "loss_mw": 0.00129344,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -4204,12 +4204,12 @@
        50.254
       ],
       "capacity_a": 1.36808,
-      "current_a": 0.0298431,
-      "current_per_capacity": 0.0218139,
+      "current_a": 0.0298419,
+      "current_per_capacity": 0.021813,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 1.68877,
-      "loss_mw": 0.000753031,
+      "j_a_mm2": 1.68871,
+      "loss_mw": 0.000752971,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -4222,12 +4222,12 @@
       57.254
      ],
      "capacity_a": 1.36808,
-     "current_a": 0.3463,
-     "current_per_capacity": 0.253129,
+     "current_a": 0.343866,
+     "current_per_capacity": 0.25135,
      "drill_mm": 0.25,
      "from": "F.Cu",
-     "j_a_mm2": 19.5966,
-     "loss_mw": 0.101399,
+     "j_a_mm2": 19.4588,
+     "loss_mw": 0.0999778,
      "over_capacity": false,
      "plated_hole": false,
      "plating_area_mm2": 0.0176715,
@@ -4242,13 +4242,13 @@
    "warnings": []
   },
   {
-   "copper_loss_mw": 6.84371,
+   "copper_loss_mw": 6.75881,
    "load_a": 0.67992,
-   "max_drop_mv": 13.9832,
-   "max_j_a_mm2": 33.9537,
+   "max_drop_mv": 13.8386,
+   "max_j_a_mm2": 63.1433,
    "rail": "+6V",
    "vias": {
-    "barrel_loss_mw": 0.155542,
+    "barrel_loss_mw": 0.155416,
     "count": 18,
     "highest_current": [
      {
@@ -4257,12 +4257,12 @@
        59.554
       ],
       "capacity_a": 1.36808,
-      "current_a": 0.151413,
-      "current_per_capacity": 0.110676,
+      "current_a": 0.151107,
+      "current_per_capacity": 0.110452,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 8.56824,
-      "loss_mw": 0.0286494,
+      "j_a_mm2": 8.55092,
+      "loss_mw": 0.0285337,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -4274,12 +4274,12 @@
        59.554
       ],
       "capacity_a": 1.36808,
-      "current_a": 0.116691,
-      "current_per_capacity": 0.0852957,
+      "current_a": 0.116649,
+      "current_per_capacity": 0.0852646,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 6.60337,
-      "loss_mw": 0.0170162,
+      "j_a_mm2": 6.60097,
+      "loss_mw": 0.0170038,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -4291,12 +4291,12 @@
        57.354
       ],
       "capacity_a": 1.36808,
-      "current_a": 0.113473,
-      "current_per_capacity": 0.0829431,
+      "current_a": 0.113506,
+      "current_per_capacity": 0.0829671,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 6.42124,
-      "loss_mw": 0.0160905,
+      "j_a_mm2": 6.4231,
+      "loss_mw": 0.0160998,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -4308,12 +4308,12 @@
        59.554
       ],
       "capacity_a": 1.36808,
-      "current_a": 0.107559,
-      "current_per_capacity": 0.0786204,
+      "current_a": 0.107797,
+      "current_per_capacity": 0.0787943,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 6.08658,
-      "loss_mw": 0.014457,
+      "j_a_mm2": 6.10005,
+      "loss_mw": 0.0145211,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -4325,12 +4325,12 @@
        87.554
       ],
       "capacity_a": 1.36808,
-      "current_a": 0.106664,
-      "current_per_capacity": 0.0779661,
+      "current_a": 0.106873,
+      "current_per_capacity": 0.0781191,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 6.03593,
-      "loss_mw": 0.0142174,
+      "j_a_mm2": 6.04777,
+      "loss_mw": 0.0142733,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -4342,12 +4342,12 @@
        58.454
       ],
       "capacity_a": 1.36808,
-      "current_a": 0.0979361,
-      "current_per_capacity": 0.0715866,
+      "current_a": 0.0979208,
+      "current_per_capacity": 0.0715755,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 5.54205,
-      "loss_mw": 0.011986,
+      "j_a_mm2": 5.54119,
+      "loss_mw": 0.0119822,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -4359,12 +4359,12 @@
        58.454
       ],
       "capacity_a": 1.36808,
-      "current_a": 0.0928481,
-      "current_per_capacity": 0.0678675,
+      "current_a": 0.0929409,
+      "current_per_capacity": 0.0679354,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 5.25413,
-      "loss_mw": 0.0107729,
+      "j_a_mm2": 5.25938,
+      "loss_mw": 0.0107945,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -4376,12 +4376,12 @@
        87.554
       ],
       "capacity_a": 1.36808,
-      "current_a": 0.0839248,
-      "current_per_capacity": 0.061345,
+      "current_a": 0.0822551,
+      "current_per_capacity": 0.0601246,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 4.74917,
-      "loss_mw": 0.00880172,
+      "j_a_mm2": 4.65469,
+      "loss_mw": 0.008455,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -4393,12 +4393,12 @@
        88.854
       ],
       "capacity_a": 1.36808,
-      "current_a": 0.0803207,
-      "current_per_capacity": 0.0587106,
+      "current_a": 0.0806754,
+      "current_per_capacity": 0.0589699,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 4.54522,
-      "loss_mw": 0.00806198,
+      "j_a_mm2": 4.56529,
+      "loss_mw": 0.00813335,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -4410,12 +4410,12 @@
        90.654
       ],
       "capacity_a": 1.36808,
-      "current_a": 0.0711432,
-      "current_per_capacity": 0.0520023,
+      "current_a": 0.0710501,
+      "current_per_capacity": 0.0519342,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 4.02588,
-      "loss_mw": 0.00632491,
+      "j_a_mm2": 4.02061,
+      "loss_mw": 0.00630836,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -4428,12 +4428,12 @@
       59.554
      ],
      "capacity_a": 1.36808,
-     "current_a": 0.151413,
-     "current_per_capacity": 0.110676,
+     "current_a": 0.151107,
+     "current_per_capacity": 0.110452,
      "drill_mm": 0.25,
      "from": "F.Cu",
-     "j_a_mm2": 8.56824,
-     "loss_mw": 0.0286494,
+     "j_a_mm2": 8.55092,
+     "loss_mw": 0.0285337,
      "over_capacity": false,
      "plated_hole": false,
      "plating_area_mm2": 0.0176715,
@@ -4448,10 +4448,10 @@
    "warnings": []
   },
   {
-   "copper_loss_mw": 0.203939,
+   "copper_loss_mw": 0.202979,
    "load_a": 0.22345,
-   "max_drop_mv": 0.955928,
-   "max_j_a_mm2": 12.4688,
+   "max_drop_mv": 0.951435,
+   "max_j_a_mm2": 14.4784,
    "rail": "/Power Supply/VREG3V3_SWL",
    "vias": {
     "barrel_loss_mw": 0.0,
@@ -4467,13 +4467,13 @@
    "warnings": []
   },
   {
-   "copper_loss_mw": 0.0982841,
+   "copper_loss_mw": 0.0977745,
    "load_a": 0.08,
-   "max_drop_mv": 1.30795,
-   "max_j_a_mm2": 4.11202,
+   "max_drop_mv": 1.29777,
+   "max_j_a_mm2": 5.35613,
    "rail": "VCCINT",
    "vias": {
-    "barrel_loss_mw": 0.00339098,
+    "barrel_loss_mw": 0.00338861,
     "count": 10,
     "highest_current": [
      {
@@ -4482,12 +4482,12 @@
        53.054
       ],
       "capacity_a": 1.36808,
-      "current_a": 0.0252122,
-      "current_per_capacity": 0.0184289,
+      "current_a": 0.0251684,
+      "current_per_capacity": 0.0183969,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 1.42672,
-      "loss_mw": 0.000794343,
+      "j_a_mm2": 1.42424,
+      "loss_mw": 0.000791585,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -4499,12 +4499,12 @@
        52.154
       ],
       "capacity_a": 1.36808,
-      "current_a": 0.0191598,
-      "current_per_capacity": 0.0140049,
+      "current_a": 0.0191263,
+      "current_per_capacity": 0.0139804,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 1.08422,
-      "loss_mw": 0.000458743,
+      "j_a_mm2": 1.08233,
+      "loss_mw": 0.00045714,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -4601,12 +4601,12 @@
        52.154
       ],
       "capacity_a": 1.36808,
-      "current_a": 0.0139738,
-      "current_per_capacity": 0.0102142,
+      "current_a": 0.0139681,
+      "current_per_capacity": 0.01021,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 0.790756,
-      "loss_mw": 0.000244015,
+      "j_a_mm2": 0.790435,
+      "loss_mw": 0.000243817,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -4618,12 +4618,12 @@
        52.154
       ],
       "capacity_a": 1.36808,
-      "current_a": 0.0115614,
-      "current_per_capacity": 0.00845085,
+      "current_a": 0.0115853,
+      "current_per_capacity": 0.00846829,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 0.654243,
-      "loss_mw": 0.000167036,
+      "j_a_mm2": 0.655593,
+      "loss_mw": 0.000167726,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -4635,12 +4635,12 @@
        52.154
       ],
       "capacity_a": 1.36808,
-      "current_a": 0.0100928,
-      "current_per_capacity": 0.00737736,
+      "current_a": 0.0101519,
+      "current_per_capacity": 0.00742058,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 0.571136,
-      "loss_mw": 0.000127295,
+      "j_a_mm2": 0.574482,
+      "loss_mw": 0.000128791,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -4653,12 +4653,12 @@
       53.054
      ],
      "capacity_a": 1.36808,
-     "current_a": 0.0252122,
-     "current_per_capacity": 0.0184289,
+     "current_a": 0.0251684,
+     "current_per_capacity": 0.0183969,
      "drill_mm": 0.25,
      "from": "F.Cu",
-     "j_a_mm2": 1.42672,
-     "loss_mw": 0.000794343,
+     "j_a_mm2": 1.42424,
+     "loss_mw": 0.000791585,
      "over_capacity": false,
      "plated_hole": false,
      "plating_area_mm2": 0.0176715,
@@ -4673,10 +4673,10 @@
    "warnings": []
   },
   {
-   "copper_loss_mw": 0.118618,
+   "copper_loss_mw": 0.118019,
    "load_a": 0.24027,
-   "max_drop_mv": 0.511472,
-   "max_j_a_mm2": 22.659,
+   "max_drop_mv": 0.508665,
+   "max_j_a_mm2": 29.5699,
    "rail": "/Power Supply/VREG5V{slash}4",
    "vias": {
     "barrel_loss_mw": 0.0,
@@ -4692,13 +4692,13 @@
    "warnings": []
   },
   {
-   "copper_loss_mw": 1.40919,
+   "copper_loss_mw": 1.40788,
    "load_a": 0.22345,
-   "max_drop_mv": 9.50125,
+   "max_drop_mv": 9.48878,
    "max_j_a_mm2": 9.97105,
    "rail": "+3V3",
    "vias": {
-    "barrel_loss_mw": 0.0161554,
+    "barrel_loss_mw": 0.0161493,
     "count": 40,
     "highest_current": [
      {
@@ -4741,12 +4741,12 @@
        63.754
       ],
       "capacity_a": 1.36808,
-      "current_a": 0.0497609,
-      "current_per_capacity": 0.0363729,
+      "current_a": 0.049749,
+      "current_per_capacity": 0.0363641,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 2.81589,
-      "loss_mw": 0.00309431,
+      "j_a_mm2": 2.81522,
+      "loss_mw": 0.00309283,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -4758,12 +4758,12 @@
        63.754
       ],
       "capacity_a": 1.36808,
-      "current_a": 0.0485191,
-      "current_per_capacity": 0.0354652,
+      "current_a": 0.0484788,
+      "current_per_capacity": 0.0354357,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 2.74562,
-      "loss_mw": 0.0029418,
+      "j_a_mm2": 2.74334,
+      "loss_mw": 0.00293691,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -4775,12 +4775,12 @@
        62.954
       ],
       "capacity_a": 1.36808,
-      "current_a": 0.03141,
-      "current_per_capacity": 0.0229592,
+      "current_a": 0.0314118,
+      "current_per_capacity": 0.0229605,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 1.77744,
-      "loss_mw": 0.00123289,
+      "j_a_mm2": 1.77754,
+      "loss_mw": 0.00123303,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -4792,12 +4792,12 @@
        63.454
       ],
       "capacity_a": 1.36808,
-      "current_a": 0.0310365,
-      "current_per_capacity": 0.0226862,
+      "current_a": 0.0309958,
+      "current_per_capacity": 0.0226564,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 1.75631,
-      "loss_mw": 0.00120374,
+      "j_a_mm2": 1.754,
+      "loss_mw": 0.00120058,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -4826,12 +4826,12 @@
        63.754
       ],
       "capacity_a": 1.36808,
-      "current_a": 0.0247976,
-      "current_per_capacity": 0.0181258,
+      "current_a": 0.0247636,
+      "current_per_capacity": 0.018101,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 1.40326,
-      "loss_mw": 0.000768433,
+      "j_a_mm2": 1.40134,
+      "loss_mw": 0.000766331,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -4894,14 +4894,14 @@
     "plated_holes": 0,
     "plated_holes_over_capacity": 0
    },
-   "voltage": 3.29435,
+   "voltage": 3.29436,
    "warnings": []
   },
   {
-   "copper_loss_mw": 0.0529645,
+   "copper_loss_mw": 0.0527088,
    "load_a": 0.14615,
-   "max_drop_mv": 0.372612,
-   "max_j_a_mm2": 14.1001,
+   "max_drop_mv": 0.370785,
+   "max_j_a_mm2": 14.6353,
    "rail": "/Power Supply/VREG5V{slash}1",
    "vias": {
     "barrel_loss_mw": 0.0,
@@ -4917,10 +4917,10 @@
    "warnings": []
   },
   {
-   "copper_loss_mw": 0.0524009,
+   "copper_loss_mw": 0.0520662,
    "load_a": 0.14615,
-   "max_drop_mv": 0.37045,
-   "max_j_a_mm2": 11.5395,
+   "max_drop_mv": 0.367781,
+   "max_j_a_mm2": 12.114,
    "rail": "/Power Supply/VREG5V{slash}2",
    "vias": {
     "barrel_loss_mw": 0.0,
@@ -4936,10 +4936,10 @@
    "warnings": []
   },
   {
-   "copper_loss_mw": 0.05284,
+   "copper_loss_mw": 0.0525669,
    "load_a": 0.14615,
-   "max_drop_mv": 0.37176,
-   "max_j_a_mm2": 14.2563,
+   "max_drop_mv": 0.369814,
+   "max_j_a_mm2": 14.8058,
    "rail": "/Power Supply/VREG5V{slash}3",
    "vias": {
     "barrel_loss_mw": 0.0,
@@ -4955,10 +4955,10 @@
    "warnings": []
   },
   {
-   "copper_loss_mw": 1.68414e-07,
+   "copper_loss_mw": 1.66654e-07,
    "load_a": 0.0002,
-   "max_drop_mv": 0.00089475,
-   "max_j_a_mm2": 0.0253838,
+   "max_drop_mv": 0.000880773,
+   "max_j_a_mm2": 0.0268691,
    "rail": "/Attenuator Amp Switches/3V3_P2_SWITCH",
    "vias": {
     "barrel_loss_mw": 0.0,
@@ -4974,13 +4974,13 @@
    "warnings": []
   },
   {
-   "copper_loss_mw": 0.408956,
+   "copper_loss_mw": 0.402505,
    "load_a": 0.14615,
-   "max_drop_mv": 4.0408,
-   "max_j_a_mm2": 25.1438,
+   "max_drop_mv": 3.96611,
+   "max_j_a_mm2": 31.6426,
    "rail": "+5V{slash}1",
    "vias": {
-    "barrel_loss_mw": 0.0155247,
+    "barrel_loss_mw": 0.0155407,
     "count": 5,
     "highest_current": [
      {
@@ -4989,12 +4989,12 @@
        101.554
       ],
       "capacity_a": 1.36808,
-      "current_a": 0.0902783,
-      "current_per_capacity": 0.0659891,
+      "current_a": 0.0904708,
+      "current_per_capacity": 0.0661298,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 5.10871,
-      "loss_mw": 0.00689116,
+      "j_a_mm2": 5.1196,
+      "loss_mw": 0.00692058,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -5040,12 +5040,12 @@
        100.554
       ],
       "capacity_a": 1.36808,
-      "current_a": 0.0413317,
-      "current_per_capacity": 0.0302115,
+      "current_a": 0.0411392,
+      "current_per_capacity": 0.0300708,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 2.3389,
-      "loss_mw": 0.00144442,
+      "j_a_mm2": 2.328,
+      "loss_mw": 0.001431,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -5075,12 +5075,12 @@
       101.554
      ],
      "capacity_a": 1.36808,
-     "current_a": 0.0902783,
-     "current_per_capacity": 0.0659891,
+     "current_a": 0.0904708,
+     "current_per_capacity": 0.0661298,
      "drill_mm": 0.25,
      "from": "F.Cu",
-     "j_a_mm2": 5.10871,
-     "loss_mw": 0.00689116,
+     "j_a_mm2": 5.1196,
+     "loss_mw": 0.00692058,
      "over_capacity": false,
      "plated_hole": false,
      "plating_area_mm2": 0.0176715,
@@ -5095,10 +5095,10 @@
    "warnings": []
   },
   {
-   "copper_loss_mw": 0.0196009,
+   "copper_loss_mw": 0.0188843,
    "load_a": 0.055,
-   "max_drop_mv": 0.36082,
-   "max_j_a_mm2": 8.49365,
+   "max_drop_mv": 0.347713,
+   "max_j_a_mm2": 14.4884,
    "rail": "/Attenuator Amp Switches/3V3_HBLB_AMP",
    "vias": {
     "barrel_loss_mw": 0.0,
@@ -5110,14 +5110,14 @@
     "plated_holes": 0,
     "plated_holes_over_capacity": 0
    },
-   "voltage": 3.26615,
+   "voltage": 3.26617,
    "warnings": []
   },
   {
-   "copper_loss_mw": 0.336174,
+   "copper_loss_mw": 0.330909,
    "load_a": 0.14615,
-   "max_drop_mv": 2.74664,
-   "max_j_a_mm2": 22.3411,
+   "max_drop_mv": 2.70594,
+   "max_j_a_mm2": 26.4563,
    "rail": "+5V{slash}3",
    "vias": {
     "barrel_loss_mw": 0.0166584,
@@ -5129,12 +5129,12 @@
        121.354
       ],
       "capacity_a": 1.36808,
-      "current_a": 0.0845026,
-      "current_per_capacity": 0.0617674,
+      "current_a": 0.0845017,
+      "current_per_capacity": 0.0617668,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 4.78187,
-      "loss_mw": 0.00603763,
+      "j_a_mm2": 4.78182,
+      "loss_mw": 0.0060375,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -5163,12 +5163,12 @@
        121.354
       ],
       "capacity_a": 1.36808,
-      "current_a": 0.0616474,
-      "current_per_capacity": 0.0450613,
+      "current_a": 0.0616483,
+      "current_per_capacity": 0.045062,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 3.48853,
-      "loss_mw": 0.00321333,
+      "j_a_mm2": 3.48858,
+      "loss_mw": 0.00321342,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -5215,12 +5215,12 @@
       121.354
      ],
      "capacity_a": 1.36808,
-     "current_a": 0.0845026,
-     "current_per_capacity": 0.0617674,
+     "current_a": 0.0845017,
+     "current_per_capacity": 0.0617668,
      "drill_mm": 0.25,
      "from": "F.Cu",
-     "j_a_mm2": 4.78187,
-     "loss_mw": 0.00603763,
+     "j_a_mm2": 4.78182,
+     "loss_mw": 0.0060375,
      "over_capacity": false,
      "plated_hole": false,
      "plating_area_mm2": 0.0176715,
@@ -5235,13 +5235,13 @@
    "warnings": []
   },
   {
-   "copper_loss_mw": 2.25569,
+   "copper_loss_mw": 2.20464,
    "load_a": 0.14615,
-   "max_drop_mv": 17.3419,
-   "max_j_a_mm2": 31.5722,
+   "max_drop_mv": 16.9506,
+   "max_j_a_mm2": 32.9623,
    "rail": "+5V{slash}2",
    "vias": {
-    "barrel_loss_mw": 0.0175631,
+    "barrel_loss_mw": 0.0175716,
     "count": 6,
     "highest_current": [
      {
@@ -5250,12 +5250,12 @@
        77.254
       ],
       "capacity_a": 1.36808,
-      "current_a": 0.10095,
-      "current_per_capacity": 0.0737894,
+      "current_a": 0.101037,
+      "current_per_capacity": 0.0738535,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 5.71258,
-      "loss_mw": 0.00861659,
+      "j_a_mm2": 5.71755,
+      "loss_mw": 0.00863157,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -5301,12 +5301,12 @@
        77.254
       ],
       "capacity_a": 1.36808,
-      "current_a": 0.0435903,
-      "current_per_capacity": 0.0318625,
+      "current_a": 0.0435027,
+      "current_per_capacity": 0.0317984,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 2.46671,
-      "loss_mw": 0.0016066,
+      "j_a_mm2": 2.46175,
+      "loss_mw": 0.00160014,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -5353,12 +5353,12 @@
       77.254
      ],
      "capacity_a": 1.36808,
-     "current_a": 0.10095,
-     "current_per_capacity": 0.0737894,
+     "current_a": 0.101037,
+     "current_per_capacity": 0.0738535,
      "drill_mm": 0.25,
      "from": "F.Cu",
-     "j_a_mm2": 5.71258,
-     "loss_mw": 0.00861659,
+     "j_a_mm2": 5.71755,
+     "loss_mw": 0.00863157,
      "over_capacity": false,
      "plated_hole": false,
      "plating_area_mm2": 0.0176715,
@@ -5373,10 +5373,10 @@
    "warnings": []
   },
   {
-   "copper_loss_mw": 0.00641408,
+   "copper_loss_mw": 0.00622351,
    "load_a": 0.0176,
-   "max_drop_mv": 0.442314,
-   "max_j_a_mm2": 5.57207,
+   "max_drop_mv": 0.428794,
+   "max_j_a_mm2": 6.05149,
    "rail": "/2.LO + Ref Clock/3V3_CLKGEN",
    "vias": {
     "barrel_loss_mw": 0.00053225,
@@ -5473,14 +5473,14 @@
     "plated_holes": 0,
     "plated_holes_over_capacity": 0
    },
-   "voltage": 3.28256,
+   "voltage": 3.28258,
    "warnings": []
   },
   {
-   "copper_loss_mw": 0.00383747,
+   "copper_loss_mw": 0.00369552,
    "load_a": 0.02,
-   "max_drop_mv": 0.253895,
-   "max_j_a_mm2": 3.33018,
+   "max_drop_mv": 0.243825,
+   "max_j_a_mm2": 3.72799,
    "rail": "/1.LO/3V3_LO1_3",
    "vias": {
     "barrel_loss_mw": 0.000169105,
@@ -5547,10 +5547,10 @@
    "warnings": []
   },
   {
-   "copper_loss_mw": 0.00320018,
+   "copper_loss_mw": 0.00316869,
    "load_a": 0.02,
-   "max_drop_mv": 0.256729,
-   "max_j_a_mm2": 2.61282,
+   "max_drop_mv": 0.254355,
+   "max_j_a_mm2": 2.60778,
    "rail": "/HF Source/3V3_SRC_3",
    "vias": {
     "barrel_loss_mw": 0.000249929,
@@ -5563,7 +5563,7 @@
       ],
       "capacity_a": 1.36808,
       "current_a": 0.01,
-      "current_per_capacity": 0.00730952,
+      "current_per_capacity": 0.00730953,
       "drill_mm": 0.25,
       "from": "F.Cu",
       "j_a_mm2": 0.565884,
@@ -5598,7 +5598,7 @@
      ],
      "capacity_a": 1.36808,
      "current_a": 0.01,
-     "current_per_capacity": 0.00730952,
+     "current_per_capacity": 0.00730953,
      "drill_mm": 0.25,
      "from": "F.Cu",
      "j_a_mm2": 0.565884,
@@ -5613,14 +5613,14 @@
     "plated_holes": 0,
     "plated_holes_over_capacity": 0
    },
-   "voltage": 3.2833,
+   "voltage": 3.28331,
    "warnings": []
   },
   {
-   "copper_loss_mw": 2.27701e-07,
+   "copper_loss_mw": 2.23292e-07,
    "load_a": 0.0002,
-   "max_drop_mv": 0.00118507,
-   "max_j_a_mm2": 0.0279942,
+   "max_drop_mv": 0.0011627,
+   "max_j_a_mm2": 0.027244,
    "rail": "/Attenuator Amp Switches/3V3_HBLB_SWITCH",
    "vias": {
     "barrel_loss_mw": 0.0,
@@ -5632,14 +5632,14 @@
     "plated_holes": 0,
     "plated_holes_over_capacity": 0
    },
-   "voltage": 3.28745,
+   "voltage": 3.28746,
    "warnings": []
   },
   {
-   "copper_loss_mw": 3.06272e-07,
+   "copper_loss_mw": 2.83186e-07,
    "load_a": 0.0002,
-   "max_drop_mv": 0.00159026,
-   "max_j_a_mm2": 0.0396694,
+   "max_drop_mv": 0.00146845,
+   "max_j_a_mm2": 0.0447659,
    "rail": "/Attenuator Amp Switches/3V3_P1_SWITCH",
    "vias": {
     "barrel_loss_mw": 0.0,
@@ -5651,14 +5651,14 @@
     "plated_holes": 0,
     "plated_holes_over_capacity": 0
    },
-   "voltage": 3.28826,
+   "voltage": 3.28827,
    "warnings": []
   },
   {
-   "copper_loss_mw": 1.73645e-07,
+   "copper_loss_mw": 1.71423e-07,
    "load_a": 0.0002,
-   "max_drop_mv": 0.000916362,
-   "max_j_a_mm2": 0.0271415,
+   "max_drop_mv": 0.000904502,
+   "max_j_a_mm2": 0.0272176,
    "rail": "/Attenuator Amp Switches/3V3_P12_SWITCH",
    "vias": {
     "barrel_loss_mw": 0.0,
@@ -5674,13 +5674,13 @@
    "warnings": []
   },
   {
-   "copper_loss_mw": 0.495393,
+   "copper_loss_mw": 0.493203,
    "load_a": 0.24027,
-   "max_drop_mv": 3.76465,
-   "max_j_a_mm2": 13.2615,
+   "max_drop_mv": 3.74691,
+   "max_j_a_mm2": 14.272,
    "rail": "+5V{slash}4",
    "vias": {
-    "barrel_loss_mw": 0.00845475,
+    "barrel_loss_mw": 0.00845167,
     "count": 6,
     "highest_current": [
      {
@@ -5689,12 +5689,12 @@
        80.48
       ],
       "capacity_a": 1.5281,
-      "current_a": 0.0703941,
-      "current_per_capacity": 0.0460663,
+      "current_a": 0.0703716,
+      "current_per_capacity": 0.0460516,
       "drill_mm": 0.3,
       "from": "F.Cu",
-      "j_a_mm2": 3.25922,
-      "loss_mw": 0.00342806,
+      "j_a_mm2": 3.25818,
+      "loss_mw": 0.00342587,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0215984,
@@ -5706,12 +5706,12 @@
        110.954
       ],
       "capacity_a": 1.36808,
-      "current_a": 0.0422471,
-      "current_per_capacity": 0.0308806,
+      "current_a": 0.0421436,
+      "current_per_capacity": 0.0308049,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 2.3907,
-      "loss_mw": 0.00150911,
+      "j_a_mm2": 2.38484,
+      "loss_mw": 0.00150172,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -5723,12 +5723,12 @@
        110.954
       ],
       "capacity_a": 1.36808,
-      "current_a": 0.040072,
-      "current_per_capacity": 0.0292907,
+      "current_a": 0.0400273,
+      "current_per_capacity": 0.0292581,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 2.26761,
-      "loss_mw": 0.00135771,
+      "j_a_mm2": 2.26508,
+      "loss_mw": 0.00135469,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -5740,12 +5740,12 @@
        110.954
       ],
       "capacity_a": 1.36808,
-      "current_a": 0.0377509,
-      "current_per_capacity": 0.0275941,
+      "current_a": 0.0378991,
+      "current_per_capacity": 0.0277024,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 2.13626,
-      "loss_mw": 0.00120498,
+      "j_a_mm2": 2.14465,
+      "loss_mw": 0.00121446,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -5757,12 +5757,12 @@
        80.48
       ],
       "capacity_a": 1.5281,
-      "current_a": 0.0333954,
-      "current_per_capacity": 0.0218542,
+      "current_a": 0.0333758,
+      "current_per_capacity": 0.0218414,
       "drill_mm": 0.3,
       "from": "F.Cu",
-      "j_a_mm2": 1.54619,
-      "loss_mw": 0.000771523,
+      "j_a_mm2": 1.54529,
+      "loss_mw": 0.00077062,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0215984,
@@ -5774,12 +5774,12 @@
        80.48
       ],
       "capacity_a": 1.5281,
-      "current_a": 0.0162806,
-      "current_per_capacity": 0.0106541,
+      "current_a": 0.0163226,
+      "current_per_capacity": 0.0106816,
       "drill_mm": 0.3,
       "from": "F.Cu",
-      "j_a_mm2": 0.753783,
-      "loss_mw": 0.000183364,
+      "j_a_mm2": 0.75573,
+      "loss_mw": 0.000184312,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0215984,
@@ -5792,12 +5792,12 @@
       80.48
      ],
      "capacity_a": 1.5281,
-     "current_a": 0.0703941,
-     "current_per_capacity": 0.0460663,
+     "current_a": 0.0703716,
+     "current_per_capacity": 0.0460516,
      "drill_mm": 0.3,
      "from": "F.Cu",
-     "j_a_mm2": 3.25922,
-     "loss_mw": 0.00342806,
+     "j_a_mm2": 3.25818,
+     "loss_mw": 0.00342587,
      "over_capacity": false,
      "plated_hole": false,
      "plating_area_mm2": 0.0215984,
@@ -5812,13 +5812,13 @@
    "warnings": []
   },
   {
-   "copper_loss_mw": 2.72898e-07,
+   "copper_loss_mw": 2.65678e-07,
    "load_a": 0.00018,
-   "max_drop_mv": 0.0022895,
-   "max_j_a_mm2": 0.0239942,
+   "max_drop_mv": 0.00224281,
+   "max_j_a_mm2": 0.0263772,
    "rail": "/Attenuator Amp Switches/3V3_HBLB_ATT",
    "vias": {
-    "barrel_loss_mw": 2.02444e-08,
+    "barrel_loss_mw": 2.02443e-08,
     "count": 2,
     "highest_current": [
      {
@@ -5827,11 +5827,11 @@
        114.054
       ],
       "capacity_a": 1.36808,
-      "current_a": 9e-05,
+      "current_a": 8.99999e-05,
       "current_per_capacity": 6.57857e-05,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 0.00509296,
+      "j_a_mm2": 0.00509295,
       "loss_mw": 1.01221e-08,
       "over_capacity": false,
       "plated_hole": false,
@@ -5844,7 +5844,7 @@
        107.854
       ],
       "capacity_a": 1.36808,
-      "current_a": 9.00004e-05,
+      "current_a": 9.00003e-05,
       "current_per_capacity": 6.5786e-05,
       "drill_mm": 0.25,
       "from": "F.Cu",
@@ -5862,7 +5862,7 @@
       107.854
      ],
      "capacity_a": 1.36808,
-     "current_a": 9.00004e-05,
+     "current_a": 9.00003e-05,
      "current_per_capacity": 6.5786e-05,
      "drill_mm": 0.25,
      "from": "F.Cu",
@@ -5878,14 +5878,14 @@
     "plated_holes": 0,
     "plated_holes_over_capacity": 0
    },
-   "voltage": 3.28675,
+   "voltage": 3.28676,
    "warnings": []
   },
   {
-   "copper_loss_mw": 4.61555e-06,
+   "copper_loss_mw": 4.598e-06,
    "load_a": 0.00161,
-   "max_drop_mv": 0.00437732,
-   "max_j_a_mm2": 0.183768,
+   "max_drop_mv": 0.0043513,
+   "max_j_a_mm2": 0.201078,
    "rail": "Net-(IC30-EN)",
    "vias": {
     "barrel_loss_mw": 0.0,
@@ -5897,14 +5897,14 @@
     "plated_holes": 0,
     "plated_holes_over_capacity": 0
    },
-   "voltage": 4.94909,
+   "voltage": 4.9491,
    "warnings": []
   },
   {
-   "copper_loss_mw": 0.0327675,
+   "copper_loss_mw": 0.0323675,
    "load_a": 0.07,
-   "max_drop_mv": 0.707346,
-   "max_j_a_mm2": 10.2343,
+   "max_drop_mv": 0.698645,
+   "max_j_a_mm2": 17.7419,
    "rail": "Net-(IC33-VPDT)",
    "vias": {
     "barrel_loss_mw": 0.0031073,
@@ -6001,14 +6001,14 @@
     "plated_holes": 0,
     "plated_holes_over_capacity": 0
    },
-   "voltage": 4.92339,
+   "voltage": 4.92343,
    "warnings": []
   },
   {
-   "copper_loss_mw": 2.68862e-05,
+   "copper_loss_mw": 2.6083e-05,
    "load_a": 0.00114,
-   "max_drop_mv": 0.0238873,
-   "max_j_a_mm2": 0.388031,
+   "max_drop_mv": 0.0231821,
+   "max_j_a_mm2": 0.365114,
    "rail": "Net-(IC28-V_{S+})",
    "vias": {
     "barrel_loss_mw": 2.19769e-06,
@@ -6038,7 +6038,7 @@
       ],
       "capacity_a": 1.36808,
       "current_a": 0.00114,
-      "current_per_capacity": 0.000833287,
+      "current_per_capacity": 0.000833286,
       "drill_mm": 0.25,
       "from": "F.Cu",
       "j_a_mm2": 0.0645109,
@@ -6056,7 +6056,7 @@
      ],
      "capacity_a": 1.36808,
      "current_a": 0.00114,
-     "current_per_capacity": 0.000833287,
+     "current_per_capacity": 0.000833286,
      "drill_mm": 0.25,
      "from": "F.Cu",
      "j_a_mm2": 0.0645109,
@@ -6071,14 +6071,14 @@
     "plated_holes": 0,
     "plated_holes_over_capacity": 0
    },
-   "voltage": 4.94375,
+   "voltage": 4.94398,
    "warnings": []
   },
   {
-   "copper_loss_mw": 0.019085,
+   "copper_loss_mw": 0.0189126,
    "load_a": 0.06,
-   "max_drop_mv": 0.51626,
-   "max_j_a_mm2": 6.83504,
+   "max_drop_mv": 0.510749,
+   "max_j_a_mm2": 9.05083,
    "rail": "Net-(C156-Pad1)",
    "vias": {
     "barrel_loss_mw": 0.00152194,
@@ -6141,14 +6141,14 @@
     "plated_holes": 0,
     "plated_holes_over_capacity": 0
    },
-   "voltage": 4.9122,
+   "voltage": 4.91259,
    "warnings": []
   },
   {
-   "copper_loss_mw": 0.00683658,
+   "copper_loss_mw": 0.00675801,
    "load_a": 0.0134,
-   "max_drop_mv": 0.514073,
-   "max_j_a_mm2": 4.37308,
+   "max_drop_mv": 0.50818,
+   "max_j_a_mm2": 4.71368,
    "rail": "Net-(IC27-VCC)",
    "vias": {
     "barrel_loss_mw": 0.000303645,
@@ -6211,14 +6211,14 @@
     "plated_holes": 0,
     "plated_holes_over_capacity": 0
    },
-   "voltage": 4.93714,
+   "voltage": 4.93741,
    "warnings": []
   },
   {
-   "copper_loss_mw": 0.0830506,
+   "copper_loss_mw": 0.0817814,
    "load_a": 0.07,
-   "max_drop_mv": 1.38465,
-   "max_j_a_mm2": 14.7443,
+   "max_drop_mv": 1.36457,
+   "max_j_a_mm2": 16.745,
    "rail": "Net-(IC29-VPDT)",
    "vias": {
     "barrel_loss_mw": 0.00517883,
@@ -6332,14 +6332,14 @@
     "plated_holes": 0,
     "plated_holes_over_capacity": 0
    },
-   "voltage": 4.91045,
+   "voltage": 4.91079,
    "warnings": []
   },
   {
-   "copper_loss_mw": 6.84965e-06,
+   "copper_loss_mw": 6.80532e-06,
    "load_a": 0.00161,
-   "max_drop_mv": 0.00574487,
-   "max_j_a_mm2": 0.156953,
+   "max_drop_mv": 0.0056938,
+   "max_j_a_mm2": 0.172213,
    "rail": "Net-(IC34-EN)",
    "vias": {
     "barrel_loss_mw": 0.0,
@@ -6351,14 +6351,14 @@
     "plated_holes": 0,
     "plated_holes_over_capacity": 0
    },
-   "voltage": 4.94739,
+   "voltage": 4.94742,
    "warnings": []
   },
   {
-   "copper_loss_mw": 0.004307,
+   "copper_loss_mw": 0.00429319,
    "load_a": 0.05,
-   "max_drop_mv": 0.090429,
-   "max_j_a_mm2": 4.21241,
+   "max_drop_mv": 0.0900993,
+   "max_j_a_mm2": 4.45545,
    "rail": "/1.LO/3V3_LDO2_LO1",
    "vias": {
     "barrel_loss_mw": 0.0,
@@ -6374,10 +6374,10 @@
    "warnings": []
   },
   {
-   "copper_loss_mw": 0.0106879,
+   "copper_loss_mw": 0.0104441,
    "load_a": 0.07,
-   "max_drop_mv": 0.158862,
-   "max_j_a_mm2": 6.77282,
+   "max_drop_mv": 0.155283,
+   "max_j_a_mm2": 8.28292,
    "rail": "/1.LO/3V3_LDO1_LO1",
    "vias": {
     "barrel_loss_mw": 0.0,
@@ -6393,10 +6393,10 @@
    "warnings": []
   },
   {
-   "copper_loss_mw": 0.0204525,
+   "copper_loss_mw": 0.0203354,
    "load_a": 0.06,
-   "max_drop_mv": 0.542007,
-   "max_j_a_mm2": 5.26526,
+   "max_drop_mv": 0.538859,
+   "max_j_a_mm2": 5.89426,
    "rail": "Net-(C119-Pad1)",
    "vias": {
     "barrel_loss_mw": 0.00152194,
@@ -6459,14 +6459,14 @@
     "plated_holes": 0,
     "plated_holes_over_capacity": 0
    },
-   "voltage": 4.92758,
+   "voltage": 4.9276,
    "warnings": []
   },
   {
-   "copper_loss_mw": 0.00353063,
+   "copper_loss_mw": 0.00347758,
    "load_a": 0.0134,
-   "max_drop_mv": 0.267668,
-   "max_j_a_mm2": 2.7762,
+   "max_drop_mv": 0.263688,
+   "max_j_a_mm2": 2.77208,
    "rail": "Net-(IC22-VCC)",
    "vias": {
     "barrel_loss_mw": 0.000303645,
@@ -6529,14 +6529,14 @@
     "plated_holes": 0,
     "plated_holes_over_capacity": 0
    },
-   "voltage": 4.94504,
+   "voltage": 4.94505,
    "warnings": []
   },
   {
-   "copper_loss_mw": 7.40078e-06,
+   "copper_loss_mw": 7.3085e-06,
    "load_a": 0.00161,
-   "max_drop_mv": 0.00605192,
-   "max_j_a_mm2": 0.138105,
+   "max_drop_mv": 0.00597049,
+   "max_j_a_mm2": 0.151938,
    "rail": "Net-(IC25-EN)",
    "vias": {
     "barrel_loss_mw": 0.0,
@@ -6548,14 +6548,14 @@
     "plated_holes": 0,
     "plated_holes_over_capacity": 0
    },
-   "voltage": 4.94661,
+   "voltage": 4.94667,
    "warnings": []
   },
   {
-   "copper_loss_mw": 0.0821883,
+   "copper_loss_mw": 0.0812632,
    "load_a": 0.07,
-   "max_drop_mv": 1.49249,
-   "max_j_a_mm2": 13.8138,
+   "max_drop_mv": 1.47979,
+   "max_j_a_mm2": 13.0855,
    "rail": "Net-(IC24-VPDT)",
    "vias": {
     "barrel_loss_mw": 0.00517883,
@@ -6669,14 +6669,14 @@
     "plated_holes": 0,
     "plated_holes_over_capacity": 0
    },
-   "voltage": 4.9221,
+   "voltage": 4.92217,
    "warnings": []
   },
   {
-   "copper_loss_mw": 0.00535088,
+   "copper_loss_mw": 0.00534179,
    "load_a": 0.05013,
-   "max_drop_mv": 0.110341,
-   "max_j_a_mm2": 4.85036,
+   "max_drop_mv": 0.110108,
+   "max_j_a_mm2": 5.21253,
    "rail": "/HF Source/3V3_LDO2_SRC",
    "vias": {
     "barrel_loss_mw": 0.0,
@@ -6692,10 +6692,10 @@
    "warnings": []
   },
   {
-   "copper_loss_mw": 1.949e-05,
+   "copper_loss_mw": 1.87239e-05,
    "load_a": 0.00114,
-   "max_drop_mv": 0.0173993,
-   "max_j_a_mm2": 0.368735,
+   "max_drop_mv": 0.0167267,
+   "max_j_a_mm2": 0.41102,
    "rail": "Net-(IC32-V_{S+})",
    "vias": {
     "barrel_loss_mw": 2.19769e-06,
@@ -6758,14 +6758,14 @@
     "plated_holes": 0,
     "plated_holes_over_capacity": 0
    },
-   "voltage": 4.94755,
+   "voltage": 4.94759,
    "warnings": []
   },
   {
-   "copper_loss_mw": 0.00951354,
+   "copper_loss_mw": 0.00949176,
    "load_a": 0.07,
-   "max_drop_mv": 0.142223,
-   "max_j_a_mm2": 6.09686,
+   "max_drop_mv": 0.141846,
+   "max_j_a_mm2": 8.282,
    "rail": "/HF Source/3v3_LDO1_SRC",
    "vias": {
     "barrel_loss_mw": 0.0,
@@ -6781,10 +6781,10 @@
    "warnings": []
   },
   {
-   "copper_loss_mw": 0.00526848,
+   "copper_loss_mw": 0.00500071,
    "load_a": 0.0134,
-   "max_drop_mv": 0.39705,
-   "max_j_a_mm2": 4.332,
+   "max_drop_mv": 0.377038,
+   "max_j_a_mm2": 4.69091,
    "rail": "Net-(IC36-VCC)",
    "vias": {
     "barrel_loss_mw": 0.000303645,
@@ -6847,14 +6847,14 @@
     "plated_holes": 0,
     "plated_holes_over_capacity": 0
    },
-   "voltage": 4.94339,
+   "voltage": 4.94342,
    "warnings": []
   },
   {
-   "copper_loss_mw": 2.27445e-05,
+   "copper_loss_mw": 2.13947e-05,
    "load_a": 0.00114,
-   "max_drop_mv": 0.0202542,
-   "max_j_a_mm2": 0.346821,
+   "max_drop_mv": 0.0190696,
+   "max_j_a_mm2": 0.326343,
    "rail": "Net-(IC23-V_{S+})",
    "vias": {
     "barrel_loss_mw": 2.19769e-06,
@@ -6884,10 +6884,10 @@
       ],
       "capacity_a": 1.36808,
       "current_a": 0.00114,
-      "current_per_capacity": 0.000833287,
+      "current_per_capacity": 0.000833286,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 0.0645109,
+      "j_a_mm2": 0.0645108,
       "loss_mw": 1.09884e-06,
       "over_capacity": false,
       "plated_hole": false,
@@ -6902,10 +6902,10 @@
      ],
      "capacity_a": 1.36808,
      "current_a": 0.00114,
-     "current_per_capacity": 0.000833287,
+     "current_per_capacity": 0.000833286,
      "drill_mm": 0.25,
      "from": "F.Cu",
-     "j_a_mm2": 0.0645109,
+     "j_a_mm2": 0.0645108,
      "loss_mw": 1.09884e-06,
      "over_capacity": false,
      "plated_hole": false,
@@ -6921,10 +6921,10 @@
    "warnings": []
   },
   {
-   "copper_loss_mw": 0.0178641,
+   "copper_loss_mw": 0.0177395,
    "load_a": 0.06,
-   "max_drop_mv": 0.462743,
-   "max_j_a_mm2": 6.62975,
+   "max_drop_mv": 0.458471,
+   "max_j_a_mm2": 6.70226,
    "rail": "Net-(C190-Pad1)",
    "vias": {
     "barrel_loss_mw": 0.00152194,
@@ -6958,7 +6958,7 @@
       "drill_mm": 0.25,
       "from": "F.Cu",
       "j_a_mm2": 1.69765,
-      "loss_mw": 0.000760971,
+      "loss_mw": 0.000760972,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -6987,14 +6987,14 @@
     "plated_holes": 0,
     "plated_holes_over_capacity": 0
    },
-   "voltage": 4.92767,
+   "voltage": 4.9277,
    "warnings": []
   },
   {
-   "copper_loss_mw": 1.91916e-05,
+   "copper_loss_mw": 1.86639e-05,
    "load_a": 0.0016,
-   "max_drop_mv": 0.0126218,
-   "max_j_a_mm2": 0.225969,
+   "max_drop_mv": 0.0122916,
+   "max_j_a_mm2": 0.230963,
    "rail": "Net-(IC30-OUT)",
    "vias": {
     "barrel_loss_mw": 0.0,
@@ -7010,10 +7010,10 @@
    "warnings": []
   },
   {
-   "copper_loss_mw": 2.05125e-05,
+   "copper_loss_mw": 1.95834e-05,
    "load_a": 0.0016,
-   "max_drop_mv": 0.0134478,
-   "max_j_a_mm2": 0.232051,
+   "max_drop_mv": 0.0128668,
+   "max_j_a_mm2": 0.278483,
    "rail": "Net-(IC34-OUT)",
    "vias": {
     "barrel_loss_mw": 0.0,
@@ -7029,13 +7029,13 @@
    "warnings": []
   },
   {
-   "copper_loss_mw": 0.0376833,
+   "copper_loss_mw": 0.0369269,
    "load_a": 0.05,
-   "max_drop_mv": 0.842068,
-   "max_j_a_mm2": 10.7114,
+   "max_drop_mv": 0.823604,
+   "max_j_a_mm2": 10.7906,
    "rail": "/1.LO/3V3_LO1_2",
    "vias": {
-    "barrel_loss_mw": 0.00225724,
+    "barrel_loss_mw": 0.0022579,
     "count": 4,
     "highest_current": [
      {
@@ -7044,12 +7044,12 @@
        119.154
       ],
       "capacity_a": 1.36808,
-      "current_a": 0.0342095,
-      "current_per_capacity": 0.0250055,
+      "current_a": 0.0342308,
+      "current_per_capacity": 0.0250211,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 1.93586,
-      "loss_mw": 0.00098951,
+      "j_a_mm2": 1.93707,
+      "loss_mw": 0.000990741,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -7095,12 +7095,12 @@
        119.154
       ],
       "capacity_a": 1.36808,
-      "current_a": 0.0157905,
-      "current_per_capacity": 0.0115421,
+      "current_a": 0.0157692,
+      "current_per_capacity": 0.0115265,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 0.893558,
-      "loss_mw": 0.000210822,
+      "j_a_mm2": 0.892353,
+      "loss_mw": 0.000210254,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -7113,12 +7113,12 @@
       119.154
      ],
      "capacity_a": 1.36808,
-     "current_a": 0.0342095,
-     "current_per_capacity": 0.0250055,
+     "current_a": 0.0342308,
+     "current_per_capacity": 0.0250211,
      "drill_mm": 0.25,
      "from": "F.Cu",
-     "j_a_mm2": 1.93586,
-     "loss_mw": 0.00098951,
+     "j_a_mm2": 1.93707,
+     "loss_mw": 0.000990741,
      "over_capacity": false,
      "plated_hole": false,
      "plating_area_mm2": 0.0176715,
@@ -7133,13 +7133,13 @@
    "warnings": []
   },
   {
-   "copper_loss_mw": 0.113476,
+   "copper_loss_mw": 0.112291,
    "load_a": 0.07,
-   "max_drop_mv": 1.62665,
-   "max_j_a_mm2": 14.0905,
+   "max_drop_mv": 1.60924,
+   "max_j_a_mm2": 15.8816,
    "rail": "/1.LO/3V3_LO1_1",
    "vias": {
-    "barrel_loss_mw": 0.00623931,
+    "barrel_loss_mw": 0.0062401,
     "count": 4,
     "highest_current": [
      {
@@ -7148,12 +7148,12 @@
        109.554
       ],
       "capacity_a": 1.36808,
-      "current_a": 0.0407222,
-      "current_per_capacity": 0.029766,
+      "current_a": 0.0407209,
+      "current_per_capacity": 0.029765,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 2.30441,
-      "loss_mw": 0.00207229,
+      "j_a_mm2": 2.30433,
+      "loss_mw": 0.00207215,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -7165,12 +7165,12 @@
        110.954
       ],
       "capacity_a": 1.36808,
-      "current_a": 0.0386993,
-      "current_per_capacity": 0.0282874,
+      "current_a": 0.0387437,
+      "current_per_capacity": 0.0283198,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 2.18993,
-      "loss_mw": 0.00187152,
+      "j_a_mm2": 2.19245,
+      "loss_mw": 0.00187581,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -7182,12 +7182,12 @@
        111.654
       ],
       "capacity_a": 1.36808,
-      "current_a": 0.0313007,
-      "current_per_capacity": 0.0228793,
+      "current_a": 0.0312563,
+      "current_per_capacity": 0.0228469,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 1.77125,
-      "loss_mw": 0.00122432,
+      "j_a_mm2": 1.76874,
+      "loss_mw": 0.00122085,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -7199,12 +7199,12 @@
        109.554
       ],
       "capacity_a": 1.36808,
-      "current_a": 0.0292778,
-      "current_per_capacity": 0.0214007,
+      "current_a": 0.0292791,
+      "current_per_capacity": 0.0214016,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 1.65678,
-      "loss_mw": 0.00107118,
+      "j_a_mm2": 1.65686,
+      "loss_mw": 0.00107128,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -7217,12 +7217,12 @@
       109.554
      ],
      "capacity_a": 1.36808,
-     "current_a": 0.0407222,
-     "current_per_capacity": 0.029766,
+     "current_a": 0.0407209,
+     "current_per_capacity": 0.029765,
      "drill_mm": 0.25,
      "from": "F.Cu",
-     "j_a_mm2": 2.30441,
-     "loss_mw": 0.00207229,
+     "j_a_mm2": 2.30433,
+     "loss_mw": 0.00207215,
      "over_capacity": false,
      "plated_hole": false,
      "plating_area_mm2": 0.0176715,
@@ -7237,13 +7237,13 @@
    "warnings": []
   },
   {
-   "copper_loss_mw": 0.048107,
+   "copper_loss_mw": 0.0472222,
    "load_a": 0.05013,
-   "max_drop_mv": 1.06094,
-   "max_j_a_mm2": 11.22,
+   "max_drop_mv": 1.03893,
+   "max_j_a_mm2": 11.4169,
    "rail": "/HF Source/3V3_SRC_2",
    "vias": {
-    "barrel_loss_mw": 0.0032657,
+    "barrel_loss_mw": 0.00326758,
     "count": 6,
     "highest_current": [
      {
@@ -7252,12 +7252,12 @@
        82.354
       ],
       "capacity_a": 1.36808,
-      "current_a": 0.032372,
-      "current_per_capacity": 0.0236624,
+      "current_a": 0.0324231,
+      "current_per_capacity": 0.0236998,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 1.83188,
-      "loss_mw": 0.00130956,
+      "j_a_mm2": 1.83477,
+      "loss_mw": 0.0013137,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -7303,12 +7303,12 @@
        82.354
       ],
       "capacity_a": 1.36808,
-      "current_a": 0.017758,
-      "current_per_capacity": 0.0129802,
+      "current_a": 0.0177069,
+      "current_per_capacity": 0.0129429,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 1.0049,
-      "loss_mw": 0.000394072,
+      "j_a_mm2": 1.002,
+      "loss_mw": 0.000391806,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -7355,12 +7355,12 @@
       82.354
      ],
      "capacity_a": 1.36808,
-     "current_a": 0.032372,
-     "current_per_capacity": 0.0236624,
+     "current_a": 0.0324231,
+     "current_per_capacity": 0.0236998,
      "drill_mm": 0.25,
      "from": "F.Cu",
-     "j_a_mm2": 1.83188,
-     "loss_mw": 0.00130956,
+     "j_a_mm2": 1.83477,
+     "loss_mw": 0.0013137,
      "over_capacity": false,
      "plated_hole": false,
      "plating_area_mm2": 0.0176715,
@@ -7375,10 +7375,10 @@
    "warnings": []
   },
   {
-   "copper_loss_mw": 3.88778e-05,
+   "copper_loss_mw": 3.8069e-05,
    "load_a": 0.0016,
-   "max_drop_mv": 0.0249043,
-   "max_j_a_mm2": 0.226015,
+   "max_drop_mv": 0.0243987,
+   "max_j_a_mm2": 0.287136,
    "rail": "Net-(IC25-OUT)",
    "vias": {
     "barrel_loss_mw": 0.0,
@@ -7394,13 +7394,13 @@
    "warnings": []
   },
   {
-   "copper_loss_mw": 0.204531,
+   "copper_loss_mw": 0.198278,
    "load_a": 0.07,
-   "max_drop_mv": 2.92778,
-   "max_j_a_mm2": 15.7,
+   "max_drop_mv": 2.8378,
+   "max_j_a_mm2": 15.9475,
    "rail": "/HF Source/3V3_SRC_1",
    "vias": {
-    "barrel_loss_mw": 0.00421884,
+    "barrel_loss_mw": 0.00421924,
     "count": 4,
     "highest_current": [
      {
@@ -7409,12 +7409,12 @@
        85.554
       ],
       "capacity_a": 1.36808,
-      "current_a": 0.0405385,
-      "current_per_capacity": 0.0296317,
+      "current_a": 0.0405424,
+      "current_per_capacity": 0.0296346,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 2.29401,
-      "loss_mw": 0.00138951,
+      "j_a_mm2": 2.29423,
+      "loss_mw": 0.00138978,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -7426,12 +7426,12 @@
        91.554
       ],
       "capacity_a": 1.36808,
-      "current_a": 0.0387593,
-      "current_per_capacity": 0.0283312,
+      "current_a": 0.0387851,
+      "current_per_capacity": 0.0283501,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 2.19333,
-      "loss_mw": 0.00127021,
+      "j_a_mm2": 2.19479,
+      "loss_mw": 0.00127191,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -7443,12 +7443,12 @@
        90.854
       ],
       "capacity_a": 1.36808,
-      "current_a": 0.0312407,
-      "current_per_capacity": 0.0228355,
+      "current_a": 0.0312149,
+      "current_per_capacity": 0.0228166,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 1.76786,
-      "loss_mw": 0.000825218,
+      "j_a_mm2": 1.7664,
+      "loss_mw": 0.000823854,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -7460,12 +7460,12 @@
        85.554
       ],
       "capacity_a": 1.36808,
-      "current_a": 0.0294616,
-      "current_per_capacity": 0.021535,
+      "current_a": 0.0294576,
+      "current_per_capacity": 0.0215321,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 1.66718,
-      "loss_mw": 0.0007339,
+      "j_a_mm2": 1.66696,
+      "loss_mw": 0.000733703,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -7478,12 +7478,12 @@
       85.554
      ],
      "capacity_a": 1.36808,
-     "current_a": 0.0405385,
-     "current_per_capacity": 0.0296317,
+     "current_a": 0.0405424,
+     "current_per_capacity": 0.0296346,
      "drill_mm": 0.25,
      "from": "F.Cu",
-     "j_a_mm2": 2.29401,
-     "loss_mw": 0.00138951,
+     "j_a_mm2": 2.29423,
+     "loss_mw": 0.00138978,
      "over_capacity": false,
      "plated_hole": false,
      "plating_area_mm2": 0.0176715,
@@ -7498,45 +7498,28 @@
    "warnings": []
   },
   {
-   "copper_loss_mw": 0.289035,
+   "copper_loss_mw": 0.314988,
    "ground_return": true,
-   "max_j_a_mm2": 3.02203,
-   "max_offset_mv": 0.28655,
+   "max_j_a_mm2": 7.05398,
+   "max_offset_mv": 0.312788,
    "rail": "GND",
    "return_a": 1.11564,
    "vias": {
-    "barrel_loss_mw": 0.0088511,
-    "count": 2470,
+    "barrel_loss_mw": 0.0107762,
+    "count": 2462,
     "highest_current": [
-     {
-      "at": [
-       186.801,
-       62.054
-      ],
-      "capacity_a": 1.36808,
-      "current_a": 0.0561261,
-      "current_per_capacity": 0.0410255,
-      "drill_mm": 0.25,
-      "from": "F.Cu",
-      "j_a_mm2": 3.17609,
-      "loss_mw": 0.00128705,
-      "over_capacity": false,
-      "plated_hole": false,
-      "plating_area_mm2": 0.0176715,
-      "to": "B.Cu"
-     },
      {
       "at": [
        147.901,
        53.554
       ],
       "capacity_a": 1.36808,
-      "current_a": 0.0543285,
-      "current_per_capacity": 0.0397115,
+      "current_a": 0.0633381,
+      "current_per_capacity": 0.0462972,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 3.07436,
-      "loss_mw": 0.00105645,
+      "j_a_mm2": 3.5842,
+      "loss_mw": 0.0014317,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -7545,32 +7528,15 @@
      {
       "at": [
        186.801,
-       61.054
+       62.054
       ],
       "capacity_a": 1.36808,
-      "current_a": 0.0328853,
-      "current_per_capacity": 0.0240376,
+      "current_a": 0.0594032,
+      "current_per_capacity": 0.0434209,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 1.86092,
-      "loss_mw": 0.000570345,
-      "over_capacity": false,
-      "plated_hole": false,
-      "plating_area_mm2": 0.0176715,
-      "to": "B.Cu"
-     },
-     {
-      "at": [
-       185.901,
-       61.554
-      ],
-      "capacity_a": 1.36808,
-      "current_a": 0.0324468,
-      "current_per_capacity": 0.023717,
-      "drill_mm": 0.25,
-      "from": "F.Cu",
-      "j_a_mm2": 1.83611,
-      "loss_mw": 0.000560477,
+      "j_a_mm2": 3.36153,
+      "loss_mw": 0.00145699,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -7582,15 +7548,49 @@
        49.355
       ],
       "capacity_a": 2.29476,
-      "current_a": 0.0281565,
-      "current_per_capacity": 0.0122699,
+      "current_a": 0.0472457,
+      "current_per_capacity": 0.0205885,
       "drill_mm": 0.6,
       "from": "F.Cu",
-      "j_a_mm2": 0.623477,
-      "loss_mw": 0.000179041,
+      "j_a_mm2": 1.04618,
+      "loss_mw": 0.000472195,
       "over_capacity": false,
       "plated_hole": true,
       "plating_area_mm2": 0.0451604,
+      "to": "B.Cu"
+     },
+     {
+      "at": [
+       186.801,
+       61.054
+      ],
+      "capacity_a": 1.36808,
+      "current_a": 0.036281,
+      "current_per_capacity": 0.0265197,
+      "drill_mm": 0.25,
+      "from": "F.Cu",
+      "j_a_mm2": 2.05309,
+      "loss_mw": 0.000691893,
+      "over_capacity": false,
+      "plated_hole": false,
+      "plating_area_mm2": 0.0176715,
+      "to": "B.Cu"
+     },
+     {
+      "at": [
+       185.901,
+       61.554
+      ],
+      "capacity_a": 1.36808,
+      "current_a": 0.0356861,
+      "current_per_capacity": 0.0260849,
+      "drill_mm": 0.25,
+      "from": "F.Cu",
+      "j_a_mm2": 2.01942,
+      "loss_mw": 0.000686131,
+      "over_capacity": false,
+      "plated_hole": false,
+      "plating_area_mm2": 0.0176715,
       "to": "B.Cu"
      },
      {
@@ -7599,29 +7599,12 @@
        62.054
       ],
       "capacity_a": 1.36808,
-      "current_a": 0.022891,
-      "current_per_capacity": 0.0167322,
+      "current_a": 0.0283274,
+      "current_per_capacity": 0.020706,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 1.29537,
-      "loss_mw": 0.000303804,
-      "over_capacity": false,
-      "plated_hole": false,
-      "plating_area_mm2": 0.0176715,
-      "to": "B.Cu"
-     },
-     {
-      "at": [
-       131.001,
-       57.754
-      ],
-      "capacity_a": 1.36808,
-      "current_a": 0.0196761,
-      "current_per_capacity": 0.0143823,
-      "drill_mm": 0.25,
-      "from": "F.Cu",
-      "j_a_mm2": 1.11344,
-      "loss_mw": 0.000147103,
+      "j_a_mm2": 1.603,
+      "loss_mw": 0.000439677,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -7633,12 +7616,12 @@
        61.054
       ],
       "capacity_a": 1.36808,
-      "current_a": 0.0174137,
-      "current_per_capacity": 0.0127286,
+      "current_a": 0.0233354,
+      "current_per_capacity": 0.0170571,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 0.985411,
-      "loss_mw": 0.00021519,
+      "j_a_mm2": 1.32052,
+      "loss_mw": 0.000337947,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -7650,12 +7633,29 @@
        61.954
       ],
       "capacity_a": 1.36808,
-      "current_a": 0.0152683,
-      "current_per_capacity": 0.0111604,
+      "current_a": 0.0186785,
+      "current_per_capacity": 0.0136531,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 0.864011,
-      "loss_mw": 0.000102554,
+      "j_a_mm2": 1.05699,
+      "loss_mw": 0.000148917,
+      "over_capacity": false,
+      "plated_hole": false,
+      "plating_area_mm2": 0.0176715,
+      "to": "B.Cu"
+     },
+     {
+      "at": [
+       131.001,
+       57.754
+      ],
+      "capacity_a": 1.36808,
+      "current_a": 0.0176367,
+      "current_per_capacity": 0.0128916,
+      "drill_mm": 0.25,
+      "from": "F.Cu",
+      "j_a_mm2": 0.998034,
+      "loss_mw": 0.000123468,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -7667,12 +7667,12 @@
        59.554
       ],
       "capacity_a": 1.36808,
-      "current_a": 0.0150712,
-      "current_per_capacity": 0.0110163,
+      "current_a": 0.0153463,
+      "current_per_capacity": 0.0112174,
       "drill_mm": 0.25,
       "from": "F.Cu",
-      "j_a_mm2": 0.852857,
-      "loss_mw": 0.000101546,
+      "j_a_mm2": 0.868422,
+      "loss_mw": 0.000104311,
       "over_capacity": false,
       "plated_hole": false,
       "plating_area_mm2": 0.0176715,
@@ -7681,22 +7681,22 @@
     ],
     "most_loaded": {
      "at": [
-      186.801,
-      62.054
+      147.901,
+      53.554
      ],
      "capacity_a": 1.36808,
-     "current_a": 0.0561261,
-     "current_per_capacity": 0.0410255,
+     "current_a": 0.0633381,
+     "current_per_capacity": 0.0462972,
      "drill_mm": 0.25,
      "from": "F.Cu",
-     "j_a_mm2": 3.17609,
-     "loss_mw": 0.00128705,
+     "j_a_mm2": 3.5842,
+     "loss_mw": 0.0014317,
      "over_capacity": false,
      "plated_hole": false,
      "plating_area_mm2": 0.0176715,
      "to": "B.Cu"
     },
-    "omitted": 2466,
+    "omitted": 2458,
     "over_capacity": 0,
     "plated_holes": 6,
     "plated_holes_over_capacity": 0
@@ -7732,11 +7732,11 @@
    {
     "dropout_v": 0.120135,
     "headroom": "ok",
-    "headroom_v": 0.991967,
+    "headroom_v": 0.992095,
     "id": "IC6",
     "kind": "ldo",
     "rail": "+6V",
-    "v_pins": 5.99197,
+    "v_pins": 5.9921,
     "v_rail": 6.0
    },
    {
@@ -7753,7 +7753,7 @@
     "id": "L26",
     "kind": "pass",
     "rail": "+3V3",
-    "v_pins": 3.28493,
+    "v_pins": 3.28494,
     "v_rail": 3.29531
    },
    {
@@ -7769,7 +7769,7 @@
     "id": "L11",
     "kind": "pass",
     "rail": "/Attenuator Amp Switches/3V3_HBLB_AMP",
-    "v_pins": 3.26615,
+    "v_pins": 3.26616,
     "v_rail": 3.27661
    },
    {
@@ -7777,7 +7777,7 @@
     "id": "L59",
     "kind": "pass",
     "rail": "+5V{slash}3",
-    "v_pins": 4.94719,
+    "v_pins": 4.94723,
     "v_rail": 4.95031
    },
    {
@@ -7785,7 +7785,7 @@
     "id": "L56",
     "kind": "pass",
     "rail": "+5V{slash}2",
-    "v_pins": 4.94414,
+    "v_pins": 4.94437,
     "v_rail": 4.95031
    },
    {
@@ -7793,7 +7793,7 @@
     "id": "L10",
     "kind": "pass",
     "rail": "+3V3",
-    "v_pins": 3.28855,
+    "v_pins": 3.28856,
     "v_rail": 3.29531
    },
    {
@@ -7809,7 +7809,7 @@
     "id": "L55",
     "kind": "pass",
     "rail": "+5V{slash}2",
-    "v_pins": 4.9326,
+    "v_pins": 4.93299,
     "v_rail": 4.95031
    },
    {
@@ -7817,7 +7817,7 @@
     "id": "IC1",
     "kind": "boost",
     "rail": "+5V",
-    "v_pins": 4.98558,
+    "v_pins": 4.98569,
     "v_rail": 5.0
    },
    {
@@ -7833,7 +7833,7 @@
     "id": "L57",
     "kind": "pass",
     "rail": "+5V{slash}2",
-    "v_pins": 4.9417,
+    "v_pins": 4.94197,
     "v_rail": 4.95031
    },
    {
@@ -7841,7 +7841,7 @@
     "id": "L64",
     "kind": "pass",
     "rail": "+3V3",
-    "v_pins": 3.2901,
+    "v_pins": 3.29011,
     "v_rail": 3.29531
    },
    {
@@ -7855,11 +7855,11 @@
    {
     "dropout_v": 0.073075,
     "headroom": "ok",
-    "headroom_v": 0.993355,
+    "headroom_v": 0.99347,
     "id": "IC4",
     "kind": "ldo",
     "rail": "+6V",
-    "v_pins": 5.99336,
+    "v_pins": 5.99347,
     "v_rail": 6.0
    },
    {
@@ -7867,7 +7867,7 @@
     "id": "L21",
     "kind": "pass",
     "rail": "+3V3",
-    "v_pins": 3.28752,
+    "v_pins": 3.28753,
     "v_rail": 3.29531
    },
    {
@@ -7875,7 +7875,7 @@
     "id": "L54",
     "kind": "pass",
     "rail": "+5V{slash}2",
-    "v_pins": 4.93425,
+    "v_pins": 4.93459,
     "v_rail": 4.95031
    },
    {
@@ -7883,16 +7883,16 @@
     "id": "L27",
     "kind": "pass",
     "rail": "+3V3",
-    "v_pins": 3.28833,
+    "v_pins": 3.28834,
     "v_rail": 3.29531
    },
    {
     "headroom": "no dropout data",
-    "headroom_v": 3.14738,
+    "headroom_v": 3.14742,
     "id": "IC34",
     "kind": "ldo",
     "rail": "Net-(IC34-EN)",
-    "v_pins": 4.94738,
+    "v_pins": 4.94742,
     "v_rail": 4.94976
    },
    {
@@ -7916,17 +7916,17 @@
     "id": "L4",
     "kind": "pass",
     "rail": "/Power Supply/VREG3V3_SWL",
-    "v_pins": 3.29904,
+    "v_pins": 3.29905,
     "v_rail": 3.3
    },
    {
     "dropout_v": 0.05,
     "headroom": "ok",
-    "headroom_v": 1.61403,
+    "headroom_v": 1.61405,
     "id": "IC20",
     "kind": "ldo",
     "rail": "+5V{slash}4",
-    "v_pins": 4.91403,
+    "v_pins": 4.91405,
     "v_rail": 4.91831
    },
    {
@@ -7942,7 +7942,7 @@
     "id": "L16",
     "kind": "pass",
     "rail": "+5V{slash}1",
-    "v_pins": 4.94798,
+    "v_pins": 4.948,
     "v_rail": 4.95031
    },
    {
@@ -7958,7 +7958,7 @@
     "id": "L13",
     "kind": "pass",
     "rail": "+5V{slash}1",
-    "v_pins": 4.94716,
+    "v_pins": 4.94722,
     "v_rail": 4.95031
    },
    {
@@ -7966,7 +7966,7 @@
     "id": "L17",
     "kind": "pass",
     "rail": "+5V{slash}1",
-    "v_pins": 4.9459,
+    "v_pins": 4.94597,
     "v_rail": 4.95031
    },
    {
@@ -7982,11 +7982,11 @@
    {
     "dropout_v": 0.073075,
     "headroom": "ok",
-    "headroom_v": 0.986017,
+    "headroom_v": 0.986161,
     "id": "IC5",
     "kind": "ldo",
     "rail": "+6V",
-    "v_pins": 5.98602,
+    "v_pins": 5.98616,
     "v_rail": 6.0
    },
    {
@@ -8018,7 +8018,7 @@
     "id": "L62",
     "kind": "pass",
     "rail": "+5V{slash}3",
-    "v_pins": 4.94794,
+    "v_pins": 4.94797,
     "v_rail": 4.95031
    },
    {
@@ -8033,11 +8033,11 @@
    },
    {
     "headroom": "no dropout data",
-    "headroom_v": 3.14661,
+    "headroom_v": 3.14666,
     "id": "IC25",
     "kind": "ldo",
     "rail": "Net-(IC25-EN)",
-    "v_pins": 4.94661,
+    "v_pins": 4.94666,
     "v_rail": 4.94976
    },
    {
@@ -8045,7 +8045,7 @@
     "id": "L22",
     "kind": "pass",
     "rail": "+3V3",
-    "v_pins": 3.28681,
+    "v_pins": 3.28682,
     "v_rail": 3.29531
    },
    {
@@ -8053,7 +8053,7 @@
     "id": "L63",
     "kind": "pass",
     "rail": "+5V{slash}3",
-    "v_pins": 4.94793,
+    "v_pins": 4.94797,
     "v_rail": 4.95031
    },
    {
@@ -8061,7 +8061,7 @@
     "id": "L23",
     "kind": "pass",
     "rail": "+3V3",
-    "v_pins": 3.28485,
+    "v_pins": 3.28487,
     "v_rail": 3.29531
    },
    {
@@ -8075,11 +8075,11 @@
    {
     "dropout_v": 0.073075,
     "headroom": "ok",
-    "headroom_v": 0.98654,
+    "headroom_v": 0.986661,
     "id": "IC3",
     "kind": "ldo",
     "rail": "+6V",
-    "v_pins": 5.98654,
+    "v_pins": 5.98666,
     "v_rail": 6.0
    },
    {
@@ -8087,7 +8087,7 @@
     "id": "IC2.1",
     "kind": "buck",
     "rail": "+5V",
-    "v_pins": 4.98801,
+    "v_pins": 4.98811,
     "v_rail": 5.0
    },
    {
@@ -8095,7 +8095,7 @@
     "id": "IC2.2",
     "kind": "buck",
     "rail": "+5V",
-    "v_pins": 4.98801,
+    "v_pins": 4.98811,
     "v_rail": 5.0
    },
    {
@@ -8103,7 +8103,7 @@
     "id": "L61",
     "kind": "pass",
     "rail": "+5V{slash}3",
-    "v_pins": 4.94794,
+    "v_pins": 4.94798,
     "v_rail": 4.95031
    },
    {
@@ -8117,11 +8117,11 @@
    {
     "dropout_v": 0.0525,
     "headroom": "ok",
-    "headroom_v": 1.61429,
+    "headroom_v": 1.61431,
     "id": "IC19",
     "kind": "ldo",
     "rail": "+5V{slash}4",
-    "v_pins": 4.91429,
+    "v_pins": 4.91431,
     "v_rail": 4.91831
    },
    {
@@ -8137,17 +8137,17 @@
     "id": "L60",
     "kind": "pass",
     "rail": "+5V{slash}3",
-    "v_pins": 4.94807,
+    "v_pins": 4.9481,
     "v_rail": 4.95031
    }
   ],
   "loads": [
    {
     "current_a": 0.0002,
-    "drop_mv": 15.1231,
+    "drop_mv": 15.1162,
     "parts": [
      {
-      "drop_mv": 0.955928,
+      "drop_mv": 0.951435,
       "kind": "copper",
       "name": "/Power Supply/VREG3V3_SWL"
      },
@@ -8157,7 +8157,7 @@
       "name": "L4"
      },
      {
-      "drop_mv": 9.40579,
+      "drop_mv": 9.40337,
       "kind": "copper",
       "name": "+3V3"
      },
@@ -8167,7 +8167,7 @@
       "name": "L25"
      },
      {
-      "drop_mv": 0.000916362,
+      "drop_mv": 0.000904502,
       "kind": "copper",
       "name": "/Attenuator Amp Switches/3V3_P12_SWITCH"
      }
@@ -8180,10 +8180,10 @@
    },
    {
     "current_a": 0.08,
-    "drop_mv": 1.30795,
+    "drop_mv": 1.29777,
     "parts": [
      {
-      "drop_mv": 1.30795,
+      "drop_mv": 1.29777,
       "kind": "copper",
       "name": "VCCINT"
      }
@@ -8191,15 +8191,15 @@
     "rail": "VCCINT",
     "ref": "U2",
     "source": "IC2.1",
-    "v_pins": 1.19869,
+    "v_pins": 1.1987,
     "v_source": 1.2
    },
    {
     "current_a": 0.05,
-    "drop_mv": 13.0909,
+    "drop_mv": 13.0831,
     "parts": [
      {
-      "drop_mv": 0.955928,
+      "drop_mv": 0.951435,
       "kind": "copper",
       "name": "/Power Supply/VREG3V3_SWL"
      },
@@ -8209,7 +8209,7 @@
       "name": "L4"
      },
      {
-      "drop_mv": 7.44256,
+      "drop_mv": 7.43923,
       "kind": "copper",
       "name": "+3V3"
      }
@@ -8217,15 +8217,15 @@
     "rail": "+3V3",
     "ref": "U2",
     "source": "IC2.2",
-    "v_pins": 3.28691,
+    "v_pins": 3.28692,
     "v_source": 3.3
    },
    {
     "current_a": 0.0134,
-    "drop_mv": 57.0113,
+    "drop_mv": 56.9565,
     "parts": [
      {
-      "drop_mv": 0.37176,
+      "drop_mv": 0.369814,
       "kind": "copper",
       "name": "/Power Supply/VREG5V{slash}3"
      },
@@ -8235,7 +8235,7 @@
       "name": "L8"
      },
      {
-      "drop_mv": 1.99553,
+      "drop_mv": 1.96267,
       "kind": "copper",
       "name": "+5V{slash}3"
      },
@@ -8245,7 +8245,7 @@
       "name": "L61"
      },
      {
-      "drop_mv": 0.39705,
+      "drop_mv": 0.377038,
       "kind": "copper",
       "name": "Net-(IC36-VCC)"
      }
@@ -8253,15 +8253,15 @@
     "rail": "Net-(IC36-VCC)",
     "ref": "IC36",
     "source": "IC5",
-    "v_pins": 4.94299,
+    "v_pins": 4.94304,
     "v_source": 5.0
    },
    {
     "current_a": 0.00114,
-    "drop_mv": 52.4658,
+    "drop_mv": 52.4304,
     "parts": [
      {
-      "drop_mv": 0.37176,
+      "drop_mv": 0.369814,
       "kind": "copper",
       "name": "/Power Supply/VREG5V{slash}3"
      },
@@ -8271,7 +8271,7 @@
       "name": "L8"
      },
      {
-      "drop_mv": 1.99804,
+      "drop_mv": 1.96521,
       "kind": "copper",
       "name": "+5V{slash}3"
      },
@@ -8281,7 +8281,7 @@
       "name": "L62"
      },
      {
-      "drop_mv": 0.0173993,
+      "drop_mv": 0.0167267,
       "kind": "copper",
       "name": "Net-(IC32-V_{S+})"
      }
@@ -8289,15 +8289,15 @@
     "rail": "Net-(IC32-V_{S+})",
     "ref": "IC32",
     "source": "IC5",
-    "v_pins": 4.94753,
+    "v_pins": 4.94757,
     "v_source": 5.0
    },
    {
     "current_a": 0.07,
-    "drop_mv": 25.5855,
+    "drop_mv": 25.5645,
     "parts": [
      {
-      "drop_mv": 0.158862,
+      "drop_mv": 0.155283,
       "kind": "copper",
       "name": "/1.LO/3V3_LDO1_LO1"
      },
@@ -8307,7 +8307,7 @@
       "name": "L28"
      },
      {
-      "drop_mv": 1.62665,
+      "drop_mv": 1.60924,
       "kind": "copper",
       "name": "/1.LO/3V3_LO1_1"
      }
@@ -8315,15 +8315,15 @@
     "rail": "/1.LO/3V3_LO1_1",
     "ref": "IC21",
     "source": "IC19",
-    "v_pins": 3.27441,
+    "v_pins": 3.27444,
     "v_source": 3.3
    },
    {
     "current_a": 0.05,
-    "drop_mv": 17.9325,
+    "drop_mv": 17.9137,
     "parts": [
      {
-      "drop_mv": 0.090429,
+      "drop_mv": 0.0900993,
       "kind": "copper",
       "name": "/1.LO/3V3_LDO2_LO1"
      },
@@ -8333,7 +8333,7 @@
       "name": "L29"
      },
      {
-      "drop_mv": 0.842068,
+      "drop_mv": 0.823604,
       "kind": "copper",
       "name": "/1.LO/3V3_LO1_2"
      }
@@ -8341,15 +8341,15 @@
     "rail": "/1.LO/3V3_LO1_2",
     "ref": "IC21",
     "source": "IC20",
-    "v_pins": 3.28207,
+    "v_pins": 3.28209,
     "v_source": 3.3
    },
    {
     "current_a": 0.02,
-    "drop_mv": 20.4069,
+    "drop_mv": 20.3896,
     "parts": [
      {
-      "drop_mv": 0.955928,
+      "drop_mv": 0.951435,
       "kind": "copper",
       "name": "/Power Supply/VREG3V3_SWL"
      },
@@ -8359,7 +8359,7 @@
       "name": "L4"
      },
      {
-      "drop_mv": 7.70467,
+      "drop_mv": 7.70185,
       "kind": "copper",
       "name": "+3V3"
      },
@@ -8369,7 +8369,7 @@
       "name": "L65"
      },
      {
-      "drop_mv": 0.253895,
+      "drop_mv": 0.243825,
       "kind": "copper",
       "name": "/1.LO/3V3_LO1_3"
      }
@@ -8377,15 +8377,15 @@
     "rail": "/1.LO/3V3_LO1_3",
     "ref": "IC21",
     "source": "IC2.2",
-    "v_pins": 3.27959,
+    "v_pins": 3.27961,
     "v_source": 3.3
    },
    {
     "current_a": 0.00018,
-    "drop_mv": 13.2506,
+    "drop_mv": 13.2437,
     "parts": [
      {
-      "drop_mv": 0.955928,
+      "drop_mv": 0.951435,
       "kind": "copper",
       "name": "/Power Supply/VREG3V3_SWL"
      },
@@ -8395,7 +8395,7 @@
       "name": "L4"
      },
      {
-      "drop_mv": 7.53876,
+      "drop_mv": 7.53634,
       "kind": "copper",
       "name": "+3V3"
      },
@@ -8405,7 +8405,7 @@
       "name": "L22"
      },
      {
-      "drop_mv": 0.0022895,
+      "drop_mv": 0.00224281,
       "kind": "copper",
       "name": "/Attenuator Amp Switches/3V3_HBLB_ATT"
      }
@@ -8413,15 +8413,15 @@
     "rail": "/Attenuator Amp Switches/3V3_HBLB_ATT",
     "ref": "IC14",
     "source": "IC2.2",
-    "v_pins": 3.28675,
+    "v_pins": 3.28676,
     "v_source": 3.3
    },
    {
     "current_a": 0.0134,
-    "drop_mv": 63.3716,
+    "drop_mv": 63.096,
     "parts": [
      {
-      "drop_mv": 0.37045,
+      "drop_mv": 0.367781,
       "kind": "copper",
       "name": "/Power Supply/VREG5V{slash}2"
      },
@@ -8431,7 +8431,7 @@
       "name": "L7"
      },
      {
-      "drop_mv": 8.24004,
+      "drop_mv": 7.97302,
       "kind": "copper",
       "name": "+5V{slash}2"
      },
@@ -8441,7 +8441,7 @@
       "name": "L57"
      },
      {
-      "drop_mv": 0.514073,
+      "drop_mv": 0.50818,
       "kind": "copper",
       "name": "Net-(IC27-VCC)"
      }
@@ -8449,15 +8449,15 @@
     "rail": "Net-(IC27-VCC)",
     "ref": "IC27",
     "source": "IC4",
-    "v_pins": 4.93663,
+    "v_pins": 4.9369,
     "v_source": 5.0
    },
    {
     "current_a": 0.03,
-    "drop_mv": 7.88349,
+    "drop_mv": 7.87434,
     "parts": [
      {
-      "drop_mv": 0.955928,
+      "drop_mv": 0.951435,
       "kind": "copper",
       "name": "/Power Supply/VREG3V3_SWL"
      },
@@ -8467,7 +8467,7 @@
       "name": "L4"
      },
      {
-      "drop_mv": 2.23511,
+      "drop_mv": 2.23045,
       "kind": "copper",
       "name": "+3V3"
      }
@@ -8475,15 +8475,15 @@
     "rail": "+3V3",
     "ref": "IC37",
     "source": "IC2.2",
-    "v_pins": 3.29212,
+    "v_pins": 3.29213,
     "v_source": 3.3
    },
    {
     "current_a": 0.07,
-    "drop_mv": 26.87,
+    "drop_mv": 26.7797,
     "parts": [
      {
-      "drop_mv": 0.142223,
+      "drop_mv": 0.141846,
       "kind": "copper",
       "name": "/HF Source/3v3_LDO1_SRC"
      },
@@ -8493,7 +8493,7 @@
       "name": "L19"
      },
      {
-      "drop_mv": 2.92778,
+      "drop_mv": 2.8378,
       "kind": "copper",
       "name": "/HF Source/3V3_SRC_1"
      }
@@ -8501,15 +8501,15 @@
     "rail": "/HF Source/3V3_SRC_1",
     "ref": "IC10",
     "source": "IC8",
-    "v_pins": 3.27313,
+    "v_pins": 3.27322,
     "v_source": 3.3
    },
    {
     "current_a": 0.05,
-    "drop_mv": 18.2155,
+    "drop_mv": 18.1932,
     "parts": [
      {
-      "drop_mv": 0.110341,
+      "drop_mv": 0.110108,
       "kind": "copper",
       "name": "/HF Source/3V3_LDO2_SRC"
      },
@@ -8519,7 +8519,7 @@
       "name": "L20"
      },
      {
-      "drop_mv": 1.06094,
+      "drop_mv": 1.03893,
       "kind": "copper",
       "name": "/HF Source/3V3_SRC_2"
      }
@@ -8527,15 +8527,15 @@
     "rail": "/HF Source/3V3_SRC_2",
     "ref": "IC10",
     "source": "IC9",
-    "v_pins": 3.28178,
+    "v_pins": 3.28181,
     "v_source": 3.3
    },
    {
     "current_a": 0.02,
-    "drop_mv": 16.9586,
+    "drop_mv": 16.949,
     "parts": [
      {
-      "drop_mv": 0.955928,
+      "drop_mv": 0.951435,
       "kind": "copper",
       "name": "/Power Supply/VREG3V3_SWL"
      },
@@ -8545,7 +8545,7 @@
       "name": "L4"
      },
      {
-      "drop_mv": 4.25349,
+      "drop_mv": 4.25071,
       "kind": "copper",
       "name": "+3V3"
      },
@@ -8555,7 +8555,7 @@
       "name": "L64"
      },
      {
-      "drop_mv": 0.256729,
+      "drop_mv": 0.254355,
       "kind": "copper",
       "name": "/HF Source/3V3_SRC_3"
      }
@@ -8563,15 +8563,15 @@
     "rail": "/HF Source/3V3_SRC_3",
     "ref": "IC10",
     "source": "IC2.2",
-    "v_pins": 3.28304,
+    "v_pins": 3.28305,
     "v_source": 3.3
    },
    {
     "current_a": 0.0016,
-    "drop_mv": 0.0134478,
+    "drop_mv": 0.0128668,
     "parts": [
      {
-      "drop_mv": 0.0134478,
+      "drop_mv": 0.0128668,
       "kind": "copper",
       "name": "Net-(IC34-OUT)"
      }
@@ -8584,10 +8584,10 @@
    },
    {
     "current_a": 0.00029,
-    "drop_mv": 11.6497,
+    "drop_mv": 11.6425,
     "parts": [
      {
-      "drop_mv": 0.955928,
+      "drop_mv": 0.951435,
       "kind": "copper",
       "name": "/Power Supply/VREG3V3_SWL"
      },
@@ -8597,7 +8597,7 @@
       "name": "L4"
      },
      {
-      "drop_mv": 6.00128,
+      "drop_mv": 5.99866,
       "kind": "copper",
       "name": "+3V3"
      }
@@ -8605,15 +8605,15 @@
     "rail": "+3V3",
     "ref": "IC35",
     "source": "IC2.2",
-    "v_pins": 3.28835,
+    "v_pins": 3.28836,
     "v_source": 3.3
    },
    {
     "current_a": 0.0002,
-    "drop_mv": 12.5462,
+    "drop_mv": 12.5393,
     "parts": [
      {
-      "drop_mv": 0.955928,
+      "drop_mv": 0.951435,
       "kind": "copper",
       "name": "/Power Supply/VREG3V3_SWL"
      },
@@ -8623,7 +8623,7 @@
       "name": "L4"
      },
      {
-      "drop_mv": 6.82862,
+      "drop_mv": 6.82621,
       "kind": "copper",
       "name": "+3V3"
      },
@@ -8633,7 +8633,7 @@
       "name": "L21"
      },
      {
-      "drop_mv": 0.00118507,
+      "drop_mv": 0.0011627,
       "kind": "copper",
       "name": "/Attenuator Amp Switches/3V3_HBLB_SWITCH"
      }
@@ -8641,15 +8641,15 @@
     "rail": "/Attenuator Amp Switches/3V3_HBLB_SWITCH",
     "ref": "IC13",
     "source": "IC2.2",
-    "v_pins": 3.28745,
+    "v_pins": 3.28746,
     "v_source": 3.3
    },
    {
     "current_a": 0.00114,
-    "drop_mv": 56.2696,
+    "drop_mv": 56.0426,
     "parts": [
      {
-      "drop_mv": 0.37045,
+      "drop_mv": 0.367781,
       "kind": "copper",
       "name": "/Power Supply/VREG5V{slash}2"
      },
@@ -8659,7 +8659,7 @@
       "name": "L7"
      },
      {
-      "drop_mv": 5.79666,
+      "drop_mv": 5.57301,
       "kind": "copper",
       "name": "+5V{slash}2"
      },
@@ -8669,7 +8669,7 @@
       "name": "L56"
      },
      {
-      "drop_mv": 0.0238873,
+      "drop_mv": 0.0231821,
       "kind": "copper",
       "name": "Net-(IC28-V_{S+})"
      }
@@ -8677,15 +8677,15 @@
     "rail": "Net-(IC28-V_{S+})",
     "ref": "IC28",
     "source": "IC4",
-    "v_pins": 4.94373,
+    "v_pins": 4.94396,
     "v_source": 5.0
    },
    {
     "current_a": 0.07,
-    "drop_mv": 79.3969,
+    "drop_mv": 79.3077,
     "parts": [
      {
-      "drop_mv": 0.372612,
+      "drop_mv": 0.370785,
       "kind": "copper",
       "name": "/Power Supply/VREG5V{slash}1"
      },
@@ -8695,7 +8695,7 @@
       "name": "L6"
      },
      {
-      "drop_mv": 4.0408,
+      "drop_mv": 3.96611,
       "kind": "copper",
       "name": "+5V{slash}1"
      },
@@ -8705,7 +8705,7 @@
       "name": "L17"
      },
      {
-      "drop_mv": 1.49249,
+      "drop_mv": 1.47979,
       "kind": "copper",
       "name": "Net-(IC24-VPDT)"
      }
@@ -8713,15 +8713,15 @@
     "rail": "Net-(IC24-VPDT)",
     "ref": "IC24",
     "source": "IC3",
-    "v_pins": 4.9206,
+    "v_pins": 4.92069,
     "v_source": 5.0
    },
    {
     "current_a": 0.06,
-    "drop_mv": 72.9617,
+    "drop_mv": 72.9378,
     "parts": [
      {
-      "drop_mv": 0.372612,
+      "drop_mv": 0.370785,
       "kind": "copper",
       "name": "/Power Supply/VREG5V{slash}1"
      },
@@ -8731,7 +8731,7 @@
       "name": "L6"
      },
      {
-      "drop_mv": 1.95606,
+      "drop_mv": 1.93715,
       "kind": "copper",
       "name": "+5V{slash}1"
      },
@@ -8741,7 +8741,7 @@
       "name": "L16"
      },
      {
-      "drop_mv": 0.542007,
+      "drop_mv": 0.538859,
       "kind": "copper",
       "name": "Net-(C119-Pad1)"
      }
@@ -8749,15 +8749,15 @@
     "rail": "Net-(C119-Pad1)",
     "ref": "IC24",
     "source": "IC3",
-    "v_pins": 4.92704,
+    "v_pins": 4.92706,
     "v_source": 5.0
    },
    {
     "current_a": 0.07,
-    "drop_mv": 90.9369,
+    "drop_mv": 90.575,
     "parts": [
      {
-      "drop_mv": 0.37045,
+      "drop_mv": 0.367781,
       "kind": "copper",
       "name": "/Power Supply/VREG5V{slash}2"
      },
@@ -8767,7 +8767,7 @@
       "name": "L7"
      },
      {
-      "drop_mv": 15.6908,
+      "drop_mv": 15.3517,
       "kind": "copper",
       "name": "+5V{slash}2"
      },
@@ -8777,7 +8777,7 @@
       "name": "L54"
      },
      {
-      "drop_mv": 1.38465,
+      "drop_mv": 1.36457,
       "kind": "copper",
       "name": "Net-(IC29-VPDT)"
      }
@@ -8785,15 +8785,15 @@
     "rail": "Net-(IC29-VPDT)",
     "ref": "IC29",
     "source": "IC4",
-    "v_pins": 4.90906,
+    "v_pins": 4.90942,
     "v_source": 5.0
    },
    {
     "current_a": 0.06,
-    "drop_mv": 88.3196,
+    "drop_mv": 87.9201,
     "parts": [
      {
-      "drop_mv": 0.37045,
+      "drop_mv": 0.367781,
       "kind": "copper",
       "name": "/Power Supply/VREG5V{slash}2"
      },
@@ -8803,7 +8803,7 @@
       "name": "L7"
      },
      {
-      "drop_mv": 17.3419,
+      "drop_mv": 16.9506,
       "kind": "copper",
       "name": "+5V{slash}2"
      },
@@ -8813,7 +8813,7 @@
       "name": "L55"
      },
      {
-      "drop_mv": 0.51626,
+      "drop_mv": 0.510749,
       "kind": "copper",
       "name": "Net-(C156-Pad1)"
      }
@@ -8821,15 +8821,15 @@
     "rail": "Net-(C156-Pad1)",
     "ref": "IC29",
     "source": "IC4",
-    "v_pins": 4.91168,
+    "v_pins": 4.91208,
     "v_source": 5.0
    },
    {
     "current_a": 0.07,
-    "drop_mv": 77.3167,
+    "drop_mv": 77.2654,
     "parts": [
      {
-      "drop_mv": 0.37176,
+      "drop_mv": 0.369814,
       "kind": "copper",
       "name": "/Power Supply/VREG5V{slash}3"
      },
@@ -8839,7 +8839,7 @@
       "name": "L8"
      },
      {
-      "drop_mv": 2.74664,
+      "drop_mv": 2.70594,
       "kind": "copper",
       "name": "+5V{slash}3"
      },
@@ -8849,7 +8849,7 @@
       "name": "L59"
      },
      {
-      "drop_mv": 0.707346,
+      "drop_mv": 0.698645,
       "kind": "copper",
       "name": "Net-(IC33-VPDT)"
      }
@@ -8857,15 +8857,15 @@
     "rail": "Net-(IC33-VPDT)",
     "ref": "IC33",
     "source": "IC5",
-    "v_pins": 4.92268,
+    "v_pins": 4.92273,
     "v_source": 5.0
    },
    {
     "current_a": 0.06,
-    "drop_mv": 72.7969,
+    "drop_mv": 72.7591,
     "parts": [
      {
-      "drop_mv": 0.37176,
+      "drop_mv": 0.369814,
       "kind": "copper",
       "name": "/Power Supply/VREG5V{slash}3"
      },
@@ -8875,7 +8875,7 @@
       "name": "L8"
      },
      {
-      "drop_mv": 1.87142,
+      "drop_mv": 1.83982,
       "kind": "copper",
       "name": "+5V{slash}3"
      },
@@ -8885,7 +8885,7 @@
       "name": "L60"
      },
      {
-      "drop_mv": 0.462743,
+      "drop_mv": 0.458471,
       "kind": "copper",
       "name": "Net-(C190-Pad1)"
      }
@@ -8893,15 +8893,15 @@
     "rail": "Net-(C190-Pad1)",
     "ref": "IC33",
     "source": "IC5",
-    "v_pins": 4.9272,
+    "v_pins": 4.92724,
     "v_source": 5.0
    },
    {
     "current_a": 0.0016,
-    "drop_mv": 0.0126218,
+    "drop_mv": 0.0122916,
     "parts": [
      {
-      "drop_mv": 0.0126218,
+      "drop_mv": 0.0122916,
       "kind": "copper",
       "name": "Net-(IC30-OUT)"
      }
@@ -8914,10 +8914,10 @@
    },
    {
     "current_a": 0.00029,
-    "drop_mv": 5.87007,
+    "drop_mv": 5.8631,
     "parts": [
      {
-      "drop_mv": 0.955928,
+      "drop_mv": 0.951435,
       "kind": "copper",
       "name": "/Power Supply/VREG3V3_SWL"
      },
@@ -8927,7 +8927,7 @@
       "name": "L4"
      },
      {
-      "drop_mv": 0.221691,
+      "drop_mv": 0.219211,
       "kind": "copper",
       "name": "+3V3"
      }
@@ -8935,15 +8935,15 @@
     "rail": "+3V3",
     "ref": "IC31",
     "source": "IC2.2",
-    "v_pins": 3.29413,
+    "v_pins": 3.29414,
     "v_source": 3.3
    },
    {
     "current_a": 6.5e-05,
-    "drop_mv": 18.1505,
+    "drop_mv": 18.1282,
     "parts": [
      {
-      "drop_mv": 0.110341,
+      "drop_mv": 0.110108,
       "kind": "copper",
       "name": "/HF Source/3V3_LDO2_SRC"
      },
@@ -8953,7 +8953,7 @@
       "name": "L20"
      },
      {
-      "drop_mv": 0.995909,
+      "drop_mv": 0.973941,
       "kind": "copper",
       "name": "/HF Source/3V3_SRC_2"
      }
@@ -8961,15 +8961,15 @@
     "rail": "/HF Source/3V3_SRC_2",
     "ref": "IC11",
     "source": "IC9",
-    "v_pins": 3.28185,
+    "v_pins": 3.28187,
     "v_source": 3.3
    },
    {
     "current_a": 0.0134,
-    "drop_mv": 55.225,
+    "drop_mv": 55.2185,
     "parts": [
      {
-      "drop_mv": 0.372612,
+      "drop_mv": 0.370785,
       "kind": "copper",
       "name": "/Power Supply/VREG5V{slash}1"
      },
@@ -8979,7 +8979,7 @@
       "name": "L6"
      },
      {
-      "drop_mv": 0.3377,
+      "drop_mv": 0.33706,
       "kind": "copper",
       "name": "+5V{slash}1"
      },
@@ -8989,7 +8989,7 @@
       "name": "L12"
      },
      {
-      "drop_mv": 0.267668,
+      "drop_mv": 0.263688,
       "kind": "copper",
       "name": "Net-(IC22-VCC)"
      }
@@ -9002,10 +9002,10 @@
    },
    {
     "current_a": 0.00114,
-    "drop_mv": 50.7903,
+    "drop_mv": 50.7866,
     "parts": [
      {
-      "drop_mv": 0.372612,
+      "drop_mv": 0.370785,
       "kind": "copper",
       "name": "/Power Supply/VREG5V{slash}1"
      },
@@ -9015,7 +9015,7 @@
       "name": "L6"
      },
      {
-      "drop_mv": 0.318822,
+      "drop_mv": 0.318118,
       "kind": "copper",
       "name": "+5V{slash}1"
      },
@@ -9025,7 +9025,7 @@
       "name": "L15"
      },
      {
-      "drop_mv": 0.0202542,
+      "drop_mv": 0.0190696,
       "kind": "copper",
       "name": "Net-(IC23-V_{S+})"
      }
@@ -9038,10 +9038,10 @@
    },
    {
     "current_a": 0.002,
-    "drop_mv": 7.87818,
+    "drop_mv": 7.87116,
     "parts": [
      {
-      "drop_mv": 0.955928,
+      "drop_mv": 0.951435,
       "kind": "copper",
       "name": "/Power Supply/VREG3V3_SWL"
      },
@@ -9051,7 +9051,7 @@
       "name": "L4"
      },
      {
-      "drop_mv": 2.2298,
+      "drop_mv": 2.22728,
       "kind": "copper",
       "name": "+3V3"
      }
@@ -9059,15 +9059,15 @@
     "rail": "+3V3",
     "ref": "U1",
     "source": "IC2.2",
-    "v_pins": 3.29212,
+    "v_pins": 3.29213,
     "v_source": 3.3
    },
    {
     "current_a": 0.055,
-    "drop_mv": 34.2105,
+    "drop_mv": 34.1804,
     "parts": [
      {
-      "drop_mv": 0.955928,
+      "drop_mv": 0.951435,
       "kind": "copper",
       "name": "/Power Supply/VREG3V3_SWL"
      },
@@ -9077,7 +9077,7 @@
       "name": "L4"
      },
      {
-      "drop_mv": 9.50125,
+      "drop_mv": 9.48878,
       "kind": "copper",
       "name": "+3V3"
      },
@@ -9087,7 +9087,7 @@
       "name": "L23"
      },
      {
-      "drop_mv": 0.36082,
+      "drop_mv": 0.347713,
       "kind": "copper",
       "name": "/Attenuator Amp Switches/3V3_HBLB_AMP"
      }
@@ -9095,15 +9095,15 @@
     "rail": "/Attenuator Amp Switches/3V3_HBLB_AMP",
     "ref": "IC15",
     "source": "IC2.2",
-    "v_pins": 3.26579,
+    "v_pins": 3.26582,
     "v_source": 3.3
    },
    {
     "current_a": 6.5e-05,
-    "drop_mv": 18.1516,
+    "drop_mv": 18.1294,
     "parts": [
      {
-      "drop_mv": 0.110341,
+      "drop_mv": 0.110108,
       "kind": "copper",
       "name": "/HF Source/3V3_LDO2_SRC"
      },
@@ -9113,7 +9113,7 @@
       "name": "L20"
      },
      {
-      "drop_mv": 0.997044,
+      "drop_mv": 0.975048,
       "kind": "copper",
       "name": "/HF Source/3V3_SRC_2"
      }
@@ -9121,15 +9121,15 @@
     "rail": "/HF Source/3V3_SRC_2",
     "ref": "IC12",
     "source": "IC9",
-    "v_pins": 3.28185,
+    "v_pins": 3.28187,
     "v_source": 3.3
    },
    {
     "current_a": 0.0002,
-    "drop_mv": 11.7395,
+    "drop_mv": 11.7322,
     "parts": [
      {
-      "drop_mv": 0.955928,
+      "drop_mv": 0.951435,
       "kind": "copper",
       "name": "/Power Supply/VREG3V3_SWL"
      },
@@ -9139,7 +9139,7 @@
       "name": "L4"
      },
      {
-      "drop_mv": 6.02148,
+      "drop_mv": 6.01885,
       "kind": "copper",
       "name": "+3V3"
      },
@@ -9149,7 +9149,7 @@
       "name": "L27"
      },
      {
-      "drop_mv": 0.00159026,
+      "drop_mv": 0.00146845,
       "kind": "copper",
       "name": "/Attenuator Amp Switches/3V3_P1_SWITCH"
      }
@@ -9157,15 +9157,15 @@
     "rail": "/Attenuator Amp Switches/3V3_P1_SWITCH",
     "ref": "IC18",
     "source": "IC2.2",
-    "v_pins": 3.28826,
+    "v_pins": 3.28827,
     "v_source": 3.3
    },
    {
     "current_a": 0.0002,
-    "drop_mv": 15.1349,
+    "drop_mv": 15.128,
     "parts": [
      {
-      "drop_mv": 0.955928,
+      "drop_mv": 0.951435,
       "kind": "copper",
       "name": "/Power Supply/VREG3V3_SWL"
      },
@@ -9175,7 +9175,7 @@
       "name": "L4"
      },
      {
-      "drop_mv": 9.41763,
+      "drop_mv": 9.41521,
       "kind": "copper",
       "name": "+3V3"
      },
@@ -9185,7 +9185,7 @@
       "name": "L26"
      },
      {
-      "drop_mv": 0.00089475,
+      "drop_mv": 0.000880773,
       "kind": "copper",
       "name": "/Attenuator Amp Switches/3V3_P2_SWITCH"
      }
@@ -9198,10 +9198,10 @@
    },
    {
     "current_a": 0.027,
-    "drop_mv": 12.4811,
+    "drop_mv": 12.4726,
     "parts": [
      {
-      "drop_mv": 0.955928,
+      "drop_mv": 0.951435,
       "kind": "copper",
       "name": "/Power Supply/VREG3V3_SWL"
      },
@@ -9211,7 +9211,7 @@
       "name": "L4"
      },
      {
-      "drop_mv": 6.83271,
+      "drop_mv": 6.82872,
       "kind": "copper",
       "name": "+3V3"
      }
@@ -9219,15 +9219,15 @@
     "rail": "+3V3",
     "ref": "IC7",
     "source": "IC2.2",
-    "v_pins": 3.28752,
+    "v_pins": 3.28753,
     "v_source": 3.3
    },
    {
     "current_a": 0.0176,
-    "drop_mv": 17.8794,
+    "drop_mv": 17.8523,
     "parts": [
      {
-      "drop_mv": 0.955928,
+      "drop_mv": 0.951435,
       "kind": "copper",
       "name": "/Power Supply/VREG3V3_SWL"
      },
@@ -9237,7 +9237,7 @@
       "name": "L4"
      },
      {
-      "drop_mv": 5.80467,
+      "drop_mv": 5.79564,
       "kind": "copper",
       "name": "+3V3"
      },
@@ -9247,7 +9247,7 @@
       "name": "L10"
      },
      {
-      "drop_mv": 0.442314,
+      "drop_mv": 0.428794,
       "kind": "copper",
       "name": "/2.LO + Ref Clock/3V3_CLKGEN"
      }
@@ -9255,15 +9255,15 @@
     "rail": "/2.LO + Ref Clock/3V3_CLKGEN",
     "ref": "IC7",
     "source": "IC2.2",
-    "v_pins": 3.28212,
+    "v_pins": 3.28215,
     "v_source": 3.3
    },
    {
     "current_a": 0.0016,
-    "drop_mv": 0.0249043,
+    "drop_mv": 0.0243987,
     "parts": [
      {
-      "drop_mv": 0.0249043,
+      "drop_mv": 0.0243987,
       "kind": "copper",
       "name": "Net-(IC25-OUT)"
      }
@@ -9276,10 +9276,10 @@
    },
    {
     "current_a": 0.00029,
-    "drop_mv": 12.3762,
+    "drop_mv": 12.3691,
     "parts": [
      {
-      "drop_mv": 0.955928,
+      "drop_mv": 0.951435,
       "kind": "copper",
       "name": "/Power Supply/VREG3V3_SWL"
      },
@@ -9289,7 +9289,7 @@
       "name": "L4"
      },
      {
-      "drop_mv": 6.72783,
+      "drop_mv": 6.72519,
       "kind": "copper",
       "name": "+3V3"
      }
@@ -9297,7 +9297,7 @@
     "rail": "+3V3",
     "ref": "IC26",
     "source": "IC2.2",
-    "v_pins": 3.28762,
+    "v_pins": 3.28763,
     "v_source": 3.3
    }
   ],

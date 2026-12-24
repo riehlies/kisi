@@ -399,6 +399,14 @@ Without the cut cells (lines + Peaceman only) the same run gave median 2.55 %, m
 experiment's `lines_pm` column to the digit, which checks the port. moteus V+ (−10 %, overlapping wide tracks that
 stay rasterised; its reference moved 3.3 % in its last refinement) is the one rail not resolved.
 
+**Face shares (December 2026):** the harmonic mean of two cut cells' copper fractions made a rasterised track of 3 to
+about 12 cells at 10–30° too resistive by up to 20 % (0.2 mm on 0.05 mm cells); no board above shows it, as their wide tracks run at
+0°, 45° or 90°. Two cells are now joined by the share of copper on their common face (`face_shares`, exact), a uniform
+flow along a straight strip is then an exact solution at any angle: within 0.3 % for 3.1 … 12 cells at 0 … 75°
+(test `wide_track_direction`). Against the references above (19 rails; ThunderScope +5V3 and +VUSB carry other
+currents since the parts that are not fitted are left out) the median error stays (0.84 → 0.89 %) and now lies
+mostly below the reference; the maximum is still moteus V+ (−10.1 → −11.7 %).
+
 **Connectivity:** on the Marble board with a 0.304 mm cell (`--cell 0.304`), the solver before the branch left 2
 loads of +3V3 and 27 of +3.3P unconnected (no drop at all for +3.3P); now all are connected, within +0.02 % and
 +1.4 % of the reference. On the example boards the ground returns lose fewer copper islands: ThunderScope GND 169

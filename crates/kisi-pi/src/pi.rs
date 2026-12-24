@@ -8,7 +8,9 @@
 //!
 //! Three corrections keep the raster's answer close to the converged one at any cell size
 //! (docs/research/pi-quadtree.md):
-//! * A cell's weight is its copper fraction (cut cells, `fill_fraction`), not copper at its centre.
+//! * A cell's weight is its copper fraction (cut cells, `fill_fraction`), not copper at its centre; neighbouring
+//!   cells are joined by the copper on their common face (`face_shares`), which makes a straight strip exact at
+//!   any angle.
 //! * Tracks narrower than `LINE_CELLS` cells are line conductors (`line_tracks`): the cells along the centre
 //!   line in order, joined by the track's conductance between the mean positions of the line in consecutive
 //!   cells – exact for a straight track at any angle, where a staircase of cells is up to √2 longer and
@@ -698,28 +700,35 @@ pub(crate) fn fill_track(g: &Grid, a: P, b: P, width: f64, w: &mut [f32]) {
     }
 }
 
-/// Copper fractions of the cells from the union of `polys` (each even-odd): `ss` sample lines per row of
-/// cells, the copper along each exactly (spans); fractions below 1/16 are no copper. Raised into `w`.
-pub fn fill_fraction(g: &Grid, polys: &[&[P]], ss: usize, w: &mut [f32]) {
-    let h = g.cell / ss as f64;
-    // per sample line: crossings of the current polygon, starts and ends of the spans of all
-    let mut xs: Vec<Vec<f64>> = vec![Vec::new(); g.ny * ss];
-    let (mut st, mut en): (Vec<Vec<f64>>, Vec<Vec<f64>>) = (vec![Vec::new(); g.ny * ss], vec![Vec::new(); g.ny * ss]);
+/// The copper of the union of `polys` (each even-odd) along `rows` parallel lines: per line the covered share of
+/// each of `n` intervals of length `cell` from `x0` on, exactly (`emit(line, shares)`). The lines lie at
+/// `y0 + r·h`, or with `swap` the axes change places.
+fn line_cover(
+    polys: &[&[P]],
+    swap: bool,
+    (y0, h, rows): (f64, f64, usize),
+    (x0, cell, n): (f64, f64, usize),
+    emit: &mut dyn FnMut(usize, &[f64]),
+) {
+    let (ix, iy) = if swap { (1, 0) } else { (0, 1) };
+    // per line: crossings of the current polygon, starts and ends of the spans of all
+    let mut xs: Vec<Vec<f64>> = vec![Vec::new(); rows];
+    let (mut st, mut en): (Vec<Vec<f64>>, Vec<Vec<f64>>) = (vec![Vec::new(); rows], vec![Vec::new(); rows]);
     for pts in polys {
-        let mut rows = Vec::new();
+        let mut hit = Vec::new();
         for k in 0..pts.len() {
             let (a, b) = (pts[k], pts[(k + 1) % pts.len()]);
-            let (lo, hi) = if a[1] < b[1] { (a, b) } else { (b, a) };
-            // sample lines with y in [lo.y, hi.y)
-            let r0 = ((lo[1] - g.y0) / h - 0.5).ceil().max(0.0) as usize;
-            let r1 = (((hi[1] - g.y0) / h - 0.5).ceil().max(0.0) as usize).min(g.ny * ss);
+            let (lo, hi) = if a[iy] < b[iy] { (a, b) } else { (b, a) };
+            // lines with y in [lo.y, hi.y)
+            let r0 = ((lo[iy] - y0) / h).ceil().max(0.0) as usize;
+            let r1 = (((hi[iy] - y0) / h).ceil().max(0.0) as usize).min(rows);
             for r in r0..r1 {
-                let y = g.y0 + (r as f64 + 0.5) * h;
-                xs[r].push(lo[0] + (y - lo[1]) * (hi[0] - lo[0]) / (hi[1] - lo[1]));
-                rows.push(r);
+                let y = y0 + r as f64 * h;
+                xs[r].push(lo[ix] + (y - lo[iy]) * (hi[ix] - lo[ix]) / (hi[iy] - lo[iy]));
+                hit.push(r);
             }
         }
-        for r in rows {
+        for r in hit {
             let x = &mut xs[r];
             x.sort_by(f64::total_cmp);
             for p in x.as_chunks::<2>().0 {
@@ -729,54 +738,94 @@ pub fn fill_fraction(g: &Grid, polys: &[&[P]], ss: usize, w: &mut [f32]) {
             x.clear();
         }
     }
-    let (mut part, mut diff) = (vec![0f64; g.nx], vec![0i32; g.nx + 1]);
-    for j in 0..g.ny {
+    let (mut part, mut diff) = (vec![0f64; n], vec![0i32; n + 1]);
+    for r in 0..rows {
         part.fill(0.0);
         diff.fill(0);
-        for r in j * ss..(j + 1) * ss {
-            let (s, e) = (&mut st[r], &mut en[r]);
-            s.sort_by(f64::total_cmp);
-            e.sort_by(f64::total_cmp);
-            // the union of the spans (a sweep over starts and ends; touching spans merge), in cell units:
-            // partial end cells, full cells between
-            let (mut i, mut k, mut depth, mut a) = (0, 0, 0, 0.0);
-            while k < e.len() {
-                if i < s.len() && s[i] <= e[k] {
-                    if depth == 0 {
-                        a = s[i];
-                    }
-                    (depth, i) = (depth + 1, i + 1);
-                    continue;
+        let (s, e) = (&mut st[r], &mut en[r]);
+        s.sort_by(f64::total_cmp);
+        e.sort_by(f64::total_cmp);
+        // the union of the spans (a sweep over starts and ends; touching spans merge), in cell units:
+        // partial end cells, full cells between
+        let (mut i, mut k, mut depth, mut a) = (0, 0, 0, 0.0);
+        while k < e.len() {
+            if i < s.len() && s[i] <= e[k] {
+                if depth == 0 {
+                    a = s[i];
                 }
-                (depth, k) = (depth - 1, k + 1);
-                if depth > 0 {
-                    continue;
-                }
-                let (u, v) = (((a - g.x0) / g.cell).max(0.0), ((e[k - 1] - g.x0) / g.cell).min(g.nx as f64));
-                if u >= v {
-                    continue;
-                }
-                let (iu, iv) = (u as usize, (v as usize).min(g.nx - 1));
-                if iu == iv {
-                    part[iu] += v - u;
-                } else {
-                    part[iu] += (iu + 1) as f64 - u;
-                    part[iv] += v - iv as f64;
-                    diff[iu + 1] += 1;
-                    diff[iv] -= 1;
-                }
+                (depth, i) = (depth + 1, i + 1);
+                continue;
+            }
+            (depth, k) = (depth - 1, k + 1);
+            if depth > 0 {
+                continue;
+            }
+            let (u, v) = (((a - x0) / cell).max(0.0), ((e[k - 1] - x0) / cell).min(n as f64));
+            if u >= v {
+                continue;
+            }
+            let (iu, iv) = (u as usize, (v as usize).min(n - 1));
+            if iu == iv {
+                part[iu] += v - u;
+            } else {
+                part[iu] += (iu + 1) as f64 - u;
+                part[iv] += v - iv as f64;
+                diff[iu + 1] += 1;
+                diff[iv] -= 1;
             }
         }
         let mut run = 0;
-        for i in 0..g.nx {
+        for i in 0..n {
             run += diff[i];
-            let f = (run as f64 + part[i]) / ss as f64;
-            let k = j * g.nx + i;
-            if f >= 1.0 / 16.0 {
-                w[k] = w[k].max(if f > 0.999 { 1.0 } else { f as f32 });
+            part[i] += run as f64;
+        }
+        emit(r, &part);
+    }
+}
+
+/// Copper fractions of the cells from the union of `polys` (each even-odd): `ss` sample lines per row of
+/// cells, the copper along each exactly (spans); fractions below 1/16 are no copper. Raised into `w`.
+pub fn fill_fraction(g: &Grid, polys: &[&[P]], ss: usize, w: &mut [f32]) {
+    let h = g.cell / ss as f64;
+    let mut sum = vec![0f64; g.nx];
+    line_cover(polys, false, (g.y0 + 0.5 * h, h, g.ny * ss), (g.x0, g.cell, g.nx), &mut |r, part| {
+        if r % ss == 0 {
+            sum.fill(0.0);
+        }
+        for (a, b) in sum.iter_mut().zip(part) {
+            *a += b;
+        }
+        if r % ss == ss - 1 {
+            for (i, x) in sum.iter().enumerate() {
+                let f = x / ss as f64;
+                let k = (r / ss) * g.nx + i;
+                if f >= 1.0 / 16.0 {
+                    w[k] = w[k].max(if f > 0.999 { 1.0 } else { f as f32 });
+                }
             }
         }
-    }
+    });
+}
+
+/// The copper on the faces between neighbouring cells, as shares of the face: `[east, south]` of cell k (towards
+/// i + 1 and j + 1), exactly. The conductance between two cells follows the copper that crosses their face, so a
+/// uniform flow along a straight strip is an exact solution of the raster at any angle: what flows into a cut cell
+/// flows out again, as its slanted edge is parallel to the flow.
+pub(crate) fn face_shares(g: &Grid, polys: &[&[P]]) -> [Vec<f32>; 2] {
+    let (nx, ny, c) = (g.nx, g.ny, g.cell);
+    let mut out = [vec![0f32; nx * ny], vec![0f32; nx * ny]];
+    let [east, south] = &mut out;
+    line_cover(polys, true, (g.x0 + c, c, nx - 1), (g.y0, c, ny), &mut |i, part| {
+        for (j, x) in part.iter().enumerate() {
+            east[j * nx + i] = *x as f32;
+        }
+    });
+    line_cover(polys, false, (g.y0 + c, c, ny - 1), (g.x0, c, nx), &mut |j, part| {
+        for (i, x) in part.iter().enumerate() {
+            south[j * nx + i] = *x as f32;
+        }
+    });
+    out
 }
 
 /// A track's outline (capsule; caps as half 8-gons).
@@ -828,6 +877,8 @@ pub(crate) fn pad_cells(g: &Grid, pad: &Pad) -> Vec<usize> {
     out
 }
 
+/// Copper fraction of a cut cell of the DC raster that has copper on a face but less than 1/16 of its area.
+const SLIVER: f32 = 1.0 / 64.0;
 /// Tracks narrower than this many cells are line conductors (`line_tracks`).
 pub(crate) const LINE_CELLS: f64 = 3.0;
 /// steps per cell area of `PiResult::cu` (u8: up to 255 / 80 = 3.19 cell areas, a line conductor's width)
@@ -1063,6 +1114,10 @@ pub fn solve_rail_scaled(
     // cells are line conductors, rasterised ones narrower than 1.5 cells chains of cells (`fill_track`)
     let max_w = params.line_width.unwrap_or(LINE_CELLS * cell);
     let mut w: Vec<Vec<f32>> = vec![Vec::new(); ncu];
+    // per layer the copper on the faces between cells, and the cells whose copper is no polygon of the raster
+    // (chains of narrow tracks, pads smaller than a cell)
+    let mut faces: Vec<[Vec<f32>; 2]> = vec![Default::default(); ncu];
+    let mut thin: Vec<Vec<bool>> = vec![Vec::new(); ncu];
     let mut lines: Vec<Vec<Line>> = (0..ncu).map(|_| Vec::new()).collect();
     for &l in &layers {
         let mut wl = vec![0f32; per];
@@ -1078,11 +1133,25 @@ pub fn solve_rail_scaled(
         let pads: Vec<&Pad> = board.pads.iter().filter(|p| p.net == net && p.layers.contains(&(l as u16))).collect();
         polys.extend(pads.iter().flat_map(|p| pad_polygons(p)));
         let zs = board.zones.iter().filter(|z| z.net == net && z.layer as usize == l).map(|z| z.pts.as_slice());
-        fill_fraction(&g, &zs.chain(polys.iter().map(|p| p.as_slice())).collect::<Vec<_>>(), 4, &mut wl);
+        let polys: Vec<&[P]> = zs.chain(polys.iter().map(|p| p.as_slice())).collect();
+        thin[l] = wl.iter().map(|&x| x > 0.0).collect();
+        fill_fraction(&g, &polys, 4, &mut wl);
+        faces[l] = face_shares(&g, &polys);
+        // the slivers of cut cells below `fill_fraction`'s 1/16 carry current across their faces too
+        for k in 0..per {
+            for (f, d) in [(faces[l][0][k], 1), (faces[l][1][k], g.nx)] {
+                if f > 1e-3 {
+                    for q in [k, k + d] {
+                        wl[q] = wl[q].max(SLIVER);
+                    }
+                }
+            }
+        }
         // a pad smaller than a cell: its cell
         for k in pads.iter().flat_map(|p| pad_cells(&g, p)) {
             if wl[k] <= 0.0 {
                 wl[k] = 1.0;
+                thin[l][k] = true;
             }
         }
         w[l] = wl;
@@ -1198,13 +1267,19 @@ pub fn solve_rail_scaled(
         for j in 0..g.ny {
             for i in 0..g.nx {
                 let k = j * g.nx + i;
-                for (ni, nj) in [(i + 1, j), (i, j + 1)] {
+                for (side, (ni, nj)) in [(i + 1, j), (i, j + 1)].into_iter().enumerate() {
                     let k2 = nj * g.nx + ni;
                     if ni >= g.nx || nj >= g.ny || wl[k] <= 0.0 || wl[k2] <= 0.0 || m[k] == m[k2] {
                         continue;
                     }
                     let (a, b) = (wl[k] as f64, wl[k2] as f64);
-                    let mut wf = 2.0 * a * b / (a + b);
+                    let mut wf = faces[l][side][k] as f64;
+                    if thin[l][k] || thin[l][k2] {
+                        wf = wf.max(2.0 * a * b / (a + b));
+                    }
+                    if wf <= 0.0 {
+                        continue;
+                    }
                     let f = combine(pfac[m[k] as usize], pfac[m[k2] as usize]);
                     if f != 1.0 && a >= 1.0 && b >= 1.0 {
                         wf *= f as f64; // a barrel's contact cell
@@ -1372,7 +1447,8 @@ pub fn solve_rail_scaled(
             }
         }
     }
-    let dropped = reach.iter().filter(|r| !**r).count();
+    // (a sliver of a cut cell alone is no island)
+    let dropped = (0..nn).filter(|&n| !reach[n] && adj_start[n] < adj_start[n + 1]).count();
     if dropped > 0 {
         warnings.push(format!("{} cells without connection to a source (copper islands) ignored", dropped));
     }
@@ -2066,6 +2142,30 @@ mod tests {
                     e * 100.0,
                     ej * 100.0
                 );
+            }
+        }
+    }
+
+    /// Tracks 3 to 12 cells wide (rasterised) at 0 … 75°: ΔR = Rs · ΔL / w between a 10 and a 25 mm long one, so
+    /// that the ends cancel. Links by the harmonic mean of the cells' copper fractions made them up to 20 % too
+    /// resistive; the copper on the cell faces keeps a uniform flow exact at any angle.
+    #[test]
+    fn wide_track_direction() {
+        let cell = 0.1;
+        for cells in [3.1, 4.0, 5.5, 8.0, 12.0] {
+            let w = cells * cell;
+            for deg in [0.0f64, 10.0, 20.0, 30.0, 45.0, 60.0, 75.0] {
+                let drop = |len: f64| {
+                    let (a, b) =
+                        ((2.03, 2.01), (2.03 + len * deg.to_radians().cos(), 2.01 + len * deg.to_radians().sin()));
+                    let pads = (circle_pad(1, a.0, a.1, w / 2.0, "F.Cu"), circle_pad(1, b.0, b.1, w / 2.0, "F.Cu"));
+                    let r = solve_at(&board(&[segment(a, b, w), ends(&pads.0, &pads.1)].join("\n")), cell, None);
+                    assert!(r.warnings.is_empty(), "{w} mm {deg}°: {:?}", r.warnings);
+                    r.max_drop_mv.unwrap() * 1e-3
+                };
+                let e = (drop(25.0) - drop(10.0)) / (RS * 15.0 / w) - 1.0;
+                eprintln!("track {cells} cells {deg}°: {:+.2} %", e * 100.0);
+                assert!(e.abs() < 0.02, "{cells} cells {deg}°: {:+.2} %", e * 100.0);
             }
         }
     }

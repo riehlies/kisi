@@ -8144,6 +8144,7 @@
   "loads": [
    {
     "current_a": 0.0002,
+    "drop_incl_ground_mv": 15.1948,
     "drop_mv": 15.1162,
     "parts": [
      {
@@ -8180,6 +8181,7 @@
    },
    {
     "current_a": 0.08,
+    "drop_incl_ground_mv": 1.35369,
     "drop_mv": 1.29777,
     "parts": [
      {
@@ -8196,6 +8198,7 @@
    },
    {
     "current_a": 0.05,
+    "drop_incl_ground_mv": 13.139,
     "drop_mv": 13.0831,
     "parts": [
      {
@@ -8222,6 +8225,7 @@
    },
    {
     "current_a": 0.0134,
+    "drop_incl_ground_mv": 56.9596,
     "drop_mv": 56.9565,
     "parts": [
      {
@@ -8258,6 +8262,7 @@
    },
    {
     "current_a": 0.00114,
+    "drop_incl_ground_mv": 52.4239,
     "drop_mv": 52.4304,
     "parts": [
      {
@@ -8294,6 +8299,7 @@
    },
    {
     "current_a": 0.07,
+    "drop_incl_ground_mv": 25.6116,
     "drop_mv": 25.5645,
     "parts": [
      {
@@ -8320,6 +8326,7 @@
    },
    {
     "current_a": 0.05,
+    "drop_incl_ground_mv": 17.9539,
     "drop_mv": 17.9137,
     "parts": [
      {
@@ -8346,6 +8353,7 @@
    },
    {
     "current_a": 0.02,
+    "drop_incl_ground_mv": 20.509,
     "drop_mv": 20.3896,
     "parts": [
      {
@@ -8382,6 +8390,7 @@
    },
    {
     "current_a": 0.00018,
+    "drop_incl_ground_mv": 13.3161,
     "drop_mv": 13.2437,
     "parts": [
      {
@@ -8418,6 +8427,7 @@
    },
    {
     "current_a": 0.0134,
+    "drop_incl_ground_mv": 63.1111,
     "drop_mv": 63.096,
     "parts": [
      {
@@ -8454,6 +8464,7 @@
    },
    {
     "current_a": 0.03,
+    "drop_incl_ground_mv": 7.87201,
     "drop_mv": 7.87434,
     "parts": [
      {
@@ -8480,6 +8491,7 @@
    },
    {
     "current_a": 0.07,
+    "drop_incl_ground_mv": 26.807,
     "drop_mv": 26.7797,
     "parts": [
      {
@@ -8506,6 +8518,7 @@
    },
    {
     "current_a": 0.05,
+    "drop_incl_ground_mv": 18.2369,
     "drop_mv": 18.1932,
     "parts": [
      {
@@ -8532,6 +8545,7 @@
    },
    {
     "current_a": 0.02,
+    "drop_incl_ground_mv": 17.0341,
     "drop_mv": 16.949,
     "parts": [
      {
@@ -8568,6 +8582,7 @@
    },
    {
     "current_a": 0.0016,
+    "drop_incl_ground_mv": 0.0148361,
     "drop_mv": 0.0128668,
     "parts": [
      {
@@ -8584,6 +8599,7 @@
    },
    {
     "current_a": 0.00029,
+    "drop_incl_ground_mv": 11.6996,
     "drop_mv": 11.6425,
     "parts": [
      {
@@ -8610,6 +8626,7 @@
    },
    {
     "current_a": 0.0002,
+    "drop_incl_ground_mv": 12.6057,
     "drop_mv": 12.5393,
     "parts": [
      {
@@ -8646,6 +8663,7 @@
    },
    {
     "current_a": 0.00114,
+    "drop_incl_ground_mv": 56.0504,
     "drop_mv": 56.0426,
     "parts": [
      {
@@ -8682,6 +8700,7 @@
    },
    {
     "current_a": 0.07,
+    "drop_incl_ground_mv": 79.354,
     "drop_mv": 79.3077,
     "parts": [
      {
@@ -8718,6 +8737,7 @@
    },
    {
     "current_a": 0.06,
+    "drop_incl_ground_mv": 72.9841,
     "drop_mv": 72.9378,
     "parts": [
      {
@@ -8754,6 +8774,7 @@
    },
    {
     "current_a": 0.07,
+    "drop_incl_ground_mv": 90.6167,
     "drop_mv": 90.575,
     "parts": [
      {
@@ -8790,6 +8811,7 @@
    },
    {
     "current_a": 0.06,
+    "drop_incl_ground_mv": 87.9618,
     "drop_mv": 87.9201,
     "parts": [
      {
@@ -8826,6 +8848,7 @@
    },
    {
     "current_a": 0.07,
+    "drop_incl_ground_mv": 77.2979,
     "drop_mv": 77.2654,
     "parts": [
      {
@@ -8862,6 +8885,7 @@
    },
    {
     "current_a": 0.06,
+    "drop_incl_ground_mv": 72.7916,
     "drop_mv": 72.7591,
     "parts": [
      {
@@ -8898,6 +8922,7 @@
    },
    {
     "current_a": 0.0016,
+    "drop_incl_ground_mv": 0.0148335,
     "drop_mv": 0.0122916,
     "parts": [
      {
@@ -8914,6 +8939,7 @@
    },
    {
     "current_a": 0.00029,
+    "drop_incl_ground_mv": 5.92696,
     "drop_mv": 5.8631,
     "parts": [
      {
@@ -8940,6 +8966,7 @@
    },
    {
     "current_a": 6.5e-05,
+    "drop_incl_ground_mv": 18.1378,
     "drop_mv": 18.1282,
     "parts": [
      {
@@ -8966,6 +8993,7 @@
    },
    {
     "current_a": 0.0134,
+    "drop_incl_ground_mv": 55.2302,
     "drop_mv": 55.2185,
     "parts": [
      {
@@ -9002,6 +9030,7 @@
    },
    {
     "current_a": 0.00114,
+    "drop_incl_ground_mv": 50.7885,
     "drop_mv": 50.7866,
     "parts": [
      {
@@ -9038,6 +9067,7 @@
    },
    {
     "current_a": 0.002,
+    "drop_incl_ground_mv": 7.88325,
     "drop_mv": 7.87116,
     "parts": [
      {
@@ -9064,6 +9094,7 @@
    },
    {
     "current_a": 0.055,
+    "drop_incl_ground_mv": 34.2665,
     "drop_mv": 34.1804,
     "parts": [
      {
@@ -9100,6 +9131,7 @@
    },
    {
     "current_a": 6.5e-05,
+    "drop_incl_ground_mv": 18.1486,
     "drop_mv": 18.1294,
     "parts": [
      {
@@ -9126,6 +9158,7 @@
    },
    {
     "current_a": 0.0002,
+    "drop_incl_ground_mv": 11.8094,
     "drop_mv": 11.7322,
     "parts": [
      {
@@ -9162,6 +9195,7 @@
    },
    {
     "current_a": 0.0002,
+    "drop_incl_ground_mv": 15.2114,
     "drop_mv": 15.128,
     "parts": [
      {
@@ -9198,6 +9232,7 @@
    },
    {
     "current_a": 0.027,
+    "drop_incl_ground_mv": 12.5518,
     "drop_mv": 12.4726,
     "parts": [
      {
@@ -9224,6 +9259,7 @@
    },
    {
     "current_a": 0.0176,
+    "drop_incl_ground_mv": 17.9315,
     "drop_mv": 17.8523,
     "parts": [
      {
@@ -9260,6 +9296,7 @@
    },
    {
     "current_a": 0.0016,
+    "drop_incl_ground_mv": 0.0194802,
     "drop_mv": 0.0243987,
     "parts": [
      {
@@ -9276,6 +9313,7 @@
    },
    {
     "current_a": 0.00029,
+    "drop_incl_ground_mv": 12.4134,
     "drop_mv": 12.3691,
     "parts": [
      {
@@ -9301,7 +9339,7 @@
     "v_source": 3.3
    }
   ],
-  "note": "v_pins: the worst DC voltage at the pins over the whole path – the regulator's (or input's) voltage minus the copper drop of every rail on the way and the I·R of every pass element (ferrite, shunt, load switch); parts: in path order. The ground return is not included: its offset at the part (rails[] with ground_return, max_offset_mv) adds to drop_mv. headroom_v of an LDO: its input at the pads minus its output voltage; headroom: the verdict against dropout_v, the dropout at this load (PI_REG dropout= at the rated current, scaled linearly with the load: an approximation) – ok, too little (shortfall_v) or no dropout data (compare with the datasheet)."
+  "note": "v_pins: the worst DC voltage at the pins over the whole path – the regulator's (or input's) voltage minus the copper drop of every rail on the way and the I·R of every pass element (ferrite, shunt, load switch); parts: in path order. drop_incl_ground_mv: drop_mv and the ground between the regulator (or input) that sets the voltage and the load, whose offset counts against the one at that regulator's own ground pads – what the load misses between its supply and ground pins. headroom_v of an LDO: its input at the pads minus its output voltage; headroom: the verdict against dropout_v, the dropout at this load (PI_REG dropout= at the rated current, scaled linearly with the load: an approximation) – ok, too little (shortfall_v) or no dropout data (compare with the datasheet)."
  },
  "tree_source": "PI_REG fields",
  "variant": {

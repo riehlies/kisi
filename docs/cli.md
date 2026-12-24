@@ -178,7 +178,7 @@ aggressor swing, with the worst aggressor per victim (`--nets A,B`, `--all` for 
 
 ### `power`
 Regulator chain and budget (from `PI_REG`/`PI_LOAD` fields, kisi.json or `--tree FILE`), DC IR drop per rail and
-in the ground return (`ground_return`: `max_offset_mv` adds to the drop of the parts' rails), `losses` (heat per
+in the ground return (`ground_return`: `max_offset_mv` against the supply input), `losses` (heat per
 part, copper loss per rail and layer) and `flow` (power from the inputs through the regulators to the loads).
 `--pdn RAIL` adds the impedance Z(f) of one rail against its target. Regulators flagged `efficiency_estimate` use
 kisi's default of 85 %; `efficiency_from_curve`: read from an `eff=` curve at this load, with an
@@ -202,8 +202,11 @@ pins over the whole path), `drop_mv` and `parts` (in path order: `copper` – a 
 next part, `pass` – a pass element's I·R; each `name` and `drop_mv`); `elements[]` – per regulator and pass
 element its input `rail`, `v_rail` (the tree's voltage), `v_pins` (at its input pads) and, for an LDO,
 `headroom_v` (input at the pads minus output) with the verdict `headroom`: `ok`, `too little` (a warning, with
-`shortfall_v`) or `no dropout data`; `dropout_v` is the dropout at this load (`PI_REG` `dropout=`, scaled linearly). The ground return is not in
-these drops: its `max_offset_mv` adds to them.
+`shortfall_v`) or `no dropout data`; `dropout_v` is the dropout at this load (`PI_REG` `dropout=`, scaled linearly).
+`drop_mv` and `v_pins` are without the ground return; `drop_incl_ground_mv` adds the ground between the regulator (or
+input) that sets the voltage and the load ([models](models.md#power)), null for a part without ground pads. A rail that several sources feed together lists
+them in `rails[].sources` (`ref`, `current_a`, `tree_a`: its current in the power tree, `v`: the voltage at its pads),
+with a `split_note` where the copper changes the split.
 
 Every rail (and the ground return) has `vias`: the vias and plated holes that carry at least 1 µA – `count` (vias),
 `plated_holes`, `over_capacity` and `plated_holes_over_capacity` (current above the capacity estimate),

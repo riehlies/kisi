@@ -115,7 +115,7 @@ const piPathOf = (refdes, net) => S.piPaths && S.piPaths.loads.find((l) => l.ref
 function piPathText(p) {
   if (!p || p.v_pins == null) return "";
   const parts = p.parts.map((x) => `${x.kind === "pass" ? x.name + " I·R" : netName(x.name) + " copper"} ${x.drop_v != null ? fmtSI(x.drop_v, "V") : "?"}`);
-  return `${p.source || "source"} ${fmtSI(p.v_source, "V", 4)} − ${parts.join(" − ")} = ${fmtSI(p.v_pins, "V", 5)} at the pins (drop ${fmtSI(p.drop_v, "V")}; ground return not included)`;
+  return `${p.source || "source"} ${fmtSI(p.v_source, "V", 4)} − ${parts.join(" − ")} = ${fmtSI(p.v_pins, "V", 5)} at the pins (drop ${fmtSI(p.drop_v, "V")}; without the ground return)`;
 }
 
 function initPi(defaults) {
@@ -638,22 +638,22 @@ function renderPiDetail() {
   }
   const x = r.res, v0 = Math.abs(x.voltage);
   if (x.ground) { renderGroundDetail(box, x); return; }
-  // ground offset at each part (ground return, step 2): adds to the rail's drop
-  const gOff = new Map();
-  for (const g of S.piRes.values()) if (g.res && g.res.ground) for (const l of g.res.loads) if (l.v_max != null) gOff.set(l.refdes, l.v_max * 1e3);
-  const withG = gOff.size > 0;
+  // with the ground between the regulator that sets the voltage and the part (kisi_core::chain, drop_gnd_v)
+  const inclG = (r) => { const pp = S.piPaths, e = pp && (pp.loads.find((l) => l.refdes === r && l.net === x.net) || pp.elements.find((l) => l.in_at === r && l.rail === x.net)); return e ? e.drop_gnd_v : null; };
+  const withG = x.loads.some((l) => inclG(l.refdes) != null);
   // loads behind pass elements: the drop over the whole path from the regulator (copper of every rail, I·R)
   const on = ((S.treeRes && S.treeRes.elements) || []).filter((e) => e.to === x.net && !e.off);
   const feeds = on.every((e) => e.kind === "pass") ? on : [], feed = feeds[0];
   const withP = !!feed;
   const loads = x.loads.map((l) => {
     const drop = l.v_min != null ? (v0 - Math.abs(l.v_min)) * 1e3 : null;
-    const g = gOff.get(l.refdes), p = withP && piPathOf(l.refdes, x.net);
+    const g = inclG(l.refdes), p = withP && piPathOf(l.refdes, x.net);
     const pc = withP ? `<td class="num" title="${esc(piPathText(p))}">${p && p.drop_v != null ? fmtSI(p.drop_v, "V") : "–"}</td>` : "";
-    return `<tr><td>${esc(l.refdes)}</td><td class="num">${fmtSI(l.current, "A")}</td><td class="num">${l.v_min != null ? fmtSI(l.v_min, "V", 5) : "–"}</td><td class="num">${drop != null ? fmtSI(drop * 1e-3, "V") : "not connected"}</td><td class="num">${drop != null ? fmtSig(drop / 10 / v0) : "–"}</td>${pc}${withG ? `<td class="num">${drop != null && g != null ? fmtSI((drop + g) * 1e-3, "V") : "–"}</td>` : ""}</tr>`;
+    return `<tr><td>${esc(l.refdes)}</td><td class="num">${fmtSI(l.current, "A")}</td><td class="num">${l.v_min != null ? fmtSI(l.v_min, "V", 5) : "–"}</td><td class="num">${drop != null ? fmtSI(drop * 1e-3, "V") : "not connected"}</td><td class="num">${drop != null ? fmtSig(drop / 10 / v0) : "–"}</td>${pc}${withG ? `<td class="num">${g != null ? fmtSI(g, "V") : "–"}</td>` : ""}</tr>`;
   }).join("");
-  const fedNote = feed ? `<div class="dstats"><span>Starts at ${fmtSI(x.voltage, "V", 5)}: the voltage at ${esc(feeds.map((e) => e.in_at).join(" and "))}'s input pads on ${esc(netName(feed.from))} minus ${feeds.length > 1 ? "their" : "its"} I·R ${fmtSI(feed.drop_v, "V")} (${feeds.map((e) => `${esc(e.id)}, ${fmtSI(e.r, "Ω")}${e.share != null ? `, ${fmtSI(e.i_out, "A")}` : ""}`).join("; ")}). Path: hover a load's path drop.</span></div>` : "";
-  const srcs = x.sources.map((s) => `${esc(s.refdes)} ${fmtSI(s.current, "A")}`).join(" · ");
+  const several = x.sources.length > 1;
+  const fedNote = feed ? `<div class="dstats"><span>Starts at ${fmtSI(x.voltage, "V", 5)}: the voltage at ${esc(feeds.map((e) => e.in_at).join(" and "))}'s input pads on ${esc(netName(feed.from))} minus ${feeds.length > 1 ? "their" : "its"} I·R${several ? ` – links with ${feeds.map((e) => `${esc(e.id)} ${fmtSI(e.r, "Ω")}`).join(", ")}, solved together with the copper; the drops count from the highest of their pads` : ` ${fmtSI(feed.drop_v, "V")} (${esc(feed.id)}, ${fmtSI(feed.r, "Ω")})`}. Path: hover a load's path drop.</span></div>` : "";
+  const srcs = x.sources.map((s) => `${esc(s.refdes)} ${fmtSI(s.current, "A")}${s.v != null ? ` at ${fmtSI(s.v, "V", 5)}` : ""}`).join(" · ");
   const vias = x.vias.slice(0, 3).map((v) => `${fmtSI(v.current, "A")} (drill ${fmt(v.drill, 2)} mm)`).join(" · ");
   const tabs = `<div class="tabs" role="tablist" aria-label="Rail view">${[["dc", "DC"], ["z", "Impedance Z(f)"]].map(([k, n]) => `<button role="tab" data-pt="${k}" aria-selected="${(S.piTab || "dc") === k}">${n}</button>`).join("")}</div>`;
   const head = `<header><div><h3>${esc(netLabel(x.net))} · ${fmtSI(x.voltage, "V")}</h3><div class="muted">grid ${fmtSI(x.cell * 1e-3, "m")} · ${x.nodes.toLocaleString("en-US")} nodes</div></div><button class="x" id="closePi" aria-label="Close">×</button></header>${tabs}`;
@@ -665,9 +665,9 @@ function renderPiDetail() {
   if (S.piTab === "z") { box.innerHTML = head + `<div id="pdn-body"></div>`; wire(); renderPdn($("pdn-body"), S.piSetups.get(S.piRail)); return; }
   box.innerHTML = head + `
     <div class="dstats"><span>Load <b>${fmtSI(x.total_load, "A")}</b></span><span>Loss <b>${fmtSI(x.power_loss_w, "W")}</b></span><span>max. current density <b>${fmtSI(x.max_j, "A/mm²")}</b></span></div>
-    <div class="tablewrap"><table class="xs-table"><thead><tr><th>Load</th><th class="num">current</th><th class="num">V min</th><th class="num">drop</th><th class="num">%</th>${withP ? `<th class="num" title="drop from the regulator over the whole path: the copper of every rail on the way and the I·R of the pass elements (hover for the parts)">path</th>` : ""}${withG ? `<th class="num" title="rail drop plus the ground offset at the part (ground return)">incl. GND</th>` : ""}</tr></thead><tbody>${loads}</tbody></table></div>
+    <div class="tablewrap"><table class="xs-table"><thead><tr><th>Load</th><th class="num">current</th><th class="num">V min</th><th class="num">drop</th><th class="num">%</th>${withP ? `<th class="num" title="drop from the regulator over the whole path: the copper of every rail on the way and the I·R of the pass elements (hover for the parts)">path</th>` : ""}${withG ? `<th class="num" title="the drop from the regulator over the whole path, with the ground between its ground pads and the part’s: what the part misses between its supply and ground pins">incl. GND</th>` : ""}</tr></thead><tbody>${loads}</tbody></table></div>
     ${fedNote}
-    <div class="dstats"><span>Sources: ${srcs || "–"}</span></div>
+    <div class="dstats"><span>Sources: ${srcs || "–"}</span></div>${x.split_note ? `<p class="note">${esc(x.split_note)}</p>` : ""}
     <div class="dstats"><span>Highest-current vias: ${vias || "–"}</span></div>
     ${x.warnings.length ? `<div>${x.warnings.map((w) => `<div class="warn">${esc(w)}</div>`).join("")}</div>` : ""}`;
   wire();
@@ -681,7 +681,7 @@ function renderGroundDetail(box, x) {
     <div class="dstats"><span>Return current <b>${fmtSI(-x.total_load, "A")}</b></span><span>Loss <b>${fmtSI(x.power_loss_w, "W")}</b></span><span>largest offset <b>${fmtSI(x.max_drop_mv * 1e-3, "V")}</b></span><span>max. current density <b>${fmtSI(x.max_j, "A/mm²")}</b></span></div>
     <div class="tablewrap"><table class="xs-table"><thead><tr><th>Part</th><th class="num">return</th><th class="num">offset max</th><th class="num">offset min</th></tr></thead><tbody>${rows}</tbody></table></div>
     <div class="dstats"><span>Highest-current vias: ${vias || "–"}</span></div>
-    <p class="note">Every part returns the current it draws from the supply rails minus what it feeds into them; a negative return (buck converters) takes current from ground. The offset is the ground potential at the part relative to the supply input; it adds to the drop of the part's supply rails.</p>
+    <p class="note">Every part returns the current it draws from the supply rails minus what it feeds into them; a negative return (buck converters) takes current from ground. The offset is the ground potential at the part relative to the supply input; for a load the difference to the offset at its regulator counts (column “incl. GND” of the rails).</p>
     ${x.warnings.length ? `<div>${x.warnings.map((w) => `<div class="warn">${esc(w)}</div>`).join("")}</div>` : ""}`;
   box.hidden = false;
   $("closePi").onclick = () => { box.hidden = true; };

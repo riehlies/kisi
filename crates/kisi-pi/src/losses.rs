@@ -155,15 +155,25 @@ pub fn ground_setups(board: &Board, tree: &TreeResult) -> (Vec<RailSetup>, Vec<S
             ));
         }
     }
+    // the regulators and inputs hold their voltage against their own ground: known there too (0 A), also where nothing
+    // returns (an LDO)
+    let mut sets: Vec<&str> = Vec::new();
+    for e in tree.elements.iter().filter(|e| !e.off && e.kind != "pass") {
+        sets.push(&e.refdes);
+        for (n, _) in nets_of(&e.refdes).into_iter().filter(|x| source.contains_key(&x.0)) {
+            per_net.entry(n).or_default().entry(e.refdes.clone()).or_default();
+        }
+    }
     let mut setups = Vec::new();
     for (g, (sr, _)) in &source {
         let Some(m) = per_net.get(g) else { continue };
         let loads: Vec<LoadSpec> = m
             .iter()
-            .filter(|(r, i)| i.abs() > 1e-9 && *r != sr)
-            .map(|(r, &i)| LoadSpec { refdes: r.clone(), current: -i, pads: vec![], origin: "return".into() })
+            .filter(|(r, i)| (i.abs() > 1e-9 || sets.contains(&r.as_str())) && *r != sr)
+            .map(|(r, &i)| (r, if i.abs() > 1e-9 { -i } else { 0.0 }))
+            .map(|(r, current)| LoadSpec { refdes: r.clone(), current, pads: vec![], origin: "return".into() })
             .collect();
-        if loads.is_empty() {
+        if loads.iter().all(|l| l.current == 0.0) {
             continue;
         }
         setups.push(RailSetup {

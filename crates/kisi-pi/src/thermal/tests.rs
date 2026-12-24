@@ -50,6 +50,8 @@ fn board_text(w: f64, h: f64, cu_um: &[f64], diel_mm: &[f64], planes: &[usize], 
 /// A DC result whose only content is a copper loss per cell (W) on one layer.
 fn heat(layer: u16, x0: f64, y0: f64, cell: f64, nx: usize, ny: usize, loss: Vec<f32>) -> PiResult {
     PiResult {
+        split_note: String::new(),
+        feed: None,
         net: "HEAT".into(),
         voltage: 1.0,
         ground: false,

@@ -617,18 +617,14 @@ pub extern "C" fn kisi_pi_solve(p: *const u8, n: usize) -> i32 {
         let mut setup: kisi_core::pi::RailSetup =
             serde_json::from_value(v["setup"].clone()).map_err(|e| e.to_string())?;
         let params: kisi_core::pi::PiParams = serde_json::from_value(v["params"].clone()).unwrap_or_default();
-        // a rail behind a pass element starts at the voltage at its input pads (stored result of its input
-        // rail, solved first) minus I·R
-        if !setup.ground {
-            ST.with(|st| {
-                let st = st.borrow();
-                if let Some(t) = st.tree.as_ref() {
-                    if let Some(x) = kisi_core::chain::source_voltage(t, &setup.net, &|n| st.pi_store.get(n)) {
-                        setup.voltage = x;
-                    }
-                }
-            });
-        }
+        // a rail behind pass elements starts from the voltage at their input pads (stored result of its input
+        // rail, solved first)
+        ST.with(|st| {
+            let st = st.borrow();
+            if let Some(t) = st.tree.as_ref() {
+                kisi_core::chain::prepare(b, t, &mut setup, &|n| st.pi_store.get(n), &params);
+            }
+        });
         let mut r = kisi_core::pi::solve_rail(b, &setup, &params)?;
         let out = serde_json::to_string(&r).unwrap();
         let (vb, jb) = (std::mem::take(&mut r.v), std::mem::take(&mut r.j));
@@ -688,7 +684,8 @@ pub extern "C" fn kisi_pi_paths() -> i32 {
     reply(ST.with(|st| -> Result<String, String> {
         let st = st.borrow();
         let t = st.tree.as_ref().ok_or("no power tree")?;
-        Ok(serde_json::to_string(&kisi_core::chain::paths(t, &|n| st.pi_store.get(n))).unwrap())
+        let gnd: Vec<&kisi_core::pi::PiResult> = st.pi_store.values().filter(|r| r.ground).collect();
+        Ok(serde_json::to_string(&kisi_core::chain::paths(t, &|n| st.pi_store.get(n), &gnd)).unwrap())
     }))
 }
 
@@ -855,7 +852,7 @@ pub extern "C" fn kisi_pi_thermal_rail(p: *const u8, n: usize) -> i32 {
         let params: kisi_core::pi::PiParams = serde_json::from_value(v["params"].clone()).unwrap_or_default();
         let th = st.thermal.as_ref().ok_or("no temperature estimate")?;
         let base = st.pi_store.get(&setup.net).ok_or_else(|| format!("{}: no DC result", setup.net))?;
-        let setup = kisi_core::pi::RailSetup { voltage: base.voltage, ..setup }; // as solved (pass elements)
+        let setup = kisi_core::pi::RailSetup { voltage: base.voltage, feed: base.feed.clone(), ..setup }; // as solved
         Ok(serde_json::to_string(&kisi_core::thermal::rail_at_temperature(b, &setup, base, th, &params)).unwrap())
     }))
 }

@@ -1564,6 +1564,23 @@ def power_choices(b, page_url):
     said, zs = pg.evaluate("[document.getElementById('pdn-step').textContent, [...S.pdnRes.values()].map((r) => r.error ? 'failed' : r.target_ohm == null ? 'without a target' : r.above_target.length ? 'above' : 'below')]")
     for k in set(zs):
         want(f"{zs.count(k)} {k}" in said, f"Z(f): '{said}' for {zs}")
+    # both together: each source's current and the voltage at its pads; "incl. GND" is the core's value
+    pg.evaluate("localStorage.clear()")
+    load("1A", base | {"BT1": "VBAT@4.98V input"})
+    pg.evaluate("setSupply(S.treeRes.supply[0].rail, 'D1+D2')")
+    pg.wait_for_function("S.treeRes.supply[0].active === 'D1+D2'")
+    pg.click("#view-pi"); pg.click("#pi-run")
+    pg.wait_for_function("S.piSolved && !S.piRunning", timeout=60000)
+    rail = pg.evaluate("S.treeRes.supply[0].rail")
+    pg.evaluate("(n) => { S.piRail = n; S.piTab = 'dc'; S.piMode = 'v'; renderPi(); }", rail)
+    src = pg.evaluate("(n) => S.piRes.get(n).res.sources", rail)
+    want(len(src) == 2 and abs(sum(s["current"] for s in src) - 1) < 1e-6 and all(s.get("v") for s in src), f"D1+D2: sources {src}")
+    want(all(f"{s['refdes']} " in pg.inner_text("#pi-detail") for s in src) and " at " in pg.inner_text("#pi-detail"), "D1+D2: the sources' currents and voltages in the rail panel")
+    path = pg.evaluate("(n) => S.piPaths.loads.find((l) => l.net === n)", rail)
+    if path["drop_gnd_v"] is not None:
+        want(pg.evaluate("(v) => document.getElementById('pi-detail').innerText.includes(fmtSI(v, 'V'))", path["drop_gnd_v"]), "incl. GND in the rail panel")
+    pg.evaluate("setSupply(S.treeRes.supply[0].rail, null)")
+    pg.wait_for_function("S.treeRes.supply[0].active !== 'D1+D2'")
     load("1A", {k: v for k, v in base.items() if k in ("D1", "D2")} | {"D1": "VBUS@5V > VSYS pass r=0.1", "D2": "VBAT@4V > VSYS pass r=0.1"})
     text = pg.inner_text("#pi-balance")
     want("no element feeds this rail" in text and "NaN" not in text and "Infinity" not in text, "rails without a source: not shown as such")

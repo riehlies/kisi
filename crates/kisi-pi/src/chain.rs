@@ -4,11 +4,12 @@
 //! A rail fed by a pass element starts at the DC voltage solved at the element's input pads on the rail before
 //! it, minus I·R; a regulator sets its output voltage again (its input still sees the cascaded voltage: the
 //! headroom of an LDO). `tree::solve_tree` sorts the rail setups parents first, so `solve_rails` cascades chains
-//! of pass elements. The ground return is not part of the path: its offset at a part (the ground-return
-//! solution, `losses::ground_setups`) adds to the drops here.
+//! of pass elements. The ground return is not part of the path. What it adds (`drop_gnd_v`) is the ground's offset at
+//! the part against the one at the regulator or input that sets the voltage: a regulator holds its output against its
+//! own ground pads (`losses::ground_setups` keeps them in the solution also where no current returns there).
 
 use crate::board::Board;
-use crate::pi::{PiParams, PiResult, RailSetup};
+use crate::pi::{Feed, PiParams, PiResult, RailSetup};
 use crate::tree::{ElemFlow, TreeResult};
 use serde::Serialize;
 
@@ -69,6 +70,122 @@ pub fn source_voltage<'r>(tree: &TreeResult, net: &str, solved: &dyn Fn(&str) ->
     out
 }
 
+/// Resistance that stands for none (Ω): two links of 0 Ω share through the copper alone.
+const R_LINK_MIN: f64 = 1e-6;
+
+/// The resistance of the pass elements before a rail (Ω), up to the regulators and inputs that hold their voltage.
+fn r_before(tree: &TreeResult, net: &str, depth: usize) -> f64 {
+    let on: Vec<&ElemFlow> = tree.elements.iter().filter(|e| e.to == net && !e.off && e.share != Some(0.0)).collect();
+    let (true, true) = (depth > 0, on.iter().all(|e| e.kind == "pass")) else { return 0.0 };
+    let r = |e: &&ElemFlow| e.r + e.from.as_ref().map_or(0.0, |f| r_before(tree, f, depth - 1));
+    match on[..] {
+        [] => 0.0,
+        [e] => r(&e),
+        _ => 1.0 / on.iter().map(|e| 1.0 / r(e).max(R_LINK_MIN)).sum::<f64>(),
+    }
+}
+
+/// How several sources feed the rail of `setup` together (None: one source).
+///
+/// * Regulators that share by their rating or equally keep the tree's shares: their real split follows from their
+///   control, not from the rail's copper.
+/// * Links, and unlike sources that were named together, are voltages behind resistances. A link's voltage is that at
+///   its input pads without the current of these links; its resistance r and what the copper of its input rail (from
+///   unit currents at the pads) and the links before that rail add. So the copper on both sides and the links find
+///   their split together. An input or regulator among them holds the voltage it sets.
+pub fn feed<'r>(
+    board: &Board,
+    tree: &TreeResult,
+    setup: &RailSetup,
+    solved: &dyn Fn(&str) -> Option<&'r PiResult>,
+    params: &PiParams,
+) -> Option<Feed> {
+    let src = &setup.sources;
+    if src.len() < 2 || setup.ground {
+        return None;
+    }
+    if src.iter().any(|s| s.pass.is_none() && s.v_set.is_none()) {
+        return Some(Feed::Shares(src.iter().map(|s| s.share).collect::<Option<Vec<f64>>>()?));
+    }
+    let total: f64 = tree.rails.iter().find(|r| r.net == setup.net)?.i_total;
+    let i0: Vec<f64> = src.iter().map(|s| s.share.unwrap_or(0.0) * total).collect();
+    let mut z: Vec<Vec<f64>> = vec![vec![0.0; src.len()]; src.len()];
+    for (k, s) in src.iter().enumerate() {
+        z[k][k] = s.pass.as_ref().and_then(|p| p.r).unwrap_or(0.0).max(R_LINK_MIN);
+    }
+    let mut from: Vec<&str> = src.iter().filter_map(|s| s.pass.as_ref()).map(|p| p.from.as_str()).collect();
+    from.dedup();
+    for n in from {
+        let on: Vec<(usize, &str)> = src
+            .iter()
+            .enumerate()
+            .filter_map(|(k, s)| s.pass.as_ref().filter(|p| p.from == n).map(|p| (k, p.at.as_str())))
+            .collect();
+        let up = r_before(tree, n, tree.elements.len());
+        let parent = tree.setups.iter().find(|s| s.net == n).filter(|_| solved(n).is_some());
+        for &(j, at) in &on {
+            // 1 A at the pads of link j: what the pads of the others fall by
+            let probe = parent.and_then(|s| {
+                let load = |(_, r): &(usize, &str)| crate::pi::LoadSpec {
+                    refdes: r.to_string(),
+                    current: if *r == at { 1.0 } else { 0.0 },
+                    ..Default::default()
+                };
+                let mut loads: Vec<crate::pi::LoadSpec> = Vec::new();
+                for l in on.iter().map(load) {
+                    if !loads.iter().any(|x| x.refdes == l.refdes) {
+                        loads.push(l);
+                    }
+                }
+                crate::pi::solve_rail(board, &RailSetup { voltage: 1e3, loads, feed: None, ..s.clone() }, params).ok()
+            });
+            for &(k, at) in &on {
+                let cu = probe.as_ref().and_then(|r| pins_v(r, &[at.to_string()])).map_or(0.0, |v| 1e3 - v);
+                z[k][j] += cu + up;
+            }
+        }
+    }
+    // equal both ways (reciprocity; the lowest voltage of several pads breaks it a little)
+    for a in 0..src.len() {
+        for b in 0..a {
+            let m = 0.5 * (z[a][b] + z[b][a]);
+            (z[a][b], z[b][a]) = (m, m);
+        }
+    }
+    let v = src
+        .iter()
+        .enumerate()
+        .map(|(k, s)| match &s.pass {
+            None => s.v_set.unwrap_or(0.0),
+            Some(p) => {
+                let e = tree.elements.iter().find(|e| e.refdes == p.refdes && e.to == setup.net);
+                let at = solved(&p.from).map(|r| pins_v(r, std::slice::from_ref(&p.at)).unwrap_or(r.voltage));
+                let own = z[k][k] - p.r.unwrap_or(0.0).max(R_LINK_MIN);
+                let before: f64 = (0..src.len()).map(|j| if j == k { own } else { z[k][j] } * i0[j]).sum();
+                at.or(e.map(|e| e.v_in)).unwrap_or(0.0).abs() + before
+            }
+        })
+        .collect();
+    Some(Feed::Links { v, z })
+}
+
+/// Set the source voltage and the feed of a rail from the rails solved before it.
+pub fn prepare<'r>(
+    board: &Board,
+    tree: &TreeResult,
+    setup: &mut RailSetup,
+    solved: &dyn Fn(&str) -> Option<&'r PiResult>,
+    params: &PiParams,
+) {
+    if setup.ground {
+        return;
+    }
+    if let Some(v) = source_voltage(tree, &setup.net, solved) {
+        setup.voltage = v;
+    }
+    setup.feed = feed(board, tree, setup, solved, params);
+}
+
 /// Solve rail setups in their order (`TreeResult::setups` is parents first); a rail fed by a pass element
 /// starts at `source_voltage`. Returns every setup as solved (with its source voltage) and its result.
 pub fn solve_rails(
@@ -80,13 +197,14 @@ pub fn solve_rails(
     let mut out: Vec<(RailSetup, Result<PiResult, String>)> = Vec::with_capacity(setups.len());
     for s in setups {
         let mut s = s.clone();
-        if let Some(t) = tree.filter(|_| !s.ground) {
+        if let Some(t) = tree {
             let found = |n: &str| out.iter().find(|x| x.0.net == n).and_then(|x| x.1.as_ref().ok());
-            if let Some(v) = source_voltage(t, &s.net, &found) {
-                s.voltage = v;
-            }
+            prepare(board, t, &mut s, &found, params);
         }
         let r = crate::pi::solve_rail(board, &s, params);
+        if let Ok(r) = &r {
+            s.voltage = r.voltage;
+        }
         out.push((s, r));
     }
     out
@@ -117,6 +235,9 @@ pub struct LoadPath {
     pub v_pins: Option<f64>,
     /// `v_source` − `v_pins` (magnitude)
     pub drop_v: Option<f64>,
+    /// `drop_v` and the ground between the source and the load: what is missing between the load's own pins; None
+    /// without a ground return at both
+    pub drop_gnd_v: Option<f64>,
     /// the parts of `drop_v` from the head down: copper per rail, each pass element
     pub parts: Vec<PathPart>,
 }
@@ -125,12 +246,16 @@ pub struct LoadPath {
 #[derive(Debug, Clone, Serialize)]
 pub struct ElemInput {
     pub id: String,
+    /// the part whose pads take the input current
+    pub in_at: String,
     pub kind: String,
     /// the input rail and its voltage in the tree
     pub rail: String,
     pub v_rail: f64,
     /// the worst DC voltage at the input pads (the rail's copper and the pass elements before it included)
     pub v_pins: Option<f64>,
+    /// a regulator's input: its drop from the source before it with the ground between them (`LoadPath::drop_gnd_v`)
+    pub drop_gnd_v: Option<f64>,
     /// LDO: the input at its pads minus its output voltage
     pub headroom_v: Option<f64>,
     /// LDO: its dropout voltage at this load (PI_REG `dropout=`, `ElemFlow::dropout_v`)
@@ -160,32 +285,85 @@ pub struct Paths {
     pub warnings: Vec<String>,
 }
 
+/// Rails from `net` up to the first one not fed by a pass element, each with the pass elements that take current from
+/// it towards `net`.
+fn up<'t>(tree: &'t TreeResult, net: &str) -> Vec<(String, Vec<&'t ElemFlow>)> {
+    let mut chain: Vec<(String, Vec<&ElemFlow>)> = vec![(net.to_string(), vec![])];
+    let mut net = net.to_string();
+    loop {
+        // of links from different rails the path follows the first one's
+        let f = pass_feeds(tree, &net);
+        let Some(from) = f.first().and_then(|e| e.from.clone()) else { break };
+        if chain.len() > tree.elements.len() {
+            break;
+        }
+        net = from;
+        chain.push((net.clone(), f.into_iter().filter(|e| e.from.as_deref() == Some(&net)).collect()));
+    }
+    chain
+}
+
+/// The ground's offset (V, against the supply input) at a part, from the solved ground nets: `pick` its value on one of
+/// them, of several the largest or, with `low`, the lowest. A ground net joined to another one counts from there.
+fn ground_at(
+    grounds: &[&PiResult],
+    refdes: &str,
+    low: bool,
+    pick: &dyn Fn(&crate::pi::LoadResult) -> Option<f64>,
+    depth: usize,
+) -> Option<f64> {
+    let own = grounds.iter().filter_map(|g| {
+        let base = g.sources.first().map_or(0.0, |s| {
+            let joined = if s.refdes == refdes || depth == 0 {
+                None
+            } else {
+                ground_at(grounds, &s.refdes, low, &|l| l.v_mean, depth - 1)
+            };
+            joined.unwrap_or(0.0)
+        });
+        let at = g.loads.iter().find(|l| l.refdes == refdes).and_then(pick);
+        at.map(|v| v + base)
+    });
+    let worst = own.reduce(|a, b| if low { a.min(b) } else { a.max(b) });
+    // the reference itself
+    worst.or_else(|| grounds.iter().any(|g| g.sources.iter().any(|s| s.refdes == refdes)).then_some(0.0))
+}
+
 /// The supply path of every load of the tree and the input of every element, from the solved rails (with the
-/// source voltages of `solve_rails`).
-pub fn paths<'r>(tree: &TreeResult, solved: &dyn Fn(&str) -> Option<&'r PiResult>) -> Paths {
+/// source voltages of `solve_rails`) and ground nets.
+pub fn paths<'r>(tree: &TreeResult, solved: &dyn Fn(&str) -> Option<&'r PiResult>, grounds: &[&PiResult]) -> Paths {
     let rail_v = |n: &str| tree.rails.iter().find(|r| r.net == n).map(|r| r.voltage);
+    // the voltage at the head of a path (unlike sources together: where the copper lets them hold the rail)
+    let head_v = |n: &str| {
+        let shared = solved(n).filter(|r| matches!(r.feed, Some(Feed::Links { .. })));
+        shared.map(|r| r.voltage).or(rail_v(n))
+    };
+    // `drop` from the source of the rail `head` to a part, and the ground between them
+    let with_ground = |head: &str, v_source: f64, refdes: &str, drop: Option<f64>| -> Option<f64> {
+        let on: Vec<&ElemFlow> =
+            tree.elements.iter().filter(|e| e.to == head && !e.off && e.share != Some(0.0)).collect();
+        let sum: f64 = on.iter().map(|e| e.i_out).sum();
+        let at: Vec<f64> =
+            on.iter().map(|e| ground_at(grounds, &e.refdes, false, &|l| l.v_mean, 4)).collect::<Option<Vec<f64>>>()?;
+        let g0 = match at[..] {
+            [] => return None,
+            [g] => g,
+            _ if sum > 0.0 => on.iter().zip(&at).map(|(e, g)| g * e.i_out / sum).sum(),
+            _ => at[0],
+        };
+        let low = v_source < 0.0;
+        let g = ground_at(grounds, refdes, low, &|l| if low { l.v_min } else { l.v_max }, 4)?;
+        Some(drop? + if low { g0 - g } else { g - g0 })
+    };
     let mut out = Paths::default();
     for l in &tree.loads {
-        // rails from the load's up to the first one not fed by a pass element, each with the pass element that
-        // takes current from it towards the load
-        let mut chain: Vec<(String, Vec<&ElemFlow>)> = vec![(l.net.clone(), vec![])];
-        let mut net = l.net.clone();
-        loop {
-            // of links from different rails the path follows the first one's
-            let f = pass_feeds(tree, &net);
-            let Some(from) = f.first().and_then(|e| e.from.clone()) else { break };
-            if chain.len() > tree.elements.len() {
-                break;
-            }
-            net = from;
-            chain.push((net.clone(), f.into_iter().filter(|e| e.from.as_deref() == Some(&net)).collect()));
-        }
+        let chain = up(tree, &l.net);
         let head = chain.last().map(|c| c.0.clone()).unwrap_or_default();
         let source = tree.rails.iter().find(|r| r.net == head).and_then(|r| r.fed_by.clone()).unwrap_or_default();
-        let v_source = rail_v(&head).unwrap_or(0.0);
+        let v_source = head_v(&head).unwrap_or(0.0);
         // from the head down: the copper of each rail to the next part's pads, then that part
         let mut parts = Vec::new();
-        for (rail, next) in chain.iter().rev() {
+        for (i, (rail, next)) in chain.iter().enumerate().rev() {
             let at = |r: &PiResult| match next.as_slice() {
                 [] => pins_v(r, &l.at),
                 f => f.iter().any(|e| pins_v(r, std::slice::from_ref(&e.in_at)).is_some()).then(|| input_v(r, f)),
@@ -194,10 +372,14 @@ pub fn paths<'r>(tree: &TreeResult, solved: &dyn Fn(&str) -> Option<&'r PiResult
             parts.push(PathPart { kind: "copper", name: rail.clone(), drop_v: cu });
             if !next.is_empty() {
                 let name = next.iter().map(|e| e.id.as_str()).collect::<Vec<_>>().join("+");
-                parts.push(PathPart { kind: "pass", name, drop_v: next[0].drop_v });
+                // links that share: what is left between the pads before and after them
+                let after = solved(&chain[i - 1].0).filter(|a| matches!(a.feed, Some(Feed::Links { .. })));
+                let several = after.zip(solved(rail)).map(|(a, r)| drop(input_v(r, next), a.voltage));
+                parts.push(PathPart { kind: "pass", name, drop_v: several.or(next[0].drop_v) });
             }
         }
         let v_pins = solved(&l.net).and_then(|r| pins_v(r, &l.at));
+        let drop_v = v_pins.map(|v| drop(v_source, v));
         out.loads.push(LoadPath {
             refdes: l.refdes.clone(),
             net: l.net.clone(),
@@ -205,7 +387,8 @@ pub fn paths<'r>(tree: &TreeResult, solved: &dyn Fn(&str) -> Option<&'r PiResult
             source,
             v_source,
             v_pins,
-            drop_v: v_pins.map(|v| drop(v_source, v)),
+            drop_v,
+            drop_gnd_v: with_ground(&head, v_source, &l.refdes, drop_v),
             parts,
         });
     }
@@ -265,7 +448,16 @@ pub fn paths<'r>(tree: &TreeResult, solved: &dyn Fn(&str) -> Option<&'r PiResult
                 s * 1e3
             ));
         }
+        let drop_gnd_v = (e.kind != "pass")
+            .then(|| {
+                let head = up(tree, &from).pop()?.0;
+                let v0 = head_v(&head)?;
+                with_ground(&head, v0, &e.refdes, v_pins.map(|v| drop(v0, v)))
+            })
+            .flatten();
         out.elements.push(ElemInput {
+            in_at: e.in_at.clone(),
+            drop_gnd_v,
             id: e.id.clone(),
             kind: e.kind.clone(),
             v_rail: rail_v(&from).unwrap_or(e.v_in),

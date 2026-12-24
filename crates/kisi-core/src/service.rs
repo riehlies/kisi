@@ -1231,7 +1231,19 @@ pub fn power_run(p: &Project, tree: Option<crate::tree::TreeSpec>) -> Result<Pow
         if r.ground {
             json!({"rail": r.net, "ground_return": true, "return_a": -r.total_load, "max_offset_mv": r.max_drop_mv, "copper_loss_mw": r.power_loss_w * 1e3, "max_j_a_mm2": r.max_j, "vias": vias, "warnings": warnings})
         } else {
-            json!({"rail": r.net, "voltage": r.voltage, "load_a": r.total_load, "max_drop_mv": r.max_drop_mv, "copper_loss_mw": r.power_loss_w * 1e3, "max_j_a_mm2": r.max_j, "vias": vias, "warnings": warnings})
+            let mut v = json!({"rail": r.net, "voltage": r.voltage, "load_a": r.total_load, "max_drop_mv": r.max_drop_mv, "copper_loss_mw": r.power_loss_w * 1e3, "max_j_a_mm2": r.max_j, "vias": vias, "warnings": warnings});
+            // several sources together: what each gives, against the power tree
+            if r.feed.is_some() {
+                v["sources"] = json!(r
+                    .sources
+                    .iter()
+                    .map(|s| json!({"ref": s.refdes, "current_a": s.current, "tree_a": s.tree_a, "v": s.v}))
+                    .collect::<Vec<_>>());
+                if !r.split_note.is_empty() {
+                    v["split_note"] = json!(r.split_note);
+                }
+            }
+            v
         }
     };
     // in tree order: a rail behind a pass element starts at the voltage solved at its input pads minus I·R
@@ -1246,11 +1258,6 @@ pub fn power_run(p: &Project, tree: Option<crate::tree::TreeSpec>) -> Result<Pow
             Err(e) => rails.push(json!({"rail": s.net, "error": e})),
         }
     }
-    let paths =
-        tree_res.as_ref().map(|t| crate::chain::paths(t, &|n| solved.iter().find(|x| x.0.net == n).map(|x| &x.1)));
-    if let Some(pt) = &paths {
-        warnings.extend(pt.warnings.iter().cloned());
-    }
     // ground return (needs the regulator chain: who returns how much current)
     if let Some(t) = &tree_res {
         let (gs, gw) = crate::losses::ground_setups(&p.board, t);
@@ -1264,6 +1271,13 @@ pub fn power_run(p: &Project, tree: Option<crate::tree::TreeSpec>) -> Result<Pow
                 Err(e) => rails.push(json!({"rail": s.net, "ground_return": true, "error": e})),
             }
         }
+    }
+    let paths = tree_res.as_ref().map(|t| {
+        let gnd: Vec<&crate::pi::PiResult> = solved.iter().map(|x| &x.1).filter(|r| r.ground).collect();
+        crate::chain::paths(t, &|n| solved.iter().find(|x| x.0.net == n).map(|x| &x.1), &gnd)
+    });
+    if let Some(pt) = &paths {
+        warnings.extend(pt.warnings.iter().cloned());
     }
     Ok(PowerRun { source, tree: tree_res, balance, setups, solved, rails, paths, warnings, params })
 }
@@ -1414,10 +1428,10 @@ pub fn supply_json(run: &PowerRun) -> Option<Value> {
 pub fn supply_paths_json(pt: &crate::chain::Paths) -> Value {
     let mv = |x: Option<f64>| x.map(|v| v * 1e3);
     json!({
-        "note": "v_pins: the worst DC voltage at the pins over the whole path – the regulator's (or input's) voltage minus the copper drop of every rail on the way and the I·R of every pass element (ferrite, shunt, load switch); parts: in path order. The ground return is not included: its offset at the part (rails[] with ground_return, max_offset_mv) adds to drop_mv. headroom_v of an LDO: its input at the pads minus its output voltage; headroom: the verdict against dropout_v, the dropout at this load (PI_REG dropout= at the rated current, scaled linearly with the load: an approximation) – ok, too little (shortfall_v) or no dropout data (compare with the datasheet).",
+        "note": "v_pins: the worst DC voltage at the pins over the whole path – the regulator's (or input's) voltage minus the copper drop of every rail on the way and the I·R of every pass element (ferrite, shunt, load switch); parts: in path order. drop_incl_ground_mv: drop_mv and the ground between the regulator (or input) that sets the voltage and the load, whose offset counts against the one at that regulator's own ground pads – what the load misses between its supply and ground pins. headroom_v of an LDO: its input at the pads minus its output voltage; headroom: the verdict against dropout_v, the dropout at this load (PI_REG dropout= at the rated current, scaled linearly with the load: an approximation) – ok, too little (shortfall_v) or no dropout data (compare with the datasheet).",
         "loads": pt.loads.iter().map(|l| json!({
             "ref": l.refdes, "rail": l.net, "current_a": l.current, "source": l.source, "v_source": l.v_source,
-            "v_pins": l.v_pins, "drop_mv": mv(l.drop_v),
+            "v_pins": l.v_pins, "drop_mv": mv(l.drop_v), "drop_incl_ground_mv": mv(l.drop_gnd_v),
             "parts": l.parts.iter().map(|x| json!({"kind": x.kind, "name": x.name, "drop_mv": mv(x.drop_v)})).collect::<Vec<_>>(),
         })).collect::<Vec<_>>(),
         "elements": pt.elements.iter().map(|e| {

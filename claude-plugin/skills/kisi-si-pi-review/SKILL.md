@@ -59,7 +59,8 @@ or older …") – ask the user to open it in KiCad 6 or newer and save it; ther
    The first `check` on a board runs the field solver for all nets with a target (see Getting kisi).
 5. Power: `kisi power <board>` – regulator chain balance (PI_REG/PI_LOAD fields or kisi.json, or
    `--tree tree.json`), IR drop per rail and in the ground return (`ground_return` rows: `max_offset_mv`
-   adds to the drop of the parts' rails), `losses` (heat per part, copper loss per rail and layer) and
+   against the supply input; per load `supply_paths.loads[].drop_incl_ground_mv` has the ground between it and its
+   regulator), `losses` (heat per part, copper loss per rail and layer) and
    `flow` (power from the input through the regulators to the loads); `--pdn RAIL` adds the impedance of one
    rail against its target. Losses are power; part heat assumes all drawn power stays in the part.
    `supply`: rails with alternative sources (USB or battery) and the one in use; when nobody chose

@@ -54,7 +54,7 @@ fn run(b: &Board) -> Run {
     assert!(w.is_empty(), "{w:?}");
     let tree = solve_tree(&spec, Some(b)).unwrap();
     let solved = solve_rails(b, Some(&tree), &tree.setups, &PiParams::default());
-    let paths = paths(&tree, &|n| solved.iter().find(|x| x.0.net == n).and_then(|x| x.1.as_ref().ok()));
+    let paths = paths(&tree, &|n| solved.iter().find(|x| x.0.net == n).and_then(|x| x.1.as_ref().ok()), &[]);
     Run { tree, solved, paths }
 }
 
@@ -122,8 +122,16 @@ fn issue_4_ferrite_in_the_path() {
     assert!(r.paths.warnings.is_empty(), "{:?}", r.paths.warnings);
 }
 
-/// Two links in parallel (0.1 Ω and 0.3 Ω, 1 A): the rail starts at the mean of the voltages at their input pads,
-/// weighted by their currents, minus 75 mV; the path names both and adds up.
+/// Resistance of the tracks here (Ω per mm: 1 mm wide, 35 µm).
+const RT: f64 = 1.72e-8 / 35e-6 / 1e-3 * 1e-3;
+
+fn sources(r: &Run, net: &str) -> Vec<(String, f64, f64, f64)> {
+    let x = r.solved.iter().find(|x| x.0.net == net).unwrap().1.as_ref().unwrap();
+    x.sources.iter().map(|s| (s.refdes.clone(), s.current, s.tree_a.unwrap(), s.v.unwrap())).collect()
+}
+
+/// Two links in parallel (0.1 Ω and 0.3 Ω, 1 A) between two tracks: the copper before and after them is in the two
+/// branches too; the path names both and adds up.
 #[test]
 fn parallel_links_in_the_path() {
     let b = board(
@@ -137,18 +145,205 @@ fn parallel_links_in_the_path() {
         &[(0.0, 30.0, 1), (40.0, 70.0, 2)],
     );
     let r = run(&b);
+    // the tree goes by the links alone
     assert_eq!((r.elem("R1").i_out, r.elem("R2").i_out), (0.75, 0.25));
-    let rail = |n: &str| r.solved.iter().find(|x| x.0.net == n).unwrap();
-    // 0.4914 mΩ per mm of track: 20 mm at 1 A, 10 mm more at 0.25 A
-    let (v1, v2) = (5.0 - 20.0 * 0.4914e-3, 5.0 - 22.5 * 0.4914e-3);
-    let want = 0.75 * v1 + 0.25 * v2 - 0.075;
-    let vdd = rail("VDD");
-    assert!((vdd.0.voltage - want).abs() < 0.3e-3, "{} {want}", vdd.0.voltage);
-    assert_eq!(vdd.0.sources.len(), 2);
+    // R1 and 10 mm of VDD, 10 mm of +5V and R2: one current divider (the tracks reach to the pads' middles, their
+    // spreading is left out here)
+    let i1 = (0.3 + 10.0 * RT) / (0.4 + 20.0 * RT);
+    let s = sources(&r, "VDD");
+    assert!(
+        (s[0].1 - i1).abs() < 1e-3 && (s[0].1 + s[1].1 - 1.0).abs() < 1e-6 && (s[0].2 - 0.75).abs() < 1e-9,
+        "{s:?} {i1}"
+    );
     let p = r.path("U1");
+    let want = 5.0 - 20.0 * RT - i1 * (0.1 + 10.0 * RT) - 20.0 * RT;
+    assert!((p.v_pins.unwrap() - want).abs() < 1e-3, "{} {want}", p.v_pins.unwrap());
     assert_eq!(p.parts[1].name, "R1+R2");
-    let d = check_sum(p);
-    assert!((d[1] - 0.075).abs() < 1e-12, "{d:?}");
+    check_sum(p);
+}
+
+/// Two 0.1 Ω links 80 mm apart with the load beside one of them: the copper between them is in the far one's branch.
+/// Links alone would share 1 A and 1 A; by hand it is 1.156 A and 0.844 A.
+#[test]
+fn links_apart_share_with_the_copper() {
+    let run_v = |rail: &str, r: &str| {
+        let (input, link) = (format!("{rail} input"), format!("{rail} > VX pass r={r}"));
+        run(&board(
+            &[rail, "VX"],
+            &[
+                ("J1", 5.0, &[("PI_REG", input.as_str())], &[(0.0, 1)]),
+                ("R1", 5.0, &[("PI_REG", link.as_str())], &[(0.0, 1), (5.0, 2)]),
+                ("R2", 5.0, &[("PI_REG", link.as_str())], &[(0.0, 1), (85.0, 2)]),
+                ("U5", 12.0, &[("PI_LOAD", "VX=2A")], &[(0.0, 2)]),
+            ],
+            &[(10.0, 90.0, 2)],
+        ))
+    };
+    let rc = 80.0 * RT;
+    for (rail, sign) in [("+5V", 1.0), ("-5V", -1.0)] {
+        let r = run_v(rail, "0.1");
+        // both links start at the connector; from R1's pad to the load 2 mm, from R2's 78 mm
+        let i1 = 2.0 * (0.1 + 78.0 * RT) / (0.2 + rc);
+        assert!((i1 - 1.156).abs() < 1e-3);
+        let s = sources(&r, "VX");
+        assert!((s[0].1 - i1).abs() < 4e-3 && (s[1].1 - (2.0 - i1)).abs() < 4e-3, "{s:?}");
+        assert!((s[0].3 * sign - (5.0 - 0.1 * i1)).abs() < 0.5e-3, "{s:?}");
+        assert!((r.path("U5").v_pins.unwrap() * sign - (5.0 - (0.1 + 2.0 * RT) * i1)).abs() < 1e-3);
+        let vx = r.solved.iter().find(|x| x.0.net == "VX").unwrap();
+        let x = vx.1.as_ref().unwrap();
+        // I²R of both tracks
+        let loss = i1 * i1 * 2.0 * RT + (2.0 - i1) * (2.0 - i1) * 78.0 * RT;
+        assert!((x.power_loss_w - loss).abs() < 0.05 * loss, "{} {loss}", x.power_loss_w);
+        assert!(x.split_note.contains("R1 1.1") && x.split_note.contains("R1 1.000 A"), "{}", x.split_note);
+        assert_eq!(vx.0.voltage, x.voltage);
+        check_sum_signed(r.path("U5"), sign);
+    }
+    // without a resistance the copper alone shares: the load's 2 mm against 78 mm
+    let s = sources(&run_v("+5V", "0"), "VX");
+    assert!(s[0].1 > 1.85 && (s[0].1 + s[1].1 - 2.0).abs() < 1e-6, "{s:?}");
+}
+
+/// `check_sum` for a rail of either sign.
+fn check_sum_signed(p: &LoadPath, sign: f64) {
+    let sum: f64 = p.parts.iter().map(|x| x.drop_v.unwrap()).sum();
+    assert!(
+        (p.drop_v.unwrap() - sum).abs() < 1e-9 && (p.v_pins.unwrap() - sign * (p.v_source.abs() - sum)).abs() < 1e-9,
+        "{p:?}"
+    );
+}
+
+/// Two bucks of 3 A and 1 A at the ends of a track, 2 A in the middle: they give 1.5 A and 0.5 A as in the tree, so the
+/// drop on U1's side is 1.5 A · 40 mm, and U2's output stands below 1.8 V. On two pieces of copper each feeds its own.
+#[test]
+fn regulators_keep_their_shares() {
+    let mk = |gap: bool| {
+        let tracks: &[(f64, f64, usize)] =
+            if gap { &[(0.0, 9.0, 1), (11.0, 51.0, 2)] } else { &[(0.0, 9.0, 1), (11.0, 91.0, 2)] };
+        run(&board(
+            &["+5V", "+1V8"],
+            &[
+                ("J1", 0.0, &[("PI_REG", "+5V input")], &[(0.0, 1)]),
+                ("U1", 10.0, &[("PI_REG", "+5V > +1V8 buck 90% 3A")], &[(-1.0, 1), (1.0, 2)]),
+                ("U2", 5.0, &[("PI_REG", "+5V > +1V8 buck 90% 1A")], &[(0.0, 1), (86.0, 2)]),
+                ("U5", 51.0, &[("PI_LOAD", "+1V8=2A")], &[(0.0, 2)]),
+            ],
+            tracks,
+        ))
+    };
+    let r = mk(false);
+    let s = sources(&r, "+1V8");
+    let drop = |i: f64| i * 40.0 * RT;
+    assert!((s[0].1 - 1.5).abs() < 1e-9 && (s[1].1 - 0.5).abs() < 1e-9, "{s:?}");
+    assert_eq!((r.elem("U1").i_out, r.elem("U2").i_out), (1.5, 0.5));
+    let v = r.path("U5").v_pins.unwrap();
+    assert!((1.8 - v - drop(1.5)).abs() < 0.6e-3, "{v}");
+    assert!(s[0].3 == 1.8 && (s[1].3 - v - drop(0.5)).abs() < 0.6e-3, "{s:?}");
+    let x = r.solved.iter().find(|x| x.0.net == "+1V8").unwrap().1.as_ref().unwrap();
+    assert!(x.voltage == 1.8 && x.split_note.is_empty(), "{}", x.split_note);
+    let loss = (1.5 * 1.5 + 0.5 * 0.5) * 40.0 * RT;
+    assert!((x.power_loss_w - loss).abs() < 0.03 * loss);
+    check_sum(r.path("U5"));
+    let r = mk(true);
+    let x = r.solved.iter().find(|x| x.0.net == "+1V8").unwrap().1.as_ref().unwrap();
+    assert!((x.sources[0].current - 2.0).abs() < 1e-6 && x.warnings.iter().any(|w| w.contains("no copper joins")));
+}
+
+/// Unlike sources named together (5 V and 4.95 V through 0.1 Ω each, 60 mm apart, 1.5 A beside the second): voltages
+/// behind resistances, with the copper between them; and one more link before them on the first one's side.
+#[test]
+fn unlike_sources_with_copper() {
+    let b = board(
+        &["VIN", "VBUS", "VBAT", "VSYS"],
+        &[
+            ("J1", 0.0, &[("PI_REG", "VIN@5V input")], &[(0.0, 1)]),
+            ("F1", 0.0, &[("PI_REG", "VIN > VBUS pass r=0.05")], &[(0.0, 1), (10.0, 2)]),
+            ("J2", 90.0, &[("PI_REG", "VBAT@4.95V input")], &[(0.0, 3)]),
+            ("D1", 20.0, &[("PI_REG", "VBUS > VSYS pass r=0.1")], &[(0.0, 2), (2.0, 4)]),
+            ("D2", 82.0, &[("PI_REG", "VBAT > VSYS pass r=0.1")], &[(8.0, 3), (0.0, 4)]),
+            ("U1", 82.0, &[("PI_LOAD", "VSYS=1.5A")], &[(0.0, 4)]),
+        ],
+        &[(10.0, 20.0, 2), (22.0, 82.0, 4)],
+    );
+    let (spec, _) = tree_from_fields(&b).unwrap();
+    let pick = crate::supply::SupplyPick { rail: "VSYS".into(), source: "D1+D2".into(), by: "command line".into() };
+    let tree = crate::tree::solve_tree_with(&spec, Some(&b), &[pick]).unwrap();
+    let solved = solve_rails(&b, Some(&tree), &tree.setups, &PiParams::default());
+    let paths = paths(&tree, &|n| solved.iter().find(|x| x.0.net == n).and_then(|x| x.1.as_ref().ok()), &[]);
+    let r = Run { tree, solved, paths };
+    // F1, 10 mm, D1 and 60 mm on the one side, D2 on the other
+    let (r1, r2) = (0.15 + 70.0 * RT, 0.1);
+    let v = (5.0 / r1 + 4.95 / r2 - 1.5) / (1.0 / r1 + 1.0 / r2);
+    let s = sources(&r, "VSYS");
+    assert!((s[0].1 - (5.0 - v) / r1).abs() < 4e-3 && (s[1].1 - (4.95 - v) / r2).abs() < 4e-3, "{s:?} {v}");
+    assert!((r.path("U1").v_pins.unwrap() - v).abs() < 0.5e-3);
+    // the tree has no copper: 5 V behind 150 mΩ against 4.95 V behind 100 mΩ
+    let v0 = (5.0 / 0.15 + 4.95 / 0.1 - 1.5) / (1.0 / 0.15 + 1.0 / 0.1);
+    assert!((s[0].2 - (5.0 - v0) / 0.15).abs() < 1e-9 && (s[0].2 - s[0].1) > 0.05, "{s:?}");
+    check_sum(r.path("U1"));
+}
+
+/// What the ground adds counts from the regulator's own ground pads. An LDO 94 mm from the connector and 6 mm before its
+/// load: 11 mm of track, not 106; and a negative rail, whose return lowers the ground at the load.
+#[test]
+fn drop_with_the_ground_between() {
+    // the parts stand along y = 0; their ground pads take the same track as a net of its own
+    let mk = |rails: [&str; 3], reg: &str, x: [f64; 2], load: &str| {
+        let input = format!("{} input", rails[0]);
+        let b = board(
+            &[rails[0], rails[1], rails[2]],
+            &[
+                ("J1", 0.0, &[("PI_REG", input.as_str())], &[(0.0, 1), (0.0, 3)]),
+                ("U1", x[0], &[("PI_REG", reg)], &[(-1.0, 1), (1.0, 2), (0.0, 3)]),
+                ("U5", x[1], &[("PI_LOAD", load)], &[(0.0, 2), (0.0, 3)]),
+            ],
+            &[(0.0, x[0] - 1.0, 1), (x[0] + 1.0, x[1], 2), (0.0, x[1], 3)],
+        );
+        let (spec, _) = tree_from_fields(&b).unwrap();
+        let tree = solve_tree(&spec, Some(&b)).unwrap();
+        let mut res: Vec<PiResult> = solve_rails(&b, Some(&tree), &tree.setups, &PiParams::default())
+            .into_iter()
+            .map(|x| x.1.unwrap())
+            .collect();
+        let (gs, w) = crate::losses::ground_setups(&b, &tree);
+        assert!(gs.len() == 1 && w.is_empty(), "{w:?}");
+        res.push(crate::pi::solve_rail(&b, &gs[0], &PiParams::default()).unwrap());
+        let g: Vec<&PiResult> = res.iter().filter(|r| r.ground).collect();
+        (paths(&tree, &|n| res.iter().find(|r| r.net == n), &g), g[0].max_drop_mv.unwrap())
+    };
+    let near = |a: Option<f64>, b: f64| assert!((a.unwrap() - b).abs() < 0.8e-3, "{a:?} {b}");
+    let (p, max) = mk(["+5V", "+3V3", "GND"], "+5V > +3V3 ldo", [100.0, 106.0], "+3V3=1A");
+    near(p.loads[0].drop_v, 5.0 * RT);
+    near(p.loads[0].drop_gnd_v, 11.0 * RT);
+    // the LDO's own input against the connector: there and back; the offset at the load is as before
+    near(p.elements[0].drop_gnd_v, (99.0 + 100.0) * RT);
+    near(Some(max * 1e-3), 106.0 * RT);
+    // −5 V at 0.5 A, 80 mm from the inverter: 79 mm of rail and 80 mm of ground
+    let (p, _) = mk(["+5V", "-5V", "GND"], "+5V > -5V inverter 100%", [10.0, 90.0], "-5V=0.5A");
+    near(p.loads[0].drop_v, 0.5 * 79.0 * RT);
+    near(p.loads[0].drop_gnd_v, 0.5 * (79.0 + 80.0) * RT);
+}
+
+/// A link only delivers: one whose voltage lies below its pads gives nothing, the other all.
+#[test]
+fn a_link_blocks() {
+    let b = board(
+        &["VX"],
+        &[("R1", 0.0, &[], &[(0.0, 1)]), ("R2", 40.0, &[], &[(0.0, 1)]), ("U1", 20.0, &[], &[(0.0, 1)])],
+        &[(0.0, 40.0, 1)],
+    );
+    let src = |r: &str| crate::pi::SourceSpec { refdes: r.into(), ..Default::default() };
+    let s = RailSetup {
+        net: "VX".into(),
+        voltage: 5.0,
+        sources: vec![src("R1"), src("R2")],
+        loads: vec![crate::pi::LoadSpec { refdes: "U1".into(), current: 1.0, ..Default::default() }],
+        feed: Some(Feed::Links { v: vec![5.0, 4.8], z: vec![vec![0.1, 0.0], vec![0.0, 0.1]] }),
+        ..Default::default()
+    };
+    let r = crate::pi::solve_rail(&b, &s, &PiParams::default()).unwrap();
+    let i: Vec<f64> = r.sources.iter().map(|s| s.current).collect();
+    assert!((i[0] - 1.0).abs() < 1e-6 && i[1] == 0.0, "{i:?}");
+    assert!((r.voltage - 4.9).abs() < 1e-6 && (r.loads[0].v_min.unwrap() - (4.9 - 20.0 * RT)).abs() < 1e-3);
 }
 
 /// Issue #4 with the ferrite's resistance in one place: `pass` without r= takes PI_SERIES rdc=, the same

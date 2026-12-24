@@ -60,6 +60,23 @@ pub struct SourceSpec {
     /// the source is a pass element (ferrite, link, load switch, fuse, diode …), no regulator
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pass: Option<PassSpec>,
+    /// where several feed the rail together: its share of the current in the power tree
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub share: Option<f64>,
+    /// a regulator or an input that feeds the rail together with unlike sources: the voltage it sets (V, magnitude)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub v_set: Option<f64>,
+}
+
+/// How several sources feed a rail together (`chain::feed`); one entry per `RailSetup::sources`.
+#[derive(Debug, Clone)]
+pub enum Feed {
+    /// Links: each a voltage without current `v` (V, magnitude) behind a resistance, which the rail's copper sees in
+    /// series; `z` (Ω) is the matrix of these, with off-diagonal terms where links share copper or links before them.
+    /// A link only delivers.
+    Links { v: Vec<f64>, z: Vec<Vec<f64>> },
+    /// Regulators that share the current as given (shares of 1), the highest of their outputs at the rail's voltage
+    Shares(Vec<f64>),
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -86,6 +103,9 @@ pub struct RailSetup {
     /// ground return (`losses::ground_setups`): reference 0 V at the sources (the supply
     /// input), loads with negative current feed their return current into the net
     pub ground: bool,
+    /// several sources that do not simply hold their pads at `voltage`
+    #[serde(skip)]
+    pub feed: Option<Feed>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -139,6 +159,11 @@ pub struct SourceResult {
     pub refdes: String,
     pub current: f64,
     pub pads: usize,
+    /// where several feed the rail together: the voltage at its pads (V) and its current in the power tree (A)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub v: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tree_a: Option<f64>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -179,6 +204,12 @@ pub struct PiResult {
     pub layers: Vec<LayerGrid>,
     pub loads: Vec<LoadResult>,
     pub sources: Vec<SourceResult>,
+    /// several sources: why their currents differ from the power tree's ("" where they do not)
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub split_note: String,
+    /// how the sources were solved (for the same rail at another temperature)
+    #[serde(skip)]
+    pub feed: Option<Feed>,
     /// vias with the highest currents (top 30)
     pub vias: Vec<ViaResult>,
     /// every barrel step that carries current (vias and plated holes)
@@ -1132,6 +1163,61 @@ fn root(uf: &mut [u32], mut x: u32) -> u32 {
 
 // --- the solver -------------------------------------------------------------------------
 
+impl Feed {
+    /// The feed of the sources with the indices `on` (the ones with pads on the rail).
+    fn pick(&self, on: &[usize]) -> Feed {
+        match self {
+            Feed::Links { v, z } => Feed::Links {
+                v: on.iter().map(|&k| v[k]).collect(),
+                z: on.iter().map(|&a| on.iter().map(|&b| z[a][b]).collect()).collect(),
+            },
+            Feed::Shares(s) => {
+                let sum: f64 = on.iter().map(|&k| s[k]).sum();
+                Feed::Shares(on.iter().map(|&k| s[k] / sum).collect())
+            }
+        }
+    }
+}
+
+/// The inverse of a small matrix (Gauss-Jordan with pivots); None: singular.
+#[allow(clippy::needless_range_loop)]
+fn invert(mut a: Vec<Vec<f64>>) -> Option<Vec<Vec<f64>>> {
+    let n = a.len();
+    for (i, r) in a.iter_mut().enumerate() {
+        r.extend((0..n).map(|j| if i == j { 1.0 } else { 0.0 }));
+    }
+    for i in 0..n {
+        let p = (i..n).max_by(|&x, &y| a[x][i].abs().total_cmp(&a[y][i].abs()))?;
+        a.swap(i, p);
+        let d = a[i][i];
+        if d.abs() < 1e-15 || !d.is_finite() {
+            return None;
+        }
+        a[i].iter_mut().for_each(|x| *x /= d);
+        let row = a[i].clone();
+        for (_, r) in a.iter_mut().enumerate().filter(|(k, _)| *k != i) {
+            let f = r[i];
+            r.iter_mut().zip(&row).for_each(|(x, y)| *x -= f * y);
+        }
+    }
+    Some(a.into_iter().map(|r| r[n..].to_vec()).collect())
+}
+
+/// Why the sources' currents are not the power tree's, where one differs by more than 1 % of their sum.
+fn split_note(refs: &[&str], i: &[f64], tree: &[Option<f64>]) -> String {
+    let Some(t) = tree.iter().copied().collect::<Option<Vec<f64>>>() else { return String::new() };
+    let sum: f64 = i.iter().sum();
+    if i.iter().zip(&t).all(|(a, b)| (a - b).abs() <= 0.01 * sum) {
+        return String::new();
+    }
+    let list = |x: &[f64]| refs.iter().zip(x).map(|(r, x)| format!("{r} {x:.3} A")).collect::<Vec<_>>().join(", ");
+    format!(
+        "{}: the rail's copper and the copper before the sources share the current too; the power tree goes by voltages and resistances alone ({})",
+        list(i),
+        list(&t)
+    )
+}
+
 pub fn solve_rail(board: &Board, setup: &RailSetup, params: &PiParams) -> Result<PiResult, String> {
     solve_rail_scaled(board, setup, params, None)
 }
@@ -1469,7 +1555,8 @@ pub fn solve_rail_scaled(
     };
     let mut fixed = vec![false; nn];
     let mut src_nodes: Vec<(String, Vec<u32>, usize)> = Vec::new();
-    for s in &setup.sources {
+    let mut src_spec: Vec<usize> = Vec::new(); // index in `setup.sources`
+    for (k, s) in setup.sources.iter().enumerate() {
         let pads = pads_of(&s.refdes, &s.pads);
         if pads.is_empty() {
             warnings.push(format!("source {}: no pads on {}", s.refdes, setup.net));
@@ -1483,6 +1570,7 @@ pub fn solve_rail_scaled(
             fixed[n as usize] = true;
         }
         src_nodes.push((s.refdes.clone(), ns, pads.len()));
+        src_spec.push(k);
     }
     if !fixed.iter().any(|&f| f) {
         return Err(if setup.ground {
@@ -1559,16 +1647,70 @@ pub fn solve_rail_scaled(
         warnings.push(format!("{} cells without connection to a source (copper islands) ignored", dropped));
     }
 
+    // several sources that are not simply held at the rail's voltage: each one's pads are one unknown, a terminal
+    let mut feed = setup.feed.as_ref().filter(|_| src_nodes.len() > 1).map(|f| f.pick(&src_spec));
+    if let Some(Feed::Shares(_)) = &feed {
+        // (given currents need copper between the sources; parts of the rail on their own are held, each by its own)
+        let on = |s: usize| src_nodes[s].1[0];
+        let mut seen = vec![false; nn];
+        let mut q = VecDeque::from([on(0)]);
+        seen[on(0) as usize] = true;
+        while let Some(n) = q.pop_front() {
+            for &m in &adj[adj_start[n as usize]..adj_start[n as usize + 1]] {
+                if !std::mem::replace(&mut seen[m as usize], true) {
+                    q.push_back(m);
+                }
+            }
+        }
+        if (1..src_nodes.len()).any(|s| !src_nodes[s].1.iter().any(|&n| seen[n as usize])) {
+            warnings.push(format!(
+                "{}: no copper joins its sources ({}): each feeds the part it is on",
+                setup.net,
+                src_nodes.iter().map(|s| s.0.as_str()).collect::<Vec<_>>().join(", ")
+            ));
+            feed = None;
+        }
+    }
+    let mut term = vec![u32::MAX; if feed.is_some() { nn } else { 0 }];
+    let mut tix: Vec<usize> = Vec::new(); // source → terminal (sources on the same pads are one)
+    if feed.is_some() {
+        for (s, (_, ns, _)) in src_nodes.iter().enumerate() {
+            let t = ns.iter().map(|&n| term[n as usize]).find(|&t| t != u32::MAX).unwrap_or(s as u32);
+            for &n in ns {
+                term[n as usize] = t;
+            }
+            tix.push(t as usize);
+        }
+    }
+    // of given shares the largest holds the rail's voltage, the others are currents
+    let hold = match &feed {
+        Some(Feed::Shares(s)) => Some(tix[(0..s.len()).fold(0, |b, i| if s[i] > s[b] { i } else { b })]),
+        _ => None,
+    };
+    if feed.is_some() {
+        for i in 0..nn {
+            fixed[i] = term[i] != u32::MAX && Some(term[i] as usize) == hold;
+        }
+    }
     // unknowns: reachable, not fixed
     let mut uidx = vec![u32::MAX; nn];
     let mut nu = 0usize;
+    let mut tu = vec![u32::MAX; src_nodes.len()]; // terminal → its unknown
     for i in 0..nn {
         if reach[i] && !fixed[i] {
+            if let Some(&t) = term.get(i).filter(|t| **t != u32::MAX) {
+                if tu[t as usize] == u32::MAX {
+                    tu[t as usize] = nu as u32;
+                    nu += 1;
+                }
+                uidx[i] = tu[t as usize];
+                continue;
+            }
             uidx[i] = nu as u32;
             nu += 1;
         }
     }
-    let v_src = setup.voltage.abs();
+    let mut v_src = setup.voltage.abs();
     let mut trip: Vec<(usize, usize, f64)> = Vec::with_capacity(edges.len() * 4);
     let mut rhs = vec![0f64; nu];
     for i in 0..nn {
@@ -1600,10 +1742,52 @@ pub fn solve_rail_scaled(
             _ => {}
         }
     }
-    let x = if nu > 0 {
-        kisi_sparse::solve_spd_triplets(nu, &trip, &rhs).map_err(|c| format!("linear solver: error {c}"))?
-    } else {
-        vec![]
+    // the current that the connected loads take: what the sources give together
+    let drawn: f64 = -(0..nn).filter(|&i| reach[i]).map(|i| inject[i]).sum::<f64>();
+    let mut src_i: Vec<f64> = Vec::new(); // with `feed`: the current of every source
+    let x = match &feed {
+        Some(Feed::Shares(s)) => {
+            src_i = s.iter().map(|x| x * drawn).collect();
+            for (k, &t) in tix.iter().enumerate().filter(|(_, t)| Some(**t) != hold) {
+                rhs[tu[t] as usize] += src_i[k];
+            }
+            kisi_sparse::solve_spd_triplets(nu, &trip, &rhs).map_err(|c| format!("linear solver: error {c}"))?
+        }
+        Some(Feed::Links { v: vo, z }) => {
+            // i = Z⁻¹·(v − terminal) of the links that deliver; one that would take current back blocks
+            let mut on: Vec<usize> = (0..src_nodes.len()).collect();
+            loop {
+                let zs: Vec<Vec<f64>> = on.iter().map(|&a| on.iter().map(|&b| z[a][b]).collect()).collect();
+                let g = invert(zs).ok_or_else(|| format!("{}: the links' resistances cannot be solved", setup.net))?;
+                let (mut t2, mut r2) = (trip.clone(), rhs.clone());
+                for (a, &ka) in on.iter().enumerate() {
+                    for (b, &kb) in on.iter().enumerate() {
+                        let (ua, ub) = (tu[tix[ka]] as usize, tu[tix[kb]] as usize);
+                        t2.push((ua, ub, g[a][b]));
+                        r2[ua] += g[a][b] * vo[kb];
+                    }
+                }
+                let x =
+                    kisi_sparse::solve_spd_triplets(nu, &t2, &r2).map_err(|c| format!("linear solver: error {c}"))?;
+                src_i = vec![0.0; src_nodes.len()];
+                for (a, &ka) in on.iter().enumerate() {
+                    src_i[ka] = on.iter().zip(&g[a]).map(|(&kb, g)| g * (vo[kb] - x[tu[tix[kb]] as usize])).sum();
+                }
+                let worst = (0..on.len()).min_by(|&a, &b| src_i[on[a]].total_cmp(&src_i[on[b]]));
+                match worst.filter(|&w| on.len() > 1 && src_i[on[w]] < -1e-6 * drawn.max(1e-9)) {
+                    Some(w) => on.remove(w),
+                    None => {
+                        // the drop counts from the highest of the sources' pads
+                        v_src = on.iter().map(|&k| x[tu[tix[k]] as usize]).fold(0.0, f64::max);
+                        break x;
+                    }
+                };
+            }
+        }
+        None if nu > 0 => {
+            kisi_sparse::solve_spd_triplets(nu, &trip, &rhs).map_err(|c| format!("linear solver: error {c}"))?
+        }
+        None => vec![],
     };
     let mut v = vec![f64::NAN; nn];
     for i in 0..nn {
@@ -1613,6 +1797,13 @@ pub fn solve_rail_scaled(
             v[i] = x[uidx[i] as usize];
         }
     }
+    let at_term = |v: &[f64], s: usize| v[src_nodes[s].1[0] as usize];
+    if hold.is_some() {
+        // no regulator above the voltage it sets
+        let up = (0..src_nodes.len()).map(|s| at_term(&v, s)).fold(v_src, f64::max) - v_src;
+        v.iter_mut().for_each(|x| *x -= up);
+    }
+    let src_v: Vec<Option<f64>> = (0..src_nodes.len()).map(|s| feed.as_ref().map(|_| sign * at_term(&v, s))).collect();
 
     // per-layer buffers, current density (in a cell of a line track: the track's, I / (w·t))
     let mut jline = vec![0f64; nn];
@@ -1700,7 +1891,7 @@ pub fn solve_rail_scaled(
     for (k, (li, ns, npads)) in load_nodes.iter().enumerate() {
         let ld = &setup.loads[*li];
         let open = load_pad_nodes[k].iter().filter(|pn| pn.iter().all(|&n| !reach[n as usize])).count();
-        if open > 0 && open < *npads {
+        if open > 0 && open < *npads && ld.current != 0.0 {
             warnings.push(format!(
                 "load {}: {} of {} pads not connected, their current is missing from the result",
                 ld.refdes, open, npads
@@ -1762,6 +1953,12 @@ pub fn solve_rail_scaled(
             }
         }
     }
+    if feed.is_some() {
+        src_cur = src_i;
+    }
+    let tree_a: Vec<Option<f64>> =
+        src_spec.iter().map(|&k| setup.sources[k].share.filter(|_| feed.is_some()).map(|s| s * drawn)).collect();
+    let split_note = split_note(&src_nodes.iter().map(|s| s.0.as_str()).collect::<Vec<_>>(), &src_cur, &tree_a);
     let mut vias: Vec<ViaResult> = via_edges
         .iter()
         .filter_map(|&(ei, at, drill)| {
@@ -1798,8 +1995,9 @@ pub fn solve_rail_scaled(
         .collect();
     let v_min = loads.iter().filter_map(|l| l.v_min).reduce(f64::min);
     let max_drop_mv = if setup.ground {
-        // largest ground offset (either sign) at a component
-        loads.iter().flat_map(|l| [l.v_min, l.v_max]).flatten().map(f64::abs).reduce(f64::max).map(|x| x * 1e3)
+        // largest ground offset (either sign) at a component that returns current
+        let part = loads.iter().filter(|l| l.current != 0.0);
+        part.flat_map(|l| [l.v_min, l.v_max]).flatten().map(f64::abs).reduce(f64::max).map(|x| x * 1e3)
     } else {
         v_min.map(|m| (v_src - m) * 1e3)
     };
@@ -1815,7 +2013,7 @@ pub fn solve_rail_scaled(
     let v_min = v_min.map(|v| v * sign);
     Ok(PiResult {
         net: setup.net.clone(),
-        voltage: setup.voltage,
+        voltage: if feed.is_some() { sign * v_src } else { setup.voltage },
         ground: setup.ground,
         cell,
         layers: grids,
@@ -1823,8 +2021,11 @@ pub fn solve_rail_scaled(
         sources: src_nodes
             .iter()
             .zip(src_cur)
-            .map(|((r, _, np), c)| SourceResult { refdes: r.clone(), current: c, pads: *np })
+            .zip(src_v.into_iter().zip(tree_a))
+            .map(|(((r, _, np), c), (v, tree_a))| SourceResult { refdes: r.clone(), current: c, pads: *np, v, tree_a })
             .collect(),
+        split_note,
+        feed: feed.and(setup.feed.clone()),
         vias,
         barrels,
         nodes: nn,

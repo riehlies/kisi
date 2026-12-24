@@ -272,6 +272,17 @@ connector.
   block, like a diode – a plain link would feed back. The split is an estimate, since tolerances of a few 10 mV
   change it. Loads given
   as a power draw their current at the voltage of the source in use. The ground return's 0 V is an input that carries current.
+- **Several sources in the DC solution:** the tree knows no copper. In the IR drop links that share, and unlike
+  sources named together, are voltages behind resistances in the rail's linear system: the voltage at a link's input
+  pads without the current of these links, and in series the link's own resistance, the copper of its input rail (from
+  unit currents at the links' pads) and the links before that rail. So the links and the copper on both sides find
+  their split together – as solving both rails at once does, within 1 % of the drop in random nets of tracks. Two
+  0.1 Ω links 80 mm apart with a load of 2 A beside one give 1.16 A and 0.84 A, not 1 A each. A link that would take
+  current back blocks; a source that gives nothing in the tree stays out. Regulators that share by their rating or
+  equally keep the tree's shares as given currents, the highest of their outputs at the rail's voltage: their split
+  comes from their control. The rail's voltage, from which its drops count, is the highest at the pads of its sources.
+  `rails[].sources` lists each one's current against the tree's; a `split_note` says where they differ. The balance,
+  the parts' losses and the rails before the links stay with the tree's currents.
 - **Supply path:** the rails are solved parents first. A rail behind a pass element starts at the DC voltage
   solved at the element's input pads on the rail before it, minus I·R, so chains of pass elements cascade; a
   regulator sets its output voltage again. Per load, `kisi power` (`supply_paths`) and the viewer give the
@@ -282,9 +293,11 @@ connector.
   of a bipolar LDO does not go to zero at light load). Too little headroom is a warning with the shortfall; the
   output voltage is not lowered. A buck whose input at the pads is not above its output, or a boost whose input is
   not below it, is a warning too; the margin a buck needs above its output (switch and inductor resistance, maximum
-  duty cycle) is not checked. For an LDO without `dropout=` only an input at or below the output is a warning. Not
-  included: the ground return. Its offset at a part (the ground return's solution, `max_offset_mv`) adds to the
-  drop, as before. Load currents do not change with the voltage (constant-current loads).
+  duty cycle) is not checked. For an LDO without `dropout=` only an input at or below the output is a warning. The
+  drop with the ground (`drop_incl_ground_mv`, "incl. GND" in the viewer) is what a load misses between its supply and
+  ground pins: the drop + (g_load − g_source) on a positive rail, the drop − (g_load − g_source) on a negative one, with
+  the ground's offset g at the load and at the ground pads of the regulator or input at the head of its path – a
+  regulator holds its output against its own ground, so the return before it does not count again. Load currents do not change with the voltage (constant-current loads).
 - **Ratings:** `irated=`, `isat=`, `irms=` and `p=` of the parts in the current path (`PI_SERIES` of a pass
   element, or of the `in=` / `out=` part of a regulator, such as its inductor) and a regulator's `ilim=`, against
   the tree's DC current and I²R; above the limit is a warning. For the inductor of a buck or boost

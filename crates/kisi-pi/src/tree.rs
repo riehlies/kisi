@@ -1163,6 +1163,7 @@ pub fn solve_tree_with(spec: &TreeSpec, board: Option<&Board>, picks: &[SupplyPi
     for n in &nets {
         let Some(f) = fed.get(n) else { continue };
         // one that gives no current (below the rail) is no source of the rail
+        let live = f.iter().filter(|&&i| share[i] > 0.0).count();
         let sources = f
             .iter()
             .filter(|&&i| share[i] > 0.0)
@@ -1175,7 +1176,16 @@ pub fn solve_tree_with(spec: &TreeSpec, board: Option<&Board>, picks: &[SupplyPi
                     at: e.in_ref.clone().unwrap_or_else(|| e.refdes.clone()),
                     r: r_from[i].map(|_| e.r),
                 });
-                SourceSpec { refdes, pads: vec![], zout: e.zout, lout: e.lout, pass }
+                let unlike = mixed.iter().any(|m| m.0 == *n) && e.kind != "pass";
+                SourceSpec {
+                    refdes,
+                    pads: vec![],
+                    zout: e.zout,
+                    lout: e.lout,
+                    pass,
+                    share: (live > 1).then_some(share[i]),
+                    v_set: unlike.then(|| e.v_out.or(given.get(n).copied()).unwrap_or(0.0).abs()),
+                }
             })
             .collect();
         let mut ls: Vec<LoadSpec> = Vec::new();
@@ -1219,6 +1229,7 @@ pub fn solve_tree_with(spec: &TreeSpec, board: Option<&Board>, picks: &[SupplyPi
                 .collect(),
             loads: ls,
             ground: false,
+            feed: None,
         });
     }
 

@@ -519,6 +519,7 @@ mod tests {
             tol: None,
             field: HashMap::new(),
             variant: variant.map(str::to_string),
+            supply: Default::default(),
             files,
         })
         .unwrap()

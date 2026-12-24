@@ -1,9 +1,12 @@
 {
  "kisi_config": 1,
  "board": "VNA.kicad_pcb",
+ "supply": {
+  "+5V": "J1"
+ },
  "notes": [
   "LibreVNA",
-  "Supplied through the DC jack J1 (5 V); USB (Q1/Q2) uses the same path. Load currents from datasheets (typ.), each with its document and page; only the FPGA (U2: quiescent from DS162, the dynamic part assumed) and the MCU (IC37: its data sheet could not be fetched) are estimates, with the basis in their source note. According to the manual the device draws up to 1.2 A at 5 V. LEDs and small parts below 1 mA are not included.",
+  "Supplied through the DC jack J1 (5 V), or from USB (J4) through Q1 and Q2: \"supply\" chooses the DC jack, --supply +5V=Q2 is the USB case. Load currents from datasheets (typ.), each with its document and page; only the FPGA (U2: quiescent from DS162, the dynamic part assumed) and the MCU (IC37: its data sheet could not be fetched) are estimates, with the basis in their source note. According to the manual the device draws up to 1.2 A at 5 V. LEDs and small parts below 1 mA are not included.",
   "Total at the 5 V input about 5.7 W, 94 % of the manual's maximum (1.2 A at 5 V = 6 W). The temperature estimate treats the board as open in air; the real device sits in a closed aluminium shield, which it does not model (docs/research/thermal.md, section 7.4).",
   "Stackup as in the project's Gerber job file (εr per layer, tanδ 0.02); USB data lines given a class of their own with the USB 2.0 target; the RF class keeps kisi's generic 50 Ω profile on purpose; ferrites BLM15AX601SN1 with the data sheet's DC resistance.",
   "Not filled in (optional): capacitor ratings – no project document gives rated voltage or dielectric (the BOM lists value and package only), so kisi's assumed rating applies; thermal data (PI_THERMAL) of 11 parts – package defaults apply (estimates).",
@@ -801,7 +804,7 @@
    "value": "USB_POWER@5V input",
    "source": {
     "kind": "assumption",
-    "note": "USB-C VBUS 5 V. The tree is the DC-jack case (J1); the USB path J4 → Q1 → USB_5V is listed so that its rails have a voltage and a source, it carries no current here (Q2, the switch into +5V, is left out)"
+    "note": "USB-C VBUS 5 V. +5V comes from the DC jack J1 or from here through Q1 and Q2; \"supply\" chooses (J1)"
    }
   },
   {
@@ -812,7 +815,18 @@
     "kind": "datasheet",
     "document": "Toshiba SSM3J338R product page",
     "url": "https://toshiba.semicon-storage.com/us/semiconductor/product/mosfets/detail.SSM3J338R.html",
-    "note": "P-channel MOSFET of the USB power path: on-resistance 20.2 mΩ (maximum, |VGS| = 4.5 V), drain current 6 A; no current in the DC-jack case"
+    "note": "P-channel MOSFET of the USB power path: on-resistance 20.2 mΩ (maximum, |VGS| = 4.5 V), drain current 6 A"
+   }
+  },
+  {
+   "ref": "Q2",
+   "name": "PI_REG",
+   "value": "\"/Power Supply/USB_5V\" > +5V pass",
+   "source": {
+    "kind": "datasheet",
+    "document": "Toshiba SSM3J338R product page",
+    "url": "https://toshiba.semicon-storage.com/us/semiconductor/product/mosfets/detail.SSM3J338R.html",
+    "note": "P-channel MOSFET of the USB power path: on-resistance 20.2 mΩ (maximum, |VGS| = 4.5 V), drain current 6 A"
    }
   },
   {
@@ -1252,7 +1266,18 @@
     "kind": "datasheet",
     "document": "Toshiba SSM3J338R product page",
     "url": "https://toshiba.semicon-storage.com/us/semiconductor/product/mosfets/detail.SSM3J338R.html",
-    "note": "P-channel MOSFET of the USB power path: on-resistance 20.2 mΩ (maximum, |VGS| = 4.5 V), drain current 6 A; no current in the DC-jack case"
+    "note": "P-channel MOSFET of the USB power path: on-resistance 20.2 mΩ (maximum, |VGS| = 4.5 V), drain current 6 A"
+   }
+  },
+  {
+   "ref": "Q2",
+   "name": "PI_SERIES",
+   "value": "r=20.2m irated=6A",
+   "source": {
+    "kind": "datasheet",
+    "document": "Toshiba SSM3J338R product page",
+    "url": "https://toshiba.semicon-storage.com/us/semiconductor/product/mosfets/detail.SSM3J338R.html",
+    "note": "P-channel MOSFET of the USB power path: on-resistance 20.2 mΩ (maximum, |VGS| = 4.5 V), drain current 6 A"
    }
   },
   {

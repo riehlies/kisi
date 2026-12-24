@@ -41,6 +41,7 @@ fn load(o: &Opts, with_config: bool) -> Result<Project, String> {
         o.variant.as_deref(),
         o.stackup_preset.as_deref(),
         commands::tol_arg(o).as_deref(),
+        &o.supply,
     )
 }
 

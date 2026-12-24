@@ -126,6 +126,7 @@ button, input, select { font: inherit; color: inherit; }
 .t-num { font-family: var(--font-mono); font-size: 11.5px; text-align: right; white-space: nowrap; }
 .t-el { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 2px 0; color: var(--muted); font-size: 12px; }
 .t-el b { color: var(--fg); font-weight: 500; }
+.t-off { opacity: 0.65; }
 .t-load { display: grid; grid-template-columns: minmax(0, 1fr) 82px; gap: 8px; align-items: center; padding: 1px 0; font-size: 12px; }
 .t-load input { width: 100%; border: 1px solid var(--line); border-radius: 4px; background: var(--panel-2); padding: 1px 4px; font-family: var(--font-mono); font-size: 11.5px; text-align: right; }
 input.si-in[aria-invalid="true"] { border-color: var(--z-high2); outline: 1px solid var(--z-high2); }
@@ -379,7 +380,7 @@ ul.src li { margin: 2px 0; }
 .var-ask { margin: 0; font-size: 12.5px; color: var(--fg); border-left: 3px solid var(--z-high1); padding: 2px 0 2px 8px; }
 .var-choices { flex-wrap: wrap; }
 #variant-body details .note { overflow-wrap: anywhere; }
-#variant-body .opt select { flex: 1 1 auto; min-width: 0; max-width: 100%; text-overflow: ellipsis; }
+#variant-body .opt select, #supply-body .opt select { flex: 1 1 auto; min-width: 0; max-width: 100%; text-overflow: ellipsis; }
 .cfg-status .ok { color: var(--z-ok); }
 .cfg-status .err { color: var(--z-high2); }
 .cfg-status ul { margin: 4px 0 0; padding-left: 18px; }

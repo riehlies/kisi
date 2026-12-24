@@ -18,6 +18,8 @@ struct State {
     cfg: Option<kisi_core::config::BoardConfig>,
     files: kisi_core::variant::Files,
     variant_choice: Option<String>,
+    /// choices between alternative sources in the viewer, rail → element (win over the configuration's)
+    supply_choice: std::collections::BTreeMap<String, String>,
     variant: Option<kisi_core::variant::VariantState>,
     /// stackup as read from the file (overrides are applied to a copy)
     stackup_file: Option<kisi_core::board::Stackup>,
@@ -289,6 +291,7 @@ pub extern "C" fn kisi_load_pcb(p: *const u8, n: usize) -> i32 {
                 st.cfg = None;
                 st.files.clear();
                 st.variant_choice = None;
+                st.supply_choice.clear();
                 let _ = rebuild(&mut st);
             });
             set_out(String::new());
@@ -303,7 +306,8 @@ pub extern "C" fn kisi_load_pcb(p: *const u8, n: usize) -> i32 {
 
 /// Apply a `<board>.kisi.json` to the loaded board (call right after kisi_load_pcb).
 /// Input: {"config": file contents, "board": name of the loaded board, "files": {path: text}
-/// (BOMs the variants refer to), "variant": the viewer's choice | null}.
+/// (BOMs the variants refer to), "variant": the viewer's choice | null, "supply": {rail: element} (the
+/// viewer's choices between alternative sources) | null}.
 /// Output: {"check": {ok, errors, warnings, entries}, "targets": {class: {z, diff}},
 /// "profiles": {class: id}, "connector_ends": {connector: ConnEnd}, "fields": n, "dielectrics": n,
 /// "variant": VariantState}. The board's
@@ -331,6 +335,7 @@ pub extern "C" fn kisi_config(p: *const u8, n: usize) -> i32 {
         st.cfg = Some(cfg);
         st.files = files;
         st.variant_choice = v["variant"].as_str().map(str::to_string);
+        st.supply_choice = serde_json::from_value(v["supply"].clone()).unwrap_or_default();
         let a = rebuild(&mut st)?.unwrap_or_default();
         let targets: serde_json::Map<String, serde_json::Value> = a.targets.iter().map(|(k, t)| (k.clone(), serde_json::json!({"z": t.z, "diff": t.diff}))).collect();
         let tolerances = st.cfg.as_ref().and_then(|c| c.tolerances.clone());
@@ -368,6 +373,24 @@ pub extern "C" fn kisi_variant(p: *const u8, n: usize) -> i32 {
         rebuild(&mut st)?;
         Ok(variant_json(&st).to_string())
     }))
+}
+
+/// The viewer's choices between alternative sources: {"supply": {rail: element id}} (all of them; a rail left out
+/// takes the configuration's). The next `kisi_pi_tree` uses them. Output: empty.
+#[no_mangle]
+pub extern "C" fn kisi_supply(p: *const u8, n: usize) -> i32 {
+    let txt = input(p, n);
+    reply(ST.with(|st| -> Result<String, String> {
+        let v: serde_json::Value = serde_json::from_str(&txt).map_err(|e| e.to_string())?;
+        st.borrow_mut().supply_choice = serde_json::from_value(v["supply"].clone()).map_err(|e| e.to_string())?;
+        Ok(String::new())
+    }))
+}
+
+/// The choices between alternative sources in use: the configuration's, then the viewer's (the last one wins).
+fn supply_picks(st: &State) -> Vec<kisi_core::supply::SupplyPick> {
+    let own = st.cfg.as_ref().map(|c| kisi_core::supply::picks(&c.supply, "kisi.json")).unwrap_or_default();
+    own.into_iter().chain(kisi_core::supply::picks(&st.supply_choice, "viewer")).collect()
 }
 
 /// Load a `.kicad_pro` (net classes). May be called before or after the board.
@@ -641,14 +664,15 @@ pub extern "C" fn kisi_pi_j_len() -> usize {
 }
 
 /// Solve a power tree (regulator chains, loads): TreeResult JSON incl. the
-/// IR-drop rail setups.
+/// IR-drop rail setups, with the choices between alternative sources (`kisi_supply`).
 #[no_mangle]
 pub extern "C" fn kisi_pi_tree(p: *const u8, n: usize) -> i32 {
     let txt = input(p, n);
     let mut tree = None;
+    let picks = ST.with(|st| supply_picks(&st.borrow()));
     let rc = with_board(|b| {
         let spec: kisi_core::tree::TreeSpec = serde_json::from_str(&txt).map_err(|e| e.to_string())?;
-        let r = kisi_core::tree::solve_tree(&spec, Some(b))?;
+        let r = kisi_core::tree::solve_tree_with(&spec, Some(b), &picks)?;
         let out = serde_json::to_string(&r).unwrap();
         tree = Some(r);
         Ok(out)
@@ -1657,6 +1681,7 @@ pub extern "C" fn kisi_gaps(p: *const u8, n: usize) -> i32 {
             tol: None,
             field: Default::default(),
             variant: st.variant_choice.clone(),
+            supply: st.supply_choice.clone(),
             files: st.files.clone(),
         };
         let proj = kisi_core::service::Project::from_board(b, inp)?;
@@ -1813,6 +1838,7 @@ pub extern "C" fn kisi_cli_project(p: *const u8, n: usize) -> i32 {
             tol: kisi_core::commands::tol_arg(&o),
             field: serde_json::from_value(v["field"].clone()).unwrap_or_default(),
             variant: o.variant.clone(),
+            supply: o.supply.clone(),
             files,
         };
         let proj = kisi_core::service::Project::from_texts(inp)?;

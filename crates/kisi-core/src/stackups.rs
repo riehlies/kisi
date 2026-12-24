@@ -1101,6 +1101,7 @@ mod tests {
             tol: Some(String::new()),
             field: Default::default(),
             variant: None,
+            supply: Default::default(),
             files: Default::default(),
         })
         .unwrap();

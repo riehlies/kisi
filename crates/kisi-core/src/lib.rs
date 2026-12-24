@@ -13,7 +13,7 @@
 pub use kisi_board::{apply_project, board, geom, load_pcb, num, sexpr, view, Board};
 #[cfg(feature = "parasitics")]
 pub use kisi_parasitics as parasitics;
-pub use kisi_pi::{cavity_modal, chain, field_syntax, losses, pdn, pdn_ic, pi, thermal, tree};
+pub use kisi_pi::{cavity_modal, chain, field_syntax, losses, pdn, pdn_ic, pi, supply, thermal, tree};
 pub use kisi_si::{
     accuracy, analytic, analyze, export, extract, eye, lanenet, profile, rf, study, topology, via, via_cavity, via_pbm,
     xsgeom, Analysis, Params,

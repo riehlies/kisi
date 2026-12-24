@@ -137,7 +137,8 @@ also be written `->` or `→`.
 - **voltages:** from the net name (`+3V3`, `1V8`, `-5V`), else `NAME@<V>V` wherever the rail appears. A `-` is a sign
   only at the start of the name's last part: `-5V` and `/PWR/-5V` are negative, `USB-5V` is +5 V. A rail is one net
   in every spelling (`VCORE`, `/P/VCORE`); two different voltages for it are a warning, the one of the entry that
-  feeds the rail is used.
+  feeds the rail is used. Alternative sources of one rail may give it different voltages (`VUSB > VSYS@5V buck …`,
+  `VBAT > VSYS@3.8V pass`): the one in use counts ([`supply`](#supply)).
 
 ### `PI_CAP`, `PI_SERIES`, `PI_TARGET`, `PI_THERMAL` keys
 | Field | Keys |
@@ -220,6 +221,7 @@ variants; `kisi config-check <board>` checks it (the viewer runs the same check 
 | `fields` | footprint fields laid over the board: `ref`, `name` (`PI_*`, or a [capacitor rating field](#capacitor-ratings-from-the-parts-fields)), `value` |
 | `variant` | the assembly variant to analyse: a KiCad 10 variant of the board, one of `variants`, or `default` (the board file as it is) |
 | `variants` | assembly variants for boards without KiCad 10 variants, or on top of one of the same name (below) |
+| `supply` | which source feeds a rail that has alternatives, rail → element id: `{"VSYS": "D1"}` (below) |
 | `gaps` | `dismissed`: items of name-based gaps that do not apply, with a reason (below) |
 | `notes` | free text: what was assumed and why |
 
@@ -228,7 +230,7 @@ Every value needs a `source`: `kind` plus at least one of `document`, `url`, `no
 position or schematic files), `estimate`, `assumption`. Values of kind `estimate` or `assumption` are reported as
 such. Say in the `note` whether a value is typical or maximum and at which condition.
 
-**Precedence:** board file < `<board>.kisi.json` < edits in the viewer / `--class`, `--variant`,
+**Precedence:** board file < `<board>.kisi.json` < edits in the viewer / `--class`, `--variant`, `--supply`,
 `--stackup-preset` and `--stackup` (in this order) on the command line.
 
 ### Fab stackup templates
@@ -284,6 +286,21 @@ to connector as well, without an eye). Its eye needs to know what sits at the co
   directions are the guessed lane directions.
 
 In the viewer the same settings are in the interface's card of the channel overview.
+
+### `supply`
+A rail that several elements feed is either shared or switched ([models](models.md#power)): links between the same
+two rails and equal regulators share its current; different sources – USB or battery, a buck or an LDO, two
+`input` entries – are alternatives, of which one feeds the rail and the others are off:
+
+```json
+"supply": {"VSYS": "D1", "+3V3": "U4A"}
+```
+- the key is the rail, in the board's spelling or its last part (`VSYS` for `/Power/VSYS`); the value the id of the
+  element that feeds it: the part, `U4A` from `id=`, or `U4.2` for the second entry of a part without ids. A part
+  names all its elements on that rail;
+- `"D1+D2"`: these feed together – links and equal regulators share as always, anything else equally (an estimate);
+- without an entry the source with the highest voltage at the rail feeds it, with a warning and the gap
+  `supply-choice`. `--supply` and the card "Supply" in the viewer's Power view win over the file.
 
 ### `variants`
 Which parts are fitted, per variant. Rules apply in this order, later ones win:

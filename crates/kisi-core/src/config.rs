@@ -19,6 +19,7 @@
 //!   "variant": "TS-PCIe",
 //!   "variants": {"TS-PCIe": {"not_fitted_sheets": ["/TS-USB4 Components/"], "fitted": ["C101"], "source": {…}},
 //!                "TS-USB4": {"bom": "TS-USB4_BOM.csv", "bom_exceptions": ["P1"], "source": {…}}},
+//!   "supply": {"VSYS": "D1"},
 //!   "notes": ["…"]
 //! }
 //! ```
@@ -241,6 +242,10 @@ pub struct BoardConfig {
     /// or "default" for the board file as it is)
     pub variant: Option<String>,
     pub variants: BTreeMap<String, VariantEntry>,
+    /// rails with alternative sources (USB or battery, …): which element feeds them, rail → element id
+    /// ("D1", or "D1+D2" for several together)
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub supply: BTreeMap<String, String>,
     /// dismissed items of name-based gaps
     #[serde(skip_serializing_if = "GapsEntry::is_empty")]
     pub gaps: GapsEntry,
@@ -400,7 +405,7 @@ pub struct CheckResult {
 
 /// The entries of one analysis category (`gaps::VIEWS`) – "save only this category": stackup and
 /// net class targets for impedance and channel, net class profiles and connector ends for channel,
-/// footprint fields for power, the assembly variant for channel and power, a dismissal for the
+/// footprint fields and the choice of sources for power, the assembly variant for channel and power, a dismissal for the
 /// categories of its gap. `kisi_config`, `board` and `notes` stay.
 pub fn subset(cfg: &BoardConfig, view: &str) -> BoardConfig {
     let has = |vs: &[&str]| vs.contains(&view);
@@ -433,6 +438,7 @@ pub fn subset(cfg: &BoardConfig, view: &str) -> BoardConfig {
     }
     if view == "power" {
         out.fields = cfg.fields.clone();
+        out.supply = cfg.supply.clone();
     }
     if has(&["channel", "power"]) {
         out.variant = cfg.variant.clone();
@@ -480,7 +486,7 @@ pub fn message_views(cfg: &BoardConfig, text: &str) -> Vec<&'static str> {
     if text.starts_with("connector_ends.") {
         return vec!["channel"];
     }
-    if text.starts_with("fields[") {
+    if text.starts_with("fields[") || text.starts_with("supply.") {
         return vec!["power"];
     }
     if text.starts_with("variant") {
@@ -801,6 +807,14 @@ pub fn check(
         if d.source.is_some() {
             src(what, &d.source, &mut r);
         }
+    }
+    if !cfg.supply.is_empty() {
+        r.entries += cfg.supply.len();
+        let mut b = board.clone();
+        cfg.apply(&mut b);
+        let (e, w) = crate::supply::check(&cfg.supply, &b);
+        r.errors.extend(e);
+        r.warnings.extend(w);
     }
     // can kisi read the power fields? apply to a copy and parse them like the analyses do
     if cfg.fields.iter().any(|f| KNOWN_FIELDS.iter().any(|k| k.eq_ignore_ascii_case(&f.name))) {

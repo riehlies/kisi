@@ -108,6 +108,9 @@ impedances in net, check, overview and the exports; --tol: tolerances in %, widt
 \"variants\"; \"default\" = the board file as it is). Boards with variants – or with forks where
 all alternative parts are fitted – need one for interfaces, check and report (else they stop and
 list the variants); \"variant\" in <board>.kisi.json chooses one for every run.
+--supply RAIL=ID (power, thermal, report, gaps; repeatable): which source feeds a rail that has
+alternatives, e.g. VSYS=D1 for USB or battery; VSYS=D1+D2: both. Without a choice the one with the
+highest voltage at the rail, with a warning; \"supply\" in <board>.kisi.json chooses for every run.
 --via-cavity (net, check, report; experimental, off by default): the plane pairs of the via models
 as finite cavities – board edges, stitching vias, capacitors between supply and ground planes –
 instead of infinite plates (validation/vias.md); slower.
@@ -177,6 +180,8 @@ pub struct Opts {
     pub field_xt: bool,
     /// assembly variant (wins over the configuration's `variant`)
     pub variant: Option<String>,
+    /// alternative sources, rail → element (win over the configuration's `supply`)
+    pub supply: std::collections::BTreeMap<String, String>,
     /// via models with finite plane cavities (`RfParams::via_cavity`)
     pub via_cavity: bool,
     /// via models with return groups per plane pair (`RfParams::via_returns`)
@@ -258,6 +263,10 @@ pub fn parse_args(args: &[String]) -> Result<Opts, String> {
             "--field-all" => o.field_all = true,
             "--field-xt" => o.field_xt = true,
             "--variant" => o.variant = Some(val(&mut i, a)?),
+            "--supply" => {
+                let (rail, id) = crate::supply::parse_pick(&val(&mut i, a)?)?;
+                o.supply.insert(rail, id);
+            }
             "--via-cavity" => o.via_cavity = true,
             "--via-returns" => o.via_returns = true,
             "--ambient" => {
@@ -931,6 +940,16 @@ pub fn config_template(p: &Project) -> Value {
         }
         v["variants"] = Value::Object(variants);
     }
+    // rails with alternative sources: which one feeds them
+    let alts = crate::gaps::supplies(p);
+    if !alts.is_empty() {
+        v["supply"] = json!({});
+        v["_supply_choices"] = json!(alts
+            .iter()
+            .map(|r| (r.rail.clone(), json!(r.alternatives.iter().map(crate::supply::option_text).collect::<Vec<_>>())))
+            .collect::<serde_json::Map<_, _>>());
+        v["_supply_note"] = json!("These rails have alternative sources: choose one per rail, \"supply\": {\"VSYS\": \"D1\"} (\"D1+D2\": both).");
+    }
     v
 }
 
@@ -1017,6 +1036,7 @@ mod tests {
                 tol: None,
                 field: HashMap::new(),
                 variant: None,
+                supply: Default::default(),
                 files: Default::default(),
             })
             .unwrap();

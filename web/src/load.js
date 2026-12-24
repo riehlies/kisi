@@ -35,6 +35,7 @@ async function loadFiles(pcbText, proText, name, piDefaults = null, cfg = null) 
     saveBoardState();
     // assembly variant chosen in this browser (wins over the configuration's)
     let vchoice = lsGet(variantKey(name));
+    const schoice = lsGet(supplyKey(name)); // … and the source of rails with alternatives
     const key = boardKey(name, pcbText + "|" + (proText || "")) + (cfg ? "|" + textHash(cfg.text + JSON.stringify(cfg.csv || {})) : "") + "|v=" + (vchoice || "");
     const snap = S.boardCache && S.boardCache.get(key);
     const t0 = performance.now();
@@ -44,13 +45,14 @@ async function loadFiles(pcbText, proText, name, piDefaults = null, cfg = null) 
     S.config = null;
     S.variant = null;
     if (cfg) {
-      try { S.config = { name: cfg.name, ...S.engine.config(cfg.text, name, cfgFiles(cfg), vchoice) }; S.variant = S.config.variant; }
+      try { S.config = { name: cfg.name, ...S.engine.config(cfg.text, name, cfgFiles(cfg), vchoice, schoice) }; S.variant = S.config.variant; }
       catch (e) { S.config = { name: cfg.name, check: { ok: false, errors: [e.message], warnings: [], entries: 0 }, targets: {}, profiles: {} }; }
     }
     try {
       if (!S.variant) S.variant = vchoice ? S.engine.variant(vchoice) : S.engine.variants();
       if (vchoice && !S.variant.chosen && S.variant.errors.length) { lsSet(variantKey(name), null); vchoice = null; S.variant = S.engine.variant(null); }
     } catch (e) { S.variant = null; console.warn(e); }
+    if (schoice && !S.config) S.engine.supply(schoice);
     S.scene = S.engine.scene();
     $("app").classList.remove("no-board");
     S.padSet = new Set(S.scene.pad_tracks || []);

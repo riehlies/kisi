@@ -20,6 +20,7 @@ use crate::board::Board;
 use crate::pdn_ic::{is_bead, read_pi_series, SeriesField};
 use crate::pi::{find_net, LoadSpec, RailSetup, SourceSpec};
 use crate::quantity::{amps, efficiency, in_range, parse_resistance, problem, si, Range};
+use crate::supply::{RailSupply, SupplyPick};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
@@ -97,7 +98,11 @@ pub struct ElemSpec {
 pub struct LoadDef {
     pub refdes: String,
     pub net: String,
+    /// A; with `power` the current at the rail's voltage when the fields were read
     pub current: f64,
+    /// a load given as a power (W): its current follows the rail's voltage without a load (alternative sources)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub power: Option<f64>,
     pub part: String,
     /// "datasheet" or "estimate"
     pub basis: String,
@@ -115,7 +120,11 @@ pub struct RailFlow {
     /// current into elements fed by this rail
     pub i_children: f64,
     pub i_total: f64,
+    /// the element that feeds the rail, the first of several
     pub fed_by: Option<String>,
+    /// all of them when several feed it together
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub feeds: Vec<String>,
     pub depth: usize,
 }
 
@@ -136,6 +145,17 @@ pub struct ElemFlow {
     pub p_loss: f64,
     pub imax: Option<f64>,
     pub overload: bool,
+    /// an alternative source that is not in use (`supply`): no current, no loss
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub off: bool,
+    /// its share of the rail's current where several elements feed it together, how it came about ("by
+    /// conductance", "by rated current", "equally") and whether it is an estimate
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub share: Option<f64>,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub share_note: String,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub share_estimate: bool,
     /// series resistance of a pass element (Ω), 0 for the others
     pub r: f64,
     /// where `r` came from: "PI_REG" (the stage's r=), "PI_SERIES"; None: no value (0 Ω) or no pass element
@@ -220,6 +240,8 @@ pub struct TreeResult {
     pub load_nets: Vec<String>,
     /// the loads with their load points (same order as `TreeSpec::loads`)
     pub loads: Vec<LoadFlow>,
+    /// rails with alternative sources and the one in use
+    pub supply: Vec<RailSupply>,
     pub warnings: Vec<String>,
 }
 
@@ -346,7 +368,7 @@ pub fn is_switching(kind: &str) -> bool {
     !matches!(kind, "input" | "pass" | "ldo")
 }
 
-fn elem_id(e: &ElemSpec) -> String {
+pub fn elem_id(e: &ElemSpec) -> String {
     if e.id.is_empty() {
         e.refdes.clone()
     } else {
@@ -370,7 +392,7 @@ fn check_ratings(
     series: &HashMap<String, (SeriesField, bool)>,
 ) -> Vec<RatingCheck> {
     let mut out: Vec<RatingCheck> = Vec::new();
-    for ((e, _, _), ef) in elems.iter().zip(flows) {
+    for ((e, _, _), ef) in elems.iter().zip(flows).filter(|x| !x.1.off) {
         if let Some(lim) = e.ilim {
             let over = ef.i_out > lim;
             out.push(RatingCheck {
@@ -510,6 +532,11 @@ fn check_numbers(spec: &TreeSpec, warnings: &mut Vec<String>) -> TreeSpec {
 }
 
 pub fn solve_tree(spec: &TreeSpec, board: Option<&Board>) -> Result<TreeResult, String> {
+    solve_tree_with(spec, board, &[])
+}
+
+/// `solve_tree` with choices between alternative sources (`supply`; a later one for the same rail wins).
+pub fn solve_tree_with(spec: &TreeSpec, board: Option<&Board>, picks: &[SupplyPick]) -> Result<TreeResult, String> {
     let mut warnings = Vec::new();
     let spec = &check_numbers(spec, &mut warnings);
     // canonical net names
@@ -524,7 +551,7 @@ pub fn solve_tree(spec: &TreeSpec, board: Option<&Board>) -> Result<TreeResult, 
     let rails_v: Vec<(String, f64)> = spec.rails.iter().map(|r| (cn(&r.net), r.voltage)).collect();
     let mut elems: Vec<(ElemSpec, Option<String>, String)> =
         spec.elements.iter().map(|e| (e.clone(), e.from.as_deref().map(&mut cn), cn(&e.to))).collect();
-    let loads: Vec<(LoadDef, String)> = spec.loads.iter().map(|l| (l.clone(), cn(&l.net))).collect();
+    let mut loads: Vec<(LoadDef, String)> = spec.loads.iter().map(|l| (l.clone(), cn(&l.net))).collect();
     for m in &missing {
         warnings.push(format!("net '{m}' not on the board"));
     }
@@ -562,12 +589,10 @@ pub fn solve_tree(spec: &TreeSpec, board: Option<&Board>) -> Result<TreeResult, 
     }
     let elems = elems;
 
-    // voltages: explicit; a pass element's output rail takes its input's voltage minus I·R (with the
-    // currents, below) – a voltage given for it (name, `@V`) only stands when its input has none
-    let mut volt: HashMap<String, f64> = HashMap::new();
+    // voltages given for the rails (a rail in two spellings: 0 V – unknown – gives way, two voltages are named)
+    let mut given: HashMap<String, f64> = HashMap::new();
     for (n, v) in &rails_v {
-        // one net in two spellings: 0 V (unknown) gives way, two voltages are named
-        let o = volt.entry(n.clone()).or_insert(*v);
+        let o = given.entry(n.clone()).or_insert(*v);
         if *o == 0.0 {
             *o = *v;
         } else if *v != 0.0 && (*v - *o).abs() > 1e-6 * o.abs() {
@@ -575,28 +600,66 @@ pub fn solve_tree(spec: &TreeSpec, board: Option<&Board>) -> Result<TreeResult, 
             warnings.push(format!("rail {n}: two voltages given, {a} V and {b} V – {a} V is used"));
         }
     }
-    let pass_idx: Vec<usize> =
-        elems.iter().enumerate().filter(|(_, (e, f, _))| e.kind == "pass" && f.is_some()).map(|(i, _)| i).collect();
-    let mut given: HashMap<String, f64> = HashMap::new();
-    for &i in &pass_idx {
-        if let Some(v) = volt.remove(&elems[i].2) {
-            given.insert(elems[i].2.clone(), v);
+    // which elements feed each rail and share its current; alternative sources: one feeds, the others are off
+    let picks: Vec<SupplyPick> =
+        picks.iter().map(|p| SupplyPick { rail: canon(board, &p.rail), ..p.clone() }).collect();
+    let feeds = crate::supply::resolve(&elems, &given, &picks, &mut warnings);
+    // voltages: a regulator sets its output; a pass element's output rail takes its input's voltage minus I·R
+    // (with the currents, below) – a voltage given for it (name, `@V`) only stands when its input has none
+    let mut volt = feeds.nominal.clone();
+    for (l, net) in &mut loads {
+        if let (Some(p), Some(v)) = (l.power, volt.get(net).filter(|v| **v != 0.0)) {
+            l.current = p / v.abs();
         }
     }
-    // pass outputs from their inputs at the output currents `cur`; the largest change (V)
+    let loads = loads;
+    // feeding elements per rail, children per rail
+    let mut fed: HashMap<String, Vec<usize>> = HashMap::new();
+    let mut children: HashMap<String, Vec<usize>> = HashMap::new();
+    for (i, (e, from, to)) in elems.iter().enumerate() {
+        if from.is_none() && e.kind != "input" {
+            return Err(format!("{}: input ('from') missing", elem_id(e)));
+        }
+        if feeds.off[i] {
+            continue;
+        }
+        fed.entry(to.clone()).or_default().push(i);
+        if let Some(f) = from {
+            children.entry(f.clone()).or_default().push(i);
+        }
+    }
+    let pass_rails: Vec<(&String, &Vec<usize>)> = {
+        let mut v: Vec<_> = fed.iter().filter(|(_, f)| f.iter().any(|&i| elems[i].0.kind == "pass")).collect();
+        v.sort();
+        v
+    };
+    // pass outputs from their inputs at the rails' currents `cur`; the largest change (V)
     let propagate = |volt: &mut HashMap<String, f64>, cur: &HashMap<String, f64>| -> f64 {
         let mut dmax: f64 = 0.0;
-        for _ in 0..pass_idx.len() + 1 {
+        for _ in 0..pass_rails.len() + 1 {
             let mut changed = false;
-            for &i in &pass_idx {
-                let (e, from, to) = &elems[i];
-                let Some(&vin) = from.as_ref().and_then(|f| volt.get(f)) else { continue };
-                let i_out = cur.get(to).copied().unwrap_or(0.0);
-                // the magnitude drops (negative rails too)
-                let v = vin - vin.signum() * i_out * e.r;
-                let d = volt.get(to).map_or(f64::INFINITY, |&o| (o - v).abs());
+            for (to, f) in &pass_rails {
+                let i_rail = cur.get(*to).copied().unwrap_or(0.0);
+                // several feed together: the rail sits at the lowest of their voltages
+                let mut v: Option<f64> = None;
+                for &i in f.iter() {
+                    let (e, from, _) = &elems[i];
+                    let x = match from.as_ref().filter(|_| e.kind == "pass") {
+                        Some(n) => match volt.get(n).copied().filter(|v| *v != 0.0) {
+                            // the magnitude drops (negative rails too)
+                            Some(vin) => vin - vin.signum() * i_rail * feeds.share[i] * e.r,
+                            None => continue,
+                        },
+                        None => e.v_out.or(given.get(*to).copied()).unwrap_or(0.0),
+                    };
+                    if v.is_none_or(|v| x * v.signum() < v.abs()) {
+                        v = Some(x);
+                    }
+                }
+                let Some(v) = v else { continue };
+                let d = volt.get(*to).map_or(f64::INFINITY, |&o| (o - v).abs());
                 if d > 1e-15 {
-                    volt.insert(to.clone(), v);
+                    volt.insert(to.to_string(), v);
                     dmax = dmax.max(d);
                     changed = true;
                 }
@@ -607,30 +670,7 @@ pub fn solve_tree(spec: &TreeSpec, board: Option<&Board>) -> Result<TreeResult, 
         }
         dmax
     };
-    propagate(&mut volt, &HashMap::new());
-    for (n, v) in &given {
-        volt.entry(n.clone()).or_insert(*v);
-    }
 
-    // feeding element per rail, children per rail
-    let mut fed: HashMap<String, usize> = HashMap::new();
-    let mut children: HashMap<String, Vec<usize>> = HashMap::new();
-    for (i, (e, from, to)) in elems.iter().enumerate() {
-        if let Some(prev) = fed.insert(to.clone(), i) {
-            warnings.push(format!(
-                "{} is fed by {} and {}; only {} is computed",
-                to,
-                elem_id(&elems[prev].0),
-                elem_id(e),
-                elem_id(e)
-            ));
-        }
-        if let Some(f) = from {
-            children.entry(f.clone()).or_default().push(i);
-        } else if e.kind != "input" {
-            return Err(format!("{}: input ('from') missing", elem_id(e)));
-        }
-    }
     let mut direct: HashMap<String, f64> = HashMap::new();
     for (l, net) in &loads {
         *direct.entry(net.clone()).or_default() += l.current;
@@ -654,6 +694,7 @@ pub fn solve_tree(spec: &TreeSpec, board: Option<&Board>) -> Result<TreeResult, 
         net: &str,
         elems: &[(ElemSpec, Option<String>, String)],
         children: &HashMap<String, Vec<usize>>,
+        share: &[f64],
         direct: &HashMap<String, f64>,
         volt: &HashMap<String, f64>,
         i_in_of: &dyn Fn(&ElemSpec, f64, f64, f64) -> f64,
@@ -671,7 +712,8 @@ pub fn solve_tree(spec: &TreeSpec, board: Option<&Board>) -> Result<TreeResult, 
         let mut total = direct.get(net).copied().unwrap_or(0.0);
         for &ci in children.get(net).map(|v| v.as_slice()).unwrap_or(&[]) {
             let (e, _, to) = &elems[ci];
-            let i_out = rail_current(to, elems, children, direct, volt, i_in_of, memo, stack, elem_in)?;
+            let i_out =
+                share[ci] * rail_current(to, elems, children, share, direct, volt, i_in_of, memo, stack, elem_in)?;
             let v_in = volt.get(net).copied().ok_or_else(|| format!("voltage of '{net}' missing"))?;
             let v_out = volt.get(to).copied().ok_or_else(|| format!("voltage of '{to}' missing"))?;
             let i_in = i_in_of(e, v_in, v_out, i_out);
@@ -703,6 +745,14 @@ pub fn solve_tree(spec: &TreeSpec, board: Option<&Board>) -> Result<TreeResult, 
             }
         }
     }
+    // a loop can come from the choice between alternative sources
+    let looped = |e: String| match feeds.rails.iter().map(|r| format!("{}={}", r.rail, r.active)).collect::<Vec<_>>() {
+        s if s.is_empty() || !e.starts_with("loop") => e,
+        s => format!(
+            "{e} – with the alternative sources {}: choose another one (--supply, \"supply\" in kisi.json)",
+            s.join(", ")
+        ),
+    };
     // currents at the voltages, the pass outputs' voltages at the currents (a switching converter behind a
     // pass element draws more at its lower input voltage, an efficiency curve follows the current): a few rounds
     let mut converged = false;
@@ -710,7 +760,19 @@ pub fn solve_tree(spec: &TreeSpec, board: Option<&Board>) -> Result<TreeResult, 
         memo.clear();
         elem_in.clear();
         for n in &nets {
-            rail_current(n, &elems, &children, &direct, &volt, &i_in_of, &mut memo, &mut stack, &mut elem_in)?;
+            rail_current(
+                n,
+                &elems,
+                &children,
+                &feeds.share,
+                &direct,
+                &volt,
+                &i_in_of,
+                &mut memo,
+                &mut stack,
+                &mut elem_in,
+            )
+            .map_err(looped)?;
         }
         if propagate(&mut volt, &memo) < 1e-12 {
             converged = true;
@@ -722,20 +784,22 @@ pub fn solve_tree(spec: &TreeSpec, board: Option<&Board>) -> Result<TreeResult, 
             "the power tree does not converge: a converter behind a pass element draws more than its rail can deliver through the pass resistance – currents and voltages are not valid".into(),
         );
     }
-    for &i in &pass_idx {
-        let (e, from, to) = &elems[i];
-        if let (Some(&g), Some(f)) = (given.get(to), from.as_ref()) {
-            let vin = volt.get(f).copied().unwrap_or(g);
-            // a nominal that the pass elements before it explain is no contradiction; a wrong kind
-            // (`+5V > +3V3 pass` for an LDO) is
-            if (g - vin).abs() > 0.1 * vin.abs() + 1e-9 {
-                warnings.push(format!(
-                    "{to}: {} V given, but {} (pass) feeds it from {f} – it takes {f}'s voltage minus I·R ({:.4} V)",
-                    field_num(g),
-                    elem_id(e),
-                    volt.get(to).copied().unwrap_or(vin)
-                ));
-            }
+    for (i, (e, from, to)) in elems.iter().enumerate().filter(|(i, x)| x.0.kind == "pass" && !feeds.off[*i]) {
+        let (Some(&g), Some(f)) = (given.get(to), from.as_ref()) else { continue };
+        // the voltage given for a rail with alternative sources may be the other one's
+        if g == 0.0 || feeds.share[i] == 0.0 || feeds.rails.iter().any(|r| r.rail == *to) {
+            continue;
+        }
+        let vin = volt.get(f).copied().filter(|v| *v != 0.0).unwrap_or(g);
+        // a nominal that the pass elements before it explain is no contradiction; a wrong kind
+        // (`+5V > +3V3 pass` for an LDO) is
+        if (g - vin).abs() > 0.1 * vin.abs() + 1e-9 {
+            warnings.push(format!(
+                "{to}: {} V given, but {} (pass) feeds it from {f} – it takes {f}'s voltage minus I·R ({:.4} V)",
+                field_num(g),
+                elem_id(e),
+                volt.get(to).copied().unwrap_or(vin)
+            ));
         }
     }
 
@@ -746,8 +810,10 @@ pub fn solve_tree(spec: &TreeSpec, board: Option<&Board>) -> Result<TreeResult, 
     let mut p_input = 0.0;
     for (i, (e, from, to)) in elems.iter().enumerate() {
         let v_out = v_of(to)?;
-        let i_out = memo.get(to).copied().unwrap_or(0.0);
+        let off = feeds.off[i];
+        let i_out = feeds.share[i] * memo.get(to).copied().unwrap_or(0.0);
         let (v_in, i_in) = match from {
+            Some(f) if off => (v_of(f)?, 0.0),
             Some(f) => (
                 v_of(f)?,
                 elem_in.get(&i).copied().unwrap_or_else(|| i_in_of(e, v_of(f).unwrap_or(v_out), v_out, i_out)),
@@ -788,6 +854,10 @@ pub fn solve_tree(spec: &TreeSpec, board: Option<&Board>) -> Result<TreeResult, 
             p_loss,
             imax: e.imax,
             overload,
+            off,
+            share: feeds.note[i].as_ref().map(|_| feeds.share[i]),
+            share_note: feeds.note[i].as_ref().map(|n| n.0.clone()).unwrap_or_default(),
+            share_estimate: feeds.note[i].as_ref().is_some_and(|n| n.1),
             r: if e.kind == "pass" { e.r } else { 0.0 },
             r_from: r_from[i],
             drop_v: (e.kind == "pass").then_some(i_out * e.r),
@@ -824,7 +894,7 @@ pub fn solve_tree(spec: &TreeSpec, board: Option<&Board>) -> Result<TreeResult, 
             set_depth(&elems[ci].2, d + 1, children, elems, depth);
         }
     }
-    for (e, from, to) in &elems {
+    for (_, (e, from, to)) in elems.iter().enumerate().filter(|(i, _)| !feeds.off[*i]) {
         if from.is_none() && e.kind == "input" {
             set_depth(to, 0, &children, &elems, &mut depth);
         }
@@ -840,7 +910,12 @@ pub fn solve_tree(spec: &TreeSpec, board: Option<&Board>) -> Result<TreeResult, 
                 i_loads: il,
                 i_children: it - il,
                 i_total: it,
-                fed_by: fed.get(n).map(|&i| elem_id(&elems[i].0)),
+                fed_by: fed.get(n).map(|f| elem_id(&elems[f[0]].0)),
+                feeds: fed
+                    .get(n)
+                    .filter(|f| f.len() > 1)
+                    .map(|f| f.iter().map(|&i| elem_id(&elems[i].0)).collect())
+                    .unwrap_or_default(),
                 depth: depth.get(n).copied().unwrap_or(99),
             }
         })
@@ -891,9 +966,15 @@ pub fn solve_tree(spec: &TreeSpec, board: Option<&Board>) -> Result<TreeResult, 
     // IR-drop setups per rail
     let mut setups: Vec<RailSetup> = Vec::new();
     for n in &nets {
-        let Some(&fi) = fed.get(n) else { continue };
-        let fe = &elems[fi].0;
-        let src = fe.out_ref.clone().unwrap_or_else(|| fe.refdes.clone());
+        let Some(f) = fed.get(n) else { continue };
+        let sources = f
+            .iter()
+            .map(|&i| {
+                let e = &elems[i].0;
+                let refdes = e.out_ref.clone().unwrap_or_else(|| e.refdes.clone());
+                SourceSpec { refdes, pads: vec![], zout: e.zout, lout: e.lout }
+            })
+            .collect();
         let mut ls: Vec<LoadSpec> = Vec::new();
         let add = |ls: &mut Vec<LoadSpec>, r: &str, i: f64, origin: &str| {
             if let Some(x) = ls.iter_mut().find(|x| x.refdes == r) {
@@ -928,7 +1009,7 @@ pub fn solve_tree(spec: &TreeSpec, board: Option<&Board>) -> Result<TreeResult, 
         setups.push(RailSetup {
             net: n.clone(),
             voltage: volt.get(n).copied().unwrap_or(0.0),
-            sources: vec![SourceSpec { refdes: src, pads: vec![], zout: fe.zout, lout: fe.lout }],
+            sources,
             loads: ls,
             ground: false,
         });
@@ -961,6 +1042,7 @@ pub fn solve_tree(spec: &TreeSpec, board: Option<&Board>) -> Result<TreeResult, 
         setups,
         load_nets: loads.iter().map(|(_, n)| n.clone()).collect(),
         loads: load_flows,
+        supply: feeds.rails,
         warnings,
     })
 }
@@ -1107,7 +1189,13 @@ mod tests {
             to: "VIN".into(),
             ..Default::default()
         });
-        assert!(solve_tree(&s, None).is_err());
+        // VIN has the input and X as alternatives: the input's 12 V feed it; X closes a loop only when chosen
+        assert!((solve_tree(&s, None).unwrap().p_input - r.p_input).abs() < 1e-9);
+        let x = SupplyPick { rail: "VIN".into(), source: "X".into(), by: "viewer".into() };
+        let e = solve_tree_with(&s, None, &[x]).unwrap_err();
+        assert!(e.contains("loop in the power tree") && e.contains("VIN=X"), "{e}");
+        s.elements.remove(0);
+        assert!(solve_tree(&s, None).unwrap_err().starts_with("loop in the power tree at"));
     }
 }
 
@@ -1415,7 +1503,7 @@ pub fn tree_from_fields(board: &Board) -> Option<(TreeSpec, Vec<String>)> {
                 None => (q, None),
             };
             let vr = named(&volts, name);
-            let current = match crate::pi::parse_quantity(q) {
+            let (current, power) = match crate::pi::parse_quantity(q) {
                 Some((x, u)) if x < 0.0 => {
                     warnings.push(format!(
                         "{}: PI_LOAD value '{}' out of range (0 {u} or above) – this load is not used",
@@ -1424,9 +1512,9 @@ pub fn tree_from_fields(board: &Board) -> Option<(TreeSpec, Vec<String>)> {
                     ));
                     continue;
                 }
-                Some((a, 'A')) => a,
+                Some((a, 'A')) => (a, None),
                 Some((w, 'W')) => match vr {
-                    Some(x) if x.abs() > 0.0 => w / x.abs(),
+                    Some(x) if x.abs() > 0.0 => (w / x.abs(), Some(w)),
                     _ => {
                         warnings.push(format!(
                             "{}: power for {} without known voltage – this load is not used",
@@ -1450,6 +1538,7 @@ pub fn tree_from_fields(board: &Board) -> Option<(TreeSpec, Vec<String>)> {
                 refdes: fp.reference.clone(),
                 net: name.to_string(),
                 current,
+                power,
                 part: fp.part_label(),
                 basis: basis.into(),
                 note: note.into(),
@@ -1547,6 +1636,12 @@ pub fn spec_to_fields(spec: &TreeSpec) -> Vec<(String, String, String)> {
             Some(f) => format!("{} > {}", rail(f, false, None), rail(&e.to, true, Some(f))),
             None => rail(&e.to, true, None),
         };
+        // the voltage written at this output (alternative sources may differ)
+        if let Some(v) = e.v_out {
+            let q = quote_name(&e.to);
+            let q = if named(&e.to, v) { q } else { format!("{q}@{}V", field_num(v)) };
+            t = e.from.as_ref().map_or(q.clone(), |f| format!("{} > {q}", rail(f, false, None)));
+        }
         t.push(' ');
         t.push_str(if e.kind.is_empty() { "buck" } else { &e.kind });
         if !e.eff_curve.is_empty() {
@@ -1609,7 +1704,17 @@ pub fn spec_to_fields(spec: &TreeSpec) -> Vec<(String, String, String)> {
                     format!("@{}", a.split(',').map(str::trim).filter(|x| !x.is_empty()).collect::<Vec<_>>().join("/"))
                 })
                 .unwrap_or_default();
-        push(&l.refdes, "PI_LOAD", format!("{}={}{at}", quote_name(&l.net), field_amps(l.current)), ", ", &mut out);
+        push(
+            &l.refdes,
+            "PI_LOAD",
+            format!(
+                "{}={}{at}",
+                quote_name(&l.net),
+                l.power.map_or(field_amps(l.current), |w| format!("{}W", field_num(w)))
+            ),
+            ", ",
+            &mut out,
+        );
     }
     out
 }

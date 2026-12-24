@@ -102,6 +102,9 @@ impedances in net, check, overview and the exports; --tol: tolerances in %, widt
 "variants"; "default" = the board file as it is). Boards with variants – or with forks where
 all alternative parts are fitted – need one for interfaces, check and report (else they stop and
 list the variants); "variant" in <board>.kisi.json chooses one for every run.
+--supply RAIL=ID (power, thermal, report, gaps; repeatable): which source feeds a rail that has
+alternatives, e.g. VSYS=D1 for USB or battery; VSYS=D1+D2: both. Without a choice the one with the
+highest voltage at the rail, with a warning; "supply" in <board>.kisi.json chooses for every run.
 --via-cavity (net, check, report; experimental, off by default): the plane pairs of the via models
 as finite cavities – board edges, stitching vias, capacitors between supply and ground planes –
 instead of infinite plates (validation/vias.md); slower.
@@ -183,7 +186,12 @@ kisi's default of 85 %; `efficiency_from_curve`: read from an `eff=` curve at th
 `r_ohm` and `r_from`. `balance.ratings` (where a limit is given): per limit `ref`, `element`, `key` (`ilim`, `isw`,
 `irated`, `isat`, `irms`, `p`), `limit`, `value` (A or W), `status` (`ok`, `note`: a bead above 20 % of its rated
 current, `over`: also a warning, `not checked`) and `text`; where the inductor's ripple
-is in the value also `basis` (`peak`, `rms`) and `ripple_a` (peak to peak). `pdn.per_ic.regulator_models` gives each regulator
+is in the value also `basis` (`peak`, `rms`) and `ripple_a` (peak to peak). Elements that feed one rail together
+have their `share` of its current and a `share_note` (by conductance, by rated current or equally, with
+"(estimate)" where it is one). `supply` (only with such rails): per rail with alternative sources the one in use
+(`active`), who chose it (`chosen_by`: `kisi.json`, `command line` or the default, the highest voltage) and the
+`alternatives` with their voltage; the others are in the balance with `off` and without current or loss
+([Alternative sources](#alternative-sources)). `pdn.per_ic.regulator_models` gives each regulator
 output as modelled: `zout_ohm`, `lout_nh`, and whether each is an estimate.
 
 `rails[].voltage` is the source voltage a rail is solved from: the regulator's output, or for a rail behind a pass
@@ -425,6 +433,7 @@ The text above. `kisi.mjs` also accepts `--version`.
 | `--tol SPEC` | all with a board | turns the option "fab stackups & tolerances" on with these tolerances: `thickness=10,er=5,copper=10,width=0.02mm` (%, width in mm or `width=20%`); keys left out: kisi.json `tolerances`, else kisi's defaults |
 | `--tolerance` | all with a board | turns the option on (kisi.json's or the default tolerances); `overview`, `stackups`: also the band per net class, layer and tolerance (`tolerance`, `comparison` rows) |
 | `--variant NAME` | all with a board | assembly variant: a KiCad 10 variant, one of the kisi.json `variants`, or `default` |
+| `--supply RAIL=ID` | `power`, `thermal`, `report`, `gaps` | which source feeds a rail that has alternatives (repeatable): `VSYS=D1`, or `VSYS=D1+D2` for several together ([Alternative sources](#alternative-sources)) |
 | `--class CLASS=PROFILE` | `interfaces`, `check` | interface profile of a net class (repeatable) |
 | `--nets A,B` | `check`, `crosstalk` | only these nets |
 | `--all` | `check`, `crosstalk` | all rows, not only the yellow/red or critical ones |
@@ -463,6 +472,22 @@ variants – or forks where all alternative series parts are fitted – and none
 `report` stop with the list of variants (exit code 1) and `gaps` reports it; `power` and `thermal` warn and count
 the parts as in the board file; the other commands do not depend on the fitted parts. `variant` in the output
 says which one was analysed. How variants are defined: [reference](reference.md#variants).
+
+## Alternative sources
+A rail with several sources – USB or battery through diodes or load switches, a buck or an LDO, two supply inputs –
+is fed by one of them, the others are off: no current, no loss, no quiescent current. `--supply VSYS=D1` (over
+`"supply": {"VSYS": "D1"}` in `<board>.kisi.json`) names the element: its id, as in `balance.elements`; the rail in
+the board's spelling or its last part. `D1+D2` lets several feed together. Without a choice the source with the
+highest voltage at the rail feeds it (the first of equals), `power` and `thermal` warn and name the alternatives, and `gaps` reports
+`supply-choice`. Run the supply cases one after the other to compare them:
+
+```sh
+node kisi.mjs power board.kicad_pcb --supply VSYS=D1    # USB
+node kisi.mjs power board.kicad_pcb --supply VSYS=D2    # battery
+```
+
+An assembly variant acts first: a source that is not fitted is no alternative. An unknown rail or element is a
+warning, in `config-check` an error. What shares the current instead: [models](models.md#power).
 
 ## Field solver
 `overview`, `net`, `check`, `crosstalk` and `report` run the 2D field solver (`kisi.mjs` only) for the

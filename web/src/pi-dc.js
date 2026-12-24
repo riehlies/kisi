@@ -3,8 +3,10 @@
 const PI_PARAMS = { cell: null, plating_um: 25, rho: 1.72e-8, max_cells: 250000 };
 const piKey = () => "kisi.pi.v1." + S.name;
 function piLoadSaved() { try { const t = localStorage.getItem(piKey()); return t ? JSON.parse(t) : null; } catch (e) { return null; } }
+// loads or sources changed: Z(f), its targets and the PDN per IC are stale
+function pdnStale() { S.pdnRes = new Map(); S.pdnIc = new Map(); S.pdnSolved = false; }
 function piSave() {
-  if (S.pdnRes) { S.pdnRes.clear(); S.pdnSolved = false; } // loads changed: Z(f) targets are stale
+  pdnStale();
   try {
     if (S.piTree) localStorage.setItem(treeKey(), JSON.stringify(S.piTree));
     else localStorage.setItem(piKey(), JSON.stringify([...S.piSetups.values()]));
@@ -78,7 +80,7 @@ function initPi(defaults) {
   if (S.piArrows == null) S.piArrows = !!lsGet("kisi.pi.arrows"); // current direction (legend switch)
   S.piSolved = false; // IR drop runs on request (button), it is the slowest part of loading
   S.piMode = "b"; // the power tree is the first view; drop / density after step 2
-  S.pdnRes = new Map(); S.pdnSolved = false; // Z(f) per rail, on request
+  pdnStale(); // Z(f) per rail, on request
   try { S.piNets = S.engine.piNets(); } catch (e) { S.piNets = []; }
   // regulator chain from PI_REG fields in the board wins over the example tree
   let tf = null;
@@ -126,7 +128,7 @@ function stepProgress(key, i, n) {
 async function solveAllPdn() {
   const rails = [...S.piSetups.values()].filter((r) => r.sources.length);
   const t0 = performance.now();
-  S.pdnRes = new Map();
+  S.pdnRes = new Map(); S.pdnIc = new Map();
   for (let i = 0; i < rails.length; i++) {
     stepProgress("pdn", i, rails.length);
     await frame();
@@ -191,6 +193,7 @@ function renderPi() {
   for (const k of ["v", "j", "l"]) { $("pim-" + k).disabled = !S.piSolved; $("pim-" + k).title = S.piSolved ? "" : "after “Compute” in step 2"; }
   $("pim-t").disabled = !thermOk(); $("pim-t").title = thermOk() ? "estimate" : "after “Compute” in step 3";
   renderPiSide();
+  renderSupplyCard();
   const bal = S.tab === "pi" && S.piMode === "b";
   $("pi-balance").hidden = !bal;
   $("legend").hidden = bal; $("layers").hidden = bal;
@@ -296,7 +299,7 @@ function renderRailEditor() {
     box.innerHTML = `<div class="rail-edit">
       <p class="note">Sources and loads come from the power tree. Change currents in the <button class="btn small" id="re-tobal">power tree</button>.</p>
       ${rf ? `<div class="re-row"><span>Voltage</span><span class="mono">${fmtSI(rf.voltage, "V")} · ${fmtSI(rf.i_total, "A")}</span></div>` : ""}
-      ${st ? `<div class="re-row"><span>Source</span><span class="mono">${esc(st.sources.map((x) => x.refdes).join(", "))}${rf && rf.fed_by ? " (" + esc(rf.fed_by) + ")" : ""}</span></div>
+      ${st ? `<div class="re-row"><span>Source</span><span class="mono">${esc(st.sources.map((x) => x.refdes).join(", "))}${rf && rf.fed_by ? " (" + esc((rf.feeds || [rf.fed_by]).join(" + ")) + ")" : ""}</span></div>
       <div class="re-list"><span>Loads on the net</span>${st.loads.map((l) => `<div class="re-load"><span>${esc(l.refdes)} <span class="o">${esc(l.origin)}</span></span><span class="mono">${fmtSI(l.current, "A")}</span><span></span></div>`).join("")}</div>` : `<p class="note">No element feeds this rail.</p>`}
     </div>`;
     const b = $("re-tobal"); if (b) b.onclick = () => setPiMode("b");
@@ -613,7 +616,8 @@ function renderPiDetail() {
   for (const g of S.piRes.values()) if (g.res && g.res.ground) for (const l of g.res.loads) if (l.v_max != null) gOff.set(l.refdes, l.v_max * 1e3);
   const withG = gOff.size > 0;
   // loads behind pass elements: the drop over the whole path from the regulator (copper of every rail, I·R)
-  const feed = S.treeRes && S.treeRes.elements.find((e) => e.kind === "pass" && e.to === x.net && S.treeRes.rails.some((r) => r.net === x.net && r.fed_by === e.id));
+  const on = ((S.treeRes && S.treeRes.elements) || []).filter((e) => e.to === x.net && !e.off);
+  const feeds = on.every((e) => e.kind === "pass") ? on : [], feed = feeds[0];
   const withP = !!feed;
   const loads = x.loads.map((l) => {
     const drop = l.v_min != null ? (v0 - Math.abs(l.v_min)) * 1e3 : null;
@@ -621,7 +625,7 @@ function renderPiDetail() {
     const pc = withP ? `<td class="num" title="${esc(piPathText(p))}">${p && p.drop_v != null ? fmtSI(p.drop_v, "V") : "–"}</td>` : "";
     return `<tr><td>${esc(l.refdes)}</td><td class="num">${fmtSI(l.current, "A")}</td><td class="num">${l.v_min != null ? fmtSI(l.v_min, "V", 5) : "–"}</td><td class="num">${drop != null ? fmtSI(drop * 1e-3, "V") : "not connected"}</td><td class="num">${drop != null ? fmtSig(drop / 10 / v0) : "–"}</td>${pc}${withG ? `<td class="num">${drop != null && g != null ? fmtSI((drop + g) * 1e-3, "V") : "–"}</td>` : ""}</tr>`;
   }).join("");
-  const fedNote = feed ? `<div class="dstats"><span>Starts at ${fmtSI(x.voltage, "V", 5)}: the voltage at ${esc(feed.in_at)}'s input pads on ${esc(netShort(feed.from))} minus its I·R ${fmtSI(feed.drop_v, "V")} (${esc(feed.id)}, ${fmtSI(feed.r, "Ω")}). Path: hover a load's path drop.</span></div>` : "";
+  const fedNote = feed ? `<div class="dstats"><span>Starts at ${fmtSI(x.voltage, "V", 5)}: the voltage at ${esc(feeds.map((e) => e.in_at).join(" and "))}'s input pads on ${esc(netShort(feed.from))} minus ${feeds.length > 1 ? "their" : "its"} I·R ${fmtSI(feed.drop_v, "V")} (${feeds.map((e) => `${esc(e.id)}, ${fmtSI(e.r, "Ω")}${e.share != null ? `, ${fmtSI(e.i_out, "A")}` : ""}`).join("; ")}). Path: hover a load's path drop.</span></div>` : "";
   const srcs = x.sources.map((s) => `${esc(s.refdes)} ${fmtSI(s.current, "A")}`).join(" · ");
   const vias = x.vias.slice(0, 3).map((v) => `${fmtSI(v.current, "A")} (drill ${fmt(v.drill, 2)} mm)`).join(" · ");
   const tabs = `<div class="tabs" role="tablist" aria-label="Rail view">${[["dc", "DC"], ["z", "Impedance Z(f)"]].map(([k, n]) => `<button role="tab" data-pt="${k}" aria-selected="${(S.piTab || "dc") === k}">${n}</button>`).join("")}</div>`;

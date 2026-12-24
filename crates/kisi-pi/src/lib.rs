@@ -2,6 +2,7 @@
 //!
 //! * `pi`   – DC IR drop on a rasterised multi-layer copper network, rails from fields
 //! * `tree` – regulator chains and power balance
+//! * `supply` – rails fed by several elements: shared currents, the switch between alternative sources
 //! * `chain` – the supply path of every load: DC voltage through the rails' copper and the pass elements
 //! * `pdn`  – AC impedance of a rail (lumped model and plane grid model)
 //! * `pdn_ic` – PDN seen from every IC: AC grid over all layers, capacitor loop inductances, targets, recommendations
@@ -20,5 +21,6 @@ pub mod pdn;
 pub mod pdn_ic;
 pub mod pi;
 pub mod quantity;
+pub mod supply;
 pub mod thermal;
 pub mod tree;

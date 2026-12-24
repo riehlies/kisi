@@ -30,6 +30,7 @@ fn project_with_stackup(pcb: &str, stackup: Option<StackupOverride>) -> Project 
         tol: None,
         field: Default::default(),
         variant: None,
+        supply: Default::default(),
         files: Default::default(),
     })
     .unwrap()

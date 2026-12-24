@@ -28,11 +28,13 @@ fn return_currents(tree: &TreeResult) -> (BTreeMap<String, f64>, Vec<String>) {
     let sign = |v: f64| if v < 0.0 { -1.0 } else { 1.0 };
     let mut inj: BTreeMap<String, f64> = BTreeMap::new();
     let mut inputs = Vec::new();
-    for e in &tree.elements {
+    // the reference is an input in use: with a USB and a battery input the one that carries the current
+    let used = tree.elements.iter().any(|e| e.kind == "input" && e.i_out > 0.0);
+    for e in tree.elements.iter().filter(|e| !e.off) {
         match e.kind.as_str() {
             "input" => {
                 *inj.entry(e.refdes.clone()).or_default() -= e.i_out * sign(e.v_out);
-                if !inputs.contains(&e.refdes) {
+                if !inputs.contains(&e.refdes) && (e.i_out > 0.0 || !used) {
                     inputs.push(e.refdes.clone());
                 }
             }
@@ -747,7 +749,7 @@ pub fn power_flow(tree: &TreeResult, copper: &[(String, f64)], ground_w: f64) ->
     let volt: HashMap<&str, f64> = tree.rails.iter().map(|r| (r.net.as_str(), r.voltage)).collect();
     // rail -> group (the first rail upstream that is not behind a pass element)
     let mut up: HashMap<&str, &str> = HashMap::new();
-    for e in &tree.elements {
+    for e in tree.elements.iter().filter(|e| !e.off) {
         if e.kind == "pass" {
             if let Some(f) = &e.from {
                 up.insert(e.to.as_str(), f.as_str());
@@ -770,7 +772,7 @@ pub fn power_flow(tree: &TreeResult, copper: &[(String, f64)], ground_w: f64) ->
     }
     // columns: input 0, rail group = feeding regulator + 1, regulator = its input group + 1
     let mut gdepth: HashMap<String, usize> = HashMap::new();
-    let regs: Vec<&crate::tree::ElemFlow> = tree.elements.iter().filter(|e| e.kind != "pass").collect();
+    let regs: Vec<&crate::tree::ElemFlow> = tree.elements.iter().filter(|e| e.kind != "pass" && !e.off).collect();
     for e in regs.iter().filter(|e| e.kind == "input") {
         gdepth.insert(group(&e.to), 1);
     }
@@ -805,7 +807,7 @@ pub fn power_flow(tree: &TreeResult, copper: &[(String, f64)], ground_w: f64) ->
         let label = if m.len() > 1 { format!("{} (+{})", short(g), m.len() - 1) } else { short(g) };
         node(&mut f, format!("rail:{g}"), label, "rail", gdepth.get(g).copied().unwrap_or(1), m.clone());
     }
-    for e in &tree.elements {
+    for e in tree.elements.iter().filter(|e| !e.off) {
         let to = format!("rail:{}", group(&e.to));
         match e.kind.as_str() {
             "input" => {

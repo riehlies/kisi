@@ -26,6 +26,7 @@ pub const GAP_AFFECTS: &[(&str, &[&str])] = &[
     ("power-tree", &["power budget", "regulator loading"]),
     ("rails-without-voltage", &["power budget", "DC IR drop", "PDN"]),
     ("rails-without-source", &["DC IR drop", "power budget"]),
+    ("supply-choice", &["power budget", "DC IR drop", "PDN", "temperature estimate"]),
     ("regulator-efficiency", &["power budget", "regulator losses", "input current"]),
     ("ldo-dropout", &["LDO headroom"]),
     ("ic-loads", &["DC IR drop", "power budget", "PDN target impedance"]),
@@ -477,6 +478,24 @@ pub fn gaps(p: &Project, profiles: &Profiles) -> Value {
             no_source,
         ));
     }
+    // rails with alternative sources where nobody chose one
+    let open: Vec<Value> = supplies_of(p, tree.as_ref().map(|t| &t.0))
+        .iter()
+        .filter(|r| r.chosen_by.is_none())
+        .map(|r| json!({"rail": r.rail, "active": r.active, "alternatives": r.alternatives.iter().map(|o| json!({"id": o.id, "text": crate::supply::option_text(o), "voltage": o.voltage})).collect::<Vec<_>>()}))
+        .collect();
+    if !open.is_empty() {
+        let rail = short(open[0]["rail"].as_str().unwrap_or(""));
+        out.push(gap(
+            "supply-choice",
+            "medium",
+            "power",
+            format!("{} supply rail(s) have alternative sources (USB or battery, two regulators, …) and none is chosen: kisi takes the one with the highest voltage at the rail, the others are off.", open.len()),
+            "The design's supply cases: which source feeds the rail in the case to analyse (schematic: diode-OR, load switches, jumpers; the parts' enable pins). Sources that really work in parallel: name them together, D1+D2.",
+            json!({"to": "supply", "example": {"supply": {rail: open[0]["active"]}}, "note": "--supply RAIL=ID on the command line chooses for one run: compare the supply cases with it"}),
+            open,
+        ));
+    }
     // switching regulators without an efficiency: kisi's default (an estimate)
     let no_eff: Vec<Value> = tree
         .iter()
@@ -883,12 +902,23 @@ pub fn only_view(v: &mut Value, view: &str) {
     v["for"] = json!(view);
 }
 
+/// The rails with alternative sources, with the choice in use (`supply`).
+pub fn supplies(p: &Project) -> Vec<crate::supply::RailSupply> {
+    supplies_of(p, crate::tree::tree_from_fields(&p.board).as_ref().map(|t| &t.0))
+}
+
+fn supplies_of(p: &Project, spec: Option<&crate::tree::TreeSpec>) -> Vec<crate::supply::RailSupply> {
+    spec.and_then(|s| crate::tree::solve_tree_with(s, Some(&p.board), &p.supply).ok())
+        .map(|t| t.supply)
+        .unwrap_or_default()
+}
+
 /// Parts that dissipate 0.1 W or more (power tree: load power, regulator and pass losses) without a
 /// PI_THERMAL field: `kisi thermal` gives them package defaults (estimates).
 fn thermal_gap(p: &Project) -> Option<Value> {
     let b = &p.board;
     let (spec, _) = crate::tree::tree_from_fields(b)?;
-    let t = crate::tree::solve_tree(&spec, Some(b)).ok()?;
+    let t = crate::tree::solve_tree_with(&spec, Some(b), &p.supply).ok()?;
     let mut items: Vec<(f64, Value)> = t
         .components
         .iter()
@@ -974,6 +1004,7 @@ mod tests {
             tol: None,
             field: HashMap::new(),
             variant: None,
+            supply: Default::default(),
             files: Default::default(),
         })
         .unwrap();
@@ -1100,6 +1131,7 @@ mod tests {
             tol: None,
             field: HashMap::new(),
             variant: None,
+            supply: Default::default(),
             files: Default::default(),
         })
         .unwrap()
@@ -1236,6 +1268,7 @@ mod tests {
             tol: None,
             field: HashMap::new(),
             variant: None,
+            supply: Default::default(),
             files: Default::default(),
         })
         .unwrap();
@@ -1272,6 +1305,7 @@ mod tests {
             tol: None,
             field: HashMap::new(),
             variant: None,
+            supply: Default::default(),
             files: Default::default(),
         })
         .unwrap();

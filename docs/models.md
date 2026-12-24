@@ -254,6 +254,16 @@ connector.
   its input rail's voltage minus I·R, its loss is I²R (once, on the part), and the loads behind it draw their
   power at that lower voltage – so input power = loads + losses stays exact. A voltage given for a pass element's
   output (name or `@V`) gives way to this one; a warning names it when it differs by more than 10 %.
+- **Several elements on one rail:** pass elements between the same two rails (parallel links) share its current by
+  their conductance – without any resistance equally, an estimate. Regulators of one kind with the same input rail and
+  output voltage share it by their rated current, equally if one has none – an estimate, marked as such: the real
+  split follows their output voltages, load lines or current sharing. Everything else is an alternative source and
+  is switched: exactly one feeds the rail, the others carry no current, lose nothing and draw no quiescent current,
+  and nothing flows upstream through them. The choice is `supply` in kisi.json, `--supply` or the viewer
+  ([CLI](cli.md#alternative-sources)); by default the source with the highest voltage at the rail, compared without
+  load – what a diode-OR does; the forward voltage of a diode is not modelled (give it an `r=`). `D1+D2` lets named
+  sources feed together: from different rails equally, the common rail at the lowest of their voltages. Loads given
+  as a power draw their current at the voltage of the source in use. The ground return's 0 V is an input that carries current.
 - **Supply path:** the rails are solved parents first. A rail behind a pass element starts at the DC voltage
   solved at the element's input pads on the rail before it, minus I·R, so chains of pass elements cascade; a
   regulator sets its output voltage again. Per load, `kisi power` (`supply_paths`) and the viewer give the
@@ -423,5 +433,5 @@ then, treat the numbers as validated against solvers, not against hardware.
 - Data the board file does not hold (laminate εr/tanδ, load currents, capacitor data) defaults to estimates;
   `kisi gaps` lists what is missing and `<board>.kisi.json` fills it in with sources
   ([Preparing a board](preparing-a-board.md)).
-- One power tree per board: boards that run from USB or a battery have one tree per supply case, which kisi
-  cannot represent yet.
+- One supply case per run: a board that runs from USB or a battery is computed for the source in use
+  ([`supply`](reference.md#supply)); switch-over, charging and sources that share by control are not modelled.

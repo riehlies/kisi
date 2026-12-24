@@ -1,0 +1,216 @@
+//! Shared and switched supplies against hand calculations.
+
+use super::*;
+use crate::tree::{read_reg_entry, solve_tree_with, ElemFlow, LoadDef, RailV, TreeResult, TreeSpec};
+
+/// A tree from PI_REG entries (refdes, entry) and loads (net, A or W).
+fn tree(regs: &[(&str, &str)], loads: &[(&str, f64, char)]) -> TreeSpec {
+    let mut s = TreeSpec::default();
+    let add = |s: &mut TreeSpec, n: &str, v: Option<f64>| match s.rails.iter_mut().find(|r| r.net == n) {
+        Some(r) if r.voltage == 0.0 => r.voltage = v.unwrap_or(0.0),
+        Some(_) => {}
+        None => s.rails.push(RailV { net: n.into(), voltage: v.unwrap_or(0.0) }),
+    };
+    for (r, e) in regs {
+        let (el, vs, bad) = read_reg_entry(r, "", e).unwrap();
+        assert!(bad.is_empty(), "{bad:?}");
+        for n in el.from.iter().chain([&el.to]) {
+            let v = vs.iter().find(|x| x.0 == *n).map(|x| x.1).or_else(|| crate::pi::voltage_from_name(n));
+            add(&mut s, n, v);
+        }
+        s.elements.push(el);
+    }
+    for (i, (n, x, u)) in loads.iter().enumerate() {
+        let power = (*u == 'W').then_some(*x);
+        s.loads.push(LoadDef { refdes: format!("L{i}"), net: n.to_string(), current: *x, power, ..Default::default() });
+    }
+    s
+}
+
+fn pick(rail: &str, source: &str) -> SupplyPick {
+    SupplyPick { rail: rail.into(), source: source.into(), by: "command line".into() }
+}
+
+fn solve(s: &TreeSpec, p: &[SupplyPick]) -> TreeResult {
+    let r = solve_tree_with(s, None, p).unwrap();
+    // input = loads + losses, whatever feeds
+    assert!((r.p_input - r.p_loads - r.p_losses).abs() < 1e-9, "{} {} {}", r.p_input, r.p_loads, r.p_losses);
+    assert!(r.elements.iter().all(|e| (e.p_in - e.p_out - e.p_loss).abs() < 1e-9), "{:?}", r.elements);
+    r
+}
+
+fn el<'a>(r: &'a TreeResult, id: &str) -> &'a ElemFlow {
+    r.elements.iter().find(|e| e.id == id).unwrap()
+}
+
+fn near(a: f64, b: f64) -> bool {
+    (a - b).abs() < 1e-9
+}
+
+#[test]
+fn parallel_links_share_by_conductance() {
+    let s = tree(
+        &[("J1", "+5V input"), ("R1", "+5V > VDD pass r=0.1"), ("R2", "+5V > VDD pass r=0.3")],
+        &[("VDD", 1.0, 'A')],
+    );
+    let r = solve(&s, &[]);
+    assert!(r.warnings.is_empty() && r.supply.is_empty(), "{:?}", r.warnings);
+    // 0.1 Ω ∥ 0.3 Ω = 75 mΩ: 0.75 A and 0.25 A, 4.925 V, 56.25 mW and 18.75 mW
+    let (a, b) = (el(&r, "R1"), el(&r, "R2"));
+    assert!(near(a.i_out, 0.75) && near(b.i_out, 0.25) && near(a.v_out, 4.925), "{a:?} {b:?}");
+    assert!(near(a.p_loss, 0.05625) && near(b.p_loss, 0.01875) && near(r.p_input, 5.0));
+    assert!(near(a.drop_v.unwrap(), 0.075) && near(b.drop_v.unwrap(), 0.075));
+    assert!(a.share_note == "by conductance" && !a.share_estimate && near(a.share.unwrap(), 0.75));
+    assert_eq!(r.rails.iter().find(|x| x.net == "VDD").unwrap().feeds, ["R1", "R2"]);
+    assert_eq!(r.setups.iter().find(|x| x.net == "VDD").unwrap().sources.len(), 2);
+    // no resistance known: equally, an estimate
+    let s = tree(
+        &[("J1", "+5V input"), ("R1", "+5V > VDD pass"), ("R2", "+5V > VDD pass"), ("R3", "+5V > VDD pass")],
+        &[("VDD", 3.0, 'A')],
+    );
+    let r = solve(&s, &[]);
+    assert!(near(el(&r, "R3").i_out, 1.0) && el(&r, "R3").share_estimate && r.warnings.is_empty());
+}
+
+/// A converter behind two links draws more at the lower voltage: 12 V − I·0.25 Ω, 10 W / 0.9.
+#[test]
+fn converter_behind_parallel_links() {
+    let s = tree(
+        &[
+            ("J1", "+12V input"),
+            ("R1", "+12V > VIN pass r=0.5"),
+            ("R2", "+12V > VIN pass r=0.5"),
+            ("U1", "VIN > +5V buck 90%"),
+        ],
+        &[("+5V", 2.0, 'A')],
+    );
+    let r = solve(&s, &[]);
+    let i = (12.0 - (144.0f64 - 10.0 / 0.9).sqrt()) / 0.5;
+    assert!(near(el(&r, "J1").i_out, i) && near(el(&r, "U1").v_in, 12.0 - 0.25 * i), "{i}");
+    assert!(r.warnings.is_empty(), "{:?}", r.warnings);
+}
+
+#[test]
+fn equal_regulators_share_by_rated_current() {
+    let regs = |a: &str, b: &str| {
+        let (a, b) = (format!("+12V > +1V0 buck 90% {a}"), format!("+12V > +1V0 buck 90% {b}"));
+        tree(&[("J1", "+12V input"), ("U1", &a), ("U2", &b)], &[("+1V0", 8.0, 'A')])
+    };
+    let r = solve(&regs("6A", "3A"), &[]);
+    let (a, b) = (el(&r, "U1"), el(&r, "U2"));
+    assert!(near(a.i_out, 16.0 / 3.0) && near(b.i_out, 8.0 / 3.0) && !a.overload && !b.overload);
+    assert!(a.share_estimate && a.share_note == "by rated current" && r.warnings.is_empty(), "{:?}", r.warnings);
+    // 8 W / 0.9, not twice
+    assert!(near(r.p_input, 8.0 / 0.9) && near(a.i_in, 16.0 / 3.0 / 0.9 / 12.0));
+    // together not enough: both are over
+    let r = solve(&regs("4A", "3A"), &[]);
+    assert!(el(&r, "U1").overload && el(&r, "U2").overload);
+    let r = solve(&regs("6A", ""), &[]);
+    assert!(near(el(&r, "U2").i_out, 4.0) && el(&r, "U2").share_note == "equally");
+    // another output voltage: an alternative, not a partner
+    let s = tree(
+        &[("J1", "+12V input"), ("U1", "+12V > VX@5V buck 90% 5A"), ("U2", "+12V > VX@3.3V buck 90% 5A")],
+        &[("VX", 1.0, 'A')],
+    );
+    let r = solve(&s, &[]);
+    assert!(el(&r, "U2").off && near(r.p_input, 5.0 / 0.9) && r.supply.len() == 1);
+    let r = solve(&s, &[pick("VX", "U2")]);
+    assert!(el(&r, "U1").off && near(r.p_input, 3.3 / 0.9), "{}", r.p_input);
+}
+
+/// USB or battery through diodes (the review's t2: 9 W in, 3.9 W out before).
+#[test]
+fn alternative_sources_are_switched() {
+    let regs = [
+        ("J1", "VBUS@5V input"),
+        ("BT1", "VBAT@4V input"),
+        ("D1", "VBUS > VSYS pass r=0.1"),
+        ("D2", "VBAT > VSYS pass r=0.1"),
+    ];
+    let s = tree(&regs, &[("VSYS", 1.0, 'A')]);
+    // no choice: the highest voltage, said
+    let r = solve(&s, &[]);
+    let (d1, d2) = (el(&r, "D1"), el(&r, "D2"));
+    assert!(near(d1.i_out, 1.0) && near(d1.p_loss, 0.1) && near(d1.v_out, 4.9) && near(r.p_input, 5.0));
+    assert!(d2.off && d2.i_in == 0.0 && d2.p_loss == 0.0 && el(&r, "BT1").i_out == 0.0);
+    assert_eq!(r.warnings.len(), 1, "{:?}", r.warnings);
+    for w in
+        ["VSYS has 2 alternative sources", "D1 (pass from VBUS, 5 V)", "D2 (pass from VBAT, 4 V)", "--supply VSYS=D2"]
+    {
+        assert!(r.warnings[0].contains(w), "{w}: {}", r.warnings[0]);
+    }
+    let y = &r.supply[0];
+    assert_eq!(
+        (y.rail.as_str(), y.active.as_str(), y.chosen_by.as_deref(), y.alternatives.len()),
+        ("VSYS", "D1", None, 2)
+    );
+    // only the source in use is a source of the IR drop, only it loads its rail
+    let setup = |r: &TreeResult, n: &str| r.setups.iter().find(|x| x.net == n).cloned();
+    assert_eq!(setup(&r, "VSYS").unwrap().sources.iter().map(|x| x.refdes.clone()).collect::<Vec<_>>(), ["D1"]);
+    assert!(setup(&r, "VBAT").is_none(), "nothing draws from VBAT");
+    // the battery
+    let r = solve(&s, &[pick("VSYS", "D2")]);
+    assert!(r.warnings.is_empty() && el(&r, "D1").off && near(r.p_input, 4.0) && near(el(&r, "D2").v_out, 3.9));
+    assert_eq!(r.supply[0].chosen_by.as_deref(), Some("command line"));
+    // a later choice wins; an unknown element and an unknown rail are named, the default stands
+    let r = solve(&s, &[pick("VSYS", "D2"), pick("VSYS", "D1")]);
+    assert!(near(r.p_input, 5.0) && r.warnings.is_empty());
+    let r = solve(&s, &[pick("VSYS", "D9"), pick("VX", "D1")]);
+    assert!(near(r.p_input, 5.0) && r.warnings.len() == 3, "{:?}", r.warnings);
+    assert!(r.warnings[0].contains("no element feeds this rail") && r.warnings[1].contains("D9 does not feed"));
+    // both: equally, the rail at the lower voltage (5 − 0.05, 4 − 0.05), the higher one drops the rest
+    let r = solve(&s, &[pick("VSYS", "D1+D2")]);
+    assert!(near(el(&r, "D1").i_out, 0.5) && el(&r, "D1").share_estimate && near(el(&r, "D2").v_out, 3.95));
+    assert!(near(r.p_input, 4.5) && near(el(&r, "D1").p_loss, 0.525) && near(el(&r, "D2").p_loss, 0.025));
+    assert_eq!((r.supply[0].active.as_str(), r.supply[0].alternatives.len()), ("D1+D2", 3));
+    // a load given as a power draws more from the lower voltage
+    let s = tree(&regs, &[("VSYS", 2.0, 'W')]);
+    assert!(near(solve(&s, &[]).loads[0].current, 0.4) && near(solve(&s, &[pick("VSYS", "D2")]).loads[0].current, 0.5));
+}
+
+/// Different kinds, inputs on the rail itself, equal voltages, a regulator's quiescent current, a chain of choices.
+#[test]
+fn choices_of_other_kinds() {
+    let s = tree(
+        &[
+            ("J1", "+12V input"),
+            ("U1", "+12V > +3V3 ldo iq=5mA"),
+            ("U2", "+12V > +3V3 buck 90% iq=1mA"),
+            ("J2", "+3V3 input"),
+        ],
+        &[("+3V3", 1.0, 'A')],
+    );
+    // equal voltages: the first
+    let r = solve(&s, &[]);
+    assert!(near(r.p_input, 12.0 * 1.005) && el(&r, "U2").off && el(&r, "J2").off, "{}", r.p_input);
+    // the LDO's quiescent current goes with it
+    let r = solve(&s, &[pick("+3V3", "U2")]);
+    assert!(near(r.p_input, 3.3 / 0.9 + 0.012), "{}", r.p_input);
+    let r = solve(&s, &[pick("+3V3", "J2")]);
+    assert!(near(r.p_input, 3.3) && el(&r, "J1").i_out == 0.0);
+    // the default of the second switch follows the choice of the first
+    let s = tree(
+        &[
+            ("J1", "VA@9V input"),
+            ("J2", "VB@5V input"),
+            ("J3", "VC@7V input"),
+            ("D1", "VA > V1 pass"),
+            ("D2", "VB > V1 pass"),
+            ("D3", "V1 > V2 pass"),
+            ("D4", "VC > V2 pass"),
+        ],
+        &[("V2", 1.0, 'A')],
+    );
+    assert!(near(solve(&s, &[]).p_input, 9.0));
+    let r = solve(&s, &[pick("V1", "D2")]);
+    assert!(near(r.p_input, 7.0) && el(&r, "D3").off && el(&r, "D2").i_out == 0.0 && !el(&r, "D2").off);
+}
+
+#[test]
+fn choice_texts() {
+    assert_eq!(parse_pick("VSYS=D1").unwrap(), ("VSYS".into(), "D1".into()));
+    assert_eq!(parse_pick("\"/P/V=1\"=D1+D2").unwrap(), ("/P/V=1".into(), "D1+D2".into()));
+    assert!(["VSYS", "=D1", "VSYS=", ""].iter().all(|t| parse_pick(t).is_err()));
+    assert_eq!(pick_text("/Power/VSYS", "D1"), "VSYS=D1");
+    assert_eq!(pick_text("/P/USB 5V", "D1"), "'USB 5V=D1'");
+}

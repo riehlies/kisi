@@ -2369,7 +2369,7 @@ mod grid_tests {
         let l = crate::pdn::pdn(&b, &s, &p).unwrap();
         let want = 50e-3f64.hypot(2.0 * PI * l.freq[0] * 2e-6);
         assert!((l.z_bare[0] - want).abs() < 1e-3 * want, "{} vs {want}", l.z_bare[0]);
-        assert_eq!((l.vrm.refdes.as_str(), l.vrm.l, l.vrm.l_estimate), ("U2", 2e-6, false));
+        assert_eq!((l.vrm[0].refdes.as_str(), l.vrm[0].l, l.vrm[0].l_estimate), ("U2", 2e-6, false));
         // each rail keeps its own: the values travel from the PI_REG entry through the tree to the rail's source
         let spec = crate::tree::TreeSpec {
             rails: vec![

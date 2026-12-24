@@ -115,6 +115,11 @@ In both modes `kisi …` below means: run it (mode A) or ask the user to run it 
      sheets that hold each option, KiCad 10 variants in the board file. Define `variants` (by sheet,
      references or BOM, `source` kind `design`) and ask the user which one to analyse – write it as
      `"variant"`; never pick one silently. `"default"` = the board file as it is.
+   - Alternative sources (gap `supply-choice`: USB or battery, two regulators on one rail): describe every source
+     in `PI_REG` (inputs, the diodes, MOSFETs or load switches as `pass`), then write which one feeds the rail in the
+     case to analyse as `"supply": {"VSYS": "D1"}` (rail → element id; `D1+D2`: together). Ask the user for the
+     case; the others are one run each with `--supply VSYS=D2`. Parallel links and equal regulators share the
+     current by themselves.
    - Connector ends (`connector_ends`, lanes that end at a connector): what the connector meets – the
      termination when it receives, the driver when it sends (the profile's, matched, high impedance or
      custom R/C/L) – and the channel behind it: a cable or mating board as loss at the profile's Nyquist
@@ -161,6 +166,7 @@ In both modes `kisi …` below means: run it (mode A) or ask the user to run it 
      "variants": {"PCIe": {"not_fitted_sheets": ["/USB Components/"], "fitted": ["C101"],
                            "source": {"kind": "design", "document": "board_PCIe_BOM.csv"}},
                   "USB": {"bom": "board_USB_BOM.csv", "bom_exceptions": ["P1"], "source": {"kind": "design", "document": "board_USB_BOM.csv"}}},
+     "supply": {"VSYS": "D1"},
      "notes": ["what was assumed and why"]
    }
    ```

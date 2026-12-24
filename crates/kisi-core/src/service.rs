@@ -13,7 +13,7 @@ use crate::profile::{judge, Metrics, Profiles, Status};
 use crate::rf::{self, RfParams};
 use crate::topology;
 use serde_json::{json, Value};
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 
 pub struct Project {
@@ -31,6 +31,8 @@ pub struct Project {
     pub config_profiles: HashMap<String, String>,
     /// the assembly variant in use (`crate::variant`)
     pub variant: crate::variant::VariantState,
+    /// choices between alternative sources (kisi.json, then the command line or the viewer: the last one wins)
+    pub supply: Vec<crate::supply::SupplyPick>,
     /// Touchstone files of the configuration's connector ends, by the path written in it
     pub touchstones: HashMap<String, Result<crate::rf::Touchstone, String>>,
     /// where each stackup value comes from (board file, kisi.json, a template, `--stackup`)
@@ -87,6 +89,8 @@ pub struct Inputs {
     pub field: HashMap<String, crate::extract::FieldResult>,
     /// assembly variant chosen on the command line (wins over the configuration's)
     pub variant: Option<String>,
+    /// alternative sources chosen on the command line, rail → element (win over the configuration's)
+    pub supply: BTreeMap<String, String>,
     /// files the configuration refers to (BOMs of variants), by the path written in it
     pub files: crate::variant::Files,
 }
@@ -136,11 +140,12 @@ impl Project {
         config: Option<&Path>,
         variant: Option<&str>,
     ) -> Result<Project, String> {
-        Self::load_preset(pcb, pro, stackup, config, variant, None, None)
+        Self::load_preset(pcb, pro, stackup, config, variant, None, None, &BTreeMap::new())
     }
 
-    /// Like `load_with`, with a fab stackup template laid over the stackup (`--stackup-preset`) and the
-    /// manufacturing tolerances of `--tol`.
+    /// Like `load_with`, with a fab stackup template laid over the stackup (`--stackup-preset`), the
+    /// manufacturing tolerances of `--tol` and the choices of `--supply`.
+    #[allow(clippy::too_many_arguments)]
     pub fn load_preset(
         pcb: &Path,
         pro: Option<&Path>,
@@ -149,6 +154,7 @@ impl Project {
         variant: Option<&str>,
         preset: Option<&str>,
         tol: Option<&str>,
+        supply: &BTreeMap<String, String>,
     ) -> Result<Project, String> {
         let text = std::fs::read_to_string(pcb).map_err(|e| format!("{}: {e}", pcb.display()))?;
         let pro_path = pro.map(Path::to_path_buf).unwrap_or_else(|| pcb.with_extension("kicad_pro"));
@@ -169,6 +175,7 @@ impl Project {
             tol: tol.map(str::to_string),
             field: HashMap::new(),
             variant: variant.map(str::to_string),
+            supply: supply.clone(),
             files,
         })
     }
@@ -250,6 +257,8 @@ impl Project {
         let an = analyze(&board, &params);
         let name = inp.pcb_path.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
         let touchstones = touchstones_of(cfg.as_ref(), &inp.files);
+        let own = cfg.as_ref().map(|c| crate::supply::picks(&c.supply, "kisi.json")).unwrap_or_default();
+        let supply = own.into_iter().chain(crate::supply::picks(&inp.supply, "command line")).collect();
         let mut p = Project {
             pcb_path: inp.pcb_path,
             name,
@@ -261,6 +270,7 @@ impl Project {
             config_check: cfg_check,
             config_profiles: applied.profiles,
             variant,
+            supply,
             touchstones,
             stackup_provenance,
             tolerances,
@@ -1151,7 +1161,7 @@ pub fn power_run(p: &Project, tree: Option<crate::tree::TreeSpec>) -> Result<Pow
     let mut tree_res = None;
     let (setups, balance) = match &spec {
         Some(s) => {
-            let t = crate::tree::solve_tree(s, Some(&p.board))?;
+            let t = crate::tree::solve_tree_with(s, Some(&p.board), &p.supply)?;
             warnings.extend(t.warnings.iter().cloned());
             let elem = |e: &crate::tree::ElemFlow| {
                 let mut v = json!({"id": e.id, "kind": e.kind, "part": e.part, "i_in": e.i_in, "i_out": e.i_out, "loss_w": e.p_loss, "overload": e.overload,
@@ -1162,6 +1172,14 @@ pub fn power_run(p: &Project, tree: Option<crate::tree::TreeSpec>) -> Result<Pow
                 }
                 if let Some(n) = &e.eff_note {
                     v["efficiency_note"] = json!(n);
+                }
+                if e.off {
+                    v["off"] = json!(true);
+                }
+                if let Some(x) = e.share {
+                    v["share"] = json!(x);
+                    v["share_note"] =
+                        json!(format!("{}{}", e.share_note, if e.share_estimate { " (estimate)" } else { "" }));
                 }
                 if e.r_from == Some("PI_SERIES") {
                     v["r_ohm"] = json!(e.r);
@@ -1376,9 +1394,22 @@ pub fn power_from(p: &Project, run: &PowerRun, pdn_rail: Option<&str>) -> Result
         None => None,
     };
     let paths = run.paths.as_ref().map(supply_paths_json);
-    Ok(
-        json!({"tree_source": run.source, "balance": run.balance, "rails": run.rails, "supply_paths": paths, "via_capacity": via_capacity_note(run.params.plating_um), "losses": losses, "flow": flow, "pdn": pdn, "warnings": run.warnings}),
-    )
+    let mut v = json!({"tree_source": run.source, "balance": run.balance, "rails": run.rails, "supply_paths": paths, "via_capacity": via_capacity_note(run.params.plating_um), "losses": losses, "flow": flow, "pdn": pdn, "warnings": run.warnings});
+    if let Some(s) = supply_json(run) {
+        v["supply"] = s;
+    }
+    Ok(v)
+}
+
+/// `supply` of `kisi power` and `kisi thermal`: per rail with alternative sources the one in use, the others
+/// and who chose; None for boards without such a rail.
+pub fn supply_json(run: &PowerRun) -> Option<Value> {
+    let s = &run.tree.as_ref()?.supply;
+    let row = |r: &crate::supply::RailSupply| {
+        json!({"rail": r.rail, "active": r.active, "chosen_by": r.chosen_by.as_deref().unwrap_or("default (highest voltage)"),
+            "alternatives": r.alternatives.iter().map(|o| json!({"id": o.id, "kind": o.kind, "part": o.part, "from": o.from, "voltage": o.voltage})).collect::<Vec<_>>()})
+    };
+    (!s.is_empty()).then(|| json!(s.iter().map(row).collect::<Vec<_>>()))
 }
 
 /// `supply_paths` of `kisi power`: per load the DC voltage at its pins over the whole path from its regulator
@@ -1428,7 +1459,11 @@ pub fn thermal_from(p: &Project, run: &PowerRun, prm: &crate::thermal::ThermalPa
         run.solved.iter().map(|(s, r)| crate::thermal::rail_at_temperature(&p.board, s, r, &th, &run.params)).collect();
     let mut warnings = run.warnings.clone();
     warnings.extend(th.warnings.iter().cloned());
-    Ok(thermal_json(p, &th, prm, run.source, warnings))
+    let mut v = thermal_json(p, &th, prm, run.source, warnings);
+    if let Some(s) = supply_json(run) {
+        v["supply"] = s;
+    }
+    Ok(v)
 }
 
 /// The JSON of `kisi thermal` (temperatures in °C rounded to 0.01, powers to 0.1 mW).
@@ -1607,6 +1642,7 @@ mod tests {
             tol: None,
             field: HashMap::new(),
             variant: None,
+            supply: Default::default(),
             files: Default::default(),
         })
         .unwrap()
@@ -1703,6 +1739,7 @@ mod tests {
             tol: None,
             field: HashMap::new(),
             variant: None,
+            supply: Default::default(),
             files: Default::default(),
         })
         .unwrap();

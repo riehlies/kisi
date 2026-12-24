@@ -122,6 +122,35 @@ fn issue_4_ferrite_in_the_path() {
     assert!(r.paths.warnings.is_empty(), "{:?}", r.paths.warnings);
 }
 
+/// Two links in parallel (0.1 Ω and 0.3 Ω, 1 A): the rail starts at the mean of the voltages at their input pads,
+/// weighted by their currents, minus 75 mV; the path names both and adds up.
+#[test]
+fn parallel_links_in_the_path() {
+    let b = board(
+        &["+5V", "VDD"],
+        &[
+            ("J1", 0.0, &[("PI_REG", "+5V input")], &[(0.0, 1)]),
+            ("R1", 21.0, &[("PI_REG", "+5V > VDD pass r=0.1")], &[(-1.0, 1), (19.0, 2)]),
+            ("R2", 31.0, &[("PI_REG", "+5V > VDD pass r=0.3")], &[(-1.0, 1), (19.0, 2)]),
+            ("U1", 70.0, &[("PI_LOAD", "VDD=1A")], &[(0.0, 2)]),
+        ],
+        &[(0.0, 30.0, 1), (40.0, 70.0, 2)],
+    );
+    let r = run(&b);
+    assert_eq!((r.elem("R1").i_out, r.elem("R2").i_out), (0.75, 0.25));
+    let rail = |n: &str| r.solved.iter().find(|x| x.0.net == n).unwrap();
+    // 0.4914 mΩ per mm of track: 20 mm at 1 A, 10 mm more at 0.25 A
+    let (v1, v2) = (5.0 - 20.0 * 0.4914e-3, 5.0 - 22.5 * 0.4914e-3);
+    let want = 0.75 * v1 + 0.25 * v2 - 0.075;
+    let vdd = rail("VDD");
+    assert!((vdd.0.voltage - want).abs() < 0.3e-3, "{} {want}", vdd.0.voltage);
+    assert_eq!(vdd.0.sources.len(), 2);
+    let p = r.path("U1");
+    assert_eq!(p.parts[1].name, "R1+R2");
+    let d = check_sum(p);
+    assert!((d[1] - 0.075).abs() < 1e-12, "{d:?}");
+}
+
 /// Issue #4 with the ferrite's resistance in one place: `pass` without r= takes PI_SERIES rdc=, the same
 /// 3.2443 V; a `pass r=` wins, two different values are a warning that names both; the ratings.
 #[test]

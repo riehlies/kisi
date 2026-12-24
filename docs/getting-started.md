@@ -135,9 +135,15 @@ the badge on the button counts the open points. The example boards come with a c
 checklist is finished and shows the values in its forms. See
 [Preparing a board](preparing-a-board.md#in-the-viewer-prepare-pcb).
 
+### Supply: USB or battery
+When a rail can be fed from several sources, the Power view has a card "Supply" above the steps: the select
+switches the source (USB, battery, the other regulator), the others are shown as "off" in the power tree. A change
+computes the tree again and what was computed from it – voltage drop, temperature, Z(f). LibreVNA, one of the example
+boards, runs from its DC jack or from USB. Without a choice the source with the highest voltage counts and the card says so.
+
 ### What the viewer stores
 Stackup (εr, tanδ, thickness), profiles, the net class → profile assignment, power settings, lane directions and
-the chosen variant can be edited; edits are stored in this browser per board and lie over the kisi.json (Prepare
+the chosen variant and supply can be edited; edits are stored in this browser per board and lie over the kisi.json (Prepare
 PCB moves them into the kisi.json). The
 KiCad files are never changed. Field-solver results are cached in the browser (IndexedDB); the results of the
 last three boards stay in memory while switching. The "Accuracy" section of the impedance view summarises the

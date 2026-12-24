@@ -19,6 +19,7 @@ const PREP_TITLES = {
   "classes-without-standard": "Net classes without an interface standard", "assembly-variant": "Assembly variant",
   "assembly-variant-forks": "Forks in the chosen variant", "channel-part-values": "Unreadable part values in channels",
   "power-tree": "Regulator chain", "rails-without-voltage": "Rails without a voltage", "rails-without-source": "Rails without a source",
+  "supply-choice": "Source of rails with alternatives",
   "regulator-efficiency": "Regulator efficiency", "ldo-dropout": "LDO dropout", "ic-loads": "Load currents", "cap-ratings": "Capacitor ratings",
   "bead-ratings": "Ferrite beads", "cap-values": "Unreadable capacitor values", "thermal-data": "Thermal data (temperature)",
 };
@@ -26,12 +27,12 @@ const PREP_TITLES = {
 const PREP_MODE = {
   "stackup-missing": "agent", "stackup-defaults": "stackup", "nets-without-target": "nettarget", "classes-without-standard": "classes",
   "assembly-variant": "variant", "assembly-variant-forks": "variant", "channel-part-values": "kicad", "power-tree": "reg",
-  "rails-without-voltage": "reg", "rails-without-source": "reg", "regulator-efficiency": "reg", "ldo-dropout": "reg", "ic-loads": "loads",
+  "rails-without-voltage": "reg", "rails-without-source": "reg", "supply-choice": "supply", "regulator-efficiency": "reg", "ldo-dropout": "reg", "ic-loads": "loads",
   "cap-ratings": "caps", "bead-ratings": "series", "cap-values": "kicad", "thermal-data": "thermal",
 };
 const SRC_KINDS = ["datasheet", "standard", "application_note", "measurement", "simulation", "design", "estimate", "assumption"];
 const PRIO_RANK = { high: 0, medium: 1, low: 2 };
-const PREP_TOP = ["kisi_config", "board", "stackup", "tolerances", "net_classes", "connector_ends", "fields", "variant", "variants", "gaps", "notes"];
+const PREP_TOP = ["kisi_config", "board", "stackup", "tolerances", "net_classes", "connector_ends", "fields", "variant", "variants", "supply", "gaps", "notes"];
 // the field tables of the Power tab (entries of kisi.json "fields", by name)
 const PREP_FIELDS = [
   ["PI_REG", "Regulator chain", "+12V > +3V3 buck 90% 3A"], ["PI_LOAD", "Load currents", "+3V3=120mA, +1V8=20mA"],
@@ -131,6 +132,7 @@ function prepEntries(o) {
   for (const f of o.fields || []) put(`${f.ref} ${String(f.name).toUpperCase()}`, f);
   if (o.variant != null) put("variant", o.variant);
   for (const [k, v] of Object.entries(o.variants || {})) put(`variant ${k}`, v);
+  for (const [k, v] of Object.entries(o.supply || {})) put(`supply ${k}`, v);
   for (const x of (o.gaps && o.gaps.dismissed) || []) put(`dismissed ${x.gap}`, x);
   if (o.notes) put("notes", o.notes);
   for (const k of Object.keys(o)) if (!PREP_TOP.includes(k)) put(k, o[k]);
@@ -157,7 +159,7 @@ function prepTidy() {
     if (prepEmpty(w.stackup.dielectrics) && !(b.stackup && "dielectrics" in b.stackup)) delete w.stackup.dielectrics;
     if (prepEmpty(w.stackup) && !("stackup" in b)) delete w.stackup;
   }
-  for (const k of ["net_classes", "connector_ends", "fields", "variants", "notes"]) if (k in w && prepEmpty(w[k]) && !(k in b)) delete w[k];
+  for (const k of ["net_classes", "connector_ends", "fields", "variants", "supply", "notes"]) if (k in w && prepEmpty(w[k]) && !(k in b)) delete w[k];
   if (w.gaps) {
     if (prepEmpty(w.gaps.dismissed) && !(b.gaps && "dismissed" in b.gaps)) delete w.gaps.dismissed;
     if (prepEmpty(w.gaps) && !("gaps" in b)) delete w.gaps;
@@ -720,6 +722,13 @@ function prepVariantEditor(g) {
     <span class="note">by sheets (${sheets.length} on this board), parts or a BOM; lists comma-separated</span></div>${Object.keys(w.variants || {}).length ? prepSharedBlock("variants", "Source for the variant definitions (BOM, position files)") : ""}`;
 }
 
+// the source of rails with alternatives (kisi.json "supply": rail → element id)
+function prepSupplyEditor(g) {
+  const s = prepW().supply || {}, key = (r) => (s[r] != null ? r : netShort(r));
+  return g.items.map((it, i) => { const k = key(it.rail), v = s[k]; return `<div class="prep-row${prepNeed(!v)}" role="radiogroup" aria-label="source of ${esc(netShort(it.rail))}"><b title="${esc(it.rail)}">${esc(netShort(it.rail))}</b>${it.alternatives.map((o) => `<label class="prep-chk"><input type="radio" name="prep-supply-${i}" value="${esc(o.id)}" data-a="supply" data-r="${esc(k)}" ${v === o.id ? "checked" : ""}> ${esc(o.text)}</label>`).join("")}</div>`; }).join("")
+    + `<p class="note">The chosen source feeds the rail, the others are off. Without a choice kisi takes the highest voltage. Several that feed together: “D1+D2” in the file. The other supply case for one look: the card “Supply” in the Power view.</p>`;
+}
+
 // the form of an open step marks what it needs (PREP_MARKING)
 function prepEditorMarked(g, gs, tab, open) {
   PREP_MARKING = open;
@@ -735,6 +744,7 @@ function prepEditor(g, gs, tab) {
   if (mode === "nettarget") return prepNetTargetEditor(g, items);
   if (mode === "classes") return prepClassTable(items.map((it) => it.class), "channel", Object.fromEntries(items.map((it) => [it.class, it])));
   if (mode === "variant") return prepVariantEditor(g);
+  if (mode === "supply") return prepSupplyEditor(g);
   if (mode === "reg") {
     const first = gs.find((x) => PREP_MODE[x.id] === "reg"), sugg = prepRegSuggestions(g);
     const suggHtml = sugg ? `<div class="prep-row">${sugg}</div><p class="note">Suggested by <code>kisi gaps</code> (a rail behind a ferrite or link takes the voltage before it); a click adds the entry – then give r= and a source.</p>` : "";
@@ -803,7 +813,7 @@ function prepDismissBlock(g) {
 // what a step needs, in one line (the inputs below are exactly these)
 const PREP_NOUN = {
   "stackup-defaults": ["dielectric layer", "dielectric layers"], "nets-without-target": ["net", "nets"], "classes-without-standard": ["net class", "net classes"],
-  "assembly-variant": ["fork", "forks"], "assembly-variant-forks": ["fork", "forks"], "channel-part-values": ["part", "parts"], "rails-without-voltage": ["rail", "rails"],
+  "assembly-variant": ["fork", "forks"], "assembly-variant-forks": ["fork", "forks"], "channel-part-values": ["part", "parts"], "rails-without-voltage": ["rail", "rails"], "supply-choice": ["rail", "rails"],
   "rails-without-source": ["rail", "rails"], "regulator-efficiency": ["regulator", "regulators"], "ldo-dropout": ["LDO", "LDOs"], "ic-loads": ["IC", "ICs"], "cap-ratings": ["capacitor", "capacitors"],
   "bead-ratings": ["bead", "beads"], "cap-values": ["capacitor", "capacitors"], "thermal-data": ["part", "parts"],
 };
@@ -823,6 +833,7 @@ function prepRequiredLine(g, tab) {
     case "power-tree": return "Enter the regulator chain: a PI_REG entry for each supply input, regulator and pass part, with a source.";
     case "rails-without-voltage": return `Give ${N} a voltage (NAME@<V>V in a PI_REG entry), or dismiss those that are not supplies.`;
     case "rails-without-source": return `Name what feeds ${N}: a supply input or a regulator output in PI_REG.`;
+    case "supply-choice": return `Choose the source that feeds ${N} in the case to analyse.`;
     case "regulator-efficiency": return `Add the efficiency of ${N} to their PI_REG (e.g. buck 88%) – optional, 85 % is assumed.`;
     case "ldo-dropout": return `Add dropout= (V, at the rated current) to the PI_REG of ${N} – optional, gives the headroom a verdict.`;
     case "ic-loads": return `Enter the current per rail for ${N}, with a source.`;
@@ -847,7 +858,7 @@ function prepMissingLine(g, tab) {
   return `${left} of ${prepPl(all, g.id)} still missing${list ? `: ${list}` : ""}.`;
 }
 // errors of the check in this step's entries
-const PREP_ERR = { stackup: /^stackup\./, classes: /^net_classes\./, nettarget: /^net_classes\./, variant: /^variant/, reg: /PI_REG/, loads: /PI_LOAD/, caps: /PI_CAP/, series: /PI_SERIES/, thermal: /PI_THERMAL/ };
+const PREP_ERR = { stackup: /^stackup\./, classes: /^net_classes\./, nettarget: /^net_classes\./, variant: /^variant/, supply: /^supply\./, reg: /PI_REG/, loads: /PI_LOAD/, caps: /PI_CAP/, series: /PI_SERIES/, thermal: /PI_THERMAL/ };
 function prepStepErrors(g) {
   const re = PREP_ERR[PREP_MODE[g.id]];
   return prepMsgs().filter((m) => m.level === "error" && ((re && re.test(m.text)) || m.text.startsWith(`gaps.dismissed[${g.id}]`)));
@@ -1032,6 +1043,11 @@ function prepViewerEdits(tab) {
       for (const [r, e] of ce) { const w = prepW(); (w.connector_ends = w.connector_ends || {})[r] = { ...prepClone(e), source: prepClone(src) }; }
     } });
   }
+  const sup = tab === "power" ? Object.entries(lsGet(supplyKey()) || {}).filter(([r, v]) => (prepW().supply || {})[r] !== v && (prepW().supply || {})[netShort(r)] !== v) : [];
+  if (sup.length) out.push({ label: `Supply: ${sup.map(([r, v]) => `${netShort(r)} from ${v}`).join(", ")} (written as "supply")`, apply: () => {
+    const w = prepW(); w.supply = w.supply || {};
+    for (const [r, v] of sup) w.supply[netShort(r) in w.supply ? netShort(r) : r] = v;
+  } });
   if (tab === "power") {
     let ed = [], df = [], lost = [], what = "";
     try {
@@ -1076,7 +1092,7 @@ const PREP_NEED = {
   "nets-without-target": "a class with target impedance and profile (or a dismissal if not an interface)",
   "classes-without-standard": "the interface profile per class", "assembly-variant": "the assembly variant to analyse",
   "assembly-variant-forks": "the unused alternative per fork, as not fitted", "power-tree": "the regulator chain (PI_REG)",
-  "rails-without-voltage": "the rail's voltage", "rails-without-source": "the rail's source", "ic-loads": "the current per rail",
+  "rails-without-voltage": "the rail's voltage", "rails-without-source": "the rail's source", "supply-choice": "the source to analyse", "ic-loads": "the current per rail",
   "cap-ratings": "rated voltage and dielectric", "thermal-data": "θJB and θJC (or ψJT)", "regulator-efficiency": "efficiency", "ldo-dropout": "dropout voltage at the rated current",
   "bead-ratings": "impedance at 100 MHz and DC resistance", "channel-part-values": "the part's value", "cap-values": "the capacitance",
 };
@@ -1299,7 +1315,7 @@ function prepScoped(scope) {
   if ((L.stackup && L.stackup.solder_mask) || (W.stackup && W.stackup.solder_mask)) { out.stackup = out.stackup || {}; if (W.stackup && W.stackup.solder_mask) out.stackup.solder_mask = prepClone(w.stackup.solder_mask); else delete out.stackup.solder_mask; }
   for (const [c, e] of Object.entries(L.net_classes || {})) if (out.net_classes && out.net_classes[c]) { for (const k of Object.keys(e)) delete out.net_classes[c][k]; if (!Object.keys(out.net_classes[c]).length) delete out.net_classes[c]; }
   for (const [c, e] of Object.entries(W.net_classes || {})) { out.net_classes = out.net_classes || {}; out.net_classes[c] = out.net_classes[c] || {}; for (const k of Object.keys(e)) out.net_classes[c][k] = prepClone(w.net_classes[c][k]); }
-  for (const key of ["connector_ends", "variants"]) {
+  for (const key of ["connector_ends", "variants", "supply"]) {
     for (const k of Object.keys(L[key] || {})) if (out[key]) delete out[key][k];
     for (const k of Object.keys(W[key] || {})) (out[key] = out[key] || {})[k] = prepClone(w[key][k]);
   }
@@ -1315,7 +1331,7 @@ function prepScoped(scope) {
     out.gaps = out.gaps || {};
     out.gaps.dismissed = (out.gaps.dismissed || []).filter((x) => !dl.some((y) => y.gap === x.gap)).concat(dw.map((y) => prepClone(w.gaps.dismissed.find((x) => x.gap === y.gap))));
   }
-  for (const k of ["net_classes", "connector_ends", "fields", "variants"]) if (k in out && prepEmpty(out[k]) && !(k in base)) delete out[k];
+  for (const k of ["net_classes", "connector_ends", "fields", "variants", "supply"]) if (k in out && prepEmpty(out[k]) && !(k in base)) delete out[k];
   if (out.stackup && prepEmpty(out.stackup.dielectrics) && !(base.stackup && base.stackup.dielectrics)) delete out.stackup.dielectrics;
   if (out.stackup && prepEmpty(out.stackup) && !base.stackup) delete out.stackup;
   if (out.gaps && prepEmpty(out.gaps.dismissed) && !(base.gaps && base.gaps.dismissed)) delete out.gaps.dismissed;
@@ -1515,6 +1531,7 @@ function prepOnInput(t, full) {
     } else prepSet(e, k, prepVal(val, k !== "model"));
     prepAutoSrc(e, "conn"); prepPrune("conn", r);
   } else if (a === "variant") { prepW().variant = val; }
+  else if (a === "supply") { const w = prepW(); (w.supply = w.supply || {})[t.dataset.r] = val; }
   else if (a === "vdef") {
     const v = prepVar(t.dataset.v, true);
     if (["description", "bom"].includes(k)) prepSet(v, k, prepVal(val)); else { const l = prepList(val); if (l.length) v[k] = l; else delete v[k]; }

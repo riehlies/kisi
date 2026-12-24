@@ -42,7 +42,7 @@
   "t_max_c": 55.6
  },
  "config": {
-  "entries": 126,
+  "entries": 129,
   "errors": [],
   "ok": true,
   "warnings": []
@@ -72,7 +72,7 @@
   "nodes": 198606
  },
  "heat_w": {
-  "copper": 0.0287,
+  "copper": 0.0288,
   "parts": 5.5782,
   "total": 5.607
  },
@@ -1686,7 +1686,7 @@
    "max_drop_mv_at_temperature": 1.659,
    "rail": "Net-(IC24-VPDT)",
    "t_copper_max_c": 52.57,
-   "t_copper_mean_c": 48.18
+   "t_copper_mean_c": 48.19
   },
   {
    "copper_loss_mw_20c": 0.0,
@@ -1906,11 +1906,11 @@
    "copper_max_layer": "F.Cu",
    "error": null,
    "ground_return": true,
-   "max_drop_mv_20c": 0.19,
-   "max_drop_mv_at_temperature": 0.208,
+   "max_drop_mv_20c": 0.287,
+   "max_drop_mv_at_temperature": 0.313,
    "rail": "GND",
    "t_copper_max_c": 55.6,
-   "t_copper_mean_c": 42.44
+   "t_copper_mean_c": 42.24
   }
  ],
  "summary": {
@@ -1931,6 +1931,29 @@
   "parts_within_10k_of_tj_max": [],
   "t_board_max_c": 55.6
  },
+ "supply": [
+  {
+   "active": "J1",
+   "alternatives": [
+    {
+     "from": null,
+     "id": "J1",
+     "kind": "input",
+     "part": "PJ-014D",
+     "voltage": 5.0
+    },
+    {
+     "from": "/Power Supply/USB_5V",
+     "id": "Q2",
+     "kind": "pass",
+     "part": "SSM3J338R",
+     "voltage": 5.0
+    }
+   ],
+   "chosen_by": "kisi.json",
+   "rail": "+5V"
+  }
+ ],
  "tree_source": "PI_REG fields",
  "variant": {
   "available": [],

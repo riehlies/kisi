@@ -116,8 +116,8 @@ pub struct PdnResult {
     pub z: Vec<f64>,
     /// |Z| without decoupling capacitors (VRM + plane only)
     pub z_bare: Vec<f64>,
-    /// the regulator (the rail's first source) as modelled
-    pub vrm: VrmModel,
+    /// the regulators (the rail's sources, in parallel) as modelled
+    pub vrm: Vec<VrmModel>,
     pub caps: Vec<CapInfo>,
     pub planes: Vec<PlanePair>,
     pub c_plane: f64,
@@ -389,8 +389,10 @@ pub fn pdn(board: &Board, setup: &RailSetup, p: &PdnParams) -> Result<PdnResult,
     }
     caps.sort_by(|a, b| b.c.total_cmp(&a.c));
 
-    // the regulator of the lumped model: the rail's first source
-    let vrm = p.vrm(&setup.sources.first().cloned().unwrap_or_default(), board.net_name(net));
+    // the regulator of the lumped model: the rail's sources in parallel, without one kisi's default
+    let default = [SourceSpec::default()];
+    let sources = if setup.sources.is_empty() { &default[..] } else { &setup.sources[..] };
+    let vrm: Vec<VrmModel> = sources.iter().map(|s| p.vrm(s, board.net_name(net))).collect();
     // frequency sweep (log)
     let n = p.npts.max(20);
     let freq: Vec<f64> = (0..n).map(|i| p.fmin * (p.fmax / p.fmin).powf(i as f64 / (n - 1) as f64)).collect();
@@ -398,7 +400,7 @@ pub fn pdn(board: &Board, setup: &RailSetup, p: &PdnParams) -> Result<PdnResult,
     let mut z_bare = Vec::with_capacity(n);
     for &f in &freq {
         let w = 2.0 * PI * f;
-        let y_vrm = Cx::new(vrm.r, w * vrm.l).inv();
+        let y_vrm = vrm.iter().fold(Cx::new(0.0, 0.0), |y, m| y + Cx::new(m.r, w * m.l).inv());
         let y_plane = Cx::new(w * c_plane * tand.unwrap_or(0.02), w * c_plane);
         let mut y = y_vrm + y_plane;
         z_bare.push(y.inv().abs());

@@ -40,9 +40,12 @@ function renderBalance() {
   const rows = [];
   // a part reference that shows the part on the board (with the rail it feeds / draws from)
   const part = (refdes, rail, bold) => `<button class="t-part${bold ? " b" : ""}" data-part="${esc(refdes)}" data-prail="${esc(rail || "")}" title="Show ${esc(refdes)} on the board">${esc(refdes)}</button>`;
+  const seen = new Set(); // a rail fed by several elements stands once
+  const offRow = (e, pad) => `<div class="t-el t-off" style="padding-left:${pad}px"><span>${e.from ? "└ " : ""}${part(e.refdes, e.to, true)}${e.id !== e.refdes ? ` <span class="b">${esc(e.id)}</span>` : ""} ${esc(KIND_NAME[e.kind] || e.kind)} · ${esc(e.part)}</span><span class="t-num">off – ${esc(netShort(e.to))} is fed by ${esc(((t.supply || []).find((r) => r.rail === e.to) || { active: "another source" }).active)}</span></div>`;
   const walk = (net, d) => {
     const r = t.rails.find((x) => x.net === net);
-    if (!r) return;
+    if (!r || seen.has(net)) return;
+    seen.add(net);
     const pad = `style="padding-left:${d * 16}px"`;
     rows.push(`<div class="t-rail" ${pad}><button data-rail="${esc(net)}" title="Show voltage drop of this rail">${esc(netShort(net))}</button><span class="t-num">${fmtSI(r.voltage, "V")} · ${fmtSI(r.i_total, "A")} · ${watts(Math.abs(r.voltage) * r.i_total)}</span></div>`);
     for (const { l, i } of loadsOn(net)) {
@@ -50,9 +53,11 @@ function renderBalance() {
       const p = typeof piPathOf === "function" && S.piSolved ? piPathOf(l.refdes, net) : null;
       const pv = p && p.v_pins != null ? ` · <span class="t-pins" title="${esc(piPathText(p))}">${fmtSI(p.v_pins, "V", 5)} at the pins</span>` : "";
       rows.push(`<div class="t-load" style="padding-left:${d * 16 + 12}px"><span>${part(l.refdes, net)} <span class="b">${esc(l.part)} · ${esc(l.basis || "")}${l.note ? " · " + esc(l.note) : ""}${pv}</span></span>
-        <input type="text" inputmode="decimal" class="si-in" value="${esc(fmtSI(l.current, "A", 4))}" data-load="${i}" title="Current, e.g. 12 mA, 12m, 0.012 or 1.2e-5 (A)" aria-label="Current ${esc(l.refdes)} on ${esc(netLabel(net))}"></div>`);
+        <input type="text" inputmode="decimal" class="si-in" value="${esc(fmtSI(t.loads[i].current, "A", 4))}" data-load="${i}" title="Current, e.g. 12 mA, 12m, 0.012 or 1.2e-5 (A)" aria-label="Current ${esc(l.refdes)} on ${esc(netLabel(net))}"></div>`);
     }
     for (const e of kids(net)) {
+      if (e.off) { rows.push(offRow(e, d * 16 + 12)); continue; }
+      const shared = e.share != null ? ` · <span class="${e.share_estimate ? "est" : "muted"}" title="${esc(netShort(e.to))} is fed by several elements together; the current is shared ${esc(e.share_note)}${e.share_estimate ? " – an estimate" : ""}">${fmt(100 * e.share, 0)} % of ${esc(netShort(e.to))}, shared ${esc(e.share_note)}${e.share_estimate ? " (estimate)" : ""}</span>` : "";
       // efficiency of the element (with its quiescent current); kisi's default when PI_REG gives none: an estimate
       const effEst = e.eff_estimate ? ` <span class="muted" title="No efficiency in the PI_REG field: kisi assumes ${fmt(100 * e.eff, 0)} %. Give the datasheet value at the expected load, e.g. “buck 90%”.">(estimate)</span>` : "";
       // the input at its pads (after step 2): an LDO's headroom, a pass element's I·R
@@ -62,11 +67,14 @@ function renderBalance() {
       const lim = t.ratings.filter((r) => r.id === e.id).map((r) => ` · <span class="${r.status === "over" ? "err" : "muted"}" title="${esc(r.text || (r.ripple == null ? "DC value of the power tree against the limit" : `${r.basis === "peak" ? "peak" : "RMS"} of the inductor's current, ${fmtSI(r.ripple, "A")} ripple (peak to peak, ideal converter), against the limit`))}">${r.refdes === e.refdes ? "" : esc(r.refdes) + " "}${r.key} ${r.value == null ? r.status : `${fmt(100 * r.value / r.limit, 0)} %${r.status === "note" ? " (note)" : ""}`}</span>`).join("");
       const ir = e.kind === "pass" && e.drop_v != null ? ` · I·R ${fmtSI(e.drop_v, "V")}` : "";
       const eff = e.kind === "pass" ? ir : e.p_in > 0 ? ` · η ${fmt(100 * e.p_out / e.p_in, 0)} %${effEst}${e.eff_curve ? ` <span class="muted" title="${esc(e.eff_note || "read from the efficiency curve at this load")}">(curve${e.eff_note ? " end" : ""})</span>` : ""}` : e.eff_estimate ? ` · η ${fmt(100 * e.eff, 0)} %${effEst}` : "";
-      rows.push(`<div class="t-el" style="padding-left:${d * 16 + 12}px"><span>└ ${part(e.refdes, e.to, true)}${e.id !== e.refdes ? ` <span class="b">${esc(e.id)}</span>` : ""} ${esc(KIND_NAME[e.kind] || e.kind)} · ${esc(e.part)}${e.overload ? `<span class="chip-warn">${fmtSI(e.i_out, "A")} &gt; ${fmtSI(e.imax, "A")}</span>` : ""}</span><span class="t-num">loss ${watts(e.p_loss)}${eff}${hr}${lim}</span></div>`);
-      walk(e.to, d + 1);
+      rows.push(`<div class="t-el" style="padding-left:${d * 16 + 12}px"><span>└ ${part(e.refdes, e.to, true)}${e.id !== e.refdes ? ` <span class="b">${esc(e.id)}</span>` : ""} ${esc(KIND_NAME[e.kind] || e.kind)} · ${esc(e.part)}${e.overload ? `<span class="chip-warn">${fmtSI(e.i_out, "A")} &gt; ${fmtSI(e.imax, "A")}</span>` : ""}</span><span class="t-num">loss ${watts(e.p_loss)}${eff}${hr}${lim}${shared}</span></div>`);
+      // the rail stands below the last of the elements here that feed it together
+      const ks = kids(net);
+      if (!ks.slice(ks.indexOf(e) + 1).some((x) => !x.off && x.to === e.to)) walk(e.to, d + 1);
     }
   };
   for (const e of t.elements.filter((e) => e.kind === "input")) {
+    if (e.off) { rows.push(offRow(e, 0)); continue; }
     rows.push(`<div class="t-el"><span>${part(e.refdes, e.to, true)} ${esc(e.part)}</span><span class="t-num">${watts(e.p_out)}</span></div>`);
     walk(e.to, 0);
   }
@@ -129,6 +137,7 @@ function renderBalance() {
     if (!(v >= 0)) { inp.setAttribute("aria-invalid", "true"); return; }
     const l = S.piTree.loads[+inp.dataset.load];
     l.current = v;
+    delete l.power; // a current now
     l.basis = "user";
     piSave(); refreshTree();
   });
@@ -182,6 +191,6 @@ function refreshTree() {
   for (const r of S.piSetups.values()) solvePiRail(r.net, false, false, false);
   if (S.piSolved) solveGround();
   computeLosses();
-  S.piRail = keep;
+  S.piRail = S.piSetups.has(keep) || S.piGround.has(keep) ? keep : [...S.piSetups.keys()][0] || null;
   renderPi();
 }

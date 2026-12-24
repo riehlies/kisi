@@ -89,7 +89,7 @@ function vcache() {
 }
 function vcPut(kind, k, v) { const m = vcache()[kind]; m.delete(k); m.set(k, v); while (m.size > VIEW_CACHE_MAX[kind]) m.delete(m.keys().next().value); }
 const vcStk = () => JSON.stringify({ a: activeStackup(), s: stackParam() });
-const vcDcKey = () => vcStk() + JSON.stringify({ t: S.piTree || null, s: S.piTree ? null : [...S.piSetups.values()], p: PI_PARAMS });
+const vcDcKey = () => vcStk() + JSON.stringify({ t: S.piTree || null, s: S.piTree ? null : [...S.piSetups.values()], p: PI_PARAMS, y: supplyRails().map((r) => r.active) });
 const vcThermKey = () => vcDcKey() + JSON.stringify(thermParams());
 // the check does not use the tolerance band: its key leaves it out
 const vcCheckKey = () => { const p = anParams(); return JSON.stringify({ g: S.gen, e: S.engine.cacheGen || 0, a: p.active_stackup, s: p.stackup, t: p.targets, st: p.step, m: p.solder_mask, f: Object.keys(p.field).length, i: checkItems(), rf: rfParams() }); };
@@ -151,7 +151,7 @@ async function stackupSwitched() {
       if (S.pdnSolved) {
         t = performance.now();
         const hit = c.pdn.get(vcDcKey());
-        if (hit) { S.pdnRes = new Map(hit.pdnRes); S.pdnMs = hit.pdnMs; from.pdn = "cache"; }
+        if (hit) { S.pdnIc = new Map(); S.pdnRes = new Map(hit.pdnRes); S.pdnMs = hit.pdnMs; from.pdn = "cache"; }
         else { stkIndicator("PDN impedance"); await solveAllPdn(); from.pdn = "computed"; }
         ms.pdn = Math.round(performance.now() - t);
       }

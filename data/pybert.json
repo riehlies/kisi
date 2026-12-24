@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "about": "What `kisi export --format pybert` adds to an interface profile (data/interfaces.json) for the link simulator PyBERT: the modulation, and start values of the equaliser. kisi itself simulates no equaliser. The values are START VALUES for PyBERT's optimiser or for hand tuning, not a device's setting: transmitter presets and reference receivers of the standards as published in the public documents named here (nothing is taken from a PCI-SIG document). eq.tx_pre / eq.tx_post: transmitter FFE taps next to the cursor (the cursor is 1 - |pre| - |post|); eq.tx_search: the range the optimiser searches [lowest pre, lowest post, step]; eq.ctle: one zero, two poles as PyBERT's CTLE has them (peak_db = the magnitude of the reference CTLE's DC gain relative to its high-frequency level, zero = pole1 / 10^(peak_db/20)), start and end of the optimiser's search; eq.dfe_taps: taps switched on (PyBERT adapts their weights itself; its tap limits are relative to the cursor, those of the standards are in mV, so PyBERT's own limits stay). A profile without 'eq' is exported with every equaliser off. 'refuse': the profile is no NRZ data signal. A profile that is not listed (one of your own) is taken as NRZ, as in kisi's eye.",
+  "pybert": "11.2.0",
+  "no_eq": "no public start values for an equaliser of this interface in data/pybert.json: every equaliser is off",
+  "profiles": {
+    "pcie_refclk": { "refuse": "a reference clock carries no data: PyBERT's bit pattern, eye and bit error rate do not apply to it (use the SPICE bench)" },
+    "eth_mdi": { "refuse": "1000BASE-T sends five-level symbols (PAM-5) in both directions on every pair at once; PyBERT has NRZ, duo-binary and PAM-4, one direction" },
+    "se50": { "note": "a generic profile: its bit rate is kisi's guide value, not the rate of your interface - assign the interface's profile, or set bit_rate in the file (f_max must stay below 16 x bit_rate)" },
+    "diff100": { "note": "a generic profile: its bit rate is kisi's guide value, not the rate of your interface - assign the interface's profile, or set bit_rate in the file (f_max must stay below 16 x bit_rate)" },
+    "serdes": { "note": "a generic SerDes profile: set the bit rate, the amplitude and the equaliser of your transceiver" },
+    "pcie1": {
+      "eq": { "name": "transmitter de-emphasis -3.5 dB", "tx_pre": 0, "tx_post": -0.166, "tx_search": [0, -0.25, 0.025] },
+      "sources": [
+        { "kind": "datasheet", "text": "TI DS80PCI800 (SNLS334G): transmitter de-emphasis ratio -3.5 dB and -6 dB, 'Gen 1 & 2 modes only'.", "url": "https://www.ti.com/document-viewer/DS80PCI800/datasheet/specifications" },
+        { "kind": "guideline", "text": "Siemens white paper 84078-C1 (C. Filip, 2021), transmitter presets: P1 (-3.5 dB) = C-1 0, C+1 -0.166.", "url": "https://static.sw.cdn.siemens.com/siemens-disw-assets/public/5XpdNUl7JPO9kHJNrjBUV6/en-US/Siemens-SW-Overview-of-Channel-Equalization-Techniques-for-Serial-Interf....pdf" },
+        { "kind": "kisi", "text": "Search range and step of the optimiser: the range of the published presets, kisi's step." }
+      ]
+    },
+    "pcie2": {
+      "eq": { "name": "transmitter de-emphasis -3.5 dB", "tx_pre": 0, "tx_post": -0.166, "tx_search": [0, -0.25, 0.025] },
+      "sources": [
+        { "kind": "datasheet", "text": "TI DS80PCI800 (SNLS334G): transmitter de-emphasis ratio -3.5 dB and -6 dB, 'Gen 1 & 2 modes only'.", "url": "https://www.ti.com/document-viewer/DS80PCI800/datasheet/specifications" },
+        { "kind": "guideline", "text": "Siemens white paper 84078-C1 (C. Filip, 2021), transmitter presets: P1 (-3.5 dB) = C-1 0, C+1 -0.166.", "url": "https://static.sw.cdn.siemens.com/siemens-disw-assets/public/5XpdNUl7JPO9kHJNrjBUV6/en-US/Siemens-SW-Overview-of-Channel-Equalization-Techniques-for-Serial-Interf....pdf" },
+        { "kind": "kisi", "text": "Search range and step of the optimiser: the range of the published presets, kisi's step." }
+      ]
+    },
+    "pcie3": {
+      "eq": { "name": "transmitter preset P8, reference receiver (CTLE, 1-tap DFE)", "tx_pre": -0.125, "tx_post": -0.125, "tx_search": [-0.175, -0.25, 0.025], "ctle": { "pole1_ghz": 2, "pole2_ghz": 8, "peak_db": 6, "peak_max_db": 12, "peak_step_db": 1 }, "dfe_taps": 1 },
+      "sources": [
+        { "kind": "guideline", "text": "Siemens white paper 84078-C1 (C. Filip, 2021): reference CTLE for 8 GT/s with poles at 2 and 8 GHz, DC gain -6 to -12 dB in 1 dB steps (table 5); 1-tap DFE; presets, P8 = -0.125 / 0.750 / -0.125.", "url": "https://static.sw.cdn.siemens.com/siemens-disw-assets/public/5XpdNUl7JPO9kHJNrjBUV6/en-US/Siemens-SW-Overview-of-Channel-Equalization-Techniques-for-Serial-Interf....pdf" },
+        { "kind": "guideline", "text": "Intel L-/H-tile transceiver PHY user guide, link equalization for Gen3: recommends preset P8 for the Stratix 10 receiver (the reason for P8 as the start here).", "url": "https://www.intel.com/content/www/us/en/docs/programmable/683621/current/link-equalization-for-gen3.html" },
+        { "kind": "kisi", "text": "Start of the CTLE at its smallest boost; search range and step of the transmitter: the range of the published presets, kisi's step." }
+      ]
+    },
+    "pcie4": {
+      "eq": { "name": "transmitter preset P8, reference receiver (CTLE, 2-tap DFE)", "tx_pre": -0.125, "tx_post": -0.125, "tx_search": [-0.175, -0.25, 0.025], "ctle": { "pole1_ghz": 2, "pole2_ghz": 16, "peak_db": 6, "peak_max_db": 12, "peak_step_db": 1 }, "dfe_taps": 2 },
+      "sources": [
+        { "kind": "guideline", "text": "Siemens white paper 84078-C1 (C. Filip, 2021): reference CTLE for 16 GT/s with poles at 2 and 16 GHz, DC gain -6 to -12 dB in 1 dB steps (table 5); 2-tap DFE.", "url": "https://static.sw.cdn.siemens.com/siemens-disw-assets/public/5XpdNUl7JPO9kHJNrjBUV6/en-US/Siemens-SW-Overview-of-Channel-Equalization-Techniques-for-Serial-Interf....pdf" },
+        { "kind": "guideline", "text": "MathWorks SerDes Toolbox, PCIe4 IBIS-AMI example: the presets' tap weights (P8 = -0.125 / 0.750 / -0.125), two DFE taps.", "url": "https://www.mathworks.com/help/serdes/ug/PCIe4TxRxIBISAMIModel.html" },
+        { "kind": "kisi", "text": "P8 as at 8 GT/s; start of the CTLE at its smallest boost; search range and step of the transmitter: the range of the published presets, kisi's step." }
+      ]
+    },
+    "pcie5": {
+      "eq": { "name": "transmitter preset P8, 3-tap DFE", "tx_pre": -0.125, "tx_post": -0.125, "tx_search": [-0.175, -0.25, 0.025], "dfe_taps": 3, "missing": "the reference CTLE for 32 GT/s has two zeros and four poles, PyBERT's CTLE one zero and two poles: the CTLE is off" },
+      "sources": [
+        { "kind": "guideline", "text": "MathWorks SerDes Toolbox, PCIe5 IBIS-AMI example: the presets' tap weights (P8 = -0.125 / 0.750 / -0.125), three DFE taps, the CTLE's zero and poles.", "url": "https://www.mathworks.com/help/serdes/ug/PCIe5TxRxIBISAMIModel.html" },
+        { "kind": "kisi", "text": "P8 as at 8 GT/s; search range and step of the transmitter: the range of the published presets, kisi's step." }
+      ]
+    },
+    "usb3g1": {
+      "eq": { "name": "transmitter de-emphasis -3.5 dB, reference CTLE", "tx_pre": 0, "tx_post": -0.166, "tx_search": [0, -0.25, 0.025], "ctle": { "pole1_ghz": 1.95, "pole2_ghz": 5, "peak_db": 9.54, "peak_max_db": 9.54, "peak_step_db": 1 } },
+      "sources": [
+        { "kind": "standard", "text": "USB-IF, USB 3.0 SuperSpeed Equalizer Design Guidelines (2011-06-10): transmitter de-emphasis 3.5 dB +/- 0.5 dB; reference CTLE with the zero at 650 MHz, poles at 1.95 and 5 GHz, Adc 0.667 (peak_db = 20 log10(1.95 / 0.65)).", "url": "https://www.usb.org/sites/default/files/USB_Superspeed_Equalizer_Design_Guidelines_2011-06-10.pdf" },
+        { "kind": "guideline", "text": "Siemens white paper 84078-C1 (C. Filip, 2021): USB 3.1 Gen 1 transmitter C0 0.833, C1 -0.166.", "url": "https://static.sw.cdn.siemens.com/siemens-disw-assets/public/5XpdNUl7JPO9kHJNrjBUV6/en-US/Siemens-SW-Overview-of-Channel-Equalization-Techniques-for-Serial-Interf....pdf" },
+        { "kind": "kisi", "text": "Search range and step of the transmitter." }
+      ]
+    },
+    "usb3g2": {
+      "eq": { "name": "transmitter preshoot and de-emphasis, 1-tap DFE", "tx_pre": -0.1, "tx_post": -0.125, "tx_search": [-0.175, -0.25, 0.025], "dfe_taps": 1, "missing": "kisi has no complete public set of poles for the reference CTLE of Gen 2: the CTLE is off" },
+      "sources": [
+        { "kind": "guideline", "text": "Siemens white paper 84078-C1 (C. Filip, 2021): USB 3.1 Gen 2 informative transmitter setting for a channel loss of 3.5 dB or more: C-1 -0.100, C0 0.775, C1 -0.125; 1-tap DFE.", "url": "https://static.sw.cdn.siemens.com/siemens-disw-assets/public/5XpdNUl7JPO9kHJNrjBUV6/en-US/Siemens-SW-Overview-of-Channel-Equalization-Techniques-for-Serial-Interf....pdf" },
+        { "kind": "kisi", "text": "Search range and step of the transmitter." }
+      ]
+    }
+  }
+}

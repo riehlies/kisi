@@ -32,6 +32,7 @@ pub mod circuit;
 pub mod files;
 pub mod fit;
 pub mod kicad;
+pub mod pybert;
 
 use crate::board::Board;
 use crate::extract::{Analysis, FieldResult};

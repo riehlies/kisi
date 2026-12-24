@@ -55,10 +55,11 @@ pub const HELP: &str = "kisi <command> <board.kicad_pcb> [options] – JSON on s
   export           a lane or a whole bus for circuit and RF simulators: SPICE subcircuits (RLGC
                    ladders, kisi's via model, parts, stubs; pairs coupled) with test benches for
                    ngspice, Xyce and LTspice, Touchstone (.s2p/.s4p, a bus as one N-port with port
-                   map) and a KiCad project with the profile's linear ends
+                   map) and a KiCad project with the profile's linear ends; for the link simulator
+                   PyBERT a Touchstone file and a configuration
                    --lane NAME | --bus NAME
-                   [--format lib,spice,xyce,ltspice,touchstone,kicad (default all; lib: the
-                   subcircuits alone, spice: with the ngspice decks)]
+                   [--format lib,spice,xyce,ltspice,touchstone,kicad (default all these; lib: the
+                   subcircuits alone, spice: with the ngspice decks) and pybert (only on request)]
                    [--kicad-style detailed|compact (one symbol per element, default; or the lane
                    as one symbol)] [--model compact|ladder (lines as lossless-line cells, LC
                    lines with the fitted losses lumped once per cell, default; or ladder: RLGC

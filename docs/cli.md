@@ -49,10 +49,11 @@ kisi <command> <board.kicad_pcb> [options] – JSON on stdout
   export           a lane or a whole bus for circuit and RF simulators: SPICE subcircuits (RLGC
                    ladders, kisi's via model, parts, stubs; pairs coupled) with test benches for
                    ngspice, Xyce and LTspice, Touchstone (.s2p/.s4p, a bus as one N-port with port
-                   map) and a KiCad project with the profile's linear ends
+                   map) and a KiCad project with the profile's linear ends; for the link simulator
+                   PyBERT a Touchstone file and a configuration
                    --lane NAME | --bus NAME
-                   [--format lib,spice,xyce,ltspice,touchstone,kicad (default all; lib: the
-                   subcircuits alone, spice: with the ngspice decks)]
+                   [--format lib,spice,xyce,ltspice,touchstone,kicad (default all these; lib: the
+                   subcircuits alone, spice: with the ngspice decks) and pybert (only on request)]
                    [--kicad-style detailed|compact (one symbol per element, default; or the lane
                    as one symbol)] [--model compact|ladder (lines as lossless-line cells, LC
                    lines with the fitted losses lumped once per cell, default; or ladder: RLGC
@@ -235,7 +236,7 @@ review tools and later sessions. Needs an assembly variant on boards that have t
 A lane (`--lane NAME`, a net of the lane) or a whole bus (`--bus NAME`, as `kisi interfaces` names it, e.g.
 `"P1 ↔ U18"`) for circuit and RF simulators: the board channel as the check models it, as SPICE subcircuits with test
 benches for ngspice, Xyce and LTspice, Touchstone files (a bus also as one N-port with its port map) and a KiCad
-project with the interface profile's linear ends. `--format` chooses the files (comma-separated, default all):
+project with the interface profile's linear ends. `--format` chooses the files (comma-separated, default all of these; `pybert` below):
 `lib` the subcircuit library alone, `spice` with the ngspice bench and S-parameter deck, `xyce`, `ltspice` (bench,
 and for a single-ended lane a `.net` S-parameter deck), `touchstone`, `kicad`. `--kicad-style detailed` (default:
 one symbol per element – lines, coupled runs, vias, parts with their value as a parameter, pads, stubs) or `compact`
@@ -250,6 +251,25 @@ profile's 10–90 % edge where that is higher (a 100 MHz reference clock with 30
 `analysis/export/<name>` next to the board). The JSON lists the files, the frequency grid, the bench ends, how
 closely the circuit follows kisi's own S-parameters, the element counts and notes. Needs an assembly variant on
 boards that have them. See [Models and limits](models.md#channel-export).
+
+**PyBERT** (`--format pybert`, only on request, not part of `all`): a Touchstone file in PyBERT's port order and a ready
+configuration for the link simulator PyBERT 11.2.0 – on PyPI the package `PipBERT`; the one named `PyBERT` is another project.
+
+```sh
+kisi export board.kicad_pcb --lane PCIe_PET1_P --format pybert --out pet1
+pip install "PipBERT==11.2.0"                       # Python 3.10 to 3.13
+cd pet1 && pybert sim PCIe_PET1_P_pybert.yaml        # or pybert -c …; without a display QT_QPA_PLATFORM=offscreen
+```
+
+`<lane>_pybert.yaml` has the bit rate, the ends of the interface profile and every equaliser off, which compares with
+kisi's eye; for PCIe and USB 3.2 `<lane>_pybert_eq.yaml` adds equaliser **start values** from public documents (named in
+the file; `data/pybert.json`) – not a device's setting, and made for long channels. Other interfaces have none, and the
+file says so. Noise and jitter are 0: set those of your devices. Refused, with the reason: the PCIe reference clock,
+1000BASE-T and bit rates below 0.1 Gbit/s; next to other formats the lane's other files are written and
+`pybert.not_written` has the reason. PyBERT's files have their own frequency grid, whatever `--fmin` and `--fmax` are. Run
+PyBERT in the lane's folder: it looks for the Touchstone file in the working directory. The JSON has the values under
+`lanes[].pybert`. PyBERT leaves out some reflections, so its eye differs from kisi's:
+[Models and limits](models.md#channel-export).
 
 Every file starts with kisi's comment block – kisi's version, the board, the lane – and names the **stackup
 used** in two lines: copper layers, thickness and where the values come from (`board file`, `kisi.json`, `preset

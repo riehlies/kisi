@@ -23,6 +23,8 @@ pub struct Formats {
     pub ltspice: bool,
     /// the subcircuit library alone (always written with a bench or the KiCad project)
     pub lib: bool,
+    /// Touchstone file and configuration for PyBERT (`export::pybert`; not part of `all`)
+    pub pybert: bool,
     /// the KiCad sheet with the lane as one symbol (else one symbol per element)
     pub kicad_compact: bool,
     /// how line sections are written (`--model ladder|compact`)
@@ -37,10 +39,11 @@ impl Formats {
         kicad: true,
         ltspice: true,
         lib: true,
+        pybert: false,
         kicad_compact: false,
         model: Model::Compact,
     };
-    /// From a comma-separated list: spice, xyce, touchstone, kicad, all.
+    /// From a comma-separated list: lib, spice, xyce, ltspice, touchstone, kicad, all (these), pybert.
     pub fn parse(s: &str) -> Result<Formats, String> {
         let mut f = Formats {
             spice: false,
@@ -49,6 +52,7 @@ impl Formats {
             kicad: false,
             ltspice: false,
             lib: false,
+            pybert: false,
             kicad_compact: false,
             model: Model::Compact,
         };
@@ -60,18 +64,24 @@ impl Formats {
                 "kicad" => f.kicad = true,
                 "ltspice" => f.ltspice = true,
                 "lib" | "netlist" => f.lib = true,
-                "all" => f = Formats { kicad_compact: f.kicad_compact, model: f.model, ..Formats::ALL },
+                "pybert" => f.pybert = true,
+                "all" => f = Formats { kicad_compact: f.kicad_compact, model: f.model, pybert: f.pybert, ..Formats::ALL },
                 _ => {
                     return Err(format!(
-                        "--format {p}: use lib, spice, xyce, ltspice, touchstone, kicad or all (comma-separated)"
+                        "--format {p}: use lib, spice, xyce, ltspice, touchstone, kicad, all (these) or pybert (comma-separated)"
                     ))
                 }
             }
         }
-        if !(f.lib || f.spice || f.xyce || f.touchstone || f.kicad || f.ltspice) {
+        if !(f.others() || f.pybert) {
             return Err("--format: nothing to write".into());
         }
         Ok(f)
+    }
+
+    /// Any format besides PyBERT's.
+    pub fn others(&self) -> bool {
+        self.lib || self.spice || self.xyce || self.touchstone || self.kicad || self.ltspice
     }
 }
 
@@ -726,7 +736,7 @@ pub fn readme(lc: &LaneCircuit, ends: &BenchEnds, f: Formats, board: &str, st: &
         ));
     }
     if f.touchstone {
-        s.push_str(&format!("* `{st}.s{n}p` – kisi's S-parameters of the same channel (Touchstone 1.0, RI) for RF tools (scikit-rf, PyBERT, Qucs-S/Qucsator).\n"));
+        s.push_str(&format!("* `{st}.s{n}p` – kisi's S-parameters of the same channel (Touchstone 1.0, RI) for RF tools (scikit-rf, Qucs-S/Qucsator; for PyBERT `--format pybert` writes a file in its port order with its configuration).\n"));
     }
     let detailed = f.kicad && !f.kicad_compact && super::kicad::can_detail(lc);
     if f.kicad {

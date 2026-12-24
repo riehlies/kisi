@@ -104,7 +104,23 @@
     "r_max_ohm": 10.0,
     "zero_ohm": 0.002,
     "max_nets": 40,
-    "bead": {"z100_ohm": 220.0, "rdc_ohm": 0.1, "rp_factor": 1.5, "cp_pf": 0.5},
+    "bead": {
+      "z100_ohm": 220.0, "rdc_ohm": 0.1, "rp_factor": 1.5, "cp_pf": 0.5,
+      "dc_bias": {
+        "about": "What a DC current leaves of a bead's Lp and Rp (Cp stays), over x = I / I_rated: Lp/Lp0 = 1/(1 + (x/x0)^n), Rp/Rp0 = (Lp/Lp0)^rp_exp. An ESTIMATE from two parts (3 A and 6 A power beads); band: (x/x0)^n times and divided by this factor, a kisi choice that holds every number below. The rated current is a thermal limit and says little about saturation, so another part can lie outside; no published number supports the shape below 8 % of the rated current. PI_SERIES z100@<A>= of the part replaces it.",
+        "sources": [
+          {"kind": "document", "text": "Analog Devices, 'Ferrite Beads Demystified', Analog Dialogue 50-1 (= AN-1368), section on DC bias, from its text: inductance at 20 % of the rated current about 30 % (6 A bead, Würth 742 792 510) and about 15 % (3 A bead, TDK MPZ1608S101A), at 50 % 'by up to 90 %' lower – x0 and n go through the geometric mean of the first two and 10 %. Not used for the curve, checked against it: |Z| at 100 MHz at 50 % 100 → 10 Ω (3 A bead) and 70 → 15 Ω (6 A bead).", "url": "https://www.analog.com/en/resources/analog-dialogue/articles/ferrite-beads-demystified.html"},
+          {"kind": "document", "text": "Würth Elektronik ANP041, section 5.2, from its text (WE-MPSB 742 792 245 51, 4 A, curves up to 4 A): the peak falls by 40 %, the impedance at low frequency by up to 90 % – rp_exp = ln 0.6 / ln 0.1.", "url": "https://www.we-online.com/catalog/media/o109041v410%20AppNotes_ANP041_PeakCurrentProofInputFilterWithWE-MPSB_EN.pdf"},
+          {"kind": "document", "text": "S. Weir (IPBLOX), 'PDN Application of Ferrite Beads', tutorial 11-TA3: above 30–40 % of the rated current the inductance can drop by 50 % or more (checked, not used).", "url": "https://emcfastpass.com/wp-content/uploads/2017/04/PDN_Ferrite_Beads.pdf"}
+        ],
+        "x0": 0.051, "n": 0.97, "band": 2.0, "rp_exp": 0.222
+      }
+    },
+    "transfer_floor": {
+      "about": "What the transfer impedance between two places of a board does not fall below, a kisi ESTIMATE (guide values): the AC grid takes ground as an ideal reference and knows no coupling past the series parts, a real board has both. r_ohm: two loops 1 mm wide share a 35 µm ground plane (0.5 mΩ per square) 3 mm apart. l_h: mutual inductance of two loops of 1 mm × 0.6 mm (part and via over the plane with its image) 3 mm apart, 2.7 pH (9 pH at 2 mm, 0.6 pH at 5 mm). f_max_hz: above it the model carries no transfer impedance at all (bead model fitted at 100 MHz, coupling of capacitors and planes past the bead).",
+      "sources": [{"kind": "kisi", "text": "Dipole estimates: r = Rs/(2π)·(s/D)², M = μ0/(4π)·2·A²/D³."}],
+      "r_ohm": 1e-5, "l_h": 2.7e-12, "f_max_hz": 100e6
+    },
     "inductor_dcr_ohm": {"0201": 0.5, "0402": 0.3, "0603": 0.15, "0805": 0.1, "1206": 0.06, "1210": 0.04, "large": 0.03}
   },
   "thermal": {

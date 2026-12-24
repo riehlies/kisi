@@ -662,8 +662,8 @@ pub fn gaps(p: &Project, profiles: &Profiles) -> Value {
             "low",
             "power",
             format!("{} ferrite bead(s) on supply rails have no impedance rating: the PDN per IC assumes a typical 220 Ω at 100 MHz and 0.1 Ω DC resistance.", beads.len()),
-            "Bead datasheet: impedance at 100 MHz and DC resistance (or the part number in the Value field, e.g. 600R@100MHz or BLM18PG221SN1).",
-            json!({"to": "fields[] (name PI_SERIES) or the KiCad Value field", "example": {"ref": beads[0]["ref"], "name": "PI_SERIES", "value": "z100=600 rdc=0.15", "source": {"kind": "datasheet", "document": "ferrite bead datasheet", "note": "impedance at 100 MHz, DC resistance"}}}),
+            "Bead datasheet: impedance at 100 MHz, DC resistance and rated current, which derates the impedance at the rail's current; z100@<A>= where it shows curves with DC bias (or the part number in the Value field, e.g. 600R@100MHz or BLM18PG221SN1).",
+            json!({"to": "fields[] (name PI_SERIES) or the KiCad Value field", "example": {"ref": beads[0]["ref"], "name": "PI_SERIES", "value": "z100=600 rdc=0.15 irated=1A", "source": {"kind": "datasheet", "document": "ferrite bead datasheet", "note": "impedance at 100 MHz, DC resistance, rated current"}}}),
             beads,
         ));
     }

@@ -372,7 +372,7 @@ fn pass_resistance_from_pi_series() {
     // 25 % of the rated current: a note on the bead's impedance, no warning; 23.75 mW of 100 mW
     let st = |r: &Run| r.tree.ratings.iter().map(|x| (x.key, x.status)).collect::<Vec<_>>();
     assert_eq!(st(&r), vec![("irated", "note"), ("p", "ok")]);
-    assert!(r.tree.ratings[0].text.contains("not derated") && r.tree.warnings.is_empty());
+    assert!(r.tree.ratings[0].text.contains("derates it by kisi's curve (estimate)") && r.tree.warnings.is_empty());
     assert!((r.tree.ratings[1].value.unwrap() - 0.02375).abs() < 1e-12);
     // overload: warnings
     let r = run(&mk("", "rdc=0.095 irated=0.4A isat=0.6 irms=0.45 p=20mW", "500mA"));

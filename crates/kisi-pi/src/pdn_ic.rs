@@ -15,11 +15,13 @@
 
 use crate::board::{Board, Pad};
 use crate::geom::{self, BBox, P};
+use crate::isolation::{self, Isolation};
 use crate::num::{Cx, EPS0, MU0};
 use crate::pdn::{parse_cap, PdnParams};
 use crate::pi::{fill_polygon, fill_track, find_net, is_ground_name, pad_cells, Grid, RailSetup};
 use crate::quantity::{in_range, problem, Range};
 pub use crate::quantity::{parse_resistance, si};
+use crate::series::{BeadBias, SeriesModel, SeriesZ};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::f64::consts::PI;
@@ -79,20 +81,22 @@ pub struct DecapData {
     candidates: Vec<Cand>,
 }
 #[derive(Debug, Clone, Deserialize)]
-struct BeadData {
-    z100_ohm: f64,
-    rdc_ohm: f64,
-    rp_factor: f64,
-    cp_pf: f64,
+pub(crate) struct BeadData {
+    pub z100_ohm: f64,
+    pub rdc_ohm: f64,
+    pub rp_factor: f64,
+    pub cp_pf: f64,
+    pub dc_bias: crate::series::BiasCurve,
 }
 /// Series parts in a supply path (data/components.json, "series").
 #[derive(Debug, Clone, Deserialize)]
 pub struct SeriesData {
     r_max_ohm: f64,
-    zero_ohm: f64,
+    pub(crate) zero_ohm: f64,
     max_nets: usize,
-    bead: BeadData,
+    pub(crate) bead: BeadData,
     inductor_dcr_ohm: BTreeMap<String, f64>,
+    pub(crate) transfer_floor: crate::isolation::Floor,
 }
 #[derive(Deserialize)]
 struct Wrap {
@@ -103,6 +107,10 @@ struct Wrap {
 impl SeriesData {
     pub fn builtin() -> Self {
         serde_json::from_str::<Wrap>(COMPONENTS_JSON).expect("data/components.json: series").series
+    }
+    /// typical DC resistance of a chip inductor by case size (Ω)
+    pub(crate) fn dcr(&self, pkg: &str) -> f64 {
+        self.inductor_dcr_ohm.get(pkg).or_else(|| self.inductor_dcr_ohm.get("large")).copied().unwrap_or(0.05)
     }
 }
 
@@ -129,7 +137,7 @@ impl DecapData {
     pub fn builtin() -> Self {
         serde_json::from_str::<Wrap>(COMPONENTS_JSON).expect("data/components.json: decoupling").decoupling
     }
-    fn esl(&self, pkg: &str) -> f64 {
+    pub(crate) fn esl(&self, pkg: &str) -> f64 {
         self.esl_nh.get(pkg).or_else(|| self.esl_nh.get("large")).copied().unwrap_or(1.5) * 1e-9
     }
     fn esr(&self, pkg: &str, c: f64, dielectric: &str) -> f64 {
@@ -491,7 +499,7 @@ pub fn bead_z100(v: &str) -> Option<f64> {
 
 /// Lp of the bead model Lp ∥ Rp ∥ Cp whose impedance at 100 MHz is `z`: 1/z² = 1/Rp² + (1/ωLp − ωCp)². (An Rp
 /// given at or below z: Lp resonates with Cp, the impedance is Rp.)
-fn bead_lp(z: f64, rp: f64, cp: f64) -> f64 {
+pub(crate) fn bead_lp(z: f64, rp: f64, cp: f64) -> f64 {
     let w = 2.0 * PI * 1e8;
     1.0 / (w * (w * cp + (1.0 / (z * z) - 1.0 / (rp * rp)).max(0.0).sqrt()))
 }
@@ -502,17 +510,32 @@ pub fn is_bead(f: &crate::board::Footprint, s: &SeriesField) -> bool {
     let up = f.value.to_ascii_uppercase();
     pre.eq_ignore_ascii_case("FB")
         || s.z100.is_some()
+        || !s.z100_at.is_empty()
         || (pre.eq_ignore_ascii_case("L")
             && (up.contains("FERRITE") || up.contains("BEAD") || bead_z100(&f.value).is_some()))
 }
 
+/// What a pass element of the power tree is for the PDN.
+pub(crate) fn pass_kind(f: &crate::board::Footprint) -> &'static str {
+    let field = f.prop("PI_SERIES").map(|v| read_pi_series(v).0).unwrap_or_default();
+    let pre: String = f.reference.chars().take_while(|c| c.is_ascii_alphabetic()).collect();
+    match pre.to_ascii_uppercase().as_str() {
+        "R" | "RN" => "resistor",
+        _ if is_bead(f, &field) => "bead",
+        "L" => "inductor",
+        _ => "pass",
+    }
+}
+
 /// Series part data from a PI_SERIES field: "dcr=50m l=2.2u", "z100=600 rdc=0.15", "r=10m",
-/// "rdc=0.1 lp=1u rp=800 cp=1p"; ratings (checked in the power tree): "irated=1A isat=3.2A irms=2.5A p=0.25W".
+/// "rdc=0.1 lp=1u rp=800 cp=1p", a bead under DC current "z100@0.5A=35"; ratings (checked in the power tree): "irated=1A isat=3.2A irms=2.5A p=0.25W".
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct SeriesField {
     pub r: Option<f64>,
     pub l: Option<f64>,
     pub z100: Option<f64>,
+    /// a bead's |Z| at 100 MHz at a DC current: (A, Ω)
+    pub z100_at: Vec<(f64, f64)>,
     pub rp: Option<f64>,
     pub lp: Option<f64>,
     pub cp: Option<f64>,
@@ -546,6 +569,14 @@ pub fn read_pi_series(s: &str) -> (SeriesField, Vec<String>) {
             "isat" => (&mut f.isat, si(v), Range::Positive, "this limit is not checked"),
             "irms" => (&mut f.irms, si(v), Range::Positive, "this limit is not checked"),
             "p" => (&mut f.p, si(v.trim_end_matches(['W', 'w'])), Range::Positive, "this limit is not checked"),
+            _ if kl.starts_with("z100@") => {
+                let at = in_range(&format!("PI_SERIES {k}"), &k[5..], si(&k[5..]), Range::NotNegative);
+                match (at, in_range(&format!("PI_SERIES {k}"), v, ohms(), Range::Positive)) {
+                    (Ok(a), Ok(z)) => f.z100_at.push((a, z)),
+                    (Err(e), _) | (_, Err(e)) => bad.push(problem(&e, "the other points or the curve over irated=")),
+                }
+                continue;
+            }
             _ => {
                 bad.push(problem(&format!("PI_SERIES: cannot read '{tok}'"), "no such key"));
                 continue;
@@ -556,6 +587,7 @@ pub fn read_pi_series(s: &str) -> (SeriesField, Vec<String>) {
             Err(e) => bad.push(problem(&e, instead)),
         }
     }
+    f.z100_at.sort_by(|a, b| a.0.total_cmp(&b.0));
     (f, bad)
 }
 
@@ -725,6 +757,9 @@ pub struct PortResult {
     pub current: f64,
     pub pins: usize,
     pub z: Vec<f64>,
+    /// |Z| with the beads without DC bias (None: no derated bead in the domain)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub z_unbiased: Option<Vec<f64>>,
     pub target: Option<f64>,
     pub target_source: String,
     /// upper end of the band the target applies to (Hz)
@@ -754,9 +789,27 @@ pub struct IcPdnResult {
     pub domain: Vec<DomainNet>,
     /// series parts inside the domain
     pub series: Vec<SeriesResult>,
+    /// the series parts in front of the ICs as filters: self and transfer impedances
+    pub isolation: Vec<Isolation>,
+    /// what |Z21| is not shown below, over `freq` (Ω; a guide value, an estimate)
+    pub transfer_floor: Vec<f32>,
     /// where the domain stops (switch nodes, size limit)
     pub boundary: Vec<String>,
     pub warnings: Vec<String>,
+    /// the AC grid's elements (`PdnParams::network`), for checks with another solver
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub network: Option<Network>,
+}
+
+/// The network behind a result: nodes 0..n against ground, `links` between two of them, `shunts` to ground.
+#[derive(Debug, Clone, Serialize)]
+pub struct Network {
+    pub n: usize,
+    pub links: Vec<(usize, usize, Link)>,
+    pub shunts: Vec<(usize, Shunt)>,
+    /// label and node of the ICs and of the regulators' outputs
+    pub ics: Vec<(String, usize)>,
+    pub regulators: Vec<(String, usize)>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -789,22 +842,16 @@ pub struct SeriesResult {
     pub rp: Option<f64>,
     pub lp: Option<f64>,
     pub cp: Option<f64>,
-    /// |Z| at 100 MHz (Ω)
+    /// |Z| at 100 MHz (Ω), a bead's at its DC current
     pub z100: f64,
     /// "PI_SERIES", "PI_REG pass", "value" or "estimate"
     pub source: String,
+    /// bead: its DC current and what it does to `lp`, `rp` and `z100`
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bias: Option<BeadBias>,
 }
 
 impl SeriesResult {
-    fn link(&self) -> Link {
-        Link::Series {
-            r: self.r,
-            l: self.l,
-            rp: self.rp.unwrap_or(0.0),
-            lp: self.lp.unwrap_or(0.0),
-            cp: self.cp.unwrap_or(0.0),
-        }
-    }
     /// inductance below the bead's peak (H): what resonates with the capacitors behind it
     fn l_low(&self) -> f64 {
         self.l + self.lp.unwrap_or(0.0)
@@ -814,21 +861,23 @@ impl SeriesResult {
 // --- model -----------------------------------------------------------------------------------
 
 /// Branch between two nodes of the AC grid.
-#[derive(Clone, Copy)]
-enum Link {
+#[derive(Debug, Clone, Copy, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Link {
     /// plane / trace: sheet resistance of `t_m` copper (rail and return), μ0·d per square, ÷ width factor
     Sheet { t_m: f64, d_m: f64, wf: f64 },
     /// via barrel: L (H), R (Ω)
     Via { l: f64, r: f64 },
     /// pin-group short / regulator tap
     Short,
-    /// series part: R + jωL, with a ferrite's lossy part Lp ∥ Rp ∥ Cp (rp = 0: none)
-    Series { r: f64, l: f64, rp: f64, lp: f64, cp: f64 },
+    /// series part
+    Series(SeriesZ),
 }
 
 /// Shunt from a node to the ground reference.
-#[derive(Clone, Copy)]
-enum Shunt {
+#[derive(Debug, Clone, Copy, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Shunt {
     /// plane capacitance of a cell (F) with dielectric loss
     Plane { c: f64, tand: f64 },
     /// capacitor: ESR, total series L, C
@@ -847,14 +896,7 @@ impl Link {
             }
             Link::Via { l, r } => Cx::new(r, w * l).inv(),
             Link::Short => Cx::new(1.0 / R_SHORT, 0.0),
-            Link::Series { r, l, rp, lp, cp } => {
-                let mut z = Cx::new(r.max(R_SHORT), w * l);
-                if rp > 0.0 && lp > 0.0 {
-                    let y = Cx::new(1.0 / rp, w * cp - 1.0 / (w * lp));
-                    z = z + y.inv();
-                }
-                z.inv()
-            }
+            Link::Series(z) => z.z(f).inv(),
         }
     }
 }
@@ -1190,13 +1232,7 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
             continue;
         }
         let f = &board.footprints[fi as usize];
-        let field = f.prop("PI_SERIES").map(|v| read_pi_series(v).0).unwrap_or_default();
-        let kind = match prefix(&f.reference).as_str() {
-            "R" | "RN" => "resistor",
-            _ if is_bead(f, &field) => "bead",
-            "L" => "inductor",
-            _ => "pass",
-        };
+        let kind = pass_kind(f);
         cands.push(SeriesCand { fi, a, b, at: [fa, fb], kind, r: ps.r, tree: true });
     }
     let is_off = |r: &str, a: u32, b: u32| {
@@ -1625,6 +1661,8 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
     // series parts inside the domain
     let mut series: Vec<SeriesResult> = Vec::new();
     let mut series_ni: Vec<(usize, usize)> = Vec::new();
+    // beads that their DC current derates: (nodes, model)
+    let mut biased: Vec<(usize, usize, SeriesModel)> = Vec::new();
     // (part, net) where a series part of the model feeds the net: no regulator there
     let mut linked: Vec<(u32, u32)> = Vec::new();
     for c in &parts {
@@ -1640,78 +1678,21 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
             continue;
         };
         let pkg = crate::package::chip_package(&f.lib, p0, p1);
-        let (fd, bad) = f.prop("PI_SERIES").map(read_pi_series).unwrap_or_default();
-        warnings.extend(bad.into_iter().map(|e| format!("{}: {e}", f.reference)));
         // DC resistance of its pass stage: the tree's, else as written in PI_REG (a rail without loads)
         let pass_r = c.r.or_else(|| {
             let v = f.prop("PI_REG").filter(|v| !c.tree && v.contains("pass"))?;
             v.split_whitespace().find_map(|t| t.strip_prefix("r=")).and_then(parse_resistance)
         });
-        let esl = data.esl(pkg);
-        let (r, l, bead, source) = match kind {
-            "resistor" => {
-                let r = fd.r.or(pass_r).or_else(|| parse_resistance(&f.value)).unwrap_or(0.0).max(sdata.zero_ohm);
-                let src = match (fd.r, pass_r) {
-                    (Some(_), _) => "PI_SERIES",
-                    (None, Some(_)) => "PI_REG pass",
-                    _ => "value",
-                };
-                (r, fd.l.unwrap_or(esl), None, src)
-            }
-            // load switch, fuse, diode, MOSFET, jumper: the tree's resistance
-            "pass" => {
-                let src = if fd.r.is_some() {
-                    "PI_SERIES"
-                } else if pass_r.is_some() {
-                    "PI_REG pass"
-                } else {
-                    "estimate"
-                };
-                (fd.r.or(pass_r).unwrap_or(0.0).max(sdata.zero_ohm), fd.l.unwrap_or(esl), None, src)
-            }
-            "inductor" => {
-                let l = fd.l.or_else(|| si(&f.value)).unwrap_or(1e-6);
-                let dcr = fd.r.or(pass_r).unwrap_or_else(|| {
-                    sdata
-                        .inductor_dcr_ohm
-                        .get(pkg)
-                        .or_else(|| sdata.inductor_dcr_ohm.get("large"))
-                        .copied()
-                        .unwrap_or(0.05)
-                });
-                (
-                    dcr,
-                    l,
-                    None,
-                    if fd.r.or(fd.l).is_some() {
-                        "PI_SERIES"
-                    } else if pass_r.is_some() {
-                        "PI_REG pass"
-                    } else {
-                        "value"
-                    },
-                )
-            }
-            _ => {
-                let z_val = bead_z100(&f.value);
-                let z = fd.z100.or(z_val).unwrap_or(sdata.bead.z100_ohm);
-                let rp = fd.rp.unwrap_or(sdata.bead.rp_factor * z);
-                let cp = fd.cp.unwrap_or(sdata.bead.cp_pf * 1e-12);
-                let lp = fd.lp.unwrap_or_else(|| bead_lp(z, rp, cp));
-                let rdc = fd.r.or(pass_r).unwrap_or(sdata.bead.rdc_ohm);
-                let src = if fd.z100.is_some() || fd.lp.is_some() {
-                    "PI_SERIES"
-                } else if z_val.is_some() {
-                    "value"
-                } else {
-                    "estimate"
-                };
-                (rdc, esl, Some((rp, lp, cp)), src)
-            }
-        };
+        let refs = c.at.map(|x| board.footprints[x as usize].reference.as_str());
+        let i_dc = crate::series::dc_current(setups.iter().copied(), refs, &|s| {
+            find_net(board, &s.net).is_some_and(|n| n == a || n == b)
+        });
+        let (sm, bad) = SeriesModel::of(&sdata, f, kind, pkg, data.esl(pkg), pass_r, i_dc);
+        warnings.extend(bad);
         let (ia, ib) = (dom_idx[&a], dom_idx[&b]);
         let (ia, ib, pa, pb) = if ia <= ib { (ia, ib, &pads[0], &pads[1]) } else { (ib, ia, &pads[1], &pads[0]) };
-        let mut sr = SeriesResult {
+        let bead = sm.bias.is_some();
+        let sr = SeriesResult {
             refdes: f.reference.clone(),
             value: f.value.clone(),
             kind,
@@ -1720,22 +1701,25 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
             bbox: fp_bbox(fi),
             from: board.net_name(dom[ia]).to_string(),
             to: board.net_name(dom[ib]).to_string(),
-            r,
-            l,
-            rp: bead.map(|x| x.0),
-            lp: bead.map(|x| x.1),
-            cp: bead.map(|x| x.2),
-            z100: 0.0,
-            source: source.into(),
+            r: sm.z.r,
+            l: sm.z.l,
+            rp: bead.then_some(sm.z.rp),
+            lp: bead.then_some(sm.z.lp),
+            cp: bead.then_some(sm.z.cp),
+            z100: sm.z.z(1e8).abs(),
+            source: sm.source.into(),
+            bias: sm.bias.clone(),
         };
-        sr.z100 = sr.link().y(1e8).inv().abs();
         let nodes = |v: &[&Pad]| -> Vec<usize> { v.iter().flat_map(|q| pad_nodes(q)).collect() };
         let (na, nb) = (nodes(pa), nodes(pb));
         let (Some(na), Some(nb)) = (one_node(&mut model, &na), one_node(&mut model, &nb)) else {
             warnings.push(format!("{}: no copper at its pads, not connected", f.reference));
             continue;
         };
-        model.links.push((na, nb, sr.link()));
+        model.links.push((na, nb, Link::Series(sm.z)));
+        if sm.z != sm.unbiased {
+            biased.push((na, nb, sm));
+        }
         series.push(sr);
         series_ni.push((ia, ib));
         linked.push((c.at[1], b));
@@ -1748,6 +1732,7 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
     let mut regulators = Vec::new();
     let mut vrm = Vec::new();
     let mut reg_by_net: Vec<Vec<String>> = vec![Vec::new(); nd];
+    let mut reg_places: Vec<(isolation::Place, usize)> = Vec::new(); // with their node
     for (ni, &dn) in dom.iter().enumerate() {
         let Some(s) = setup_of(dn) else { continue };
         for src in &s.sources {
@@ -1772,6 +1757,16 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
             let m = p.vrm(src, board.net_name(dn));
             model.shunts.push((id, Shunt::Vrm { r: m.r, l: m.l }));
             vrm.push(m);
+            let place = isolation::Place {
+                label: src.refdes.clone(),
+                refdes: src.refdes.clone(),
+                net: board.net_name(dn).to_string(),
+                ni,
+                probe: 0,
+                current: 0.0,
+                fsw: src.fsw,
+            };
+            reg_places.push((place, id));
             if !regulators.contains(&src.refdes) {
                 regulators.push(src.refdes.clone());
             }
@@ -1782,6 +1777,10 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
         warnings
             .push("no regulator / source in the rail domain: the low-frequency end is open (capacitors only)".into());
     }
+
+    warnings.extend(crate::series::not_derated_text(
+        series.iter().filter_map(|s| Some((s.refdes.as_str(), s.bias.as_ref()?))),
+    ));
 
     // load ICs (ports): one per component and net, currents summed
     // ports are the ICs: load points on series parts (resistors, beads, inductors), connectors,
@@ -1991,23 +1990,57 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
     let mut freq: Vec<f64> =
         (0..nf).map(|i| p.fmin.max(1e3) * (p.fmax / p.fmin.max(1e3)).powf(i as f64 / (nf - 1) as f64)).collect();
     let n = model.n;
-    let rhs: Vec<Vec<(f64, f64)>> = ports
+    // probes: the ICs, the regulators' outputs, and the derated beads across their pads (a bead without its DC
+    // bias is a change of one branch: no second solution of the grid)
+    let np = ports.len();
+    let mut probes: Vec<(usize, Option<usize>)> = ports.iter().map(|pt| (pt.node, None)).collect();
+    for (k, r) in reg_places.iter_mut().enumerate() {
+        r.0.probe = np + k;
+        probes.push((r.1, None));
+    }
+    let first_bead = probes.len();
+    probes.extend(biased.iter().map(|&(a, b, _)| (a, Some(b))));
+    let beads: Vec<&SeriesModel> = biased.iter().map(|b| &b.2).collect();
+    let m = probes.len();
+    let rhs: Vec<Vec<(f64, f64)>> = probes
         .iter()
-        .map(|pt| {
-            let mut b = vec![(0.0, 0.0); n];
-            b[pt.node] = (1.0, 0.0);
-            b
+        .map(|&(a, b)| {
+            let mut v = vec![(0.0, 0.0); n];
+            v[a] = (1.0, 0.0);
+            if let Some(b) = b {
+                v[b] = (-1.0, 0.0);
+            }
+            v
         })
         .collect();
     let mut sym = None;
-    let mut at = |f: f64| -> Result<Vec<Cx>, String> {
+    let mut mats: BTreeMap<u64, std::rc::Rc<isolation::Mats>> = BTreeMap::new(); // by the frequency's bits
+    let mut solve = |f: f64| -> Result<std::rc::Rc<isolation::Mats>, String> {
+        if let Some(x) = mats.get(&f.to_bits()) {
+            return Ok(x.clone());
+        }
         let (lu, s) = kisi_sparse::ComplexLu::with_symbolic(n, &model.triplets(f, true, true, &[]), sym.take())
             .map_err(|e| format!("AC grid: solver error {e}"))?;
         sym = Some(s);
         let x = lu.solve(&rhs).map_err(|e| format!("AC grid: solver error {e}"))?;
-        Ok(ports.iter().enumerate().map(|(k, pt)| Cx::new(x[k][pt.node].0, x[k][pt.node].1)).collect())
+        let mut z = Vec::with_capacity(m * m);
+        for &(a, b) in &probes {
+            for col in &x {
+                let v = Cx::new(col[a].0, col[a].1);
+                z.push(b.map_or(v, |b| v - Cx::new(col[b].0, col[b].1)));
+            }
+        }
+        let r = std::rc::Rc::new(isolation::Mats::new(m, z, first_bead, &beads, f));
+        mats.insert(f.to_bits(), r.clone());
+        Ok(r)
     };
-    let mut zcx: Vec<Vec<Cx>> = vec![Vec::with_capacity(nf); ports.len()];
+    // every IC's Z(f), then the same without DC bias
+    let mut at = |f: f64| -> Result<Vec<Cx>, String> {
+        let x = solve(f)?;
+        let unbiased = (0..np).filter(|_| x.other.is_some()).map(|k| x.unbiased(k, k));
+        Ok((0..np).map(|k| x.z(k, k)).chain(unbiased).collect())
+    };
+    let mut zcx: Vec<Vec<Cx>> = vec![Vec::with_capacity(nf); if beads.is_empty() { np } else { 2 * np }];
     for &f in &freq {
         for (c, z) in zcx.iter_mut().zip(at(f)?) {
             c.push(z);
@@ -2082,7 +2115,6 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
             gm.push(probe.iter().map(|&j| Cx::new(col[j].0, col[j].1)).collect());
         }
     }
-    let np = ports.len();
     let mut out_ports = Vec::new();
     // capacitance per net (for the filter resonances of series inductors and beads)
     let mut c_net = vec![0.0f64; nd];
@@ -2194,20 +2226,30 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
             };
             // an inductor or bead next to this net resonating with its capacitors (LC filter)
             let mut note = note;
-            for (sr, &(ia, ib)) in series.iter().zip(&series_ni) {
-                if matches!(sr.kind, "resistor" | "pass") || (ia != pt.ni && ib != pt.ni) || c_net[pt.ni] <= 0.0 {
-                    continue;
-                }
-                let f_lc = 1.0 / (2.0 * PI * (sr.l_low() * c_net[pt.ni]).sqrt());
-                if (freq[i] / f_lc).ln().abs() < 1.6f64.ln() {
-                    note = format!(
-                        "filter resonance of {} ({}, {:.2} µH below its peak) with the {} on this net; {note}",
-                        sr.refdes,
-                        sr.kind,
-                        sr.l_low() * 1e6,
-                        fmt_c(c_net[pt.ni])
-                    );
-                    break;
+            let off = |sr: &SeriesResult| {
+                (freq[i] * 2.0 * PI * (sr.l_low() * c_net[pt.ni]).sqrt()).ln().abs()
+                // from its LC resonance
+            };
+            let near = series
+                .iter()
+                .zip(&series_ni)
+                .filter(|(sr, ends)| {
+                    !matches!(sr.kind, "resistor" | "pass")
+                        && (ends.0 == pt.ni || ends.1 == pt.ni)
+                        && c_net[pt.ni] > 0.0
+                })
+                .map(|x| x.0)
+                .min_by(|a, b| off(a).total_cmp(&off(b)));
+            if let Some(sr) = near.filter(|s| off(s) < 1.6f64.ln()) {
+                note = format!(
+                    "filter resonance of {} ({}, {:.2} µH below its peak) with the {} on this net; {note}",
+                    sr.refdes,
+                    sr.kind,
+                    sr.l_low() * 1e6,
+                    fmt_c(c_net[pt.ni])
+                );
+                if let Some((r, fsw)) = reg_places.iter().find_map(|r| Some((&r.0.refdes, r.0.fsw?))) {
+                    note = format!("{note}; the regulator in front ({r}) switches at {}", isolation::hz(fsw));
                 }
             }
             peaks.push(Peak { f: freq[i], z: z[i], above_target: target.is_some_and(|t| z[i] > t), note });
@@ -2374,6 +2416,7 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
             current: pt.current,
             pins: pt.pins,
             z: zs[pi_].clone(),
+            z_unbiased: zs.get(np + pi_).cloned(),
             target,
             target_source,
             f_max,
@@ -2393,6 +2436,38 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
             out_ports[i].label = format!("{} ({short})", out_ports[i].refdes);
         }
     }
+    // the filters in front of the ICs
+    let ics: Vec<isolation::Place> = ports
+        .iter()
+        .zip(&out_ports)
+        .enumerate()
+        .map(|(k, (pt, o))| isolation::Place {
+            label: o.label.clone(),
+            refdes: o.refdes.clone(),
+            net: o.net.clone(),
+            ni: pt.ni,
+            probe: k,
+            current: pt.current,
+            fsw: None,
+        })
+        .collect();
+    let reg_nodes: Vec<(String, usize)> = reg_places.iter().map(|r| (r.0.refdes.clone(), r.1)).collect();
+    let regs: Vec<isolation::Place> = reg_places.into_iter().map(|r| r.0).collect();
+    let names: Vec<String> = series.iter().map(|s| s.refdes.clone()).collect();
+    let at_freq = freq.iter().map(|&f| solve(f)).collect::<Result<Vec<_>, _>>()?;
+    let dom_iso = isolation::Domain {
+        ics: &ics,
+        regulators: &regs,
+        links: &series_ni,
+        names: &names,
+        nets: nd,
+        freq: &freq,
+        mats: &at_freq,
+        floor: &sdata.transfer_floor,
+        from: p.from.as_deref(),
+    };
+    let at_freq_floor: Vec<f32> = freq.iter().map(|&f| sdata.transfer_floor.z(f) as f32).collect();
+    let isolation = isolation::isolations(&dom_iso, &mut solve)?;
     let best_path: HashMap<String, f64> = out_ports
         .iter()
         .map(|pt| (pt.label.clone(), pt.caps.iter().map(|l| l.l_path).fold(f64::INFINITY, f64::min)))
@@ -2449,8 +2524,17 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
             })
             .collect(),
         series,
+        isolation,
+        transfer_floor: at_freq_floor,
         boundary,
         warnings,
+        network: p.network.then(|| Network {
+            n,
+            links: model.links.clone(),
+            shunts: model.shunts.clone(),
+            ics: ics.iter().zip(&ports).map(|(i, pt)| (i.label.clone(), pt.node)).collect(),
+            regulators: reg_nodes,
+        }),
     })
 }
 
@@ -2916,6 +3000,98 @@ mod grid_tests {
         let mut c = vec![freq.iter().map(|&f| Cx::new(1e-3, 1e-6 * f)).collect::<Vec<_>>()];
         refine_peaks(&mut freq, &mut c, 1e8, &mut |_| panic!("no maximum")).unwrap();
         assert_eq!(freq.len(), n);
+    }
+
+    /// The filter of `filtered` as a two-port: reciprocal, passive, against the ladder regulator ∥ C10 – bead –
+    /// C1 ∥ C2 where the copper does not count; the bead without its DC bias is the same as a bead that has none.
+    #[test]
+    fn filter_impedances() {
+        let mut b = filtered("600R@100MHz");
+        let fb = b.footprints.iter().position(|f| f.reference == "FB1").unwrap();
+        let (mut main, filt) = rails();
+        main.sources[0].fsw = Some(400e3);
+        main.loads = vec![LoadSpec { refdes: "FB1".into(), current: 0.2, pads: vec![], origin: "pass-through".into() }];
+        let all = [main, filt.clone()];
+        let p = PdnParams { ic_npts: 61, ..Default::default() };
+        // no rated current: not derated, and said
+        let plain = pdn_ic(&b, &filt, &all, &p).unwrap();
+        assert!(plain.ports[0].z_unbiased.is_none() && plain.isolation[0].z21_unbiased.is_none());
+        assert!(plain.warnings.iter().any(|w| w.contains("FB1 (0.2 A)")), "{:?}", plain.warnings);
+        b.footprints[fb].props.push(("PI_SERIES".into(), "irated=0.5A".into()));
+        let r = pdn_ic(&b, &filt, &all, &p).unwrap();
+        let (s, i) = (&r.series[0], &r.isolation[0]);
+        let bias = s.bias.as_ref().unwrap();
+        assert!(bias.current == Some(0.2) && bias.source == "curve" && s.z100 < 0.25 * bias.z100_unbiased, "{s:?}");
+        assert_eq!((i.from.as_str(), i.kind, i.to.as_str()), ("U2", "regulator", "U1"));
+        assert!(i.parts == ["FB1"] && r.isolation.len() == 1 && i.reciprocity < 1e-6, "{}", i.reciprocity);
+        // without its bias: the run without a rated current
+        for (row, q) in i.rows.iter().zip(&plain.isolation[0].rows) {
+            let u = row.biased.as_ref().unwrap();
+            assert!((u.z22_unbiased / q.z22 - 1.0).abs() < 1e-6 && (u.z21_unbiased / q.z21 - 1.0).abs() < 1e-6);
+            assert!(u.z21_band[0] <= row.z21 && row.z21 <= u.z21_band[1]);
+        }
+        let cap = |n: &str| r.caps.iter().find(|c| c.refdes == n).unwrap();
+        let y = |c: &CapResult, w: f64| Cx::new(c.esr, w * (c.esl + c.l_gnd) - 1.0 / (w * c.c_eff)).inv();
+        for row in i.rows.iter().filter(|x| x.hz < 2e6) {
+            let w = 2.0 * PI * row.hz;
+            let y1 = Cx::new(2e-3, w * 20e-9).inv() + y(cap("C10"), w);
+            let y2 = y(cap("C1"), w) + y(cap("C2"), w);
+            let zb = SeriesZ { r: s.r, l: s.l, rp: s.rp.unwrap(), lp: s.lp.unwrap(), cp: s.cp.unwrap() }.z(row.hz);
+            let sum = zb + y1.inv() + y2.inv();
+            let (z21, z22) = (y1.inv() * y2.inv() * sum.inv(), ((zb + y1.inv()).inv() + y2).inv());
+            assert!((row.z22 / z22.abs() - 1.0).abs() < 0.05, "{}: Z22 {} vs {}", row.hz, row.z22, z22.abs());
+            if !row.below_floor {
+                assert!((row.z21 / z21.abs() - 1.0).abs() < 0.1, "{}: Z21 {} vs {}", row.hz, row.z21, z21.abs());
+            }
+        }
+        // the switching frequency and its harmonics are rows of their own
+        let at: Vec<&str> = i.rows.iter().map(|r| r.label.as_str()).filter(|l| !l.is_empty()).collect();
+        assert_eq!(at, ["U2 fsw", "2 × fsw", "3 × fsw"]);
+        // Lp · (C1 + C2) resonates: a ripple there arrives larger, and the derated bead moves it up
+        let (f, g) = i.gain.unwrap();
+        let (f0, _) = plain.isolation[0].gain.unwrap();
+        eprintln!("gain {g:.1} dB at {f:.0} Hz, without DC bias at {f0:.0} Hz");
+        assert!(g > 3.0 && f > 1.5 * f0 && i.notes[0].contains("above 0 dB"));
+    }
+
+    /// Mats: a change of one branch against the matrix solved anew (three nodes, two beads), and passivity.
+    #[test]
+    fn branch_changes_without_a_second_solution() {
+        use crate::isolation::Mats;
+        let f = 3e6;
+        let z = |r: f64, l: f64| SeriesZ { r, l, rp: 900.0, lp: l, cp: 0.5e-12 };
+        let model = |z: SeriesZ, u: SeriesZ| SeriesModel { z, unbiased: u, band: [z, u], source: "value", bias: None };
+        let beads = [model(z(0.1, 1e-7), z(0.1, 1e-6)), model(z(0.3, 2e-7), z(0.3, 9e-7))];
+        // node 0 – bead – node 1 – bead – node 2, a shunt at each
+        let solve = |b: [SeriesZ; 2]| -> Vec<Cx> {
+            let sh = [Cx::new(0.02, 0.4), Cx::new(0.01, -0.5), Cx::new(0.02, -0.05)].map(Cx::inv);
+            let y = b.map(|b| b.z(f).inv());
+            let o = Cx::new(0.0, 0.0);
+            let a =
+                [[sh[0] + y[0], o - y[0], o], [o - y[0], sh[1] + y[0] + y[1], o - y[1]], [o, o - y[1], sh[2] + y[1]]];
+            let mut t = Vec::new();
+            for (i, r) in a.iter().enumerate() {
+                t.extend(r.iter().enumerate().map(|(j, v)| (i, j, v.re, v.im)));
+            }
+            let probes: [[f64; 3]; 5] = [[1., 0., 0.], [0., 1., 0.], [0., 0., 1.], [1., -1., 0.], [0., 1., -1.]];
+            let rhs: Vec<Vec<(f64, f64)>> = probes.iter().map(|p| p.iter().map(|&x| (x, 0.0)).collect()).collect();
+            let x = kisi_sparse::ComplexLu::new(3, &t).unwrap().solve(&rhs).unwrap();
+            let dot = |p: &[f64; 3], c: &[(f64, f64)]| {
+                p.iter().zip(c).fold(Cx::new(0.0, 0.0), |s, (k, v)| s + Cx::new(k * v.0, k * v.1))
+            };
+            probes.iter().flat_map(|p| x.iter().map(move |c| dot(p, c))).collect()
+        };
+        let m = Mats::new(5, solve([beads[0].z, beads[1].z]), 3, &[&beads[0], &beads[1]], f);
+        let want = solve([beads[0].unbiased, beads[1].unbiased]);
+        for i in 0..3 {
+            for j in 0..3 {
+                let (a, b) = (m.unbiased(i, j), want[i * 5 + j]);
+                assert!((a - b).abs() < 1e-9 * b.abs().max(1e-3), "{i}{j}: {a:?} {b:?}");
+            }
+        }
+        // real part positive semidefinite (2 × 2 of the outer nodes), reciprocal
+        assert!((m.z(0, 2) - m.z(2, 0)).abs() < 1e-12);
+        assert!(m.z(0, 0).re > 0.0 && m.z(0, 0).re * m.z(2, 2).re >= m.z(0, 2).re.powi(2));
     }
 
     /// A load switch, a fuse or a diode in the tree is a series part with the tree's resistance: the regulator with

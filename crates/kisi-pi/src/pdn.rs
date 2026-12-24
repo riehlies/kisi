@@ -12,6 +12,7 @@ use crate::geom::{self, P};
 use crate::num::{Cx, C0, EPS0, MU0};
 use crate::pdn_ic::{assumed_rating_text, refine_peaks, CapModel, DecapData};
 use crate::pi::{is_ground_name, resolve_net, RailSetup, SourceSpec};
+use crate::series::SeriesZ;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::f64::consts::PI;
@@ -37,6 +38,10 @@ pub struct PdnParams {
     /// PDN per IC (`pdn_ic`): cells of the AC grid over all layers, frequency points
     pub ic_cells: usize,
     pub ic_npts: usize,
+    /// PDN per IC: a part to take as port 1 of the filters in any case
+    pub from: Option<String>,
+    /// PDN per IC: the network's elements in the result
+    pub network: bool,
 }
 
 impl Default for PdnParams {
@@ -52,6 +57,8 @@ impl Default for PdnParams {
             max_cells: 2500,
             ic_cells: 6000,
             ic_npts: 61,
+            from: None,
+            network: false,
         }
     }
 }
@@ -66,6 +73,17 @@ pub struct VrmModel {
     pub l: f64,
     pub r_estimate: bool,
     pub l_estimate: bool,
+    /// lumped model: the pass element in front of the rail, a bead at its DC current (its R in `r`, too)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub series: Option<SeriesZ>,
+}
+
+impl VrmModel {
+    fn z(&self, f: f64) -> Cx {
+        let z = Cx::new(self.r, 2.0 * PI * f * self.l);
+        // (its resistance is in `r`)
+        self.series.map_or(z, |s| z + s.z(f) - Cx::new(s.r.max(crate::series::R_MIN), 0.0))
+    }
 }
 
 impl PdnParams {
@@ -78,6 +96,7 @@ impl PdnParams {
             l: src.lout.unwrap_or(self.vrm_l),
             r_estimate: src.zout.is_none(),
             l_estimate: src.lout.is_none(),
+            series: None,
         }
     }
 }
@@ -384,10 +403,36 @@ pub fn pdn(board: &Board, setup: &RailSetup, p: &PdnParams) -> Result<PdnResult,
             crate::tree::field_num(d.l * 1e9)
         ));
     }
-    let vrm: Vec<VrmModel> = sources.iter().map(|s| p.vrm(s, board.net_name(net))).collect();
+    let sdata = crate::pdn_ic::SeriesData::builtin();
+    // a pass element's own model, the one of the PDN per IC: a bead at its DC current
+    let series_of = |src: &SourceSpec| -> Option<(SeriesZ, Option<crate::series::BeadBias>)> {
+        let ps = src.pass.as_ref()?;
+        let fp = |r: &str| fp_by_ref.get(r).copied();
+        let f = &board.footprints[fp(&ps.refdes)? as usize];
+        let from = resolve_net(board, &ps.from, &[&ps.at]).ok()?;
+        let pad = |r: &str, n: u32| fp_pads.get(&fp(r)?)?.iter().map(|&i| &board.pads[i]).find(|q| q.net == n);
+        let (a, b) = (pad(&ps.at, from)?, pad(&src.refdes, net)?);
+        let i = crate::series::dc_current(std::iter::once(setup), [&ps.at, &src.refdes], &|_| true);
+        let pkg = crate::package::chip_package(&f.lib, a, b);
+        let kind = crate::pdn_ic::pass_kind(f);
+        let m = crate::series::SeriesModel::of(&sdata, f, kind, pkg, data.esl(pkg), ps.r, i).0;
+        Some((m.z, m.bias))
+    };
+    let mut vrm: Vec<VrmModel> = Vec::new();
+    let mut beads = Vec::new();
+    for src in sources {
+        let mut m = p.vrm(src, board.net_name(net));
+        if let Some((z, bias)) = series_of(src) {
+            m.r = src.zout.unwrap_or(p.vrm_r) + z.r;
+            m.series = Some(z);
+            beads.extend(bias.map(|b| (src.pass.as_ref().map_or("", |p| p.refdes.as_str()), b)));
+        }
+        vrm.push(m);
+    }
+    warnings.extend(crate::series::not_derated_text(beads.iter().map(|b| (b.0, &b.1))));
     for m in setup.sources.iter().filter_map(|s| s.pass.as_ref()) {
         warnings.push(format!(
-            "fed from {} through {}: the lumped model puts a regulator with kisi's default output (an estimate) and {}'s resistance here, without its inductance and the capacitors before it – the PDN per IC follows the rail through it",
+            "fed from {} through {}: the lumped model puts a regulator with kisi's default output (an estimate) behind {}'s impedance here, without the capacitors before it – the PDN per IC follows the rail through it",
             m.from.rsplit('/').next().unwrap_or(&m.from),
             m.refdes,
             m.refdes
@@ -398,7 +443,7 @@ pub fn pdn(board: &Board, setup: &RailSetup, p: &PdnParams) -> Result<PdnResult,
     let grid: Vec<f64> = (0..n).map(|i| p.fmin * (p.fmax / p.fmin).powf(i as f64 / (n - 1) as f64)).collect();
     let bare = |f: f64| {
         let w = 2.0 * PI * f;
-        let y_vrm = vrm.iter().fold(Cx::new(0.0, 0.0), |y, m| y + Cx::new(m.r, w * m.l).inv());
+        let y_vrm = vrm.iter().fold(Cx::new(0.0, 0.0), |y, m| y + m.z(f).inv());
         y_vrm + Cx::new(w * c_plane * tand.unwrap_or(0.02), w * c_plane)
     };
     let mut at = |f: f64| {
@@ -422,9 +467,11 @@ pub fn pdn(board: &Board, setup: &RailSetup, p: &PdnParams) -> Result<PdnResult,
     let (mut cav_freq, mut cav_z, mut cav_cells, mut cav_h) = (Vec::new(), Vec::new(), 0, 0.0);
     if let (Some(m), Some(lp), true) = (&main, load_at, p.max_cells > 0) {
         let fq: Vec<f64> = grid.iter().cloned().filter(|&f| f >= 1e6).step_by(2).collect();
-        let mut shunts: Vec<Shunt> =
-            caps.iter().map(|c| Shunt { at: c.at, r: c.esr, l: c.esl + c.l_mount, c: Some(c.c) }).collect();
-        for src in &setup.sources {
+        let mut shunts: Vec<Shunt> = caps
+            .iter()
+            .map(|c| Shunt { at: c.at, r: c.esr, l: c.esl + c.l_mount, c: Some(c.c), series: None })
+            .collect();
+        for (src, m) in setup.sources.iter().zip(&vrm) {
             if let Some(&fi) = fp_by_ref.get(src.refdes.as_str()) {
                 let pads: Vec<P> = fp_pads
                     .get(&fi)
@@ -435,8 +482,7 @@ pub fn pdn(board: &Board, setup: &RailSetup, p: &PdnParams) -> Result<PdnResult,
                         pads.iter().map(|q| q[0]).sum::<f64>() / pads.len() as f64,
                         pads.iter().map(|q| q[1]).sum::<f64>() / pads.len() as f64,
                     ];
-                    let m = p.vrm(src, board.net_name(net));
-                    shunts.push(Shunt { at: c, r: m.r, l: m.l, c: None });
+                    shunts.push(Shunt { at: c, r: m.r, l: m.l, c: None, series: m.series });
                 }
             }
         }
@@ -824,6 +870,8 @@ pub struct Shunt {
     pub l: f64,
     /// capacitance (F); infinite for a regulator
     pub c: Option<f64>,
+    /// a pass element before it (its R in `r`, `VrmModel::series`)
+    pub series: Option<SeriesZ>,
 }
 
 pub struct CavityResult {
@@ -976,7 +1024,9 @@ pub fn cavity(
         }
         for (i, s) in &sh {
             let x = w * s.l - s.c.map_or(0.0, |c| 1.0 / (w * c));
-            m.add(*i, *i, Cx::new(s.r, x).inv());
+            let z = Cx::new(s.r, x);
+            let z = s.series.map_or(z, |q| z + q.z(f) - Cx::new(q.r.max(crate::series::R_MIN), 0.0));
+            m.add(*i, *i, z.inv());
         }
         let mut b = vec![Cx::new(0.0, 0.0); n];
         b[port_i] = Cx::new(1.0, 0.0);

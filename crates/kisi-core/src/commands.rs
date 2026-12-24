@@ -46,7 +46,7 @@ pub const HELP: &str = "kisi <command> <board.kicad_pcb> [options] – JSON on s
                    [--nets A,B] [--all (all rows, not only critical)] [--max 30] [--rise-ps 35]
   profiles [ID]    interface profiles (no board needed)
   power            regulator chain, DC IR drop per rail and ground return, losses, power flow
-                                                          [--tree tree.json] [--pdn RAIL]
+                                                          [--tree tree.json] [--pdn RAIL [--pdn-from REF (noise source of the filters: an IC)]]
   thermal          temperature estimate from the power analysis: board temperature per layer, hot
                    spots, junction temperature per part (PI_THERMAL or package defaults), copper
                    temperature and IR drop at temperature per rail
@@ -168,6 +168,8 @@ pub struct Opts {
     pub roughness: Option<String>,
     pub tree: Option<String>,
     pub pdn: Option<String>,
+    /// `power --pdn`: an IC as the noise source of its filters (default: the regulator)
+    pub pdn_from: Option<String>,
     pub out: Option<String>,
     /// `net`: write the channel's S-parameters as Touchstone .s2p
     pub s2p: Option<String>,
@@ -255,6 +257,7 @@ pub fn parse_args(args: &[String]) -> Result<Opts, String> {
             "--roughness" => o.roughness = Some(val(&mut i, a)?),
             "--tree" => o.tree = Some(val(&mut i, a)?),
             "--pdn" => o.pdn = Some(val(&mut i, a)?),
+            "--pdn-from" => o.pdn_from = Some(val(&mut i, a)?),
             "--out" => o.out = Some(val(&mut i, a)?),
             "--s2p" => o.s2p = Some(val(&mut i, a)?),
             "--s4p" => o.s4p = Some(val(&mut i, a)?),
@@ -637,7 +640,7 @@ pub fn run_with(
                 None => None,
             };
             let pr = proj()?;
-            let mut v = service::power(pr, tree, o.pdn.as_deref())?;
+            let mut v = service::power(pr, tree, o.pdn.as_deref().map(|r| (r, o.pdn_from.as_deref())))?;
             v["config"] = pr.config_summary();
             v["variant"] = pr.variant.summary();
             if pr.variant.needs_choice {

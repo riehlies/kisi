@@ -489,8 +489,9 @@ fn check_ratings(
                     Some(v) if key == "irated" && *bead && v > BEAD_BIAS_NOTE * limit => (
                         "note",
                         format!(
-                            "{part}: {:.0} % of its rated current – above about 20 % a bead's impedance falls noticeably (Analog Devices, Analog Dialogue 50-1); the PDN uses its impedance without DC bias (not derated)",
-                            100.0 * v / limit
+                            "{part}: {:.0} % of its rated current – above about 20 % a bead's impedance falls noticeably (Analog Devices, Analog Dialogue 50-1); the PDN derates it {}",
+                            100.0 * v / limit,
+                            if s.z100_at.is_empty() { "by kisi's curve (estimate)" } else { "by its z100@ points" }
                         ),
                     ),
                     Some(_) => ("ok", String::new()),
@@ -1188,6 +1189,7 @@ pub fn solve_tree_with(spec: &TreeSpec, board: Option<&Board>, picks: &[SupplyPi
                     pads: vec![],
                     zout: e.zout,
                     lout: e.lout,
+                    fsw: e.fsw.filter(|_| is_switching(&e.kind)),
                     pass,
                     share: (live > 1).then_some(share[i]),
                     v_set: unlike.then(|| e.v_out.or(given.get(n).copied()).unwrap_or(0.0).abs()),

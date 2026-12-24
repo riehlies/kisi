@@ -6,6 +6,8 @@
 //!        (reduced via / cavity models on the 3D reference cases, see models.rs)
 //!        kisi-validate via-case <board.kicad_pcb> --net NAME --out DIR [options]
 //!        (a via cut out of the board as a kisi-fdtd case with its 2×thru fixtures, viacase.rs)
+//!        kisi-validate pdn-net <board.kicad_pcb> <RAIL> [config.json]
+//!        (the PDN per IC with its network's elements, for validation/pdn_filter, pdnnet.rs)
 //!        kisi-validate xs-cases <cases.json> --out F | xs-board <board.kicad_pcb> --out F
 //!        (cross-sections for the external 2D-solver comparison validation/cst_xs, xscases.rs)
 //!        kisi-validate pi-dc <board.kicad_pcb> [options]
@@ -36,6 +38,7 @@ use serde_json::Value;
 mod cavities;
 mod cavmodel;
 mod models;
+mod pdnnet;
 mod pidc;
 mod viacase;
 mod xscases;
@@ -190,6 +193,10 @@ fn main() {
     }
     if args.len() > 2 && args[1] == "xs-board" {
         xscases::run_board(&args[2..]);
+        return;
+    }
+    if args.len() > 3 && args[1] == "pdn-net" {
+        pdnnet::run(&args[2..]);
         return;
     }
     if args.len() > 2 && args[1] == "via-case" {

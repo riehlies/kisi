@@ -17,7 +17,7 @@
 //! `irated=`, `isat=`, `irms=`, `p=`) and a regulator's current limit (`ilim=`), against the tree's DC currents.
 
 use crate::board::Board;
-use crate::pdn_ic::{is_bead, parse_pi_series, SeriesField};
+use crate::pdn_ic::{is_bead, parse_pi_series, parse_resistance, SeriesField};
 use crate::pi::{find_net, LoadSpec, RailSetup, SourceSpec};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -1090,18 +1090,6 @@ fn parse_amps(s: &str) -> Option<f64> {
     };
     n.replace(',', ".").parse::<f64>().ok().map(|v| v * m)
 }
-fn parse_ohms(s: &str) -> Option<f64> {
-    let t = s.trim().trim_end_matches(['Ω', 'R']).trim_end_matches("Ohm").trim_end_matches("ohm");
-    let (n, m) = if let Some(x) = t.strip_suffix('m') {
-        (x, 1e-3)
-    } else if let Some(x) = t.strip_suffix('k') {
-        (x, 1e3)
-    } else {
-        (t, 1.0)
-    };
-    n.replace(',', ".").parse::<f64>().ok().map(|v| v * m)
-}
-
 /// A positive, finite value (`zero`: 0 too) of a new key, else the error text.
 fn checked(k: &str, v: &str, x: Option<f64>, zero: bool) -> Result<f64, String> {
     x.filter(|x| x.is_finite() && (*x > 0.0 || zero && *x == 0.0)).ok_or(format!("{k} '{v}' not readable"))
@@ -1159,7 +1147,7 @@ pub fn parse_reg_entry(refdes: &str, part: &str, entry: &str) -> Result<(ElemSpe
             match k.to_ascii_lowercase().as_str() {
                 "iq" => el.iq = parse_amps(v).ok_or(format!("iq '{v}' not readable"))?,
                 "r" => {
-                    el.r = parse_ohms(v).ok_or(format!("r '{v}' not readable"))?;
+                    el.r = parse_resistance(v).ok_or(format!("r '{v}' not readable"))?;
                     el.r_given = true;
                 }
                 "ilim" => el.ilim = Some(checked("ilim", v, parse_amps(v), false)?),
@@ -1169,7 +1157,7 @@ pub fn parse_reg_entry(refdes: &str, part: &str, entry: &str) -> Result<(ElemSpe
                 }
                 "isw" => el.isw = Some(checked("isw", v, parse_amps(v), false)?),
                 "dropout" => el.dropout = Some(checked("dropout", v, crate::pdn_ic::si(v), true)?),
-                "zout" => el.zout = Some(checked("zout", v, parse_ohms(v), false)?),
+                "zout" => el.zout = Some(checked("zout", v, parse_resistance(v), false)?),
                 "lout" => el.lout = Some(checked("lout", v, crate::pdn_ic::si(v), true)?),
                 "eff" if v.contains('@') => el.eff_curve = parse_eff_curve(v)?,
                 "imax" => el.imax = parse_amps(v),
@@ -1553,6 +1541,9 @@ mod field_tests {
         assert!((e.iq - 0.002).abs() < 1e-12 && (e.imax.unwrap() - 0.5).abs() < 1e-12);
         let (e, _) = parse_reg_entry("FB1", "", "+3V3 → +3V3A pass r=50m").unwrap();
         assert!((e.r - 0.05).abs() < 1e-12);
+        let r = |v: &str| parse_reg_entry("R1", "", &format!("+3V3 > A pass r={v}")).unwrap().0.r;
+        assert_eq!((r("1M"), r("4k7"), r("0.1Ohm"), r("0R1")), (1e6, 4700.0, 0.1, 0.1));
+        assert!((r("10mR") - 0.01).abs() < 1e-15 && (r("1m5") - 1.5e-3).abs() < 1e-15);
         let (e, _) = parse_reg_entry("J1", "", "+12V input").unwrap();
         assert!(e.from.is_none() && e.kind == "input");
         let (e, v) = parse_reg_entry("U7", "", "+5V > VCORE@0.9V buck 85%").unwrap();

@@ -475,38 +475,47 @@ pub fn parse_pi_cap(s: &str) -> Result<CapField, String> {
     Ok(f)
 }
 
-/// Resistance from a value text: "0R", "4R7", "49.9R", "2k2", "1k", "10", "0.05", "10mR", "0 Ohm".
+/// Resistance from a text: "0R", "4R7", "49.9R", "2k2", "2K2", "1k", "4M7", "10", "0.05", "10mR", "1m5", "0 Ohm".
+/// `M` is mega and `m` milli (10M is a pull-up, 10m a shunt); `r`, `k` and the unit read the same in either case.
 pub fn parse_resistance(v: &str) -> Option<f64> {
-    let t: String = v.chars().filter(|c| !c.is_whitespace()).collect::<String>().replace(',', ".").to_lowercase();
-    let t = t.trim_end_matches("ohms").trim_end_matches("ohm").trim_end_matches('ω');
-    // "10mR" → 10 mΩ
-    let (t, pre) = match t.strip_suffix("mr") {
-        Some(x) => (x, 1e-3),
-        None => (t, 1.0),
+    let t: String = v.chars().filter(|c| !c.is_whitespace()).collect::<String>().replace(',', ".");
+    let low = t.to_ascii_lowercase();
+    let unit = ["ohms", "ohm", "Ω", "Ω"].into_iter().find(|u| low.ends_with(u)).map_or(0, str::len);
+    let t = &t[..t.len() - unit];
+    // the letter is the decimal point and the multiplier ("4R7", "2k2", "4M7"); an R behind a prefix is the
+    // unit ("10mR")
+    let mult = |c: char| match c {
+        'r' | 'R' => Some(1.0),
+        'k' | 'K' => Some(1e3),
+        'M' => Some(1e6),
+        'm' => Some(1e-3),
+        _ => None,
     };
-    // "4R7", "2k2", "1m5": the letter is the decimal point and the multiplier
-    for (ch, mult) in [('r', 1.0), ('k', 1e3), ('m', 1e-3)] {
-        if let Some((a, b)) = t.split_once(ch) {
-            if !b.chars().all(|c| c.is_ascii_digit()) {
+    let x = match t.char_indices().find_map(|(i, c)| mult(c).map(|m| (i, m))) {
+        Some((i, m)) => {
+            let (a, b) = (&t[..i], &t[i + 1..]);
+            let b = if m == 1.0 { b } else { b.strip_suffix(['r', 'R']).unwrap_or(b) };
+            if !b.chars().all(|c| c.is_ascii_digit()) || (a.is_empty() && b.is_empty()) {
                 return None;
             }
             let a = if a.is_empty() { "0" } else { a };
             let num = if b.is_empty() { a.to_string() } else { format!("{a}.{b}") };
-            return num.parse::<f64>().ok().map(|x| x * mult * pre);
+            num.parse::<f64>().ok().map(|x| x * m)
         }
-    }
-    t.parse::<f64>().ok().map(|x| x * pre)
+        None => t.parse::<f64>().ok(),
+    };
+    x.filter(|x| x.is_finite())
 }
 
 /// Impedance of a ferrite bead at 100 MHz from its value: "600R@100MHz", "120 Ohm @ 100 MHz",
 /// or a Murata BLM part number ("BLM18PG221SN1": 22·10¹ = 220 Ω).
 pub fn bead_z100(v: &str) -> Option<f64> {
-    let u = v.trim().to_ascii_uppercase();
-    if let Some((a, _)) = u.split_once('@') {
+    if let Some((a, _)) = v.split_once('@') {
         return parse_resistance(a);
     }
-    if u.starts_with("BLM") && u.len() >= 10 {
-        let d: Vec<u32> = u[7..10].chars().filter_map(|c| c.to_digit(10)).collect();
+    let u = v.trim().to_ascii_uppercase();
+    if u.starts_with("BLM") {
+        let d: Vec<u32> = u.chars().skip(7).take(3).filter_map(|c| c.to_digit(10)).collect();
         if d.len() == 3 {
             return Some((d[0] * 10 + d[1]) as f64 * 10f64.powi(d[2] as i32));
         }
@@ -2573,6 +2582,30 @@ mod grid_tests {
         assert_eq!(parse_resistance("2k2"), Some(2200.0));
         assert_eq!(parse_resistance("10mR"), Some(0.01));
         assert_eq!(parse_resistance("FERRITE"), None);
+        // M is mega, m is milli
+        for (t, r) in [
+            ("1M", 1e6),
+            ("4M7", 4.7e6),
+            ("10M", 1e7),
+            ("1.5MOhm", 1.5e6),
+            ("1m5", 1.5e-3),
+            ("10m", 0.01),
+            ("10mOhm", 0.01),
+            ("10 mΩ", 0.01),
+            ("2K2", 2200.0),
+            ("0.1", 0.1),
+            ("R05", 0.05),
+            ("0 Ohm", 0.0),
+            ("49.9R", 49.9),
+        ] {
+            let x = parse_resistance(t).unwrap_or(f64::NAN);
+            assert!((x - r).abs() <= 1e-12 * r, "{t}: {x}");
+        }
+        for t in ["nan", "inf", "R", "m", "1.5k2", "10mRx", "", "k"] {
+            assert_eq!(parse_resistance(t), None, "{t}");
+        }
+        assert_eq!(bead_z100("1K@100MHz"), Some(1000.0));
+        assert_eq!(bead_z100("BLM18ΩΩΩΩ"), None, "no byte slicing inside a character");
         assert_eq!(bead_z100("600R@100MHz"), Some(600.0));
         assert_eq!(bead_z100("BLM18PG221SN1"), Some(220.0));
         assert_eq!(parse_pi_series("z100=600 rdc=0.15").unwrap().z100, Some(600.0));

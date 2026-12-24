@@ -143,7 +143,8 @@ also be written `->` or `→`.
 | `PI_TARGET` | `RAIL=<Ω>` per rail (several separated by `;` or `,`), or a bare value for any rail; `fmax=` upper end of the band |
 | `PI_THERMAL` | `theta_jb=`, `theta_jc=` (JEDEC two-resistor model), `psi_jb=` when there is no θJB, `psi_jt=` for the case top, `theta_ja=` only as a fallback (it describes the JEDEC test board), `tj_max=`, `p=0.2W` the heat that stays in the part (replaces the power tree's value, e.g. for a connector that passes power on) |
 
-Values take SI prefixes (`5m`, `0.45n`, `2.2u`, `50M`); resistances also `4R7`, `2k2`, `10mR`.
+Values take SI prefixes (`5m`, `0.45n`, `2.2u`, `50M`); resistances also `4R7`, `2k2`, `4M7`, `10mR`, `1m5`: `M` is mega,
+`m` is milli – in the Value field of a resistor too.
 
 ### Capacitor ratings from the parts' fields
 The DC-bias derating of a class II capacitor (X5R, X7R, …) needs its rated voltage. Many libraries carry it, and

@@ -70,6 +70,7 @@ fn auto_setups(board: &kisi_core::board::Board, n: usize) -> Vec<RailSetup> {
                 })
                 .collect(),
             ground: false,
+            ..Default::default()
         });
         if out.len() >= n {
             break;
@@ -100,6 +101,7 @@ fn port_setup(board: &kisi_core::board::Board, port: &str) -> RailSetup {
         sources: vec![SourceSpec { refdes: b.0, pads: vec![b.1], ..Default::default() }],
         loads: vec![LoadSpec { refdes: a.0, current: 1.0, pads: vec![a.1], origin: "port".into() }],
         ground: false,
+        ..Default::default()
     }
 }
 

@@ -68,7 +68,7 @@ function renderPdnIc(host, setup, lumped) {
       <div class="tablewrap"><table class="xs-table"><thead><tr><th>Net</th><th>V</th><th>C</th><th>ICs</th><th>Regulator</th></tr></thead><tbody>${r.domain.map((d) => `<tr title="${esc(d.net)}"><td>${esc(netShort(d.net))}</td><td>${fmtSI(d.voltage, "V")}</td><td>${d.caps ? `${d.caps} · ${capVal(d.c_total)}` : "–"}</td><td>${esc(d.ics.join(", ") || "–")}</td><td>${esc(d.regulators.join(", ") || "")}</td></tr>`).join("")}</tbody></table></div>
       ${ser ? `<div class="tablewrap"><table class="xs-table"><thead><tr><th>Part</th><th>Kind</th><th>Between</th><th>Model</th><th>R dc</th><th>|Z| 100 MHz</th><th>Source</th></tr></thead><tbody>${ser}</tbody></table></div>` : ""}
       ${r.boundary.map((b) => `<p class="note">Ends: ${esc(b)}</p>`).join("")}
-      <p class="note">The domain follows resistors up to 10 Ω, inductors and ferrite beads from this rail and stops at the regulators (output: ${vrmText(r.vrm)}). Ferrites without an impedance rating in the value (e.g. 600R@100MHz) use a typical 220 Ω at 100 MHz (estimate): add a PI_SERIES field (z100, rdc) from the datasheet.</p></details>` : "";
+      <p class="note">The domain follows resistors up to 10 Ω, inductors, ferrite beads and the power tree's pass elements (load switches, fuses, …) from this rail and stops at the regulators (output: ${vrmText(r.vrm)}). Ferrites without an impedance rating in the value (e.g. 600R@100MHz) use a typical 220 Ω at 100 MHz (estimate): add a PI_SERIES field (z100, rdc) from the datasheet.</p></details>` : "";
   const over = pt.above.map(([a, b]) => `${fHz(a)} … ${fHz(b)}`).join(", ");
   const rows = pt.caps.slice(0, 30).map((l) => {
     const c = r.caps[l.cap];

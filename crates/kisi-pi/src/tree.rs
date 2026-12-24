@@ -18,7 +18,7 @@
 
 use crate::board::Board;
 use crate::pdn_ic::{is_bead, read_pi_series, SeriesField};
-use crate::pi::{find_net, LoadSpec, RailSetup, SourceSpec};
+use crate::pi::{find_net, LoadSpec, PassSpec, RailSetup, SourceSpec};
 use crate::quantity::{amps, efficiency, in_range, parse_resistance, problem, si, Range};
 use crate::supply::{RailSupply, SupplyPick};
 use serde::{Deserialize, Serialize};
@@ -972,7 +972,13 @@ pub fn solve_tree_with(spec: &TreeSpec, board: Option<&Board>, picks: &[SupplyPi
             .map(|&i| {
                 let e = &elems[i].0;
                 let refdes = e.out_ref.clone().unwrap_or_else(|| e.refdes.clone());
-                SourceSpec { refdes, pads: vec![], zout: e.zout, lout: e.lout }
+                let pass = elems[i].1.as_ref().filter(|_| e.kind == "pass").map(|from| PassSpec {
+                    refdes: e.refdes.clone(),
+                    from: from.clone(),
+                    at: e.in_ref.clone().unwrap_or_else(|| e.refdes.clone()),
+                    r: r_from[i].map(|_| e.r),
+                });
+                SourceSpec { refdes, pads: vec![], zout: e.zout, lout: e.lout, pass }
             })
             .collect();
         let mut ls: Vec<LoadSpec> = Vec::new();
@@ -1010,6 +1016,10 @@ pub fn solve_tree_with(spec: &TreeSpec, board: Option<&Board>, picks: &[SupplyPi
             net: n.clone(),
             voltage: volt.get(n).copied().unwrap_or(0.0),
             sources,
+            off: (0..elems.len())
+                .filter(|&i| feeds.off[i] && elems[i].2 == *n)
+                .map(|i| elems[i].0.refdes.clone())
+                .collect(),
             loads: ls,
             ground: false,
         });

@@ -2487,12 +2487,7 @@
   "total_w": 5.60697
  },
  "pdn": {
-  "above_target_hz": [
-   [
-    1496240.0,
-    1496240.0
-   ]
-  ],
+  "above_target_hz": [],
   "c_plane_f": 0.0,
   "c_total_f": 2.17e-05,
   "caps": 19,
@@ -3809,7 +3804,7 @@
      }
     }
    ],
-   "note": "AC grid of the rail domain (the rail and the nets behind series resistors, inductors and ferrite beads, up to the regulators) over all layers against ground (ideal reference); series parts with R, L and the bead's lossy part (estimates unless PI_SERIES or the value gives them); capacitors with ESR, ESL, mounting and DC-bias-derated capacitance (estimates unless PI_CAP; rated voltage and dielectric also from the parts' rating fields or value, an assumed rating otherwise); targets from each IC's current step unless PI_TARGET. Design check, not a signoff PDN simulation.",
+   "note": "AC grid of the rail domain (the rail and the nets behind series resistors, inductors, ferrite beads and the power tree's pass elements, up to the regulators) over all layers against ground (ideal reference); series parts with R, L and the bead's lossy part (estimates unless PI_SERIES or the value gives them); capacitors with ESR, ESL, mounting and DC-bias-derated capacitance (estimates unless PI_CAP; rated voltage and dielectric also from the parts' rating fields or value, an assumed rating otherwise); targets from each IC's current step unless PI_TARGET. Design check, not a signoff PDN simulation.",
    "regulator_models": [
     {
      "lout_estimate": true,
@@ -4002,14 +3997,15 @@
   "rail": "+3V3",
   "target_ohm": 0.884588,
   "warnings": [
-   "rail without a plane over ground: no plane capacitance, spreading inductance over traces roughly estimated"
+   "rail without a plane over ground: no plane capacitance, spreading inductance over traces roughly estimated",
+   "fed from VREG3V3_SWL through L4: the lumped model puts a regulator with kisi's default output (an estimate) and L4's resistance here, without its inductance and the capacitors before it – the PDN per IC follows the rail through it"
   ],
   "z_ohm": {
    "100M": 0.586475,
-   "100k": 0.0169066,
-   "10M": 0.0554821,
-   "1M": 0.0493881,
-   "1k": 0.00200398
+   "100k": 0.030163,
+   "10M": 0.055482,
+   "1M": 0.0496855,
+   "1k": 0.0230006
   }
  },
  "rails": [

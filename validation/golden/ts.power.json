@@ -2326,7 +2326,7 @@
      }
     }
    ],
-   "note": "AC grid of the rail domain (the rail and the nets behind series resistors, inductors and ferrite beads, up to the regulators) over all layers against ground (ideal reference); series parts with R, L and the bead's lossy part (estimates unless PI_SERIES or the value gives them); capacitors with ESR, ESL, mounting and DC-bias-derated capacitance (estimates unless PI_CAP; rated voltage and dielectric also from the parts' rating fields or value, an assumed rating otherwise); targets from each IC's current step unless PI_TARGET. Design check, not a signoff PDN simulation.",
+   "note": "AC grid of the rail domain (the rail and the nets behind series resistors, inductors, ferrite beads and the power tree's pass elements, up to the regulators) over all layers against ground (ideal reference); series parts with R, L and the bead's lossy part (estimates unless PI_SERIES or the value gives them); capacitors with ESR, ESL, mounting and DC-bias-derated capacitance (estimates unless PI_CAP; rated voltage and dielectric also from the parts' rating fields or value, an assumed rating otherwise); targets from each IC's current step unless PI_TARGET. Design check, not a signoff PDN simulation.",
    "regulator_models": [
     {
      "lout_estimate": true,
@@ -2374,13 +2374,15 @@
   },
   "rail": "+1V0",
   "target_ohm": 0.0763088,
-  "warnings": [],
+  "warnings": [
+   "fed from +1V0_R through R116: the lumped model puts a regulator with kisi's default output (an estimate) and R116's resistance here, without its inductance and the capacitors before it – the PDN per IC follows the rail through it"
+  ],
   "z_ohm": {
    "100M": 0.229132,
-   "100k": 0.0120407,
-   "10M": 0.0233979,
-   "1M": 0.00253614,
-   "1k": 0.00200427
+   "100k": 0.00819566,
+   "10M": 0.0233978,
+   "1M": 0.00253497,
+   "1k": 0.012001
   }
  },
  "rails": [

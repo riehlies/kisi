@@ -29,6 +29,20 @@ use std::collections::{HashMap, VecDeque};
 
 // --- configuration -------------------------------------------------------------
 
+/// The pass element of the power tree behind a source: the PDN follows the rail through it to the regulator.
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(default)]
+pub struct PassSpec {
+    pub refdes: String,
+    /// its input rail
+    pub from: String,
+    /// the part whose pads take the input current (`refdes`, or `in=`)
+    pub at: String,
+    /// series resistance in the tree (Ω); None: not given anywhere
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub r: Option<f64>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 #[serde(default)]
 pub struct SourceSpec {
@@ -40,6 +54,9 @@ pub struct SourceSpec {
     pub zout: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub lout: Option<f64>,
+    /// the source is a pass element (ferrite, link, load switch, fuse, diode …), no regulator
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pass: Option<PassSpec>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -59,6 +76,9 @@ pub struct RailSetup {
     pub net: String,
     pub voltage: f64,
     pub sources: Vec<SourceSpec>,
+    /// parts of alternative sources that are not in use (`supply`): open in the PDN
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub off: Vec<String>,
     pub loads: Vec<LoadSpec>,
     /// ground return (`losses::ground_setups`): reference 0 V at the sources (the supply
     /// input), loads with negative current feed their return current into the net
@@ -2096,6 +2116,7 @@ mod tests {
                 sources: vec![SourceSpec { refdes: "J1".into(), pads: vec![], ..Default::default() }],
                 loads: vec![LoadSpec { refdes: "U1".into(), current: 0.12, pads: vec![], origin: "user".into() }],
                 ground: false,
+                ..Default::default()
             },
             RailSetup {
                 net: "VCORE".into(),
@@ -2103,6 +2124,7 @@ mod tests {
                 sources: vec![SourceSpec { refdes: "J1".into(), pads: vec!["2".into()], ..Default::default() }],
                 loads: vec![LoadSpec { refdes: "U1".into(), current: 1.5, pads: vec![], origin: "field".into() }],
                 ground: false,
+                ..Default::default()
             },
             RailSetup {
                 net: "/A B/VDD 1".into(),
@@ -2110,6 +2132,7 @@ mod tests {
                 sources: vec![SourceSpec { refdes: "J1".into(), pads: vec![], ..Default::default() }],
                 loads: vec![LoadSpec { refdes: "U1".into(), current: 0.002, pads: vec![], origin: "user".into() }],
                 ground: false,
+                ..Default::default()
             },
         ];
         let (fields, lost) = setups_to_fields(&setups);

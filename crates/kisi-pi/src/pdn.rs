@@ -72,7 +72,8 @@ impl PdnParams {
         VrmModel {
             refdes: src.refdes.clone(),
             net: net.to_string(),
-            r: src.zout.unwrap_or(self.vrm_r),
+            // a pass element adds its resistance to the regulator before it (kisi's default here)
+            r: src.zout.unwrap_or(self.vrm_r) + src.pass.as_ref().and_then(|p| p.r).unwrap_or(0.0),
             l: src.lout.unwrap_or(self.vrm_l),
             r_estimate: src.zout.is_none(),
             l_estimate: src.lout.is_none(),
@@ -393,6 +394,14 @@ pub fn pdn(board: &Board, setup: &RailSetup, p: &PdnParams) -> Result<PdnResult,
     let default = [SourceSpec::default()];
     let sources = if setup.sources.is_empty() { &default[..] } else { &setup.sources[..] };
     let vrm: Vec<VrmModel> = sources.iter().map(|s| p.vrm(s, board.net_name(net))).collect();
+    for m in setup.sources.iter().filter_map(|s| s.pass.as_ref()) {
+        warnings.push(format!(
+            "fed from {} through {}: the lumped model puts a regulator with kisi's default output (an estimate) and {}'s resistance here, without its inductance and the capacitors before it – the PDN per IC follows the rail through it",
+            m.from.rsplit('/').next().unwrap_or(&m.from),
+            m.refdes,
+            m.refdes
+        ));
+    }
     // frequency sweep (log)
     let n = p.npts.max(20);
     let freq: Vec<f64> = (0..n).map(|i| p.fmin * (p.fmax / p.fmin).powf(i as f64 / (n - 1) as f64)).collect();

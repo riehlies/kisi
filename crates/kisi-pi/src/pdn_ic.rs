@@ -719,12 +719,12 @@ pub struct DomainNet {
     pub regulators: Vec<String>,
 }
 
-/// A resistor, inductor or ferrite bead between two nets of the domain.
+/// A resistor, inductor, ferrite bead or other pass element between two nets of the domain.
 #[derive(Debug, Clone, Serialize)]
 pub struct SeriesResult {
     pub refdes: String,
     pub value: String,
-    /// "resistor", "inductor" or "bead"
+    /// "resistor", "inductor", "bead", or "pass": another pass element of the power tree (load switch, fuse, …)
     pub kind: &'static str,
     pub package: String,
     pub at: P,
@@ -883,6 +883,21 @@ fn fmt_c(c: f64) -> String {
     )
 }
 
+/// A candidate for a series part of the rail domain.
+#[derive(Clone, Copy)]
+struct SeriesCand {
+    fi: u32,
+    a: u32,
+    b: u32,
+    /// the parts whose pads touch `a` and `b` (the part itself, or `in=` / `out=`)
+    at: [u32; 2],
+    kind: &'static str,
+    /// its resistance in the power tree
+    r: Option<f64>,
+    /// a pass element of the power tree
+    tree: bool,
+}
+
 /// PDN of `setup` seen from every load IC.
 pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnParams) -> Result<IcPdnResult, String> {
     let data = DecapData::builtin();
@@ -919,8 +934,30 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
         }
     };
     let prefix = |r: &str| r.chars().take_while(|c| c.is_ascii_alphabetic()).collect::<String>().to_ascii_uppercase();
-    // candidates: (footprint, net a, net b, kind)
-    let mut cands: Vec<(u32, u32, u32, &'static str)> = Vec::new();
+    // candidates: the pass elements of the power tree, then the two-pad parts between two nets
+    let mut cands: Vec<SeriesCand> = Vec::new();
+    let fp_of = |r: &str| board.footprints.iter().position(|f| f.reference == r && !f.dnp).map(|i| i as u32);
+    for (s, src) in setups.iter().flat_map(|s| s.sources.iter().map(move |x| (*s, x))) {
+        let Some(ps) = &src.pass else { continue };
+        let (Some(a), Some(b)) = (find_net(board, &ps.from), find_net(board, &s.net)) else { continue };
+        let (Some(fi), Some(fa), Some(fb)) = (fp_of(&ps.refdes), fp_of(&ps.at), fp_of(&src.refdes)) else { continue };
+        if a == b || is_gnd(a) || is_gnd(b) {
+            continue;
+        }
+        let f = &board.footprints[fi as usize];
+        let field = f.prop("PI_SERIES").map(|v| read_pi_series(v).0).unwrap_or_default();
+        let kind = match prefix(&f.reference).as_str() {
+            "R" | "RN" => "resistor",
+            _ if is_bead(f, &field) => "bead",
+            "L" => "inductor",
+            _ => "pass",
+        };
+        cands.push(SeriesCand { fi, a, b, at: [fa, fb], kind, r: ps.r, tree: true });
+    }
+    let is_off = |r: &str, a: u32, b: u32| {
+        setups.iter().any(|s| s.off.iter().any(|o| o == r) && find_net(board, &s.net).is_some_and(|n| n == a || n == b))
+    };
+    let n_tree = cands.len();
     for (fi, f) in board.footprints.iter().enumerate() {
         if f.dnp {
             continue;
@@ -930,7 +967,10 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
             continue;
         }
         let (a, b) = (pads[0].net, pads[1].net);
-        if a == 0 || b == 0 || a == b || is_gnd(a) || is_gnd(b) {
+        if a == 0 || b == 0 || a == b || is_gnd(a) || is_gnd(b) || is_off(&f.reference, a, b) {
+            continue;
+        }
+        if cands[..n_tree].iter().any(|c| c.fi == fi as u32 && [(a, b), (b, a)].contains(&(c.a, c.b))) {
             continue;
         }
         let field = f.prop("PI_SERIES").map(|v| read_pi_series(v).0).unwrap_or_default();
@@ -952,9 +992,14 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
             }
             _ => continue,
         };
-        cands.push((fi as u32, a, b, kind));
+        let fi = fi as u32;
+        cands.push(SeriesCand { fi, a, b, at: [fi, fi], kind, r: None, tree: false });
     }
-    let cand_fp: std::collections::HashSet<u32> = cands.iter().map(|c| c.0).collect();
+    cands.sort_by_key(|c| c.fi); // the board's order
+                                 // regulators: a part that only passes a rail on is none, a PMIC with a load switch is one
+    let feeds = |r: &str| setups.iter().any(|s| s.sources.iter().any(|x| x.refdes == r && x.pass.is_none()));
+    let cand_fp: std::collections::HashSet<u32> =
+        cands.iter().filter(|c| !c.tree || !feeds(&board.footprints[c.fi as usize].reference)).map(|c| c.fi).collect();
     let reg_fp: Vec<bool> = board
         .footprints
         .iter()
@@ -977,14 +1022,15 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
         })
     };
     let mut dom: Vec<u32> = vec![net];
-    let mut parts: Vec<(u32, u32, u32, &'static str)> = Vec::new();
+    let mut parts: Vec<&SeriesCand> = Vec::new();
     let mut boundary: Vec<String> = Vec::new();
     let mut qi = 0;
     while qi < dom.len() {
         let u = dom[qi];
         qi += 1;
-        for &(fi, a, b, kind) in &cands {
-            if (a != u && b != u) || parts.iter().any(|x| x.0 == fi) {
+        for c in &cands {
+            let SeriesCand { fi, a, b, kind, .. } = *c;
+            if (a != u && b != u) || parts.iter().any(|x| std::ptr::eq(*x, c)) {
                 continue;
             }
             let v = if a == u { b } else { a };
@@ -1014,7 +1060,7 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
                 }
                 dom.push(v);
             }
-            parts.push((fi, a, b, kind));
+            parts.push(c);
         }
     }
     let nd = dom.len();
@@ -1337,21 +1383,49 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
     // series parts inside the domain
     let mut series: Vec<SeriesResult> = Vec::new();
     let mut series_ni: Vec<(usize, usize)> = Vec::new();
-    for &(fi, a, b, kind) in &parts {
+    // (part, net) where a series part of the model feeds the net: no regulator there
+    let mut linked: Vec<(u32, u32)> = Vec::new();
+    for c in &parts {
+        let SeriesCand { fi, a, b, kind, .. } = **c;
         let f = &board.footprints[fi as usize];
-        let pads = &fp_all[&fi];
-        let pkg = crate::package::chip_package(&f.lib, pads[0], pads[1]);
+        // its pads on either net (a load switch has several, and pins of its own besides)
+        let on = |fp: u32, n: u32| -> Vec<&Pad> {
+            fp_all.get(&fp).map(|v| v.iter().copied().filter(|q| q.net == n).collect()).unwrap_or_default()
+        };
+        let pads = [on(c.at[0], a), on(c.at[1], b)];
+        let (Some(p0), Some(p1)) = (pads[0].first().copied(), pads[1].first().copied()) else {
+            warnings.push(format!("{}: no pads on both of its rails, not connected", f.reference));
+            continue;
+        };
+        let pkg = crate::package::chip_package(&f.lib, p0, p1);
         let (fd, bad) = f.prop("PI_SERIES").map(read_pi_series).unwrap_or_default();
         warnings.extend(bad.into_iter().map(|e| format!("{}: {e}", f.reference)));
-        // DC resistance of a PI_REG pass stage ("A > B pass r=0.1")
-        let pass_r = f.prop("PI_REG").filter(|v| v.contains("pass")).and_then(|v| {
-            v.split_whitespace().find_map(|t| t.strip_prefix("r=")).and_then(|x| parse_resistance(x).or_else(|| si(x)))
+        // DC resistance of its pass stage: the tree's, else as written in PI_REG (a rail without loads)
+        let pass_r = c.r.or_else(|| {
+            let v = f.prop("PI_REG").filter(|v| !c.tree && v.contains("pass"))?;
+            v.split_whitespace().find_map(|t| t.strip_prefix("r=")).and_then(parse_resistance)
         });
         let esl = data.esl(pkg);
         let (r, l, bead, source) = match kind {
             "resistor" => {
-                let r = fd.r.or_else(|| parse_resistance(&f.value)).unwrap_or(0.0).max(sdata.zero_ohm);
-                (r, fd.l.unwrap_or(esl), None, if fd.r.is_some() { "PI_SERIES" } else { "value" })
+                let r = fd.r.or(pass_r).or_else(|| parse_resistance(&f.value)).unwrap_or(0.0).max(sdata.zero_ohm);
+                let src = match (fd.r, pass_r) {
+                    (Some(_), _) => "PI_SERIES",
+                    (None, Some(_)) => "PI_REG pass",
+                    _ => "value",
+                };
+                (r, fd.l.unwrap_or(esl), None, src)
+            }
+            // load switch, fuse, diode, MOSFET, jumper: the tree's resistance
+            "pass" => {
+                let src = if fd.r.is_some() {
+                    "PI_SERIES"
+                } else if pass_r.is_some() {
+                    "PI_REG pass"
+                } else {
+                    "estimate"
+                };
+                (fd.r.or(pass_r).unwrap_or(0.0).max(sdata.zero_ohm), fd.l.unwrap_or(esl), None, src)
             }
             "inductor" => {
                 let l = fd.l.or_else(|| si(&f.value)).unwrap_or(1e-6);
@@ -1394,13 +1468,13 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
             }
         };
         let (ia, ib) = (dom_idx[&a], dom_idx[&b]);
-        let (ia, ib, pa, pb) = if ia <= ib { (ia, ib, pads[0], pads[1]) } else { (ib, ia, pads[1], pads[0]) };
+        let (ia, ib, pa, pb) = if ia <= ib { (ia, ib, &pads[0], &pads[1]) } else { (ib, ia, &pads[1], &pads[0]) };
         let mut sr = SeriesResult {
             refdes: f.reference.clone(),
             value: f.value.clone(),
             kind,
             package: pkg.into(),
-            at: [(pads[0].at[0] + pads[1].at[0]) / 2.0, (pads[0].at[1] + pads[1].at[1]) / 2.0],
+            at: [(p0.at[0] + p1.at[0]) / 2.0, (p0.at[1] + p1.at[1]) / 2.0],
             bbox: fp_bbox(fi),
             from: board.net_name(dom[ia]).to_string(),
             to: board.net_name(dom[ib]).to_string(),
@@ -1413,7 +1487,8 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
             source: source.into(),
         };
         sr.z100 = sr.link().y(1e8).inv().abs();
-        let (na, nb) = (pad_nodes(pa), pad_nodes(pb));
+        let nodes = |v: &[&Pad]| -> Vec<usize> { v.iter().flat_map(|q| pad_nodes(q)).collect() };
+        let (na, nb) = (nodes(pa), nodes(pb));
         let (Some(na), Some(nb)) = (one_node(&mut model, &na), one_node(&mut model, &nb)) else {
             warnings.push(format!("{}: no copper at its pads, not connected", f.reference));
             continue;
@@ -1421,20 +1496,23 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
         model.links.push((na, nb, sr.link()));
         series.push(sr);
         series_ni.push((ia, ib));
+        linked.push((c.at[1], b));
+        if !c.tree {
+            linked.push((fi, a));
+        }
     }
 
     // regulators: the sources of the domain nets that are not series parts inside the domain
-    let part_refs: std::collections::HashSet<&str> = series.iter().map(|x| x.refdes.as_str()).collect();
     let mut regulators = Vec::new();
     let mut vrm = Vec::new();
     let mut reg_by_net: Vec<Vec<String>> = vec![Vec::new(); nd];
     for (ni, &dn) in dom.iter().enumerate() {
         let Some(s) = setup_of(dn) else { continue };
         for src in &s.sources {
-            if part_refs.contains(src.refdes.as_str()) {
+            let Some(&fi) = fp_by_ref.get(src.refdes.as_str()) else { continue };
+            if linked.contains(&(fi, dn)) {
                 continue;
             }
-            let Some(&fi) = fp_by_ref.get(src.refdes.as_str()) else { continue };
             let pads: Vec<&Pad> = fp_pads
                 .get(&fi)
                 .map(|v| {
@@ -1887,7 +1965,7 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
             // an inductor or bead next to this net resonating with its capacitors (LC filter)
             let mut note = note;
             for (sr, &(ia, ib)) in series.iter().zip(&series_ni) {
-                if sr.kind == "resistor" || (ia != pt.ni && ib != pt.ni) || c_net[pt.ni] <= 0.0 {
+                if matches!(sr.kind, "resistor" | "pass") || (ia != pt.ni && ib != pt.ni) || c_net[pt.ni] <= 0.0 {
                     continue;
                 }
                 let f_lc = 1.0 / (2.0 * PI * (sr.l_low() * c_net[pt.ni]).sqrt());
@@ -2300,7 +2378,7 @@ mod tests {
 #[cfg(test)]
 mod grid_tests {
     use super::*;
-    use crate::pi::{LoadSpec, SourceSpec};
+    use crate::pi::{LoadSpec, PassSpec, SourceSpec};
 
     /// VCC pour on F.Cu over a GND plane (In1, 0.2 mm), 100 × 60 mm; U1 in the middle, C1 5 mm
     /// and C2 20 mm away, regulator U2 at the edge.
@@ -2346,7 +2424,7 @@ mod grid_tests {
             voltage: 3.3,
             sources: vec![SourceSpec { refdes: "U2".into(), pads: vec![], ..Default::default() }],
             loads: vec![LoadSpec { refdes: "U1".into(), current: 1.0, pads: vec![], origin: "field".into() }],
-            ground: false,
+            ..Default::default()
         }
     }
 
@@ -2478,7 +2556,7 @@ mod grid_tests {
             voltage: 3.3,
             sources: vec![SourceSpec { refdes: "U2".into(), pads: vec![], ..Default::default() }],
             loads: vec![LoadSpec { refdes: "U1".into(), current: 1.0, pads: vec![], origin: "field".into() }],
-            ground: false,
+            ..Default::default()
         };
         let l_via = MU0 * 1.435e-3 / (2.0 * PI) * (1.5f64 / 0.15).ln();
         let expect = 2.0 * l_via + MU0 * 0.2e-3 * crate::pi::sheet_pair(40.0, 30.0, 10.0, 29.5, 15.0, 0.15);
@@ -2546,17 +2624,51 @@ mod grid_tests {
             net: "+3V3".into(),
             voltage: 3.3,
             sources: vec![SourceSpec { refdes: "U2".into(), pads: vec!["1".into()], ..Default::default() }],
-            loads: vec![],
-            ground: false,
+            ..Default::default()
         };
         let filt = RailSetup {
             net: "+3V3A".into(),
             voltage: 3.3,
             sources: vec![SourceSpec { refdes: "FB1".into(), pads: vec![], ..Default::default() }],
             loads: vec![LoadSpec { refdes: "U1".into(), current: 0.2, pads: vec![], origin: "field".into() }],
-            ground: false,
+            ..Default::default()
         };
         (main, filt)
+    }
+
+    /// A load switch, a fuse or a diode in the tree is a series part with the tree's resistance: the regulator with
+    /// its zout= and lout= feeds the rail through it. Against the ladder regulator ∥ C10 → R → C1 ∥ C2 (where the
+    /// parts' own inductances do not count). An alternative source that is off is open.
+    #[test]
+    fn pass_elements_are_series_parts() {
+        let b = filtered("FERRITE");
+        // the same part between the rails as something kisi knows no model for
+        let mut named = b.clone();
+        let fb = named.footprints.iter().position(|f| f.reference == "FB1").unwrap();
+        named.footprints[fb].reference = "U9".into();
+        let (mut main, mut filt) = rails();
+        (main.sources[0].zout, main.sources[0].lout) = (Some(0.01), Some(100e-9));
+        let pass = PassSpec { refdes: "U9".into(), from: "+3V3".into(), at: "U9".into(), r: Some(0.2) };
+        filt.sources = vec![SourceSpec { refdes: "U9".into(), pass: Some(pass), ..Default::default() }];
+        let p = PdnParams { ic_npts: 121, ..Default::default() };
+        let r = pdn_ic(&named, &filt, &[main.clone(), filt.clone()], &p).unwrap();
+        assert_eq!(r.regulators, ["U2"]);
+        assert!(r.vrm.len() == 1 && r.vrm[0].r == 0.01 && r.vrm[0].l == 100e-9, "{:?}", r.vrm);
+        let s = &r.series[0];
+        assert!(s.kind == "pass" && s.r == 0.2 && s.source == "PI_REG pass" && r.domain.len() == 2, "{s:?}");
+        let cap = |n: &str| r.caps.iter().find(|c| c.refdes == n).unwrap();
+        let y = |c: &CapResult, w: f64| Cx::new(c.esr, w * (c.esl + c.l_gnd) - 1.0 / (w * c.c_eff)).inv();
+        for (i, &f) in r.freq.iter().enumerate().filter(|(_, f)| **f < 1e6) {
+            let w = 2.0 * PI * f;
+            let up = (Cx::new(0.01, w * 100e-9).inv() + y(cap("C10"), w)).inv();
+            let z = ((up + Cx::new(0.2, w * s.l)).inv() + y(cap("C1"), w) + y(cap("C2"), w)).inv().abs();
+            assert!((r.ports[0].z[i] / z - 1.0).abs() < 0.04, "{f:.0} Hz: {} against {z}", r.ports[0].z[i]);
+        }
+        // off: no way to the regulator
+        filt.sources = vec![SourceSpec { refdes: "C1".into(), ..Default::default() }];
+        filt.off = vec!["FB1".into()];
+        let r = pdn_ic(&b, &filt, &[main, filt.clone()], &p).unwrap();
+        assert!(r.series.is_empty() && r.domain.len() == 1, "{:?}", r.series);
     }
 
     #[test]

@@ -301,8 +301,11 @@ connector.
   (0.56 A, +VUSB) and 26 % (0.35 A, +5V) of their estimate.
 - **PDN:** a lumped model of regulator, plane and capacitors with a plane model above 1 MHz; a regulator output is a
   series R and L, `zout=` and `lout=` of its `PI_REG` or 2 mΩ and 20 nH (an estimate) – no control loop. The lumped
-  model puts it at the rail's own source, also when that is a ferrite; the model per IC follows the rail through
-  its series parts to the regulator. Per IC the rail's
+  model puts it at the rail's own source; behind a pass element (ferrite, load switch) that is a regulator with
+  kisi's default output plus the element's resistance, with a warning. The model per IC follows the rail through its
+  series parts to the regulator: resistors up to 10 Ω, inductors, ferrites and every `pass` element of the power tree
+  – a load switch, fuse, diode, MOSFET or jumper is a series resistance with the tree's `r=`, not a regulator; an
+  alternative source that is off is open. Per IC the rail's
   copper on all layers as an AC grid with plane capacitance (via contacts corrected as in the DC drop), capacitors with ESR/ESL and DC-bias derating
   (estimated per package unless `PI_CAP` gives the data; the rated voltage and the dielectric also from the parts'
   own fields, the Value or the Description – [Capacitor ratings](reference.md#capacitor-ratings-from-the-parts-fields)), ferrites and series parts up to the regulators

@@ -456,6 +456,7 @@ fn part_models_and_electro_thermal() {
         sources: vec![crate::pi::SourceSpec { refdes: "J1".into(), pads: vec![], ..Default::default() }],
         loads: vec![crate::pi::LoadSpec { refdes: "U9".into(), current: 1.0, pads: vec![], origin: "test".into() }],
         ground: false,
+        ..Default::default()
     };
     let pp = PiParams { cell: Some(0.1), ..Default::default() };
     let base = crate::pi::solve_rail(&bs, &setup, &pp).unwrap();

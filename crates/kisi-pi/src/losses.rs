@@ -168,10 +168,10 @@ pub fn ground_setups(board: &Board, tree: &TreeResult) -> (Vec<RailSetup>, Vec<S
         }
         setups.push(RailSetup {
             net: board.net_name(*g).to_string(),
-            voltage: 0.0,
             sources: vec![SourceSpec { refdes: sr.clone(), pads: vec![], ..Default::default() }],
             loads,
             ground: true,
+            ..Default::default()
         });
     }
     (setups, warnings)

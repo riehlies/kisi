@@ -382,6 +382,14 @@ pub fn pdn(board: &Board, setup: &RailSetup, p: &PdnParams) -> Result<PdnResult,
     // the regulator of the lumped model: the rail's sources in parallel, without one kisi's default
     let default = [SourceSpec::default()];
     let sources = if setup.sources.is_empty() { &default[..] } else { &setup.sources[..] };
+    if setup.sources.is_empty() {
+        let d = p.vrm(&default[0], board.net_name(net));
+        warnings.push(format!(
+            "no regulator or source on this rail (PI_REG, PI_SOURCE): a regulator with {} mΩ and {} nH is assumed (an estimate); it sets the impedance at low frequency",
+            crate::tree::field_num(d.r * 1e3),
+            crate::tree::field_num(d.l * 1e9)
+        ));
+    }
     let vrm: Vec<VrmModel> = sources.iter().map(|s| p.vrm(s, board.net_name(net))).collect();
     for m in setup.sources.iter().filter_map(|s| s.pass.as_ref()) {
         warnings.push(format!(
@@ -569,6 +577,11 @@ mod tests {
         let s = RailSetup { net: "+3V3".into(), voltage: 3.3, ..Default::default() };
         let r = pdn(&b, &s, &PdnParams::default()).unwrap();
         assert_eq!(r.caps.iter().map(|c| c.refdes.as_str()).collect::<Vec<_>>(), ["C1"]);
+        assert!(
+            r.warnings.iter().any(|w| w.contains("a regulator with 2 mΩ and 20 nH is assumed")),
+            "{:?}",
+            r.warnings
+        );
     }
 
     /// One capacitor model for both PDN models: PI_CAP's ESR, ESL and capacitance at the rail voltage, the

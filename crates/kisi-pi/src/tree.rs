@@ -546,6 +546,11 @@ fn check_numbers(spec: &TreeSpec, warnings: &mut Vec<String>) -> TreeSpec {
     let mut s = spec.clone();
     for e in &mut s.elements {
         let id = elem_id(e);
+        e.kind = e.kind.trim().to_lowercase();
+        if !KINDS.contains(&e.kind.as_str()) {
+            let t = format!("type '{}' unknown ({})", e.kind, KINDS.join(", "));
+            warnings.push(format!("{id}: {t} – taken as a switching converter"));
+        }
         let mut opt = |x: &mut Option<f64>, key: &str, r: Range, instead: &str| {
             if let Some(v) = x.filter(|v| !r.holds(*v)) {
                 let why = in_range(key, &v.to_string(), Some(v), r).err().unwrap_or_default();
@@ -641,6 +646,18 @@ pub fn solve_tree_with(spec: &TreeSpec, board: Option<&Board>, picks: &[SupplyPi
         }
     }
     let elems = elems;
+    let no_r: Vec<String> = elems
+        .iter()
+        .zip(&r_from)
+        .filter(|((e, _, _), from)| e.kind == "pass" && from.is_none())
+        .map(|((e, _, _), _)| elem_id(e))
+        .collect();
+    if !no_r.is_empty() {
+        warnings.push(format!(
+            "pass elements without a resistance (neither r= in PI_REG nor PI_SERIES): {} – 0 Ω, no voltage drop and no loss; r=0 says that this is meant",
+            no_r.join(", ")
+        ));
+    }
 
     // voltages given for the rails (a rail in two spellings: 0 V – unknown – gives way, two voltages are named)
     let mut given: HashMap<String, f64> = HashMap::new();
@@ -1304,6 +1321,27 @@ mod tests {
         let t = run(10.0);
         assert!(t.problems[0].starts_with("error: R1: 1.000 A through 10 Ω lose 10 V, but A has only 5 V"));
         assert_eq!(t.problems, t.warnings);
+    }
+
+    /// A type in capitals is the type; an unknown one and a pass element without any resistance are named.
+    #[test]
+    fn kinds_and_missing_resistance() {
+        let run = |kind: &str, r: &str| {
+            tree(
+                r#"{"net":"A","voltage":5},{"net":"B","voltage":3.3},{"net":"C","voltage":3.3}"#,
+                &format!(
+                    r#"{{"refdes":"J1","kind":"INPUT","to":"A"}}, {{"refdes":"U1","kind":"{kind}","from":"A","to":"B"}}, {{"refdes":"R1","kind":"pass","from":"B","to":"C"{r}}}"#
+                ),
+                r#"{"refdes":"U2","net":"C","current":1}"#,
+            )
+        };
+        let t = run("LDO", r#","r":0.1"#);
+        assert!((t.p_input - 5.0).abs() < 1e-9 && t.warnings.is_empty(), "{} {:?}", t.p_input, t.warnings);
+        let t = run("ldo", "");
+        assert!(
+            t.warnings.len() == 1 && t.warnings[0].contains("without a resistance") && t.warnings[0].contains("R1")
+        );
+        assert!(run("bcuk", r#","r":0.1"#).warnings[0].starts_with("U1: type 'bcuk' unknown"));
     }
 
     /// 1.8 V in, 3.3 V out of an LDO: 1.8 W in, 3.3 W out – no loss of 0 W without a word.
@@ -2175,17 +2213,17 @@ mod field_tests {
             w.extend(r.warnings.iter().cloned());
             (r, w)
         };
-        let (r, w) = run("VCORE@0.9V", "VCORE > VB pass");
+        let (r, w) = run("VCORE@0.9V", "VCORE > VB pass r=0");
         assert!(w.is_empty(), "{w:?}");
         assert_eq!(r.rails.len(), 3);
         // 2 A and 0.9 W at 0.9 V over 90 %
         assert!((r.p_input - 0.9 * 3.0 / 0.9).abs() < 1e-9 && r.p_loads > 2.69, "{}", r.p_input);
-        let (r, w) = run("VCORE@0.9V", "/P/VCORE@0V > VB pass");
+        let (r, w) = run("VCORE@0.9V", "/P/VCORE@0V > VB pass r=0");
         assert!(
             (r.p_input - 3.0).abs() < 1e-9 && w.len() == 1 && w[0].contains("VCORE@0V is no supply voltage"),
             "{w:?}"
         );
-        let (r, w) = run("VCORE@0.9V", "/P/VCORE@1V > VB pass");
+        let (r, w) = run("VCORE@0.9V", "/P/VCORE@1V > VB pass r=0");
         assert!((r.p_input - 3.0).abs() < 1e-9, "{}", r.p_input);
         assert_eq!(w, ["rail /P/VCORE: two voltages given, 0.9 V by U1 and 1 V by FB1 – 0.9 V is used"]);
     }

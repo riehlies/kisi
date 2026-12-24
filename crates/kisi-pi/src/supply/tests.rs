@@ -69,7 +69,8 @@ fn parallel_links_share_by_conductance() {
         &[("VDD", 3.0, 'A')],
     );
     let r = solve(&s, &[]);
-    assert!(near(el(&r, "R3").i_out, 1.0) && el(&r, "R3").share_estimate && r.warnings.is_empty());
+    assert!(near(el(&r, "R3").i_out, 1.0) && el(&r, "R3").share_estimate);
+    assert!(r.warnings.len() == 1 && r.warnings[0].contains("without a resistance"), "{:?}", r.warnings);
 }
 
 /// A converter behind two links draws more at the lower voltage: 12 V − I·0.25 Ω, 10 W / 0.9.

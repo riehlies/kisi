@@ -2193,8 +2193,8 @@
       {
        "above_target": false,
        "between": "between C159 9.76µF (series resonance 2.0 MHz) and C156 976nF (series resonance 5.9 MHz)",
-       "hz": 4675250.0,
-       "z_ohm": 0.00690019
+       "hz": 4675050.0,
+       "z_ohm": 0.0069005
       }
      ],
      "capacitors_most_effective": [
@@ -2264,18 +2264,18 @@
      "target_ohm": 0.0992014,
      "target_source": "3 % ripple at a 50 % step of 600 mA (estimate)",
      "z_ohm": {
-      "100M": 0.075227,
+      "100M": 0.0752289,
       "100k": 0.0113404,
-      "10M": 0.00621521,
+      "10M": 0.00621523,
       "10k": 0.0206264,
-      "1G": 0.782022,
-      "1M": 0.0024481
+      "1G": 0.782044,
+      "1M": 0.00244876
      }
     },
     {
      "above_target_hz": [
       [
-       251189.0,
+       199526.0,
        2511890.0
       ]
      ],
@@ -2283,8 +2283,8 @@
       {
        "above_target": true,
        "between": "regulator inductance against the capacitors; lowest series resonance: C172 99nF (series resonance 19.5 MHz)",
-       "hz": 816525.0,
-       "z_ohm": 12.5445
+       "hz": 722407.0,
+       "z_ohm": 15.7033
       }
      ],
      "capacitors_most_effective": [
@@ -2324,12 +2324,12 @@
      "target_ohm": 0.326329,
      "target_source": "3 % ripple at a 50 % step of 180 mA (estimate)",
      "z_ohm": {
-      "100M": 0.26116,
-      "100k": 0.12873,
-      "10M": 0.055742,
-      "10k": 0.07926,
-      "1G": 2.72687,
-      "1M": 2.35988
+      "100M": 0.261181,
+      "100k": 0.15957,
+      "10M": 0.0556543,
+      "10k": 0.0797434,
+      "1G": 2.72713,
+      "1M": 1.66852
      }
     }
    ],
@@ -2365,14 +2365,14 @@
      "from": "+1V0",
      "kind": "bead",
      "l_nh": 0.35,
-     "lp_nh": 190.986,
+     "lp_nh": 243.898,
      "r_ohm": 0.055,
      "ref": "FB13",
      "rp_ohm": 180.0,
      "source": "PI_SERIES",
      "to": "+1V0_MGT",
      "value": "120@100MHZ",
-     "z_100mhz_ohm": 102.7
+     "z_100mhz_ohm": 120.2
     }
    ],
    "warnings": [

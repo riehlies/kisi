@@ -489,6 +489,13 @@ pub fn bead_z100(v: &str) -> Option<f64> {
     None
 }
 
+/// Lp of the bead model Lp ∥ Rp ∥ Cp whose impedance at 100 MHz is `z`: 1/z² = 1/Rp² + (1/ωLp − ωCp)². (An Rp
+/// given at or below z: Lp resonates with Cp, the impedance is Rp.)
+fn bead_lp(z: f64, rp: f64, cp: f64) -> f64 {
+    let w = 2.0 * PI * 1e8;
+    1.0 / (w * (w * cp + (1.0 / (z * z) - 1.0 / (rp * rp)).max(0.0).sqrt()))
+}
+
 /// Whether a part is a ferrite bead: FB…, or L… with a bead's value, or a PI_SERIES z100=.
 pub fn is_bead(f: &crate::board::Footprint, s: &SeriesField) -> bool {
     let pre: String = f.reference.chars().take_while(|c| c.is_ascii_alphabetic()).collect();
@@ -1588,9 +1595,9 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
             _ => {
                 let z_val = bead_z100(&f.value);
                 let z = fd.z100.or(z_val).unwrap_or(sdata.bead.z100_ohm);
-                let lp = fd.lp.unwrap_or(z / (2.0 * PI * 1e8));
                 let rp = fd.rp.unwrap_or(sdata.bead.rp_factor * z);
                 let cp = fd.cp.unwrap_or(sdata.bead.cp_pf * 1e-12);
+                let lp = fd.lp.unwrap_or_else(|| bead_lp(z, rp, cp));
                 let rdc = fd.r.or(pass_r).unwrap_or(sdata.bead.rdc_ohm);
                 let src = if fd.z100.is_some() || fd.lp.is_some() {
                     "PI_SERIES"
@@ -2855,7 +2862,7 @@ mod grid_tests {
         assert_eq!(r.regulators, ["U2"], "FB1 is a series part, not the source");
         let fb = &r.series[0];
         assert!(
-            fb.refdes == "FB1" && fb.kind == "bead" && fb.source == "estimate" && (fb.z100 - 220.0).abs() < 60.0,
+            fb.refdes == "FB1" && fb.kind == "bead" && fb.source == "estimate" && (fb.z100 - 220.0).abs() < 1.0,
             "{fb:?}"
         );
         // the regulator is reached through the bead: low impedance at 1 kHz (bead Rdc + regulator)
@@ -2875,6 +2882,6 @@ mod grid_tests {
         assert!(rm.ports.iter().any(|x| x.refdes == "U1" && x.net == "+3V3A"));
         // a rated bead: impedance from the value
         let r6 = pdn_ic(&filtered("600R@100MHz"), &filt, &[main, filt.clone()], &PdnParams::default()).unwrap();
-        assert!(r6.series[0].source == "value" && (r6.series[0].z100 - 600.0).abs() < 150.0, "{:?}", r6.series[0]);
+        assert!(r6.series[0].source == "value" && (r6.series[0].z100 - 600.0).abs() < 2.0, "{:?}", r6.series[0]);
     }
 }

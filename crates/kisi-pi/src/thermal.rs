@@ -13,7 +13,10 @@
 //! * sources: the copper loss of every DC cell (rails and ground return) on its layer, and per part
 //!   a junction node (JEDEC two-resistor model): θJB to the cells under its pads, θJC plus the
 //!   top surface to the air. Only ψJB: heat into the pads, Tj = T_board + ψJB·P; only θJA: heat
-//!   into the pads, Tj = T_amb + θJA·P (JEDEC board, flagged).
+//!   into the pads, Tj = the higher of T_amb + θJA·P (the JEDEC board alone in still air) and T_board + θJB·P
+//!   with the package default θJB, at most θJA (flagged as an estimate). θJA is a value of the test board and no
+//!   path to this one (TI SPRA953, "Semiconductor and IC Package Thermal Metrics"): alone it would put a part on a
+//!   hot board below the board's temperature.
 //!
 //! Material constants and correlations come from `data/thermal.json`, package defaults from
 //! `data/components.json` (`thermal`), per-part data from the footprint field `PI_THERMAL`.
@@ -276,7 +279,8 @@ pub struct PartTemp {
     /// package family of the defaults (qfn, so, …) and the pad bounding box (mm²)
     pub family: String,
     pub area_mm2: f64,
-    /// "theta_jb" (two-resistor network), "psi_jb", "theta_ja" (JEDEC board, flagged)
+    /// "theta_jb" (two-resistor network), "psi_jb", "theta_ja" (JEDEC board, flagged; `theta_jb` then the package
+    /// default it is combined with)
     pub model: String,
     pub theta_jb: Option<f64>,
     pub theta_jc: Option<f64>,
@@ -1027,8 +1031,8 @@ enum PartModel {
     Network { g_jb: f64, g_top: f64 },
     /// heat into the pad cells, Tj = T_board + ψJB·P
     Psi(f64),
-    /// heat into the pad cells, Tj = T_amb + θJA·P
-    Ja(f64),
+    /// heat into the pad cells; θJA and the θJB assumed: Tj = max(T_amb + θJA·P, T_board + θJB·P)
+    Ja(f64, f64),
 }
 
 struct Part {
@@ -1222,12 +1226,15 @@ pub fn solve(
             (PartModel::Psi(psi), None, None, Some(psi), None, field_src.clone(), false)
         } else if let Some(ja) = f.theta_ja {
             (
-                PartModel::Ja(ja),
-                None,
+                PartModel::Ja(ja, def_jb.min(ja)),
+                Some(def_jb.min(ja)),
                 None,
                 None,
                 Some(ja),
-                format!("{field_src}, θJA of the JEDEC test board – not this board"),
+                format!(
+                    "{field_src}, θJA of the JEDEC test board – not this board; θJB {:.1} K/W package default {family} (estimate)",
+                    def_jb.min(ja)
+                ),
                 true,
             )
         } else {
@@ -1259,7 +1266,7 @@ pub fn solve(
                 model: match model {
                     PartModel::Network { .. } => "theta_jb",
                     PartModel::Psi(_) => "psi_jb",
-                    PartModel::Ja(_) => "theta_ja",
+                    PartModel::Ja(..) => "theta_ja",
                 }
                 .into(),
                 theta_jb,
@@ -1379,7 +1386,7 @@ pub fn solve(
                 junction.push(Some(jn));
                 jn += 1;
             }
-            PartModel::Psi(_) | PartModel::Ja(_) => {
+            PartModel::Psi(_) | PartModel::Ja(..) => {
                 for &(node, wt) in &p.cells {
                     rhs[node] += p.res.w * wt;
                 }
@@ -1407,7 +1414,7 @@ pub fn solve(
                 ta + x[*j]
             }
             (PartModel::Psi(psi), _) => ta + tb + psi * p.res.w,
-            (PartModel::Ja(ja), _) => ta + ja * p.res.w,
+            (PartModel::Ja(ja, jb), _) => ta + (ja * p.res.w).max(tb + jb * p.res.w),
             _ => ta + tb,
         };
         p.res.margin_k = p.res.tj_max_c - p.res.tj_c;
@@ -1612,7 +1619,7 @@ pub fn solve(
         notes.push(format!("{n_default} part(s) with package default θ values (estimate): add PI_THERMAL from their datasheets' Thermal Information tables."));
     }
     if n_ja > 0 {
-        notes.push(format!("{n_ja} part(s) with θJA only: Tj = T_amb + θJA·P on the JEDEC test board, without this board's heat from other parts (fallback)."));
+        notes.push(format!("{n_ja} part(s) with θJA only (estimate): Tj is the higher of T_amb + θJA·P (the JEDEC test board, alone) and this board's temperature under the part + θJB·P with the package's default θJB – give RθJB or ψJB from the datasheet."));
     }
     if parts.iter().any(|p| p.tj_max_source.starts_with("default")) {
         notes.push(format!("Tj max {:.0} °C assumed where PI_THERMAL gives none ({}).", pk.tj_max_c, pk.tj_max_note));

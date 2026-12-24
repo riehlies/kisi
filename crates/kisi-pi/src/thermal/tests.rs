@@ -407,6 +407,57 @@ fn package_families() {
     }
 }
 
+/// A part with only θJA next to a hot one (the review's t5: board 132.7 °C under it, Tj 28 °C "ok" before): Tj is
+/// never below the board under the part.
+#[test]
+fn theta_ja_on_a_heated_board() {
+    let hot = part("qfn", 15.0, 15.0, "theta_jb=5 p=3W tj_max=250");
+    let cool = part("qfn", 20.0, 15.0, "theta_ja=60 p=0.05W tj_max=100").replace("\"U1\"", "\"U2\"");
+    let b =
+        crate::load_pcb(&board_text(30.0, 30.0, &[35.0, 35.0], &[1.5], &[0, 1], &format!("{hot}\n{cool}"))).unwrap();
+    let t = solve(&b, &[], &[], &ThermalParams::default()).unwrap();
+    let u = t.parts.iter().find(|p| p.refdes == "U2").unwrap();
+    let jb = u.theta_jb.unwrap();
+    assert!(u.t_board_c > 100.0 && (u.tj_c - (u.t_board_c + 0.05 * jb)).abs() < 1e-9, "{u:?}");
+    assert!(u.status == "over" && u.model == "theta_ja" && u.estimate, "{u:?}");
+}
+
+/// A pad as wide as the board at its edge (its box ends on the board's edge) heats the cells under it, not the one
+/// at its centre: a fin 100 × 10 mm of two coupled sheets, 0.2 W over the first millimetre, h = 10 W/m²K a side.
+#[test]
+fn pad_at_the_board_edge() {
+    let pad = |hy: f64| {
+        format!(
+            r#"(footprint "X" (layer "F.Cu") (at 0.5 5) (property "Reference" "U1") (property "Value" "x") (property "PI_THERMAL" "psi_jb=10 p=0.2W") (pad "1" smd rect (at 0 0) (size 1 {hy}) (layers "F.Cu") (net 1 "GND")))"#
+        )
+    };
+    let run = |hy: f64| {
+        let b = crate::load_pcb(&board_text(100.0, 10.0, &[35.0, 35.0], &[1.5], &[0, 1], &pad(hy))).unwrap();
+        let prm = ThermalParams { h: Some(10.0), ambient_c: Some(25.0), cell: Some(0.25), ..Default::default() };
+        solve(&b, &[], &[], &prm).unwrap().parts[0].t_board_c
+    };
+    // both sheets together and against each other (through the laminate), each a fin with insulated ends
+    let d = data();
+    let kt = d.copper.k_w_mk * 35e-6 + d.laminate.k_inplane_w_mk * 0.75e-3;
+    let he = 1.0 / (1.0 / 10.0 + mask_r());
+    let (w, l, p) = (0.01, 0.1, 0.2);
+    let mean = |m: f64| {
+        let n = 40;
+        let x = |i: usize| (i as f64 + 0.5) / n as f64 * 1e-3;
+        let t = |x: f64, s: f64| {
+            let (a, c) = (x.min(s), x.max(s));
+            p / (kt * w * m) * (m * a).cosh() * (m * (l - c)).cosh() / (m * l).sinh()
+        };
+        (0..n).flat_map(|i| (0..n).map(move |j| (i, j))).map(|(i, j)| t(x(i), x(j))).sum::<f64>() / (n * n) as f64
+    };
+    let sum = mean((he / kt).sqrt());
+    let diff = mean(((he + 2.0 * d.laminate.k_through_w_mk / 1.5e-3) / kt).sqrt());
+    let want = 25.0 + (sum + diff) / 2.0;
+    let (full, short) = (run(10.0), run(9.9));
+    assert!((full - want).abs() < 0.02 * (want - 25.0), "{full} against {want}");
+    assert!((short - want).abs() < 0.02 * (want - 25.0), "{short} against {want}");
+}
+
 /// Parts without PI_THERMAL get package defaults (estimate), parts with only ψJB or θJA use them
 /// as documented, and one electro-thermal step scales the IR drop by the copper's ρ(T).
 #[test]
@@ -422,11 +473,12 @@ fn part_models_and_electro_thermal() {
         crate::load_pcb(&board_text(40.0, 40.0, &[35.0, 35.0], &[1.5], &[1], &part("qfn", 20.0, 20.0, "theta_ja=45")))
             .unwrap();
     let t2 = solve(&b2, &[], &comps, &ThermalParams::default()).unwrap();
-    assert!(
-        t2.parts[0].model == "theta_ja"
-            && (t2.parts[0].tj_c - (25.0 + 45.0 * 0.4)).abs() < 1e-9
-            && t2.parts[0].estimate
-    );
+    assert!(t2.parts[0].model == "theta_ja" && t2.parts[0].estimate);
+    // θJA of the test board or this board plus the default θJB, whichever is higher
+    let u2 = &t2.parts[0];
+    let jb = package_defaults(&b2, 0).1;
+    assert!(u2.theta_jb == Some(jb) && jb < 45.0);
+    assert!((u2.tj_c - (25.0f64 + 45.0 * 0.4).max(u2.t_board_c + jb * 0.4)).abs() < 1e-9, "{u2:?}");
     let b3 = crate::load_pcb(&board_text(
         40.0,
         40.0,

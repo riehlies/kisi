@@ -321,7 +321,9 @@ a panel or several boards drawn side by side are computed as one board area, wit
 ([What kisi reads](reference.md#what-kisi-reads-from-the-kicad-project)). The heat comes from the copper loss of every cell
 and the parts. A part is a junction node with θJB to the board under its pads and θJC to its top (JEDEC two-resistor
 model), with values from `PI_THERMAL` or package defaults by family and size (`data/components.json`,
-estimates); the case top from ψJT or that model. Per via the heat through its barrel; per hot part the split of
+estimates). With only ψJB: Tj = T_board + ψJB·P. With only θJA – a value of the JEDEC test board, no path to this
+one ([TI SPRA953](https://www.ti.com/lit/an/spra953d/spra953d.pdf)) – Tj is the higher of T_amb + θJA·P and T_board + θJB·P with the
+package's default θJB, an estimate: never below the board under the part. The case top from ψJT or that model. Per via the heat through its barrel; per hot part the split of
 its heat into vias, laminate and the pad layer. The IR drop at temperature solves the rails again with
 ρ(T) = ρ₂₀(1 + 0.393 %/K·(T − 20 °C)).
 

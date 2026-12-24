@@ -797,8 +797,12 @@ pub(crate) fn pad_cells(g: &Grid, pad: &Pad) -> Vec<usize> {
     let poly = pad_polygon(pad);
     let bb = BBox::of(&poly);
     let mut out = Vec::new();
-    // small local fill
-    if let (Some((i0, j0)), Some((i1, j1))) = (g.cell_of(bb.min), g.cell_of(bb.max)) {
+    // small local fill, in the part of the pad's box that lies on the grid (the board may end under the pad)
+    let on = |x: f64, o: f64, n: usize| (((x - o) / g.cell).floor().max(0.0) as usize).min(n - 1);
+    let end = [g.x0 + g.nx as f64 * g.cell, g.y0 + g.ny as f64 * g.cell];
+    if bb.max[0] >= g.x0 && bb.max[1] >= g.y0 && bb.min[0] <= end[0] && bb.min[1] <= end[1] {
+        let (i0, j0) = (on(bb.min[0], g.x0, g.nx), on(bb.min[1], g.y0, g.ny));
+        let (i1, j1) = (on(bb.max[0], g.x0, g.nx), on(bb.max[1], g.y0, g.ny));
         let sub = Grid {
             x0: g.x0 + i0 as f64 * g.cell,
             y0: g.y0 + j0 as f64 * g.cell,

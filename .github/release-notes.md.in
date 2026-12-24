@@ -16,11 +16,41 @@
 * Two independent reviews of the power part led to many corrections; the numbers are checked against hand calculations
   and independent models.
 
-### Parasitic extraction (command line, new)
-* `kisi parasitics` gives R, L and C between the pads of a small board window, as matrices or a SPICE subcircuit, for
-  example for a buck's hot loop. It is quasi-static; typical deviations at `--accuracy standard` are 8 % for C, 10 % for
-  the DC resistance and 5 % for L. The mode `eqs` is experimental
-  ([documentation]({kisi_tree}/docs/cli.md#parasitics), [validation]({kisi_tree}/validation/parasitics.md)).
+### Parasitic extraction (new, command line)
+`kisi parasitics` calculates R, L and C of a small window of the board, for circuit simulation: the hot loop of a
+switching regulator, a guarded high-impedance node, a filter section. It reads the copper, vias, zones and the stackup
+from the KiCad file; you give the window and the pads.
+
+* **Capacitance** between pads, to a reference and to the surroundings, as a matrix (`--stage es`).
+* **Resistance and inductance** of current paths, at DC (`ms`) or over frequency with skin and proximity effect (`mqs`).
+  Several ports along a loop give the full coupling matrix.
+* **SPICE export:** a subcircuit with the capacitances and the R–L network, or one that follows R and L over frequency.
+  The geometry can also be written as a FasterCap deck.
+
+Example, the input loop of a buck on the ThunderScope board, from its input capacitor to the regulator and back:
+
+```sh
+node kisi.mjs parasitics Thunderscope_Rev5.3.kicad_pcb --bounds 180.5,117.7,183.5,121.1 \
+  --stage mqs --port C9.2,U20.3 --port U20.1,C9.1 --frequencies 0,1e6
+```
+
+The copper of this loop has 1.7 mΩ and 1.0 nH at DC, 2.3 mΩ and 0.75 nH at 1 MHz (the sum over both ports; without the
+capacitor and the regulator themselves).
+
+**Accuracy:** checked on seven test structures and six windows of real boards against FastCap 2.0 and FastHenry 3.0.1.
+Typical deviations at the default setting are 8 % for capacitances (20 % for small couplings), 10 % for the DC
+resistance and 5 % for the inductance.
+
+**Speed:** at equal accuracy on the board windows the native `kisi` was 11 to 330 times faster than FastHenry for DC
+resistance and inductance, and 1.4 to 50 times faster than FastCap for capacitances. At 1 MHz it ranges from 32 times
+faster to 1.6 times slower. `kisi.mjs` takes about 2 to 5 times as long as the native program.
+
+**Limits:** it is quasi-static and meant for windows of a few millimetres up to about 20 mm. Copper outside the window
+does not exist for the calculation; kisi warns where the window cuts a plane or track that matters. Terminals are pads,
+not vias or track ends. It is not a tool for 2 % accuracy. The mode `eqs` (with laminate loss) is experimental.
+
+More in the [documentation]({kisi_tree}/docs/cli.md#parasitics) and the
+[validation]({kisi_tree}/validation/parasitics.md).
 
 ## Please check when you update
 * **Results can change** on boards with parts that are not fitted, several sources on one rail, pass elements, resistors
@@ -37,23 +67,9 @@
   in parallel keep the split by their ratings.
 * Capacitor arrays are left out of the PDN, with a warning.
 
-## The field views: a second file
-
-The field views come as a second file, `kisi-advanced.html` (about 9.5 MB), which must be in the same folder as
-`kisi.html`. This is a deliberate trade-off: `kisi.html` stays small (about 4 MB) and quick to open, and the full-wave 2D
-solver and the 3D view load only when "Fields…" is used. The field page's interface (the 2D page from the js_2d_fields
-fork, the 3D view) may be unified with kisi's viewer and optimised in a future release.
-
-## Known limits of the field views
-
-* 3D view: the dielectric loss is right at f_loss (the geometric mean of the chosen field frequencies) only; at other
-  frequencies of the broadband S-parameters it is an estimate (too high below f_loss, too low above).
-* 3D view: the step and time estimate before a run is too low for pad-port cases at BGA fan-outs (a fan-out on the
-  standard mesh: about 42 s estimated, 447 s in the browser).
-* 3D view: a cut-out has lumped 50 Ω ports (pad ports where a trace ends at a pad) and its feed lines; its
-  S-parameters and TDR are not de-embedded.
-* The 2D full-wave views and the 3D view need a recent Chromium or Firefox (WebAssembly with SIMD, Web Workers,
-  compression streams). Phones and tablets are not refused; the 3D view only warns that they may stop a large run.
+## Field views
+Unchanged in this release. For "Fields…" put `kisi-advanced.html` in the same folder as `kisi.html`; its limits are in the
+[reference]({kisi_tree}/docs/reference.md#field-views).
 
 ## Corresponding source of the field page
 

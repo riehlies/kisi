@@ -26,6 +26,7 @@ pub const GAP_AFFECTS: &[(&str, &[&str])] = &[
     ("power-tree", &["power budget", "regulator loading"]),
     ("rails-without-voltage", &["power budget", "DC IR drop", "PDN"]),
     ("rails-without-source", &["DC IR drop", "power budget"]),
+    ("power-tree-flow", &["power budget", "regulator losses", "DC IR drop", "temperature estimate"]),
     ("supply-choice", &["power budget", "DC IR drop", "PDN", "temperature estimate"]),
     ("regulator-efficiency", &["power budget", "regulator losses", "input current"]),
     ("ldo-dropout", &["LDO headroom"]),
@@ -478,9 +479,24 @@ pub fn gaps(p: &Project, profiles: &Profiles) -> Value {
             no_source,
         ));
     }
+    let solved = tree.as_ref().and_then(|t| crate::tree::solve_tree_with(&t.0, Some(b), &p.supply).ok());
+    // flows that cannot be right (a rail nothing feeds, more volts lost than there are, more power out than in)
+    let wrong: Vec<Value> = solved.iter().flat_map(|t| &t.problems).map(|t| json!({"text": t})).collect();
+    if !wrong.is_empty() {
+        out.push(gap(
+            "power-tree-flow",
+            "medium",
+            "power",
+            format!("{} place(s) in the power tree cannot be right (a rail that nothing feeds, a voltage lost in a series resistance, more power out than in): the powers and voltages there do not hold.", wrong.len()),
+            "Schematic: the source of the rail (connector or regulator output), the rails at the regulator's pins. Datasheet of the series part: its resistance (10m is 10 mΩ, 10M is 10 MΩ).",
+            json!({"to": "fields[] (PI_REG: rails, r=, voltage as NAME@<V>V; PI_LOAD: currents)"}),
+            wrong,
+        ));
+    }
     // rails with alternative sources where nobody chose one
-    let open: Vec<Value> = supplies_of(p, tree.as_ref().map(|t| &t.0))
+    let open: Vec<Value> = solved
         .iter()
+        .flat_map(|t| &t.supply)
         .filter(|r| r.chosen_by.is_none())
         .map(|r| json!({"rail": r.rail, "active": r.active, "alternatives": r.alternatives.iter().map(|o| json!({"id": o.id, "text": crate::supply::option_text(o), "voltage": o.voltage})).collect::<Vec<_>>()}))
         .collect();
@@ -904,11 +920,8 @@ pub fn only_view(v: &mut Value, view: &str) {
 
 /// The rails with alternative sources, with the choice in use (`supply`).
 pub fn supplies(p: &Project) -> Vec<crate::supply::RailSupply> {
-    supplies_of(p, crate::tree::tree_from_fields(&p.board).as_ref().map(|t| &t.0))
-}
-
-fn supplies_of(p: &Project, spec: Option<&crate::tree::TreeSpec>) -> Vec<crate::supply::RailSupply> {
-    spec.and_then(|s| crate::tree::solve_tree_with(s, Some(&p.board), &p.supply).ok())
+    crate::tree::tree_from_fields(&p.board)
+        .and_then(|t| crate::tree::solve_tree_with(&t.0, Some(&p.board), &p.supply).ok())
         .map(|t| t.supply)
         .unwrap_or_default()
 }

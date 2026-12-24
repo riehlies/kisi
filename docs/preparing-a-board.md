@@ -58,6 +58,7 @@ patterns, [reference](reference.md#target-impedance-from-net-class-names)), or i
 | `power-tree` | medium | P | no regulator chain (`PI_REG`): no budget, no regulator load check | `fields`: `PI_REG` |
 | `rails-without-voltage` | medium | P | supply rails (found by name, pin name or a field) without a known voltage | `NAME@<V>V` in a `PI_REG` entry |
 | `rails-without-source` | medium | P | supply rails without a source: no IR drop | `PI_REG` (input or regulator output), else `PI_SOURCE` |
+| `power-tree-flow` | medium | P | places in the power tree that cannot be right: a rail that nothing feeds, a series part that loses more than 10 % of its input voltage, a converter on a rail of unknown voltage, more power out than in | `PI_REG` (rails, `r=`, `NAME@<V>V`), `PI_LOAD` |
 | `supply-choice` | medium | P | rails with alternative sources (USB or battery, two regulators) and none chosen: the highest voltage feeds them | `supply` |
 | `regulator-efficiency` | low | P | switching regulators without an efficiency: 85 % assumed | `PI_REG` (`buck 90%`, or a curve `eff=78%@20mA,91%@0.5A`) |
 | `ldo-dropout` | low | P | LDOs with less than 1.5 V between their rails and no dropout voltage: their headroom gets no verdict | `PI_REG` (`ldo 500mA dropout=0.25V`) |

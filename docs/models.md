@@ -254,7 +254,10 @@ connector.
   passes its current through (input current = output current) and drops I·R: in the tree its output rail sits at
   its input rail's voltage minus I·R, its loss is I²R (once, on the part), and the loads behind it draw their
   power at that lower voltage – so input power = loads + losses stays exact. A voltage given for a pass element's
-  output (name or `@V`) gives way to this one; a warning names it when it differs by more than 10 %.
+  output (name or `@V`) gives way to this one; a warning names it when it differs by more than 10 %. What cannot be
+  right is named, not corrected: a rail that nothing feeds (its power is missing in the input power), a pass element
+  that loses more than 10 % of its input voltage (all of it: an error), a converter on a rail of unknown voltage (no
+  input current), more power out than in (an LDO that raises its voltage).
 - **Several elements on one rail:** pass elements between the same two rails (parallel links) share its current by
   their conductance – without any resistance equally, an estimate. Regulators of one kind with the same input rail and
   output voltage share it by their rated current, equally if one has none – an estimate, marked as such: the real

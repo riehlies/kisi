@@ -242,8 +242,15 @@ pub struct TreeResult {
     pub loads: Vec<LoadFlow>,
     /// rails with alternative sources and the one in use
     pub supply: Vec<RailSupply>,
+    /// what cannot be right in this tree (a rail nothing feeds, more volts lost than there are, more power out than
+    /// in): its powers and voltages do not hold there. In `warnings` too.
+    pub problems: Vec<String>,
     pub warnings: Vec<String>,
 }
+
+/// Share of its input voltage above which the I·R of a pass element is a warning (a guide value: a rail's usual
+/// tolerance of 5 % is used up twice).
+const PASS_DROP_WARN: f64 = 0.1;
 
 /// Efficiency of a switching converter without a value in its PI_REG field or tree entry: an
 /// estimate (typical for small bucks at moderate load), marked as such in CLI and viewer.
@@ -487,6 +494,52 @@ fn check_ratings(
     out
 }
 
+/// What cannot be right in the flow through one element: a pass element that loses its whole input voltage (or
+/// more than `PASS_DROP_WARN` of it), a converter on a rail of unknown voltage, more power out than in.
+fn check_flow(e: &ElemFlow) -> Option<String> {
+    let v = |x: f64| field_num((x * 1e4).round() / 1e4);
+    let w = |x: f64| field_num((x * 1e4).round() / 1e4);
+    let from = e.from.as_deref().unwrap_or("");
+    if let Some(d) = e.drop_v.filter(|_| e.v_in != 0.0) {
+        let share = d / e.v_in.abs();
+        let head = format!("{}: {:.3} A through {} Ω lose {} V", e.id, e.i_out, field_num(e.r), v(d));
+        if share >= 1.0 {
+            return Some(format!(
+                "error: {head}, but {from} has only {} V – the voltages and powers behind it are not valid; check r= (10m is 10 mΩ), the load currents and the source",
+                v(e.v_in.abs())
+            ));
+        }
+        if share > PASS_DROP_WARN {
+            return Some(format!(
+                "{head}, {:.0} % of the {} V of {from} – check r= and the load currents",
+                share * 100.0,
+                v(e.v_in.abs())
+            ));
+        }
+        return None;
+    }
+    if e.v_in == 0.0 && e.i_out > 0.0 && is_switching(&e.kind) {
+        return Some(format!(
+            "{}: the voltage of {from} is unknown – no input current for this converter, its input power is missing; write the voltage where the rail appears ({from}@<V>V)",
+            e.id
+        ));
+    }
+    if e.v_in != 0.0 && e.p_out - e.p_in > 1e-9 + 1e-6 * e.p_out {
+        let why = match e.kind.as_str() {
+            "ldo" => format!("a linear regulator cannot make {} V from {} V", v(e.v_out), v(e.v_in)),
+            _ => "check its voltages and its efficiency".into(),
+        };
+        return Some(format!(
+            "error: {} ({}) gives {} W and takes {} W – {why}; its loss is set to 0 and the balance does not hold",
+            e.id,
+            e.kind,
+            w(e.p_out),
+            w(e.p_in)
+        ));
+    }
+    None
+}
+
 /// The numbers of a tree that did not come through the fields' reading (a `--tree` file, the viewer's edits):
 /// the same ranges, a value outside is ignored with a warning.
 fn check_numbers(spec: &TreeSpec, warnings: &mut Vec<String>) -> TreeSpec {
@@ -682,10 +735,9 @@ pub fn solve_tree_with(spec: &TreeSpec, board: Option<&Board>, picks: &[SupplyPi
             // a pass element passes its current; its I²R is the difference of the voltages
             "input" | "pass" => i_out,
             "ldo" => i_out + e.iq,
-            _ => {
-                let eff = eff_at(e, i_out).0;
-                v_out.abs() * i_out / (eff * v_in.abs().max(1e-9)) + e.iq
-            }
+            // (an input rail of unknown voltage: reported by `check_flow`, no current from it)
+            _ if v_in == 0.0 => e.iq,
+            _ => v_out.abs() * i_out / (eff_at(e, i_out).0 * v_in.abs()) + e.iq,
         }
     };
 
@@ -740,10 +792,24 @@ pub fn solve_tree_with(spec: &TreeSpec, board: Option<&Board>, picks: &[SupplyPi
     for (_, n) in &loads {
         if !nets.contains(n) {
             nets.push(n.clone());
-            if !fed.contains_key(n) {
-                warnings.push(format!("load on {n}, which no element feeds"));
-            }
         }
+    }
+    let mut problems: Vec<String> = Vec::new();
+    for n in nets.iter().filter(|n| !fed.contains_key(*n)) {
+        let elements = children.get(n).into_iter().flatten().map(|&i| elem_id(&elems[i].0));
+        let mut who: Vec<String> =
+            elements.chain(loads.iter().filter(|(_, net)| net == n).map(|(l, _)| l.refdes.clone())).collect();
+        who.dedup();
+        if who.is_empty() {
+            continue; // only elements that are off
+        }
+        let more = who.len().saturating_sub(5);
+        who.truncate(5);
+        let more = if more > 0 { format!(" and {more} more") } else { String::new() };
+        problems.push(format!(
+            "{n} supplies {}{more}, but no element feeds it: its power is missing in the input power and it has no IR drop – name its source (PI_REG, a connector: \"{n} input\")",
+            who.join(", ")
+        ));
     }
     // a loop can come from the choice between alternative sources
     let looped = |e: String| match feeds.rails.iter().map(|r| format!("{}={}", r.rail, r.active)).collect::<Vec<_>>() {
@@ -780,7 +846,7 @@ pub fn solve_tree_with(spec: &TreeSpec, board: Option<&Board>, picks: &[SupplyPi
         }
     }
     if !converged {
-        warnings.push(
+        problems.push(
             "the power tree does not converge: a converter behind a pass element draws more than its rail can deliver through the pass resistance – currents and voltages are not valid".into(),
         );
     }
@@ -822,6 +888,7 @@ pub fn solve_tree_with(spec: &TreeSpec, board: Option<&Board>, picks: &[SupplyPi
         };
         let p_out = v_out.abs() * i_out;
         let p_in = if e.kind == "input" { p_out } else { v_in.abs() * i_in };
+        // more out than in: reported by `check_flow`
         let p_loss = (p_in - p_out).max(0.0);
         if e.kind == "input" {
             p_input += p_out;
@@ -875,9 +942,11 @@ pub fn solve_tree_with(spec: &TreeSpec, board: Option<&Board>, picks: &[SupplyPi
             note: e.note.clone(),
         });
     }
+    problems.extend(eflows.iter().filter(|e| !e.off).filter_map(check_flow));
+    warnings.extend(problems.iter().cloned());
     let ratings = check_ratings(&elems, &eflows, &series);
     warnings.extend(ratings.iter().filter(|r| r.status == "over").map(|r| r.text.clone()));
-    // rails with depth from the inputs
+    // rails with depth from the inputs, and from the rails nothing feeds
     let mut depth: HashMap<String, usize> = HashMap::new();
     fn set_depth(
         net: &str,
@@ -898,6 +967,9 @@ pub fn solve_tree_with(spec: &TreeSpec, board: Option<&Board>, picks: &[SupplyPi
         if from.is_none() && e.kind == "input" {
             set_depth(to, 0, &children, &elems, &mut depth);
         }
+    }
+    for n in nets.iter().filter(|n| !fed.contains_key(*n) && children.contains_key(*n)) {
+        set_depth(n, 0, &children, &elems, &mut depth);
     }
     let rails: Vec<RailFlow> = nets
         .iter()
@@ -1053,6 +1125,7 @@ pub fn solve_tree_with(spec: &TreeSpec, board: Option<&Board>, picks: &[SupplyPi
         load_nets: loads.iter().map(|(_, n)| n.clone()).collect(),
         loads: load_flows,
         supply: feeds.rails,
+        problems,
         warnings,
     })
 }
@@ -1206,6 +1279,72 @@ mod tests {
         assert!(e.contains("loop in the power tree") && e.contains("VIN=X"), "{e}");
         s.elements.remove(0);
         assert!(solve_tree(&s, None).unwrap_err().starts_with("loop in the power tree at"));
+    }
+
+    fn tree(rails: &str, elements: &str, loads: &str) -> TreeResult {
+        let t = format!(r#"{{"rails": [{rails}], "elements": [{elements}], "loads": [{loads}]}}"#);
+        solve_tree(&serde_json::from_str(&t).unwrap(), None).unwrap()
+    }
+
+    /// A pass element cannot lose more volts than its input has; above a tenth of them is a warning.
+    #[test]
+    fn pass_loses_its_input() {
+        let run = |r: f64| {
+            tree(
+                r#"{"net":"A","voltage":5},{"net":"B","voltage":5}"#,
+                &format!(
+                    r#"{{"refdes":"J1","kind":"input","to":"A"}}, {{"refdes":"R1","kind":"pass","from":"A","to":"B","r":{r}}}"#
+                ),
+                r#"{"refdes":"U1","net":"B","current":1}"#,
+            )
+        };
+        assert!(run(0.4).problems.is_empty());
+        let t = run(1.0);
+        assert!(t.problems.len() == 1 && t.problems[0].contains("lose 1 V, 20 % of the 5 V of A"), "{:?}", t.problems);
+        let t = run(10.0);
+        assert!(t.problems[0].starts_with("error: R1: 1.000 A through 10 Ω lose 10 V, but A has only 5 V"));
+        assert_eq!(t.problems, t.warnings);
+    }
+
+    /// 1.8 V in, 3.3 V out of an LDO: 1.8 W in, 3.3 W out – no loss of 0 W without a word.
+    #[test]
+    fn more_out_than_in() {
+        let t = tree(
+            r#"{"net":"A","voltage":1.8},{"net":"B","voltage":3.3}"#,
+            r#"{"refdes":"J1","kind":"input","to":"A"}, {"refdes":"U1","kind":"ldo","from":"A","to":"B"}"#,
+            r#"{"refdes":"U2","net":"B","current":1}"#,
+        );
+        assert!(
+            t.problems.len() == 1
+                && t.problems[0].starts_with("error: U1 (ldo) gives 3.3 W and takes 1.8 W")
+                && t.problems[0].contains("cannot make 3.3 V from 1.8 V"),
+            "{:?}",
+            t.problems
+        );
+    }
+
+    /// A rail that nothing feeds is a root of its own and named; a converter on a rail of unknown voltage draws no
+    /// 10⁹ A from it.
+    #[test]
+    fn rail_nothing_feeds() {
+        let t = tree(
+            r#"{"net":"A","voltage":5},{"net":"B","voltage":3.3}"#,
+            r#"{"refdes":"U1","kind":"buck","from":"A","to":"B","eff":0.9}"#,
+            r#"{"refdes":"U2","net":"B","current":1}, {"refdes":"U3","net":"A","current":0.1}"#,
+        );
+        assert!(
+            t.problems.len() == 1 && t.problems[0].starts_with("A supplies U1, U3, but no element feeds it"),
+            "{:?}",
+            t.problems
+        );
+        assert_eq!(t.rails.iter().map(|r| r.depth).collect::<Vec<_>>(), [0, 1]);
+        let t = tree(
+            r#"{"net":"A","voltage":0},{"net":"B","voltage":3.3}"#,
+            r#"{"refdes":"J1","kind":"input","to":"A"}, {"refdes":"U1","kind":"buck","from":"A","to":"B","eff":0.9}"#,
+            r#"{"refdes":"U2","net":"B","current":1}"#,
+        );
+        assert!(t.elements[1].i_in == 0.0, "{}", t.elements[1].i_in);
+        assert!(t.problems.len() == 1 && t.problems[0].contains("the voltage of A is unknown"), "{:?}", t.problems);
     }
 }
 

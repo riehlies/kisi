@@ -90,6 +90,25 @@ fn choice_and_precedence() {
     assert_eq!(kisi("report b.kicad_pcb", cfg).unwrap()["power"]["supply"][0]["active"], "D2");
 }
 
+/// A power tree that cannot be right: the gap, and the warning of `power` and `thermal`.
+#[test]
+fn impossible_tree() {
+    let f = |r: &str, n: &str, v: &str| json!({"ref": r, "name": n, "value": v});
+    let cfg = |r: &str| json!({"fields": [f("J1", "PI_REG", "VBUS@5V input"), f("D1", "PI_REG", &format!("VBUS > VSYS pass r={r}")), f("U1", "PI_LOAD", "VSYS=1A")]});
+    let gap = |r: &str| -> Option<Value> {
+        let v = kisi("gaps b.kicad_pcb", cfg(r)).unwrap();
+        v["gaps"].as_array().unwrap().iter().find(|g| g["id"] == "power-tree-flow").cloned()
+    };
+    assert!(gap("0.1").is_none());
+    let g = gap("10").unwrap();
+    assert!(g["items"][0]["text"].as_str().unwrap().contains("lose 10 V, but VBUS has only 5 V"), "{g}");
+    for c in ["power", "thermal"] {
+        let v = kisi(&format!("{c} b.kicad_pcb"), cfg("1")).unwrap();
+        let w = v["warnings"].to_string();
+        assert!(w.contains("lose 1 V, 20 % of the 5 V of VBUS"), "{c}: {w}");
+    }
+}
+
 #[test]
 fn gap_and_config_check() {
     let ids = |a: &str, c: Value| -> Vec<String> {

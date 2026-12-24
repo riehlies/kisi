@@ -19,7 +19,7 @@ const PREP_TITLES = {
   "classes-without-standard": "Net classes without an interface standard", "assembly-variant": "Assembly variant",
   "assembly-variant-forks": "Forks in the chosen variant", "channel-part-values": "Unreadable part values in channels",
   "power-tree": "Regulator chain", "rails-without-voltage": "Rails without a voltage", "rails-without-source": "Rails without a source",
-  "supply-choice": "Source of rails with alternatives",
+  "power-tree-flow": "Power tree that cannot be right", "supply-choice": "Source of rails with alternatives",
   "regulator-efficiency": "Regulator efficiency", "ldo-dropout": "LDO dropout", "ic-loads": "Load currents", "cap-ratings": "Capacitor ratings",
   "bead-ratings": "Ferrite beads", "cap-values": "Unreadable capacitor values", "thermal-data": "Thermal data (temperature)",
 };
@@ -27,7 +27,7 @@ const PREP_TITLES = {
 const PREP_MODE = {
   "stackup-missing": "agent", "stackup-defaults": "stackup", "nets-without-target": "nettarget", "classes-without-standard": "classes",
   "assembly-variant": "variant", "assembly-variant-forks": "variant", "channel-part-values": "kicad", "power-tree": "reg",
-  "rails-without-voltage": "reg", "rails-without-source": "reg", "supply-choice": "supply", "regulator-efficiency": "reg", "ldo-dropout": "reg", "ic-loads": "loads",
+  "rails-without-voltage": "reg", "rails-without-source": "reg", "power-tree-flow": "reg", "supply-choice": "supply", "regulator-efficiency": "reg", "ldo-dropout": "reg", "ic-loads": "loads",
   "cap-ratings": "caps", "bead-ratings": "series", "cap-values": "kicad", "thermal-data": "thermal",
 };
 const SRC_KINDS = ["datasheet", "standard", "application_note", "measurement", "simulation", "design", "estimate", "assumption"];
@@ -748,7 +748,7 @@ function prepEditor(g, gs, tab) {
   if (mode === "reg") {
     const first = gs.find((x) => PREP_MODE[x.id] === "reg"), sugg = prepRegSuggestions(g);
     const suggHtml = sugg ? `<div class="prep-row">${sugg}</div><p class="note">Suggested by <code>kisi gaps</code> (a rail behind a ferrite or link takes the voltage before it); a click adds the entry – then give r= and a source.</p>` : "";
-    const list = items.slice(0, 12).map((it) => esc(it.ref ? `${it.ref} ${it.from || ""} → ${it.to || ""}` : netShort(it.rail) + (it.voltage ? ` (${fmtSI(it.voltage, "V")})` : ""))).join(", ");
+    const list = items.slice(0, 12).map((it) => esc(it.text ? it.text : it.ref ? `${it.ref} ${it.from || ""} → ${it.to || ""}` : netShort(it.rail) + (it.voltage ? ` (${fmtSI(it.voltage, "V")})` : ""))).join(", ");
     const more = items.length > 12 ? ` … ${items.length - 12} more` : "";
     if ((first && first.id !== g.id) || g.priority === "low") {
       if (g.priority === "low" && (!first || first.id === g.id)) return `<p class="note">${list}${more}. Entered in the regulator chain – the table “Regulator chain (PI_REG)” under “In ${esc(S.name)}.kisi.json” below (${g.id === "ldo-dropout" ? "dropout= at the rated current, e.g. ldo 500mA dropout=0.25V" : "the efficiency after the type, e.g. buck 88%, or a curve eff=78%@20mA,91%@0.5A"}).</p>${suggHtml}`;
@@ -813,7 +813,7 @@ function prepDismissBlock(g) {
 // what a step needs, in one line (the inputs below are exactly these)
 const PREP_NOUN = {
   "stackup-defaults": ["dielectric layer", "dielectric layers"], "nets-without-target": ["net", "nets"], "classes-without-standard": ["net class", "net classes"],
-  "assembly-variant": ["fork", "forks"], "assembly-variant-forks": ["fork", "forks"], "channel-part-values": ["part", "parts"], "rails-without-voltage": ["rail", "rails"], "supply-choice": ["rail", "rails"],
+  "assembly-variant": ["fork", "forks"], "assembly-variant-forks": ["fork", "forks"], "channel-part-values": ["part", "parts"], "rails-without-voltage": ["rail", "rails"], "power-tree-flow": ["place", "places"], "supply-choice": ["rail", "rails"],
   "rails-without-source": ["rail", "rails"], "regulator-efficiency": ["regulator", "regulators"], "ldo-dropout": ["LDO", "LDOs"], "ic-loads": ["IC", "ICs"], "cap-ratings": ["capacitor", "capacitors"],
   "bead-ratings": ["bead", "beads"], "cap-values": ["capacitor", "capacitors"], "thermal-data": ["part", "parts"],
 };
@@ -833,6 +833,7 @@ function prepRequiredLine(g, tab) {
     case "power-tree": return "Enter the regulator chain: a PI_REG entry for each supply input, regulator and pass part, with a source.";
     case "rails-without-voltage": return `Give ${N} a voltage (NAME@<V>V in a PI_REG entry), or dismiss those that are not supplies.`;
     case "rails-without-source": return `Name what feeds ${N}: a supply input or a regulator output in PI_REG.`;
+    case "power-tree-flow": return `Correct the PI_REG entries of ${N}: sources, resistances, voltages.`;
     case "supply-choice": return `Choose the source that feeds ${N} in the case to analyse.`;
     case "regulator-efficiency": return `Add the efficiency of ${N} to their PI_REG (e.g. buck 88%) – optional, 85 % is assumed.`;
     case "ldo-dropout": return `Add dropout= (V, at the rated current) to the PI_REG of ${N} – optional, gives the headroom a verdict.`;
@@ -1092,7 +1093,7 @@ const PREP_NEED = {
   "nets-without-target": "a class with target impedance and profile (or a dismissal if not an interface)",
   "classes-without-standard": "the interface profile per class", "assembly-variant": "the assembly variant to analyse",
   "assembly-variant-forks": "the unused alternative per fork, as not fitted", "power-tree": "the regulator chain (PI_REG)",
-  "rails-without-voltage": "the rail's voltage", "rails-without-source": "the rail's source", "supply-choice": "the source to analyse", "ic-loads": "the current per rail",
+  "rails-without-voltage": "the rail's voltage", "rails-without-source": "the rail's source", "power-tree-flow": "the entries that make the power tree impossible", "supply-choice": "the source to analyse", "ic-loads": "the current per rail",
   "cap-ratings": "rated voltage and dielectric", "thermal-data": "θJB and θJC (or ψJT)", "regulator-efficiency": "efficiency", "ldo-dropout": "dropout voltage at the rated current",
   "bead-ratings": "impedance at 100 MHz and DC resistance", "channel-part-values": "the part's value", "cap-values": "the capacitance",
 };

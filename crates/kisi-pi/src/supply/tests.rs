@@ -9,7 +9,7 @@ fn tree(regs: &[(&str, &str)], loads: &[(&str, f64, char)]) -> TreeSpec {
     let add = |s: &mut TreeSpec, n: &str, v: Option<f64>| match s.rails.iter_mut().find(|r| r.net == n) {
         Some(r) if r.voltage == 0.0 => r.voltage = v.unwrap_or(0.0),
         Some(_) => {}
-        None => s.rails.push(RailV { net: n.into(), voltage: v.unwrap_or(0.0) }),
+        None => s.rails.push(RailV { net: n.into(), voltage: v.unwrap_or(0.0), ..Default::default() }),
     };
     for (r, e) in regs {
         let (el, vs, bad) = read_reg_entry(r, "", e).unwrap();
@@ -45,6 +45,48 @@ fn el<'a>(r: &'a TreeResult, id: &str) -> &'a ElemFlow {
 
 fn near(a: f64, b: f64) -> bool {
     (a - b).abs() < 1e-9
+}
+
+/// A voltage that a pass element only carried over is none that somebody gave: with VBAT chosen, VA behind VSYS is
+/// 3.7 V, no contradiction to "5 V given". One in the name is.
+#[test]
+fn carried_voltages_are_not_given() {
+    let mk = |out: &str| {
+        let nets = ["VBUS", "VBAT", "VSYS", out];
+        let part = |r: &str, v: &str, on: [usize; 2]| {
+            let pad = |k: usize| {
+                format!(
+                    r#"(pad "{k}" smd rect (at {k} 0) (size 1 1) (layers "F.Cu") (net {} "{}"))"#,
+                    on[k] + 1,
+                    nets[on[k]]
+                )
+            };
+            format!(
+                r#"(footprint "R" (layer "F.Cu") (at 0 0) (property "Reference" "{r}") (property "PI_REG" "{v}") {} {})"#,
+                pad(0),
+                pad(1)
+            )
+        };
+        let list: String = nets.iter().enumerate().map(|(i, n)| format!("(net {} \"{n}\")", i + 1)).collect();
+        let parts = [
+            part("J1", "VBUS@5V input", [0, 0]),
+            part("J2", "VBAT@3.7V input", [1, 1]),
+            part("D1", "VBUS > VSYS pass r=0", [0, 2]),
+            part("D2", "VBAT > VSYS pass r=0", [1, 2]),
+            part("FB1", &format!("VSYS > {out} pass r=0"), [2, 3]),
+        ];
+        let b = crate::load_pcb(&format!(
+            r#"(kicad_pcb (version 20241229) (generator "pcbnew") (layers (0 "F.Cu" signal) (2 "B.Cu" signal)) (net 0 "") {list} {})"#,
+            parts.join(" ")
+        ))
+        .unwrap();
+        let (s, w) = crate::tree::tree_from_fields(&b).unwrap();
+        assert!(w.is_empty(), "{w:?}");
+        let r = solve_tree_with(&s, Some(&b), &[pick("VSYS", "D2")]).unwrap();
+        assert!(r.rails.iter().all(|r| r.net == "VBUS" || near(r.voltage, 3.7)), "{:?}", r.rails);
+        r.warnings.iter().filter(|w| w.contains("V given")).count()
+    };
+    assert_eq!((mk("VA"), mk("VA_5V")), (0, 1));
 }
 
 #[test]

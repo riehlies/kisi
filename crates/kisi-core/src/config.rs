@@ -866,8 +866,9 @@ pub fn check(
         // a contradiction between two entries belongs to neither
         r.warnings.extend(w2.iter().filter(|w| w.contains(": two voltages given")).cloned());
         for w in w1.iter().chain(&w2).filter(|w| mine(w)) {
-            if !r.errors.contains(w) {
-                r.errors.push(w.clone());
+            let list = if w.contains(crate::tree::KIND_HINT) { &mut r.warnings } else { &mut r.errors };
+            if !list.contains(w) {
+                list.push(w.clone());
             }
         }
     }

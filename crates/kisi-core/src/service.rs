@@ -1252,10 +1252,20 @@ pub fn power_run(p: &Project, tree: Option<crate::tree::TreeSpec>) -> Result<Pow
     for (s, res) in all {
         match res {
             Ok(r) => {
+                // what the solution leaves out of the entries is said above the rails, too
+                let out = |w: &&String| ["no pads on", "not connected"].iter().any(|t| w.contains(t));
+                let left: Vec<&str> = r.warnings.iter().filter(out).map(String::as_str).collect();
+                if !left.is_empty() {
+                    let more = if left.len() > 5 { format!(" … and {} more", left.len() - 5) } else { String::new() };
+                    warnings.push(format!("{}: {}{more}", r.net, left[..left.len().min(5)].join("; ")));
+                }
                 rails.push(rail_json(&r));
                 solved.push((s, r));
             }
-            Err(e) => rails.push(json!({"rail": s.net, "error": e})),
+            Err(e) => {
+                warnings.push(format!("no IR drop for this rail: {e}"));
+                rails.push(json!({"rail": s.net, "error": e}))
+            }
         }
     }
     // ground return (needs the regulator chain: who returns how much current)

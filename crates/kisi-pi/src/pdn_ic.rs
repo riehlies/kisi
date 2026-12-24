@@ -971,11 +971,14 @@ pub fn cap_pads<'a>(
     on: &dyn Fn(u32) -> bool,
     is_gnd: &dyn Fn(u32) -> bool,
 ) -> Option<Result<CapPads<'a>, String>> {
-    // connectors (CN1, CON1) and arrays (CA1) have more pads, too: with more than two only a C is a capacitor
-    if f.dnp
-        || !f.reference.starts_with('C')
-        || pads.len() > 2 && !f.reference[1..].starts_with(|c: char| c.is_ascii_digit())
-    {
+    // connectors (CN1, CON1) and arrays (CA1) have more pads, too: with more than two a C and its number is a capacitor,
+    // another name (CIN1, COUT2) with three or four pads and a capacitance as its value, a connector's or an array's aside
+    let number = f.reference.get(1..).is_some_and(|r| r.starts_with(|c: char| c.is_ascii_digit()));
+    let name: String = f.reference.chars().take_while(|c| c.is_ascii_alphabetic()).collect();
+    let by_value = pads.len() <= 4
+        && !["CN", "CON", "CONN", "CA"].contains(&name.to_uppercase().as_str())
+        && crate::pdn::parse_cap(&f.value).is_some();
+    if f.dnp || !f.reference.starts_with('C') || pads.len() > 2 && !number && !by_value {
         return None;
     }
     let (gnd, sup): (Vec<&Pad>, Vec<&Pad>) = pads.iter().copied().filter(|p| p.net != 0).partition(|p| is_gnd(p.net));
@@ -1793,7 +1796,8 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
     let mut loads: Vec<(String, usize, f64)> = Vec::new();
     for (ni, &dn) in dom.iter().enumerate() {
         let Some(s) = setup_of(dn) else { continue };
-        for l in s.loads.iter().filter(|l| !passive(&l.refdes)) {
+        // (a load switch or another pass element only hands its current on)
+        for l in s.loads.iter().filter(|l| !passive(&l.refdes) && l.origin != "pass-through") {
             match loads.iter_mut().find(|x| x.0 == l.refdes && x.1 == ni) {
                 Some(x) => x.2 += l.current.abs(),
                 None => loads.push((l.refdes.clone(), ni, l.current.abs())),
@@ -1878,10 +1882,19 @@ pub fn pdn_ic(board: &Board, setup: &RailSetup, others: &[RailSetup], p: &PdnPar
             };
         if let Some(t) = through.filter(|_| !cands.iter().any(|c| c.fi == fi as u32)) {
             let (a, b) = (board.net_name(pr.net), board.net_name(t));
-            warnings.push(format!(
+            let supply = setup_of(t).is_some()
+                || crate::pi::supply_name_hint(b)
+                || (crate::pi::voltage_from_name(b).is_some() && !crate::pi::signal_name(b));
+            warnings.push(if !supply {
+                format!(
+                    "{}: its other net {b} is no supply by its name: taken as a capacitor from {a} to ground; if {b} is the filtered side of a three-terminal part, say so with PI_REG ({a} > {b} pass r=…)",
+                    f.reference
+                )
+            } else {
+                format!(
                 "{}: a three-terminal capacitor between {a} and {b}; its through path is no link in the PDN and the power tree until its PI_REG says so ({a} > {b} pass r=…, or the other way round)",
                 f.reference
-            ));
+            )});
         }
         let ni = dom_idx[&pr.net];
         let vrail = volt[ni];
@@ -2683,8 +2696,8 @@ mod grid_tests {
         // each rail keeps its own: the values travel from the PI_REG entry through the tree to the rail's source
         let spec = crate::tree::TreeSpec {
             rails: vec![
-                crate::tree::RailV { net: "A".into(), voltage: 5.0 },
-                crate::tree::RailV { net: "B".into(), voltage: 3.3 },
+                crate::tree::RailV { net: "A".into(), voltage: 5.0, ..Default::default() },
+                crate::tree::RailV { net: "B".into(), voltage: 3.3, ..Default::default() },
             ],
             elements: vec![
                 crate::tree::parse_reg_entry("J1", "", "A input").unwrap().0,
@@ -2923,6 +2936,12 @@ mod grid_tests {
         let r = pdn_ic(&named, &filt, &[main.clone(), filt.clone()], &p).unwrap();
         assert_eq!(r.regulators, ["U2"]);
         assert!(r.vrm.len() == 1 && r.vrm[0].r == 0.01 && r.vrm[0].l == 100e-9, "{:?}", r.vrm);
+        // on its input rail it only hands the current on: no IC with a target of its own
+        let sw = crate::pi::LoadSpec { refdes: "U9".into(), current: 1.0, origin: "pass-through".into(), pads: vec![] };
+        let mut before = main.clone();
+        before.loads.push(sw);
+        let q = pdn_ic(&named, &filt, &[before, filt.clone()], &p).unwrap();
+        assert!(q.ports.len() == r.ports.len() && q.ports.iter().all(|x| x.refdes != "U9"));
         let s = &r.series[0];
         assert!(s.kind == "pass" && s.r == 0.2 && s.source == "PI_REG pass" && r.domain.len() == 2, "{s:?}");
         let cap = |n: &str| r.caps.iter().find(|c| c.refdes == n).unwrap();

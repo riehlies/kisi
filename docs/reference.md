@@ -113,7 +113,8 @@ used: it feeds, passes and draws nothing. A warning names them.
 One entry per regulator channel: `INPUT > OUTPUT kind [values]`, or `OUTPUT input` for a supply input. `>` may
 also be written `->` or `→`.
 - **kind:** `input`, `buck`, `boost`, `buck-boost`, `sepic`, `inverter`, `ldo`, `pass`. Without a kind, an entry
-  with an input rail is a `buck`, one without is an `input`.
+  with an input rail is a `buck`, one without is an `input`; a D, FB, R, F, Q or L without one gets a hint, as it is
+  probably a `pass`.
 - **values:** efficiency `90%` (or `eff=0.9`) – without one, a switching regulator gets kisi's default of 85 %,
   marked as an estimate everywhere; rated output current `3A`, `500mA` (or `imax=`); `iq=1mA` quiescent current
   drawn from the input; `r=10m` series resistance of a pass element (Ω) – it passes its output current through and

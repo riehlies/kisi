@@ -51,6 +51,7 @@ function renderPdnIc(host, setup, lumped) {
         const setups = S.piSetups ? [...S.piSetups.values()] : [];
         try { res = S.engine.pdnIc({ setup, setups, params: {} }); } catch (e) { res = { error: e.message }; }
         S.pdnIc.set(setup.net, res);
+        renderPiSide(); // the count of step 3 goes by it
         S.pdnIcSel = res.ports && res.ports.length ? res.ports[0].label : null;
         renderPdnIc(host, setup, lumped); draw();
       }, 30);

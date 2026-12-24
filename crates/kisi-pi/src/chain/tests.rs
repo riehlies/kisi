@@ -551,6 +551,8 @@ fn inductor_ripple() {
     let (v, _, s) = get(&r, "isw");
     near(v, 2.0 * 5.0 / 3.0 + 0.6);
     assert_eq!(s, "over");
+    // the coil's own limit against the same current, without iq
+    near(get(&r, "isat").0, v.unwrap());
     // no frequency or no inductance: not checked, unless the mean current alone is too high
     for (reg, coil, miss) in [
         ("buck 90% isw=2.7A out=L1", "l=1u", "fsw="),

@@ -100,7 +100,8 @@ fn part_names_the_net() {
         let f = [("FB2", "PI_REG", reg), ("U4", "PI_LOAD", load)];
         let v = power(&f);
         assert!((v["balance"]["input_w"].as_f64().unwrap() - 0.5).abs() < 1e-9, "{reg} {load}: {v}");
-        assert!(list(&v["warnings"]).is_empty(), "{:?}", v["warnings"]);
+        // (the board has no tracks)
+        assert!(list(&v["warnings"]).iter().all(|w| w.contains("is not connected")), "{:?}", v["warnings"]);
         assert_eq!(v["supply_paths"]["loads"][0]["rail"], "/B/VDD");
         assert_eq!(check(&f, json!({})), (vec![], vec![]));
     }
@@ -192,6 +193,11 @@ fn check_names() {
         let (e, w) = check(&[(r, n, v)], json!({}));
         assert!(e.is_empty() && w.len() == 1 && w[0].contains(want), "{v}: {e:?} {w:?}");
     }
+    // a hint, no error: a ferrite whose type is missing; and what the IR drop leaves out is said above the rails
+    let (e, w) = check(&[("FB1", "PI_REG", "+3V3 > /A/VDD")], json!({}));
+    assert!(e.is_empty() && w.len() == 1 && w[0].contains("no type given, taken as a buck"), "{e:?} {w:?}");
+    let w = list(&power(&[("U4", "PI_LOAD", "+5V=1A")])["warnings"]);
+    assert!(w.iter().any(|w| w == "+5V: load U4: no pads on +5V"), "{w:?}");
     let core = ("U1", "PI_REG", "+5V > VCORE@0.9V buck 85% out=L1");
     let f = [core, ("U3", "PI_LOAD", "VCORE=2W")];
     assert_eq!(check(&f, json!({})), (vec![], vec![]));

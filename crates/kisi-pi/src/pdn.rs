@@ -690,6 +690,21 @@ mod tests {
             "{:?}",
             ic.warnings
         );
+        // a dual capacitor: its second net is no supply. A name of its own counts by the value, a connector does not
+        let b = board(
+            &[
+                part("C5", "1u", 6.0, field, &[(0.0, 1), (0.7, 2), (1.4, 4)]),
+                part("CIN1", "1uF", 12.0, field, &[(0.0, 1), (1.0, 2), (2.0, 2)]),
+                part("COUT2", "x", 18.0, field, &[(0.0, 1), (1.0, 2), (2.0, 2)]),
+                part("CON1", "1u", 24.0, field, &[(0.0, 1), (1.0, 2), (2.0, 4)]),
+                part("CIN3", "1uF", 30.0, field, &[(0.0, 1), (0.5, 2), (1.0, 2), (1.5, 2), (2.0, 2)]),
+            ]
+            .join(" "),
+        );
+        let (caps, ic, _) = run(&b);
+        assert_eq!(caps, [("C5".to_string(), 1e-6), ("CIN1".into(), 1e-6)]);
+        assert!(ic.warnings.iter().any(|w| w.starts_with("C5: its other net SIG is no supply")), "{:?}", ic.warnings);
+        assert!(!ic.warnings.iter().any(|w| w.contains("three-terminal capacitor between")));
     }
 }
 

@@ -39,6 +39,9 @@ pub struct TreeSpec {
 pub struct RailV {
     pub net: String,
     pub voltage: f64,
+    /// nobody gave this voltage: a pass element carries it over from the rail before it
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub derived: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -446,6 +449,8 @@ fn check_ratings(
         for (part, i, r) in parts {
             let Some((s, bead)) = series.get(part) else { continue };
             let rip = ripple.filter(|_| coil == Some(part));
+            // the inductor carries the converter's own current, without iq (as `isw=` counts it)
+            let i = inductor_current(e, ef, coil_l).filter(|_| coil == Some(part)).map_or(i, |x| x.0);
             let rms = rip.map_or(i, |d| (i * i + d * d / 12.0).sqrt());
             for (key, limit) in [("irated", s.irated), ("isat", s.isat), ("irms", s.irms), ("p", s.p)] {
                 let Some(limit) = limit else { continue };
@@ -693,6 +698,7 @@ pub fn solve_tree_with(spec: &TreeSpec, board: Option<&Board>, picks: &[SupplyPi
         ));
     }
 
+    let derived: Vec<&String> = rails_v.iter().zip(&spec.rails).filter(|x| x.1.derived).map(|x| &x.0 .0).collect();
     // voltages given for the rails (a rail in two spellings: 0 V – unknown – gives way, two voltages are named)
     let mut given: HashMap<String, f64> = HashMap::new();
     for (n, v) in &rails_v {
@@ -976,7 +982,7 @@ pub fn solve_tree_with(spec: &TreeSpec, board: Option<&Board>, picks: &[SupplyPi
     for (i, (e, from, to)) in elems.iter().enumerate().filter(|(i, x)| x.0.kind == "pass" && !feeds.off[*i]) {
         let (Some(&g), Some(f)) = (given.get(to), from.as_ref()) else { continue };
         // the voltage given for a rail with alternative sources may be the other one's
-        if g == 0.0 || share[i] == 0.0 || feeds.rails.iter().any(|r| r.rail == *to) {
+        if g == 0.0 || share[i] == 0.0 || derived.contains(&to) || feeds.rails.iter().any(|r| r.rail == *to) {
             continue;
         }
         let vin = volt.get(f).copied().filter(|v| *v != 0.0).unwrap_or(g);
@@ -1372,7 +1378,7 @@ mod tests {
         s.elements[4] = parse_reg_entry("U3", "", "5V > -5V inverter eff=60%@10mA,80%@1A").unwrap().0;
         s.elements.push(parse_reg_entry("R2", "", "5V > 5VR pass r=0.3").unwrap().0);
         s.elements.push(parse_reg_entry("U4", "", "5VR > 1V2@1.2V buck eff=70%@50mA,90%@1A").unwrap().0);
-        s.rails.push(RailV { net: "1V2".into(), voltage: 1.2 });
+        s.rails.push(RailV { net: "1V2".into(), voltage: 1.2, ..Default::default() });
         for i in [1e-4, 0.3, 1.5] {
             s.loads.truncate(3);
             s.loads.push(LoadDef { refdes: "D".into(), net: "1V2".into(), current: i, ..Default::default() });
@@ -1546,6 +1552,9 @@ fn parse_eff_curve(s: &str) -> Result<Vec<(f64, f64)>, String> {
     Ok(c)
 }
 
+/// Said of an entry of such a part that names no type; a hint, no error (`config::check`).
+pub const KIND_HINT: &str = "no type given, taken as a buck converter";
+
 /// One PI_REG entry → (element, rail voltages given with '@'); an unreadable value is an error.
 pub fn parse_reg_entry(refdes: &str, part: &str, entry: &str) -> Result<(ElemSpec, Vec<(String, f64)>), String> {
     let (el, volts, bad) = read_reg_entry(refdes, part, entry)?;
@@ -1658,9 +1667,14 @@ pub fn read_reg_entry(
             Err(e) => bad.push(problem(&e, instead)),
         }
     }
+    let named = kind.is_some();
     el.kind = kind.unwrap_or_else(|| if el.from.is_none() { "input".into() } else { "buck".into() });
     if el.kind != "input" && el.from.is_none() {
         return Err("input rail missing (form INPUT > OUTPUT type)".into());
+    }
+    let prefix: String = refdes.chars().take_while(|c| c.is_ascii_alphabetic()).collect();
+    if !named && el.from.is_some() && ["D", "FB", "R", "F", "Q", "L"].contains(&prefix.to_uppercase().as_str()) {
+        bad.push(format!("{KIND_HINT} – a diode, ferrite, fuse, switch, resistor or choke is a 'pass'"));
     }
     Ok((el, volts, bad))
 }
@@ -1795,12 +1809,14 @@ pub fn tree_from_fields(board: &Board) -> Option<(TreeSpec, Vec<String>)> {
     let named =
         |volts: &HashMap<String, f64>, n: &str| volts.get(n).copied().or_else(|| crate::pi::voltage_from_name(n));
     // pass elements (ferrite, shunt) carry the input voltage to their output rail
+    let mut derived: Vec<String> = Vec::new();
     for _ in 0..spec.elements.len().min(32) {
         let mut changed = false;
         for e in spec.elements.iter().filter(|e| e.kind == "pass") {
             let Some(v) = e.from.as_ref().and_then(|f| named(&volts, f)) else { continue };
             if named(&volts, &e.to).is_none() {
                 volts.insert(e.to.clone(), v);
+                derived.push(e.to.clone());
                 changed = true;
             }
         }
@@ -1856,7 +1872,7 @@ pub fn tree_from_fields(board: &Board) -> Option<(TreeSpec, Vec<String>)> {
         if v.is_none() {
             warnings.push(format!("rail {n}: voltage unknown (put it in the name or write {n}@1.0V)"));
         }
-        spec.rails.push(RailV { net: n, voltage: v.unwrap_or(0.0) });
+        spec.rails.push(RailV { derived: derived.contains(&n), net: n, voltage: v.unwrap_or(0.0) });
     }
     Some((spec, warnings))
 }
@@ -2194,6 +2210,10 @@ mod field_tests {
                 "'foo' not understood – ignored: the rest of the entry stands",
             ]
         );
+        // a diode without a type: a hint, for a part of another kind the default as it is
+        let hint = |r: &str, e: &str| read_reg_entry(r, "", e).unwrap().2.iter().any(|w| w.starts_with(KIND_HINT));
+        assert!(hint("D1", "VBUS > VSYS") && hint("FB3", "+3V3 > +3V3A r=0.1"));
+        assert!(!hint("U1", "+5V > +3V3") && !hint("D1", "VBUS > VSYS pass") && !hint("RT9013", "+5V > +3V3 ldo"));
         for (t, n) in [("900%", 1), ("0%", 1), ("100%", 0), ("1,5A", 0), ("imax=0", 1), ("inf%", 1), ("infA", 1)] {
             assert_eq!(read(&format!("+12V > +5V buck {t}")).2.len(), n, "{t}");
         }

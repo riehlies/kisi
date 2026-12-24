@@ -1564,6 +1564,11 @@ def power_choices(b, page_url):
     said, zs = pg.evaluate("[document.getElementById('pdn-step').textContent, [...S.pdnRes.values()].map((r) => r.error ? 'failed' : r.target_ohm == null ? 'without a target' : r.above_target.length ? 'above' : 'below')]")
     for k in set(zs):
         want(f"{zs.count(k)} {k}" in said, f"Z(f): '{said}' for {zs}")
+    want("lumped curve" in said, f"Z(f): '{said}' does not say which curve counts")
+    # a rail with the model per IC counts by it
+    net, ports = pg.evaluate("(() => { const s = [...S.piSetups.values()].find((s) => S.pdnRes.has(s.net) && s.loads.length); const r = S.engine.pdnIc({ setup: s, setups: [...S.piSetups.values()], params: {} }); r.ports.forEach((p) => { p.above = []; }); S.pdnIc.set(s.net, r); renderPiSide(); return [s.net, r.ports.length]; })()")
+    said2 = pg.evaluate("document.getElementById('pdn-step').textContent")
+    want("1 by the model per IC" in said2 or "By the model per IC" in said2, f"Z(f) with the model per IC of {net} ({ports} ICs): '{said2}'")
     # both together: each source's current and the voltage at its pads; "incl. GND" is the core's value
     pg.evaluate("localStorage.clear()")
     load("1A", base | {"BT1": "VBAT@4.98V input"})

@@ -284,14 +284,20 @@ function renderPiSide() {
   $("pdn-run").disabled = !nZ || !!S.pdnRunning;
   $("ps3").classList.toggle("done", !!S.pdnSolved);
   if (S.pdnSolved) {
-    const of = (f) => [...S.pdnRes].filter(([, r]) => r && f(r)).map(([net]) => netName(net));
+    // by the model per IC where a rail's view has computed it, else by its lumped curve
+    const ic = (net) => { const r = pdnIcOf(net); return r && !r.error && r.ports.length ? r : null; };
+    const st = new Map([...S.pdnRes].filter(([, r]) => r).map(([net, r]) => {
+      const m = ic(net), has = m ? m.ports.some((p) => p.target != null) : r.target_ohm != null, up = m ? m.ports.some((p) => p.above.length) : r.above_target && r.above_target.length > 0;
+      return [net, r.error && !m ? "failed" : !has ? "none" : up ? "over" : "below"];
+    }));
+    const of = (k) => [...st].filter(([, v]) => v === k).map(([net]) => netName(net)), nIc = [...st.keys()].filter(ic).length;
     const names = (l) => l.slice(0, 5).join(", ") + (l.length > 5 ? ` and ${l.length - 5} more` : "");
-    const failed = of((r) => r.error), none = of((r) => !r.error && r.target_ohm == null), over = of((r) => r.above_target && r.above_target.length);
-    const below = S.pdnRes.size - failed.length - none.length - over.length;
+    const failed = of("failed"), none = of("none"), over = of("over"), below = of("below").length;
     $("pdn-step").textContent = `Done in ${S.pdnMs} ms for ${S.pdnRes.size} rail${S.pdnRes.size === 1 ? "" : "s"}: ` + [
       over.length && `${over.length} above the target impedance (${names(over)})`, below && `${below} below`,
       none.length && `${none.length} without a target (no load current or voltage: ${names(none)})`, failed.length && `${failed.length} failed (${names(failed)})`,
-    ].filter(Boolean).join(", ") + ". Select a rail for the curve.";
+    ].filter(Boolean).join(", ") + (!nIc ? " – by the lumped curve of each rail (one source, all capacitors together). Select a rail for its curve and the model per IC, which then counts."
+      : nIc < st.size ? `. ${nIc} by the model per IC, the others by the lumped curve; select a rail for its model.` : ". By the model per IC.");
   } else {
     $("pdn-step").textContent = nZ ? `Impedance of ${nZ} rail${nZ === 1 ? "" : "s"} over frequency: regulator, plane capacitance and decoupling capacitors (ESR/ESL estimated by package), plus a plane model from 1 MHz.`
       : "No rail has a source yet.";

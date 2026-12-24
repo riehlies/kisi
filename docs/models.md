@@ -254,7 +254,7 @@ connector.
   passes its current through (input current = output current) and drops I·R: in the tree its output rail sits at
   its input rail's voltage minus I·R, its loss is I²R (once, on the part), and the loads behind it draw their
   power at that lower voltage – so input power = loads + losses stays exact. A voltage given for a pass element's
-  output (name or `@V`) gives way to this one; a warning names it when it differs by more than 10 %. What cannot be
+  output (name or `@V`) gives way to this one; a warning names it when it differs by more than 10 % (not one that a pass element only carried over). What cannot be
   right is named, not corrected: a rail that nothing feeds (its power is missing in the input power), a pass element
   that loses more than 10 % of its input voltage (all of it: an error), a converter on a rail of unknown voltage (no
   input current), more power out than in (an LDO that raises its voltage).
@@ -332,7 +332,8 @@ connector.
   own fields, the Value or the Description – [Capacitor ratings](reference.md#capacitor-ratings-from-the-parts-fields)), ferrites and series parts up to the regulators
   (typical values unless `PI_SERIES` gives them); the lumped model takes the same capacitors. A capacitor may
   have more than two pads: several per side (polymer, electrolytic), pads without a net, or three terminals (in, out,
-  ground), counted once with the closest supply and ground pad for its mounting – without `PI_CAP esl=` the ESL is
+  ground), counted once with the closest supply and ground pad (named C and a number, or, with three or four pads,
+  anything with C whose value is a capacitance, as `CIN1`; a second net that is no supply makes it no three-terminal one) for its mounting – without `PI_CAP esl=` the ESL is
   the estimate of a two-pad part of its size, too high for a three-terminal one. Its through path between two nets
   is a link only as a `pass` element of the power tree (a warning says so). Arrays with a capacitor per net are
   left out and named. The loop inductance of each capacitor to the IC, a target from the IC's current step (or `PI_TARGET`),

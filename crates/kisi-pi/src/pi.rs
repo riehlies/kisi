@@ -1909,7 +1909,7 @@ pub fn solve_rail_scaled(
             v_max: vals.iter().cloned().reduce(f64::max),
             pads: *npads,
         });
-        if !connected && ld.current != 0.0 {
+        if !connected && ld.current != 0.0 && *npads > 0 {
             warnings.push(format!("load {} is not connected to a source", ld.refdes));
         }
     }

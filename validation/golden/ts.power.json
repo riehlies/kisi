@@ -2181,6 +2181,376 @@
    "domain_ends": [
     "L2 (inductor) ends at Net-(U20-SW): switch node or pin of the regulator U20"
    ],
+   "filters": [
+    {
+     "from": "L2",
+     "from_kind": "regulator",
+     "from_net": "/FPGA/FPGA Voltage Regs/+1V0_R",
+     "notes": [],
+     "rows": [
+      {
+       "hz": 10000.0,
+       "v2_v1_db": -0.1,
+       "without_dc_bias": {
+        "v2_v1_db": -0.1,
+        "z21_ohm": 0.00236231,
+        "z22_ohm": 0.0206264
+       },
+       "z11_ohm": 0.00239494,
+       "z21_band_ohm": [
+        0.00236231,
+        0.00236231
+       ],
+       "z21_ohm": 0.00236231,
+       "z22_band_ohm": [
+        0.0206264,
+        0.0206264
+       ],
+       "z22_ohm": 0.0206264
+      },
+      {
+       "hz": 100000.0,
+       "v2_v1_db": -5.9,
+       "without_dc_bias": {
+        "v2_v1_db": -5.9,
+        "z21_ohm": 0.00704695,
+        "z22_ohm": 0.0113404
+       },
+       "z11_ohm": 0.0139316,
+       "z21_band_ohm": [
+        0.00704704,
+        0.00704709
+       ],
+       "z21_ohm": 0.00704707,
+       "z22_band_ohm": [
+        0.0113405,
+        0.0113406
+       ],
+       "z22_ohm": 0.0113406
+      },
+      {
+       "hz": 1000000.0,
+       "v2_v1_db": -39.3,
+       "without_dc_bias": {
+        "v2_v1_db": -39.3,
+        "z21_ohm": 2.38897e-05,
+        "z22_ohm": 0.00244876
+       },
+       "z11_ohm": 0.00221187,
+       "z21_band_ohm": [
+        2.33112e-05,
+        2.38858e-05
+       ],
+       "z21_ohm": 2.38472e-05,
+       "z22_band_ohm": [
+        0.00240132,
+        0.00244581
+       ],
+       "z22_ohm": 0.00244125
+      },
+      {
+       "at": "L2 fsw",
+       "hz": 2400000.0,
+       "v2_v1_db": -34.9,
+       "without_dc_bias": {
+        "v2_v1_db": -34.9,
+        "z21_ohm": 6.80647e-05,
+        "z22_ohm": 0.00259944
+       },
+       "z11_ohm": 0.00380004,
+       "z21_band_ohm": [
+        6.79322e-05,
+        6.80436e-05
+       ],
+       "z21_ohm": 6.80164e-05,
+       "z22_band_ohm": [
+        0.00259735,
+        0.00259916
+       ],
+       "z22_ohm": 0.00259875
+      },
+      {
+       "at": "2 × fsw",
+       "hz": 4800000.0,
+       "v2_v1_db": -27.1,
+       "without_dc_bias": {
+        "v2_v1_db": -27.1,
+        "z21_ohm": 0.000370705,
+        "z22_ohm": 0.00687063
+       },
+       "z11_ohm": 0.00840452,
+       "z21_band_ohm": [
+        0.000370196,
+        0.000370591
+       ],
+       "z21_ohm": 0.000370469,
+       "z22_band_ohm": [
+        0.00686712,
+        0.00686991
+       ],
+       "z22_ohm": 0.0068691
+      },
+      {
+       "at": "3 × fsw",
+       "hz": 7200000.0,
+       "v2_v1_db": -35.7,
+       "without_dc_bias": {
+        "v2_v1_db": -35.7,
+        "z21_ohm": 0.000208998,
+        "z22_ohm": 0.00432289
+       },
+       "z11_ohm": 0.0127029,
+       "z21_band_ohm": [
+        0.000209008,
+        0.000209033
+       ],
+       "z21_ohm": 0.000209017,
+       "z22_band_ohm": [
+        0.00432343,
+        0.00432503
+       ],
+       "z22_ohm": 0.00432396
+      },
+      {
+       "hz": 10000000.0,
+       "v2_v1_db": -38.4,
+       "without_dc_bias": {
+        "v2_v1_db": -38.4,
+        "z21_ohm": 0.000211799,
+        "z22_ohm": 0.00621523
+       },
+       "z11_ohm": 0.0176733,
+       "z21_band_ohm": [
+        0.000211747,
+        0.000211786
+       ],
+       "z21_ohm": 0.000211773,
+       "z22_band_ohm": [
+        0.00621492,
+        0.00621516
+       ],
+       "z22_ohm": 0.00621508
+      },
+      {
+       "hz": 100000000.0,
+       "v2_v1_db": -35.1,
+       "without_dc_bias": {
+        "v2_v1_db": -35.1,
+        "z21_ohm": 0.00312071,
+        "z22_ohm": 0.0752289
+       },
+       "z11_ohm": 0.176855,
+       "z21_band_ohm": [
+        0.00311864,
+        0.00312018
+       ],
+       "z21_ohm": 0.00311967,
+       "z22_band_ohm": [
+        0.075205,
+        0.0752228
+       ],
+       "z22_ohm": 0.0752168
+      }
+     ],
+     "series_parts": [
+      "R116"
+     ],
+     "target_ohm": 0.0992014,
+     "to": "U18 (+1V0)",
+     "to_net": "+1V0",
+     "z21_valid_to_hz": 100000000.0
+    },
+    {
+     "from": "L2",
+     "from_kind": "regulator",
+     "from_net": "/FPGA/FPGA Voltage Regs/+1V0_R",
+     "notes": [],
+     "rows": [
+      {
+       "hz": 10000.0,
+       "v2_v1_db": -0.1,
+       "without_dc_bias": {
+        "v2_v1_db": -0.1,
+        "z21_ohm": 0.00236276,
+        "z22_ohm": 0.0797434
+       },
+       "z11_ohm": 0.00239494,
+       "z21_band_ohm": [
+        0.00236241,
+        0.00236255
+       ],
+       "z21_ohm": 0.00236247,
+       "z22_band_ohm": [
+        0.0786518,
+        0.0788765
+       ],
+       "z22_ohm": 0.0787182
+      },
+      {
+       "hz": 100000.0,
+       "v2_v1_db": -5.9,
+       "without_dc_bias": {
+        "v2_v1_db": -5.8,
+        "z21_ohm": 0.00718362,
+        "z22_ohm": 0.15957
+       },
+       "z11_ohm": 0.0139316,
+       "z21_band_ohm": [
+        0.00707696,
+        0.00711941
+       ],
+       "z21_ohm": 0.00709622,
+       "z22_band_ohm": [
+        0.067722,
+        0.0967331
+       ],
+       "z22_ohm": 0.0785565
+      },
+      {
+       "hz": 1000000.0,
+       "v2_v1_db": -29.2,
+       "without_dc_bias": {
+        "v2_v1_db": -38.7,
+        "z21_ohm": 2.57992e-05,
+        "z22_ohm": 1.66852
+       },
+       "z11_ohm": 0.00221187,
+       "z21_band_ohm": [
+        4.14086e-05,
+        0.000239207
+       ],
+       "z21_ohm": 7.66856e-05,
+       "z22_band_ohm": [
+        0.6162,
+        8.32952
+       ],
+       "z22_ohm": 1.83527
+      },
+      {
+       "at": "L2 fsw",
+       "hz": 2400000.0,
+       "v2_v1_db": -39.1,
+       "without_dc_bias": {
+        "v2_v1_db": -39.1,
+        "z21_below_floor": true,
+        "z21_ohm": 4.19251e-05,
+        "z22_ohm": 0.361445
+       },
+       "z11_ohm": 0.00380004,
+       "z21_band_ohm": [
+        4.19251e-05,
+        4.72353e-05
+       ],
+       "z21_below_floor": true,
+       "z21_ohm": 4.19251e-05,
+       "z22_band_ohm": [
+        0.395267,
+        0.54347
+       ],
+       "z22_ohm": 0.43551
+      },
+      {
+       "at": "2 × fsw",
+       "hz": 4800000.0,
+       "v2_v1_db": -40.2,
+       "without_dc_bias": {
+        "v2_v1_db": -40.2,
+        "z21_below_floor": true,
+        "z21_ohm": 8.20418e-05,
+        "z22_ohm": 0.158761
+       },
+       "z11_ohm": 0.00840452,
+       "z21_band_ohm": [
+        8.20418e-05,
+        8.20418e-05
+       ],
+       "z21_below_floor": true,
+       "z21_ohm": 8.20418e-05,
+       "z22_band_ohm": [
+        0.16202,
+        0.17243
+       ],
+       "z22_ohm": 0.165382
+      },
+      {
+       "at": "3 × fsw",
+       "hz": 7200000.0,
+       "v2_v1_db": -40.3,
+       "without_dc_bias": {
+        "v2_v1_db": -40.3,
+        "z21_below_floor": true,
+        "z21_ohm": 0.000122554,
+        "z22_ohm": 0.0942954
+       },
+       "z11_ohm": 0.0127029,
+       "z21_band_ohm": [
+        0.000122554,
+        0.000122554
+       ],
+       "z21_below_floor": true,
+       "z21_ohm": 0.000122554,
+       "z22_band_ohm": [
+        0.0951533,
+        0.0977782
+       ],
+       "z22_ohm": 0.0960199
+      },
+      {
+       "hz": 10000000.0,
+       "v2_v1_db": -40.3,
+       "without_dc_bias": {
+        "v2_v1_db": -40.3,
+        "z21_below_floor": true,
+        "z21_ohm": 0.00016994,
+        "z22_ohm": 0.0556543
+       },
+       "z11_ohm": 0.0176733,
+       "z21_band_ohm": [
+        0.00016994,
+        0.00016994
+       ],
+       "z21_below_floor": true,
+       "z21_ohm": 0.00016994,
+       "z22_band_ohm": [
+        0.0559285,
+        0.0567539
+       ],
+       "z22_ohm": 0.0562033
+      },
+      {
+       "hz": 100000000.0,
+       "v2_v1_db": -40.4,
+       "without_dc_bias": {
+        "v2_v1_db": -40.4,
+        "z21_below_floor": true,
+        "z21_ohm": 0.00169649,
+        "z22_ohm": 0.261181
+       },
+       "z11_ohm": 0.176855,
+       "z21_band_ohm": [
+        0.00169649,
+        0.00169649
+       ],
+       "z21_below_floor": true,
+       "z21_ohm": 0.00169649,
+       "z22_band_ohm": [
+        0.260915,
+        0.261113
+       ],
+       "z22_ohm": 0.261047
+      }
+     ],
+     "series_parts": [
+      "R116",
+      "FB13"
+     ],
+     "target_ohm": 0.326329,
+     "to": "U18 (+1V0_MGT)",
+     "to_net": "+1V0_MGT",
+     "z21_valid_to_hz": 100000000.0
+    }
+   ],
+   "filters_note": "Per IC behind series parts: port 1 at the nearest regulator's output (--pdn-from REF: at another IC), port 2 at the IC's supply pins, each against ground at its place, everything connected. z22 is the IC's own Z(f), against its target; z21 (= z12) the noise voltage at one side per ampere of noise current into the other; v2_v1 what arrives of a ripple standing at port 1 (above 0 dB the filter amplifies). A bead that isolates raises z22: read both. Ground is ideal and nothing couples past the parts: z21_below_floor gives a guide floor instead (estimate), nothing is believable above z21_valid_to_hz.",
    "grid": {
     "cell_mm": 0.2,
     "layers": 3,
@@ -2193,8 +2563,8 @@
       {
        "above_target": false,
        "between": "between C159 9.76µF (series resonance 2.0 MHz) and C156 976nF (series resonance 5.9 MHz)",
-       "hz": 4675050.0,
-       "z_ohm": 0.0069005
+       "hz": 4676360.0,
+       "z_ohm": 0.00689831
       }
      ],
      "capacitors_most_effective": [
@@ -2264,18 +2634,20 @@
      "target_ohm": 0.0992014,
      "target_source": "3 % ripple at a 50 % step of 600 mA (estimate)",
      "z_ohm": {
-      "100M": 0.0752289,
-      "100k": 0.0113404,
-      "10M": 0.00621523,
+      "100M": 0.0752168,
+      "100k": 0.0113406,
+      "10M": 0.00621508,
       "10k": 0.0206264,
-      "1G": 0.782044,
-      "1M": 0.00244876
-     }
+      "1G": 0.781888,
+      "1M": 0.00244125
+     },
+     "z_peak_ohm": 0.0596856,
+     "z_peak_without_dc_bias_ohm": 0.0596952
     },
     {
      "above_target_hz": [
       [
-       199526.0,
+       501187.0,
        2511890.0
       ]
      ],
@@ -2283,8 +2655,8 @@
       {
        "above_target": true,
        "between": "regulator inductance against the capacitors; lowest series resonance: C172 99nF (series resonance 19.5 MHz)",
-       "hz": 722407.0,
-       "z_ohm": 15.7033
+       "hz": 1189130.0,
+       "z_ohm": 6.02523
       }
      ],
      "capacitors_most_effective": [
@@ -2311,12 +2683,12 @@
       {
        "count": 1,
        "hz": [
-        219469.0,
-        1975220.0
+        345356.0,
+        3108210.0
        ],
-       "note": "40µF effective each at 1.0 V (DC bias, rating 4.0 V assumed), series resonance 0.7 MHz at that distance",
-       "package": "1206",
-       "value": "47µF",
+       "note": "19µF effective each at 1.0 V (DC bias, rating 4.0 V assumed), series resonance 1.0 MHz at that distance",
+       "package": "0805",
+       "value": "22µF",
        "within_mm": 50.0
       }
      ],
@@ -2324,16 +2696,18 @@
      "target_ohm": 0.326329,
      "target_source": "3 % ripple at a 50 % step of 180 mA (estimate)",
      "z_ohm": {
-      "100M": 0.261181,
-      "100k": 0.15957,
-      "10M": 0.0556543,
-      "10k": 0.0797434,
-      "1G": 2.72713,
-      "1M": 1.66852
-     }
+      "100M": 0.261047,
+      "100k": 0.0785565,
+      "10M": 0.0562033,
+      "10k": 0.0787182,
+      "1G": 2.72532,
+      "1M": 1.83527
+     },
+     "z_peak_ohm": 6.02523,
+     "z_peak_without_dc_bias_ohm": 15.7033
     }
    ],
-   "note": "AC grid of the rail domain (the rail and the nets behind series resistors, inductors, ferrite beads and the power tree's pass elements, up to the regulators) over all layers against ground (ideal reference); series parts with R, L and the bead's lossy part (estimates unless PI_SERIES or the value gives them); capacitors with ESR, ESL, mounting and DC-bias-derated capacitance (estimates unless PI_CAP; rated voltage and dielectric also from the parts' rating fields or value, an assumed rating otherwise); targets from each IC's current step unless PI_TARGET. Design check, not a signoff PDN simulation.",
+   "note": "AC grid of the rail domain (the rail and the nets behind series resistors, inductors, ferrite beads and the power tree's pass elements, up to the regulators) over all layers against ground (ideal reference); series parts with R, L and the bead's lossy part (estimates unless PI_SERIES or the value gives them), a bead at its DC current from the power tree (dc_bias: kisi's curve over the rated current is an estimate with a band); capacitors with ESR, ESL, mounting and DC-bias-derated capacitance (estimates unless PI_CAP; rated voltage and dielectric also from the parts' rating fields or value, an assumed rating otherwise); targets from each IC's current step unless PI_TARGET. Design check, not a signoff PDN simulation.",
    "regulator_models": [
     {
      "lout_estimate": true,
@@ -2349,6 +2723,7 @@
    ],
    "series_parts": [
     {
+     "dc_bias": null,
      "from": "+1V0",
      "kind": "resistor",
      "l_nh": 0.5,
@@ -2362,17 +2737,30 @@
      "z_100mhz_ohm": 0.3
     },
     {
+     "dc_bias": {
+      "current_a": 0.18,
+      "current_per_rated": 0.09,
+      "estimate": true,
+      "note": "9 % of its rated current: Lp at 37 % by kisi's curve (estimate; two parts published)",
+      "rated_a": 2.0,
+      "source": "curve",
+      "z_100mhz_band_ohm": [
+       33.7,
+       74.4
+      ],
+      "z_100mhz_without_ohm": 120.2
+     },
      "from": "+1V0",
      "kind": "bead",
      "l_nh": 0.35,
-     "lp_nh": 243.898,
+     "lp_nh": 89.18,
      "r_ohm": 0.055,
      "ref": "FB13",
-     "rp_ohm": 180.0,
+     "rp_ohm": 143.97,
      "source": "PI_SERIES",
      "to": "+1V0_MGT",
      "value": "120@100MHZ",
-     "z_100mhz_ohm": 120.2
+     "z_100mhz_ohm": 53.3
     }
    ],
    "warnings": [
@@ -2382,14 +2770,14 @@
   "rail": "+1V0",
   "target_ohm": 0.0763088,
   "warnings": [
-   "fed from +1V0_R through R116: the lumped model puts a regulator with kisi's default output (an estimate) and R116's resistance here, without its inductance and the capacitors before it – the PDN per IC follows the rail through it"
+   "fed from +1V0_R through R116: the lumped model puts a regulator with kisi's default output (an estimate) behind R116's impedance here, without the capacitors before it – the PDN per IC follows the rail through it"
   ],
   "z_ohm": {
-   "100M": 0.22913,
-   "100k": 0.00926005,
-   "10M": 0.0233757,
-   "1M": 0.00245069,
-   "1k": 0.0120011
+   "100M": 0.229232,
+   "100k": 0.00928758,
+   "10M": 0.0233857,
+   "1M": 0.00245182,
+   "1k": 0.0120012
   }
  },
  "rails": [

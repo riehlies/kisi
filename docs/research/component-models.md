@@ -1,8 +1,8 @@
 # Component models for PI (and SI where it touches) – proposal
 
-Status: steps 1–3 are implemented (23 December 2026: one DC resistance and rating checks; dropout, current limit
+Status: steps 1–4 are implemented (1–3: 23 December 2026: one DC resistance and rating checks; dropout, current limit
 and efficiency curve; output R and L per regulator – [reference](../reference.md#pi_reg-in-detail),
-[models](../models.md#power)); steps 4–9 are a proposal. The table and the gaps below describe kisi before these
+[models](../models.md#power)); step 4 on 24 December 2026; steps 5–9 are a proposal. The table and the gaps below describe kisi before these
 steps. It builds on the fix of issue #4 (pass elements in the DC path, on `main`). Numbers from outside
 kisi carry a source [n] (list at the end); numbers from kisi name the file they live in.
 
@@ -113,7 +113,7 @@ A Touchstone file has no KiCad field and no ngspice element [9], so `PI_MODEL fi
 | 1. (done) `pass` DC r from `PI_SERIES` (one value); `irated/isat/irms/p` checks against the tree's current | warnings where parts are overloaded | 1 day | no numbers, new warnings | unit tests, golden |
 | 2. (done, with the inductor's peak current and the voltage side of buck and boost; dropout, DC resistances and ratings of the example boards' power trees from datasheets and distributor data, except the 1.8 V NCP702's dropout; the converters' efficiency curves, graphs in the datasheets, are still open) LDO `dropout=`; `ilim=`; efficiency curve | turns the new headroom into a verdict; losses at real load | 2 days | losses, heat, temperatures where a curve is given | datasheet curves of 3–4 regulators on the example boards |
 | 3. (done as R + L; no three-branch model, no datasheet comparison yet) Per-regulator `zout/lout` in the PDN | removes one global assumption from every Z(f) | 1–2 days | Z(f) below ~1 MHz | datasheet Zout plots, [8]-style three-branch case |
-| 4. Bead Z under DC bias | filter resonances and attenuation as built | 2–3 days | Z(f) of rails behind beads | vendor Z(f, I) curves [7]; a VNA measurement if available |
+| 4. (done: Lp and Rp over I/I_rated from the numbers published in text – two parts, an estimate with a band –, `z100@<A>=` for the part's own points; with it the filters' transfer impedance. No vendor Z(f, I) data and no measurement yet: vendor curves are images or simulation tools) Bead Z under DC bias | filter resonances and attenuation as built | 2–3 days | Z(f) of rails behind beads | the published points not used for the curve ([7], Würth ANP041, Weir); a VNA measurement if available |
 | 5. Read KiCad `Sim.*` fields | no double entry for simulating projects | 2 days | only where fields exist | corpus boards with Sim fields |
 | 6. `PI_MODEL` Touchstone/SPICE per part | vendor accuracy where it matters (bulk caps, beads) | 1 week (Touchstone first; SPICE subcircuits need a small AC solver for R/L/C/K netlists) | Z(f) where used | the vendor's own curves; passivity check of the file |
 | 7. Mounting inductance from the parasitic extraction | replaces the 0.4 nH assumption by the board's geometry | 1–2 weeks, after the extraction's board windows are validated | the per-IC PDN, capacitor ranking | extraction vs. FastHenry coupons (exists), vs. [3] tables |

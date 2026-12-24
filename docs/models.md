@@ -311,7 +311,7 @@ connector.
   current, is not calculated: its `isat=`, `irms=` and `p=` read "not checked". A ferrite bead above 20 % of its
   rated current gets a note: its impedance falls with DC bias
   ([Analog Devices, Analog Dialogue 50-1](https://www.analog.com/en/resources/analog-dialogue/articles/ferrite-beads-demystified.html)),
-  but the PDN uses the impedance without bias – it is not derated.
+  and the PDN derates it (below).
 - **Via barrels:** a barrel's loss is the I²R of its plating, cross-section π·(d − t)·t (plating t inside the
   drilled hole d). The temperature takes it as heat on its two contact cells, half each; the losses map leaves it
   out of the layers and the sums (half of it on one cell would read as a power density that grows with 1/cell²)
@@ -323,8 +323,9 @@ connector.
   (0.56 A, +VUSB) and 26 % (0.35 A, +5V) of their estimate.
 - **PDN:** a lumped model of regulator, plane and capacitors with a plane model above 1 MHz; a regulator output is a
   series R and L, `zout=` and `lout=` of its `PI_REG` or 2 mΩ and 20 nH (an estimate) – no control loop. The lumped
-  model puts it at the rail's own source; behind a pass element (ferrite, load switch) that is a regulator with
-  kisi's default output plus the element's resistance, with a warning. The model per IC follows the rail through its
+  model puts it at the rail's own source; behind a pass element (ferrite, inductor, load switch) that is a regulator with
+  kisi's default output behind the element's impedance (the same model as per IC, a bead at its DC current), with a
+  warning that the capacitors before it are missing. The model per IC follows the rail through its
   series parts to the regulator: resistors up to 10 Ω, inductors, ferrites and every `pass` element of the power tree
   – a load switch, fuse, diode, MOSFET or jumper is a series resistance with the tree's `r=`, not a regulator; an
   alternative source that is off is open. Per IC the rail's
@@ -340,6 +341,38 @@ connector.
   left out and named. The loop inductance of each capacitor to the IC, a target from the IC's current step (or `PI_TARGET`),
   and the anti-resonances: both sweeps add points around their maxima, so that a peak of high Q between two points of
   the logarithmic grid is seen at its height.
+- **Ferrite beads under DC current:** a bead is Rdc + (Lp ∥ Rp ∥ Cp). Its DC current is the power tree's, for the chosen
+  sources and variant; Lp and Rp fall with it, Cp stays. In this order: the part's own points
+  (`PI_SERIES z100@0.5A=35`: |Z| at 100 MHz, between points linear in ln|Z|, beyond the last one held, which is said);
+  else kisi's curve over x = I/I_rated (`irated=`), Lp/Lp0 = 1/(1 + (x/0.051)^0.97) and Rp/Rp0 = (Lp/Lp0)^0.222; else no
+  derating and a warning that the impedance is too high. **The curve is an estimate from two parts** (Analog Dialogue
+  50-1: 15 % and 30 % of the inductance left at 20 % of the rated current, about 10 % at 50 %; Rp from one Würth part whose
+  peak falls by 40 % while its low-frequency impedance falls by up to 90 %). Its band – (x/0.051)^0.97 times and divided
+  by 2 – is a kisi choice that holds every number found in text or tables: |Z| at 100 MHz of the same two parts at 50 % (10
+  and 21 % left; the curve 13 %, band 7 … 23 %) was not used for the curve. The rated current is a thermal limit and says
+  little about saturation: another part, above all a signal bead of a few hundred mA, can lie outside the band, and
+  nothing published supports the shape below 8 % of the rated current. For a rail that matters take `z100@` from the
+  vendor's curves. Filter resonances use the derated bead and name the regulator's `fsw=` when it is known.
+- **Filters: isolation against impedance:** a bead or inductor that keeps noise out also raises the impedance the IC
+  sees. Per IC behind series parts (resistor, inductor, bead, pass element) kisi gives, in ohm, on the same axes as Z(f):
+  - Z22, the IC's own Z(f), against its target;
+  - Z21 = Z12, the noise voltage on one side per ampere of noise current into the other – the number for the isolation
+    between two parts, in both directions;
+  - Z11 at the noise source, and V2/V1 = Z21/Z11: what arrives of a ripple that stands at the source. Take it for a
+    regulator's ripple at `fsw=` and its harmonics, and to see a filter that amplifies: above 0 dB its resonance with the
+    capacitors is not damped enough, which is a note.
+
+  Port 1 is the output of the nearest regulator or, chosen, the supply pins of another IC; port 2 the supply pins of the
+  IC; each against ground at its own place. The network is the one of the PDN per IC with everything connected, the
+  regulators with their output impedance too, so Z11 at a regulator contains it; V2/V1 does not depend on the source. The
+  values are given with the beads at their DC current, over the derating's band, and without current.
+  **How far to believe Z21:** up to 100 MHz at most, and not below a floor. The model has ground as an ideal reference and
+  no coupling past the series part (between the planes, the capacitors' loops, through shared ground copper); a real
+  board has all of it. Values below √((10 µΩ)² + (ω·2.7 pH)²) – 20 µΩ at 1 MHz, 1.7 mΩ at 100 MHz, dipole estimates for two
+  1 mm loops 3 mm apart, `data/components.json` `transfer_floor` – are shown as that floor, marked "≤". On the example
+  boards the floor is reached from about 1 to 3 MHz: above that the layout decides, not the bead. The bead's Cp (0.5 pF
+  without data) and Rp matter from some 30 MHz on. Checked against an independent nodal analysis and ngspice
+  ([validation](../validation/README.md)), not against a measurement.
 
 ## Temperature (estimate)
 Steady state of the board in air. One sheet per copper layer on a grid over the board outline (copper fill of

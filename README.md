@@ -34,7 +34,7 @@ and a way to see – down to the fields of a single segment or via – why a boa
   its parts.
 - **Preparation and export:** "Prepare PCB" lists what the board file lacks and writes `<board>.kisi.json`; a lane or
   a bus exports as SPICE subcircuits with test benches (ngspice, Xyce, LTspice), Touchstone and a KiCad project.
-- **Parasitics** of a small board window (command line only, not yet in a release): R, L and C between pads – a buck's
+- **Parasitics** of a small board window (command line only): R, L and C between pads – a buck's
   hot loop, a high-impedance node – at DC and over frequency, as matrices or a SPICE subcircuit
   ([`kisi parasitics`](docs/cli.md#parasitics)).
 

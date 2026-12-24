@@ -34,7 +34,7 @@ python3 tools/build_kicad_pcm.py dist/kisi.html dist/kisi.mjs --advanced dist/ki
 Releases: a tag `v*` runs `.github/workflows/release.yml`; it attaches `kisi.html`, `kisi-examples.html`,
 `kisi.mjs`, `kisi-docs.pdf`, the field page `kisi-advanced.html` (2D full-wave – the release builds the WASM modules,
 cached – and the 3D via view) with `kisi-advanced.build-info.json` (its corresponding source goes into the release
-notes, `.github/release-notes.md.in`), the KiCad plugin `kisi-kicad-<version>.zip` (with `kisi-advanced.html`)
+notes, `.github/release-notes.md.in`; its first part, what is new, is written for each release), the KiCad plugin `kisi-kicad-<version>.zip` (with `kisi-advanced.html`)
 with its PCM repository entry `kisi-kicad-<version>.metadata.json` (the merge request to gitlab.com/kicad/addons/metadata
 is made by hand) and – each when its cases changed since the previous release – the reference pages
 `kisi-references-3d.html` (3D via cases; up to v0.3.1 `kisi-references.html`) and `kisi-references-2d.html`

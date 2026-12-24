@@ -1,7 +1,46 @@
+## What's new in {tag}
+
+### Power integrity
+* **Pass elements drop voltage** (#4): ferrites, shunts, fuses and load switches lower the rail behind them by I·R,
+  through chains of them. Every load shows the voltage at its pins, split into copper and parts.
+* **Component data:** ratings of beads, inductors and resistors, LDO dropout, current limits, efficiency curves over
+  load, the regulators' output resistance and inductance for the PDN, and the peak current of a buck's or boost's
+  inductor (`fsw=`, `isw=`). All fields are in [the reference]({kisi_tree}/docs/reference.md).
+* **Rails with several sources:** parallel links share by resistance, equal regulators by rated current (an estimate).
+  Between different sources, such as USB and a battery, you switch: the card "Supply" in the Power view, `supply` in
+  the kisi.json or `--supply RAIL=PART`.
+* **PDN per IC:** load switches and fuses are series parts, both PDN models use the same capacitor data, resonance
+  peaks are resolved, capacitors with more than two pads count.
+* **Prepare PCB** asks for load currents per IC and rail, shows fields that the board already has, and lets you change
+  the supply choice.
+* Two independent reviews of the power part led to many corrections; the numbers are checked against hand calculations
+  and independent models.
+
+### Parasitic extraction (command line, new)
+* `kisi parasitics` gives R, L and C between the pads of a small board window, as matrices or a SPICE subcircuit, for
+  example for a buck's hot loop. It is quasi-static; typical deviations at `--accuracy standard` are 8 % for C, 10 % for
+  the DC resistance and 5 % for L. The mode `eqs` is experimental
+  ([documentation]({kisi_tree}/docs/cli.md#parasitics), [validation]({kisi_tree}/validation/parasitics.md)).
+
+## Please check when you update
+* **Results can change** on boards with parts that are not fitted, several sources on one rail, pass elements, resistors
+  marked "1M" (read as 1 mΩ before) or parts with only a θJA (their temperature was too low).
+* **`config-check` is stricter:** net names that fit several nets, and unknown nets or parts, are errors now. A
+  kisi.json that passed before can fail; the message says what to change. The SI commands also refuse a short net name
+  that fits several nets.
+* In "Prepare PCB" a plain number in a field marked mA is now mA; before, it was read as ampere. Check load currents
+  that you entered there without a unit.
+
+## Known limits of the power part
+* Efficiencies of the example boards' converters are estimates. Control loop and output ripple are not modelled.
+* Links between rails count as blocking: a current that flows back through a plain link is not calculated. Regulators
+  in parallel keep the split by their ratings.
+* Capacitor arrays are left out of the PDN, with a warning.
+
 ## The field views: a second file
 
 The field views come as a second file, `kisi-advanced.html` (about 9.5 MB), which must be in the same folder as
-`kisi.html`. This is a deliberate trade-off: `kisi.html` stays small (about 3.8 MB) and quick to open, and the full-wave 2D
+`kisi.html`. This is a deliberate trade-off: `kisi.html` stays small (about 4 MB) and quick to open, and the full-wave 2D
 solver and the 3D view load only when "Fields…" is used. The field page's interface (the 2D page from the js_2d_fields
 fork, the 3D view) may be unified with kisi's viewer and optimised in a future release.
 

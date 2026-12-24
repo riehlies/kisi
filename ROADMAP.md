@@ -1,9 +1,13 @@
 # kisi – roadmap
 
-Planned and possible work after 0.3.4, in three development blocks plus work across them. Within a block the items
+Planned and possible work after 0.3.5, in three development blocks plus work across them. Within a block the items
 are roughly in order of priority; each says why it matters, "Decide first" marks items that need a decision before
 work starts. One rule holds for all of them: `main` always has a clean, mostly self-explanatory build – new features
 come with a small, clear UI and without option combinatorics.
+
+In 0.3.5: the power tree with pass elements that drop I·R, component data (ratings, dropout, efficiency curves,
+output impedance, inductor peak current), rails with several sources and a switch between them, the PI part after two
+independent reviews, and `kisi parasitics` on the command line.
 
 In 0.3.4 (details in the items below): the field views of a segment (2D, full-wave) and of a via (3D, kisi-fdtd in
 the browser) in the field page `kisi-advanced.html`, with the 3D run's S-parameters and TDR next to kisi's via model;
@@ -227,7 +231,7 @@ validation, and every result says which level it used and how uncertain it is.
 - **Own 2D FEM + MQS solver in Rust** (an alternative to the full-wave backend): static P2 FEM for C and L plus an
   MQS solution for the conductor loss; from validation/cst_xs: pairs 0.4 → 0.04 % (the FDM's bias at narrow gaps),
   and a loss reference of its own (full-wave and the MQS check agree within 1 %, CST's lossy metal 4–23 % low).
-- **Parasitic extraction of a board window** (`kisi parasitics`, after v0.3.4): R, L and C of a small rectangular window –
+- **Parasitic extraction of a board window** (`kisi parasitics`, released in 0.3.5): R, L and C of a small rectangular window –
   the copper around a few parts, a few millimetres to about 10 mm – for circuit simulation, local and quasi-static: not full-board, not full-wave. CLI only (the
   crate `kisi-parasitics` behind the cargo feature `parasitics`; the viewer's engine stays without it). Done: the
   crate and command, open boundary and `--accuracy` presets, the coupons against FastCap 2.0 and FastHenry 3.0.1
@@ -260,9 +264,9 @@ validation, and every result says which level it used and how uncertain it is.
   tracks as strokes, isolines for the voltage drop and arrows for the current direction (display only).
 - **Power:** via current capacity (released in 0.3.4) – in the viewer's Losses view (via markers) and in `kisi power`
   (per rail the vias with the most current against an IPC-2152 estimate, a warning above it);
-  component data, steps 1–3 of `docs/research/component-models.md` (after 0.3.4): one DC resistance per pass part
-  (`PI_SERIES`), rating checks, LDO dropout, current limit, efficiency curves; still open there: the example
-  boards' datasheet values for the new keys, and step 4, a bead's impedance under DC bias;
+  component data, steps 1–3 of `docs/research/component-models.md` (released in 0.3.5): one DC resistance per pass part
+  (`PI_SERIES`), rating checks, LDO dropout, current limit, efficiency curves; still open there: the
+  efficiency curves of the example boards' converters, and step 4, a bead's impedance under DC bias;
   next: split of regulator losses between IC and inductor (also a second heat source in the temperature estimate).
 - **Temperature, follow-ups** (the steady state is in `kisi thermal` and the viewer, `docs/research/thermal.md`):
   - **Heat sinks**: a heat sink on a part (`theta_sa`, area, or a sink touching several parts), thermal pads to a

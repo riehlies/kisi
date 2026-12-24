@@ -8,7 +8,7 @@ build-info: the fork's pin and kisi's patches (with their SHA-256), what the ful
 (tools/build_forsten_fullwave.sh's BUILD_INFO.json: upstream revision, submodules, OCCT, Emscripten SDK, the modules'
 SHA-256), the SHA-256 of the 3D view's kisi_fdtd.wasm (built from this tag) and the field page's size, build and SHA-256
 (the release workflow builds it twice and compares them).
-notes: .github/release-notes.md.in with those values – the corresponding source of the GPL-3.0 field page.
+notes: .github/release-notes.md.in with those values – what is new and the corresponding source of the GPL-3.0 field page.
 """
 import hashlib, json, os, re, sys
 
@@ -43,6 +43,7 @@ def notes(template, info_path, tag):
     f, fw = info["fork"], info["fullwave"]
     repo = os.environ.get("GITHUB_REPOSITORY", "riehlies/kisi")
     return open(template, encoding="utf-8").read().format(
+        tag=tag,
         fork_repo=f["repo"], fork_repo_name=f["repo"].split("github.com/")[-1], fork_commit=f["commit"], fork_commit_short=f["commit"][:7],
         patches=", ".join(f"`{p}`" for p in f["patches"]), kisi_tree=f"https://github.com/{repo}/tree/{tag}",
         upstream_rev=fw.get("upstream_rev") or "", upstream_rev_short=(fw.get("upstream_rev") or "")[:7],

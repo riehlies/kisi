@@ -11,13 +11,15 @@ out=${1:?usage: fetch_examples.sh <out-dir>}
 tools=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$out"
 raw=https://raw.githubusercontent.com
+# a short outage of the server (HTTP 5xx, 429, timeout) must not stop a release build
+get() { curl -fsSL --retry 6 --retry-delay 10 --connect-timeout 20 "$@"; }
 
 # fetch <repo> <commit> <dir in repo> <stem> <licence file> <licence name> <author>
 fetch() {
   repo=$1 rev=$2 dir=$3 stem=$4 lic=$5 licname=$6 author=$7
   base="$raw/$repo/$rev"
-  curl -fsSL "$base/$dir/$stem.kicad_pcb" -o "$out/$stem.full.kicad_pcb"
-  curl -fsSL "$base/$dir/$stem.kicad_pro" -o "$out/$stem.kicad_pro"
+  get "$base/$dir/$stem.kicad_pcb" -o "$out/$stem.full.kicad_pcb"
+  get "$base/$dir/$stem.kicad_pro" -o "$out/$stem.kicad_pro"
   python3 "$tools/strip_pcb.py" "$out/$stem.full.kicad_pcb" "$out/$stem.kicad_pcb"
   rm "$out/$stem.full.kicad_pcb"
   {
@@ -26,7 +28,7 @@ fetch() {
     echo "zone fills), footprint fields, sheet names, assembly attributes (DNP, BOM) and board outline; other graphics, texts"
     echo "and 3D models removed. The .kicad_pro is unmodified."
     echo
-    curl -fsSL "$base/$lic"
+    get "$base/$lic"
   } > "$out/$stem.notice.txt"
   echo "$out/$stem: $(wc -c < "$out/$stem.kicad_pcb") bytes"
 }

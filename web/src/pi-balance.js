@@ -13,7 +13,7 @@ function thermCells(p) {
   if (p.psi_jt != null) theta.push(`ψJT ${fmt(p.psi_jt, 2)}`);
   const field = p.data_source.startsWith("PI_THERMAL");
   const kind = field ? ((p.data_source.match(/^PI_THERMAL \(([^:),]+)/) || [])[1] || "PI_THERMAL") : `${p.family} default`;
-  const sub = field ? (p.source_document || (p.data_source.match(/^PI_THERMAL \([^:]+: (.*)\)$/) || [])[1] || "footprint field") + (p.model === "theta_ja" ? " · θJA of the JEDEC board, default θJB (estimate)" : "")
+  const sub = field ? (p.source_document || (p.data_source.match(/^PI_THERMAL \([^:]+: (.*)\)$/) || [])[1] || "footprint field") + (p.model === "theta_jb" && p.estimate ? " · θJB package default (estimate)" : p.model === "theta_ja" ? " · θJA of the JEDEC board, default θJB (estimate)" : "")
     : "data/components.json · estimate";
   const tjmDef = p.tj_max_source.startsWith("default");
   const full = `${theta.join(", ")} K/W – ${field ? p.data_source + (p.source_document ? `; ${p.source_document}` : "") : `package default ${p.family} (data/components.json, estimate)`}; Tj max ${fmt(p.tj_max_c, 0)} °C: ${p.tj_max_source}${p.case_model ? `; case top from ${p.case_model === "psi_jt" ? "ψJT" : "the two-resistor model"}` : ""}`;

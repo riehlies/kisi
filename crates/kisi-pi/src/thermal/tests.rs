@@ -685,3 +685,23 @@ fn vias_and_case() {
             && t3.parts[0].tj_c > tj
     );
 }
+
+/// Only the case side from the datasheet: it is used for the case top, the board side stays the package default – and
+/// the result says which is which. θJC next to ψJB has no place in that model and is named.
+#[test]
+fn only_the_case_side_given() {
+    let run = |field: &str| {
+        let extra = part("qfn", 20.0, 20.0, field);
+        let b = crate::load_pcb(&board_text(40.0, 40.0, &[35.0, 35.0], &[1.5], &[1], &extra)).unwrap();
+        let comps = vec![CompLoss { refdes: "U1".into(), part: "qfn".into(), w: 0.4, role: "load".into(), at: None }];
+        solve(&b, &[], &comps, &ThermalParams::default()).unwrap().parts.remove(0)
+    };
+    let (def, jc) = (run("tj_max=150"), run("theta_jc=5 tj_max=150"));
+    assert!(def.data_source.starts_with("package default qfn"), "{}", def.data_source);
+    assert_eq!((jc.theta_jc, jc.theta_jb, jc.model.as_str(), jc.estimate), (Some(5.0), def.theta_jb, "theta_jb", true));
+    assert!(jc.data_source.starts_with("PI_THERMAL, only θJC; θJB ") && jc.data_source.contains("package default qfn"));
+    // less in the way of the top: the junction is cooler, the case closer to it
+    assert!(jc.tj_c < def.tj_c && jc.tj_c - jc.t_case_c.unwrap() < def.tj_c - def.t_case_c.unwrap(), "{jc:?}");
+    assert!(run("psi_jt=2").data_source.starts_with("PI_THERMAL, only ψJT"));
+    assert_eq!(run("psi_jb=10 theta_jc=5").data_source, "PI_THERMAL, θJC not used without θJB");
+}

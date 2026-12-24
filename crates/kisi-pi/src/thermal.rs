@@ -1212,6 +1212,8 @@ pub fn solve(
             Some((k, _)) => format!("PI_THERMAL ({k})"),
             None => "PI_THERMAL".to_string(),
         };
+        // θJC next to ψJB or θJA has no place in these models
+        let no_jc = if f.theta_jc.is_some() { ", θJC not used without θJB" } else { "" };
         let (model, theta_jb, theta_jc, psi_jb, theta_ja, data_source, estimate) = if let Some(jb) = f.theta_jb {
             (
                 PartModel::Network { g_jb: 1.0 / jb, g_top: 0.0 },
@@ -1223,7 +1225,7 @@ pub fn solve(
                 false,
             )
         } else if let Some(psi) = f.psi_jb {
-            (PartModel::Psi(psi), None, None, Some(psi), None, field_src.clone(), false)
+            (PartModel::Psi(psi), None, None, Some(psi), None, format!("{field_src}{no_jc}"), false)
         } else if let Some(ja) = f.theta_ja {
             (
                 PartModel::Ja(ja, def_jb.min(ja)),
@@ -1232,7 +1234,7 @@ pub fn solve(
                 None,
                 Some(ja),
                 format!(
-                    "{field_src}, θJA of the JEDEC test board – not this board; θJB {:.1} K/W package default {family} (estimate)",
+                    "{field_src}, θJA of the JEDEC test board – not this board; θJB {:.1} K/W package default {family} (estimate){no_jc}",
                     def_jb.min(ja)
                 ),
                 true,
@@ -1241,10 +1243,17 @@ pub fn solve(
             (
                 PartModel::Network { g_jb: 1.0 / def_jb, g_top: 0.0 },
                 Some(def_jb),
-                def_jc,
+                f.theta_jc.or(def_jc),
                 None,
                 None,
-                format!("package default {family} (estimate)"),
+                match (f.theta_jc, f.psi_jt) {
+                    (None, None) => format!("package default {family} (estimate)"),
+                    // the board side stays an estimate
+                    (jc, _) => format!(
+                        "{field_src}, only {}; θJB {def_jb:.1} K/W package default {family} (estimate)",
+                        if jc.is_some() { "θJC" } else { "ψJT" }
+                    ),
+                },
                 true,
             )
         };

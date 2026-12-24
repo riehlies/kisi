@@ -158,7 +158,7 @@ pub struct LaneReq<'a> {
     pub rp: RfParams,
     pub profile: String,
     pub gbps: f64,
-    /// 10–90 % edge of the transmitter (s) and its amplitude at the receiver (V)
+    /// 10–90 % edge of the transmitter (s) and its peak-to-peak swing at the receiver (V; `TxSpec::swing_mv`)
     pub rise: f64,
     pub swing: f64,
     pub tx: EndModel,
@@ -289,7 +289,7 @@ pub fn export_req(
         profile: req.profile.clone(),
         bitrate: req.gbps * 1e9,
         rise: req.rise,
-        swing: req.swing,
+        amp: 0.5 * req.swing,
         tx: ev.tx_used.unwrap_or(req.tx),
         rx: ev.rx_used.unwrap_or(req.rx),
         notes,
@@ -470,7 +470,7 @@ fn lane_meta(lc: &LaneCircuit, ends: &BenchEnds) -> Value {
         "ports": lc.ports.iter().zip(&lc.port_info).enumerate().map(|(i, (n, info))| json!({"port": i + 1, "node": n, "at": info})).collect::<Vec<_>>(),
         "z_ref_ohm": lc.z_ref, "length_mm": lc.length_mm, "delay_ps": lc.delay_ps,
         "profile": ends.profile, "rate_gbps": ends.bitrate / 1e9,
-        "bench_ends": {"tx": ends.tx, "rx": ends.rx, "rise_ps": ends.rise * 1e12, "swing_v": ends.swing, "notes": ends.notes},
+        "bench_ends": {"tx": ends.tx, "rx": ends.rx, "rise_ps": ends.rise * 1e12, "swing_v": 2.0 * ends.amp, "amplitude_v": ends.amp, "notes": ends.notes},
         "frequency": {"fmin_hz": lc.freq.first(), "fmax_hz": lc.freq.last(), "points": lc.freq.len()},
         "line_model": lc.model, "merged_sections": lc.merged,
         "elements": {"r": lc.counts.r, "l": lc.counts.l, "c": lc.counts.c, "sources": lc.counts.sources, "rlgc_sections": lc.counts.sections, "cells": lc.counts.cells, "total": lc.counts.elements()},

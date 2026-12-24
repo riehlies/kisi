@@ -30,8 +30,8 @@ Per lane `<lane>_pybert.s4p` (single-ended `.s2p`), `<lane>_pybert.yaml` with ev
 
 - **The channel alone:** the profile's ends are in the configuration only. Resistances between the lines are twice the
   profile's per-line values, capacitances per line as they are; a single-ended lane gets twice the pin capacitance,
-  because PyBERT puts two in series. The source is scaled as in the SPICE benches (± the profile's swing at the
-  receiver at DC). AC-coupling capacitors are in the channel.
+  because PyBERT puts two in series. The source is scaled as in the SPICE benches (± half the
+  profile's peak-to-peak swing at the receiver at DC). AC-coupling capacitors are in the channel.
 - **Reference impedance:** the receiver's termination. In PyBERT's formula resistive ends equal to the reference are
   exact.
 - **0 Hz:** the network's DC point as kisi's eye takes it – a coupling capacitor passes. Its corner (some 10 kHz) lies
@@ -111,6 +111,3 @@ higher but narrower eye (1.57 V, 0.375 UI) than no equaliser at all (1.18 V, 0.8
 - **The ends in cascade:** kisi could write the pin capacitances as two small Touchstone files next to the channel
   (`inter_sel: multiple`); PyBERT then gives the network solution's result. Against it: `cout` and `cin` can no longer be
   changed in PyBERT's window, and the source resistance needs a (possibly negative) series resistance in the file.
-- **Amplitudes:** the SPICE benches and this export take a profile's `swing_mv` as ± at the receiver. PCIe
-  and USB 3 transmitters are usually specified peak to peak (about 1 V differential), and then the amplitude here is twice a
-  device's (not settled: the profiles do not say which is meant). Without noise nothing depends on it; with noise in volts it does.

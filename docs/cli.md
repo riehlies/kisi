@@ -461,7 +461,9 @@ each one's `kisi_json`: the `stackup` entry for `<board>.kisi.json` with its sou
 (any command).
 
 ### `profiles`
-The interface profiles (`kisi profiles`), or one in full (`kisi profiles pcie3`). No board needed.
+The interface profiles (`kisi profiles`), or one in full (`kisi profiles pcie3`). No board needed. `tx.swing_mv` is the
+peak-to-peak swing at the receiver: a pair's differential peak-to-peak voltage (twice \|VOD\|), a single-ended line's high
+minus low. The exported test benches drive ± half of it (`bench_ends.amplitude_v`).
 
 ### `help`
 The text above. `kisi.mjs` also accepts `--version`.

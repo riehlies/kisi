@@ -93,8 +93,8 @@ pub struct BenchEnds {
     pub bitrate: f64,
     /// 10–90 % rise time of the transmitter edge (s)
     pub rise: f64,
-    /// amplitude at the receiver at DC (V; a pair: differential, ±)
-    pub swing: f64,
+    /// amplitude at the receiver at DC (V, ±; a pair: differential): half the profile's peak-to-peak swing
+    pub amp: f64,
     pub tx: EndModel,
     pub rx: EndModel,
     pub notes: Vec<String>,
@@ -206,11 +206,11 @@ fn rx_end(k: &str, pin: &str, e: &EndModel) -> (Vec<String>, String) {
     (v, die)
 }
 
-/// Emf amplitude per line so that the receiver sees ±swing at DC (a pair: differential).
+/// Emf amplitude per line so that the receiver sees ±`amp` at DC (a pair: differential).
 pub(super) fn emf_amp(ends: &BenchEnds, pair: bool) -> f64 {
     let (rt, rr) = (ends.tx.r.max(0.0), ends.rx.r);
     let k = if rr > 0.0 { (rt + rr) / rr } else { 1.0 };
-    let a = ends.swing * k;
+    let a = ends.amp * k;
     if pair {
         a / 2.0
     } else {
@@ -247,7 +247,7 @@ pub fn ends_text(lc: &LaneCircuit, ends: &BenchEnds) -> (Vec<String>, Vec<String
     }
     tx.push(format!(
         "The emf is scaled so that the receiver sees ±{} V at DC{}.",
-        sig4(ends.swing),
+        sig4(ends.amp),
         if lc.pair { " differential" } else { "" }
     ));
     let mut rx = vec![if rr > 0.0 {
@@ -311,7 +311,7 @@ pub fn bench(lc: &LaneCircuit, lib_file: &str, ends: &BenchEnds, d: Dialect) -> 
         ),
         format!(
             "emf scaled so that the receiver sees +-{} V at DC{}",
-            sig4(ends.swing),
+            sig4(ends.amp),
             if lc.pair { " (differential; P and N in opposite phase)" } else { "" }
         ),
     ];
@@ -774,7 +774,7 @@ pub fn readme(lc: &LaneCircuit, ends: &BenchEnds, f: Formats, board: &str, st: &
         ends.profile,
         sig4(ends.bitrate / 1e9),
         sig4(ends.rise * 1e12),
-        sig4(ends.swing),
+        sig4(ends.amp),
         if lc.pair { " (differential)" } else { "" }
     ));
     let (txt, rxt) = ends_text(lc, ends);

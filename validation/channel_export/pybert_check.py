@@ -226,7 +226,7 @@ def lane(a, name):
 
         def opening(o):
             v = y[np.clip(ck + o, 0, len(y) - 1)]
-            return float(v[d > 0].min() - v[d < 0].max()) / (2 * ex["bench_ends"]["swing_v"])
+            return float(v[d > 0].min() - v[d < 0].max()) / ex["bench_ends"]["swing_v"]
         r["runs"].append({"config": c, "errors": int(q.n_errs_dfe), "width_ui": _eye_width_ui(q, BER), "height_v": _vert_eye_heights_v(q, BER)[0],
                           "clock": opening(0), "best": max(opening(o) for o in range(-SPU // 2, SPU // 2)), "isi_ps": q.isi_dfe * 1e12,
                           "warning": q.dfe_warning})

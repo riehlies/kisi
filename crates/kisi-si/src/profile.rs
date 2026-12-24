@@ -46,6 +46,8 @@ pub struct Source {
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct TxSpec {
+    /// peak-to-peak swing at the receiver's termination (open circuit for a high-impedance receiver):
+    /// a pair's differential peak-to-peak voltage, a single-ended line's high minus low
     pub swing_mv: f64,
     pub r: f64,
     pub c_pf: f64,

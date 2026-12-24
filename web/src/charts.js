@@ -219,8 +219,15 @@ function drawZf(c, o) {
     if (o.target) { g.strokeStyle = S.colors.high2; g.setLineDash([5, 4]); g.lineWidth = 1.5; g.beginPath(); g.moveTo(padL, Y(Math.log10(o.target))); g.lineTo(padL + W, Y(Math.log10(o.target))); g.stroke(); g.setLineDash([]); }
     for (const s of ser.slice().reverse()) {
       g.strokeStyle = col(s.color); g.lineWidth = s === main ? 2 : 1.5; g.setLineDash(s.dash || []); g.beginPath();
-      s.lz.forEach((v, i) => { const px = X(s.lf[i]), py = Y(v); if (i) g.lineTo(px, py); else g.moveTo(px, py); });
-      g.stroke(); g.setLineDash([]);
+      // where a value is only its floor (`floor`): pale
+      const pale = (i) => !!s.floor && s.z[i] <= s.floor[i] * 1.0001;
+      s.lz.forEach((v, i) => {
+        const px = X(s.lf[i]), py = Y(v);
+        if (!i) { g.moveTo(px, py); return; }
+        g.lineTo(px, py);
+        if (i + 1 < s.lz.length && pale(i) !== pale(i + 1)) { g.globalAlpha = pale(i) ? 0.3 : 1; g.stroke(); g.beginPath(); g.moveTo(px, py); }
+      });
+      g.globalAlpha = pale(s.lz.length - 1) ? 0.3 : 1; g.stroke(); g.globalAlpha = 1; g.setLineDash([]);
     }
     g.restore();
     g.fillStyle = col(main.color);
@@ -243,7 +250,7 @@ function drawZf(c, o) {
     const lv = fmin + (px - padL) / W * (fmax - fmin);
     let bi = 0; for (let i = 0; i < main.lf.length; i++) if (Math.abs(main.lf[i] - lv) < Math.abs(main.lf[bi] - lv)) bi = i;
     paint(bi);
-    const others = ser.slice(1).map((s) => { let k = 0; for (let i = 0; i < s.lf.length; i++) if (Math.abs(s.lf[i] - lv) < Math.abs(s.lf[k] - lv)) k = i; return `<br>${esc(s.name)} ${ohm(s.z[k])}`; }).join("");
+    const others = ser.slice(1).map((s) => { let k = 0; for (let i = 0; i < s.lf.length; i++) if (Math.abs(s.lf[i] - lv) < Math.abs(s.lf[k] - lv)) k = i; return `<br>${esc(s.name)} ${s.floor && s.z[k] <= s.floor[k] * 1.0001 ? "≤ " : ""}${ohm(s.z[k])}`; }).join("");
     tip.innerHTML = `${fHz(10 ** main.lf[bi])}<br>${esc(main.name)} ${ohm(main.z[bi])}${others}`;
     tip.hidden = false;
     tip.style.left = Math.min(X(main.lf[bi]) + 10, rc.width - tip.offsetWidth - 4) + "px"; tip.style.top = "6px";

@@ -86,6 +86,35 @@ def board_text(pg, tag, where, expect=True):
         problems.append(f"{tag}: no labels on the board in {where}")
 
 
+def pdn_filter(pg, tag):
+    """The PDN per IC of a rail behind a bead under DC current: the filter's table and curves, the noise source's
+    choice, the bead's derating in the domain table. Nothing to do on a board without such a rail."""
+    rail = pg.evaluate("""() => {
+      const all = [...S.piSetups.values()];
+      for (const s of all.filter((s) => s.loads.length && s.sources.some((x) => x.pass)).slice(0, 12)) {
+        let r; try { r = S.engine.pdnIc({ setup: s, setups: all, params: {} }); } catch { continue; }
+        if (r.series.some((x) => x.bias && x.bias.source !== 'none') && r.isolation.length) {
+          S.piRail = s.net; S.piTab = 'z'; S.pdnIc.set(s.net, r); S.pdnIcSel = r.isolation[0].to; S.pdnFrom = null;
+          renderPiDetail(); return s.net;
+        }
+      }
+      return null; }""")
+    if not rail:
+        return
+    pg.wait_for_timeout(200)
+    n = pg.evaluate("""() => {
+      const r = S.pdnIc.get(S.piRail), sel = document.getElementById('pdn-from'), rows = () => document.querySelectorAll('#pdn-filter tbody tr').length;
+      const a = { rows: rows(), want: r.isolation[0].rows.length, options: sel.options.length, froms: r.isolation.filter((x) => x.to === S.pdnIcSel).length };
+      sel.value = sel.options[sel.options.length - 1].value; sel.dispatchEvent(new Event('change'));
+      const f = r.isolation.find((x) => x.to === S.pdnIcSel && x.from === S.pdnFrom);
+      a.picked = document.getElementById('pdn-from').value === f.from && rows() === f.rows.length;
+      a.derated = r.series.filter((x) => x.bias && x.bias.source === 'curve').length;
+      a.shown = (document.querySelector('#pdn-ic details.acc').textContent.match(/, estimate/g) || []).length;
+      return a; }""")
+    if n["rows"] != n["want"] or n["options"] != n["froms"] or not n["picked"] or n["shown"] != n["derated"]:
+        problems.append(f"{tag}: filter of {rail} in the PDN per IC: {n}")
+
+
 def start_screen(pg):
     """Trigger every control on the start screen (also hidden ones, as keyboard or scripts
     could): without a board none of them may fail."""
@@ -1313,6 +1342,7 @@ def run(pg, tag, desktop):
             if pg.locator("#pdn-ic details.acc").count():
                 pg.evaluate("document.querySelector('#pdn-ic details.acc').open = true"); pg.wait_for_timeout(200)
                 pg.evaluate("document.querySelector('#pdn-ic details.acc').scrollIntoView()"); pg.wait_for_timeout(200); step("pdn_domain")
+            pdn_filter(pg, tag); step("pdn_filter")
             pg.evaluate("S.piTab = 'dc'; renderPiDetail()")
         if not pg.locator("#pim-l").is_disabled():
             pg.click("#pim-l"); pg.wait_for_timeout(500); step("losses")

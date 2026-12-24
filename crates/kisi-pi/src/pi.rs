@@ -1018,7 +1018,7 @@ pub(crate) fn pad_cells(g: &Grid, pad: &Pad) -> Vec<usize> {
 }
 
 /// Copper fraction of a cut cell of the DC raster that has copper on a face but less than 1/16 of its area.
-const SLIVER: f32 = 1.0 / 64.0;
+pub(crate) const SLIVER: f32 = 1.0 / 64.0;
 /// Tracks narrower than this many cells are line conductors (`line_tracks`).
 pub(crate) const LINE_CELLS: f64 = 3.0;
 /// steps per cell area of `PiResult::cu` (u8: up to 255 / 80 = 3.19 cell areas, a line conductor's width)

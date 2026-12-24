@@ -38,6 +38,8 @@ pub struct PdnParams {
     /// PDN per IC (`pdn_ic`): cells of the AC grid over all layers, frequency points
     pub ic_cells: usize,
     pub ic_npts: usize,
+    /// PDN per IC: cell size (mm), instead of the one that `ic_cells` gives (convergence checks)
+    pub ic_cell: Option<f64>,
     /// PDN per IC: a part to take as port 1 of the filters in any case
     pub from: Option<String>,
     /// PDN per IC: the network's elements in the result
@@ -57,6 +59,7 @@ impl Default for PdnParams {
             max_cells: 2500,
             ic_cells: 6000,
             ic_npts: 61,
+            ic_cell: None,
             from: None,
             network: false,
         }
@@ -909,36 +912,23 @@ pub fn cavity(
     let h = (area / max_cells as f64).sqrt().max(0.2);
     let nx = ((hi[0] - lo[0]) / h).ceil() as usize + 1;
     let ny = ((hi[1] - lo[1]) / h).ceil() as usize + 1;
-    // inside test per cell centre (even-odd per polygon, union of polygons)
-    let mut inside = vec![false; nx * ny];
-    for z in &polys {
-        let pts = &z.pts;
-        let m = pts.len();
-        for iy in 0..ny {
-            let y = lo[1] + (iy as f64 + 0.5) * h;
-            if y < z.bbox.min[1] || y > z.bbox.max[1] {
-                continue;
-            }
-            let mut xs: Vec<f64> = Vec::new();
-            for i in 0..m {
-                let (a, b) = (pts[i], pts[(i + 1) % m]);
-                if (a[1] > y) != (b[1] > y) {
-                    xs.push(a[0] + (y - a[1]) / (b[1] - a[1]) * (b[0] - a[0]));
-                }
-            }
-            xs.sort_by(f64::total_cmp);
-            for pair in xs.as_chunks::<2>().0 {
-                let i0 = ((pair[0] - lo[0]) / h - 0.5).ceil().max(0.0) as usize;
-                let i1 = ((pair[1] - lo[0]) / h - 0.5).floor();
-                if i1 < 0.0 {
-                    continue;
-                }
-                for ix in i0..=(i1 as usize).min(nx - 1) {
-                    inside[iy * nx + ix] = true;
+    // copper fraction of the cells and the copper on their faces (as in the DC solver): a neck narrower than a cell
+    // joins with its width
+    let g = crate::pi::Grid { x0: lo[0], y0: lo[1], cell: h, nx, ny };
+    let pts: Vec<&[P]> = polys.iter().map(|z| z.pts.as_slice()).collect();
+    let mut cu = vec![0f32; nx * ny];
+    crate::pi::fill_fraction(&g, &pts, 4, &mut cu);
+    let faces = crate::pi::face_shares(&g, &pts);
+    for k in 0..nx * ny {
+        for (side, d) in [(0, 1), (1, nx)] {
+            if faces[side][k] > 1e-3 {
+                for q in [k, k + d] {
+                    cu[q] = cu[q].max(crate::pi::SLIVER);
                 }
             }
         }
     }
+    let inside: Vec<bool> = cu.iter().map(|&x| x > 0.0).collect();
     // numbering along the shorter side for a narrow band
     let by_rows = nx <= ny;
     let (na, nb) = if by_rows { (nx, ny) } else { (ny, nx) };
@@ -965,11 +955,12 @@ pub fn cavity(
             if i == usize::MAX {
                 continue;
             }
-            for (jx, jy) in [(ix + 1, iy), (ix, iy + 1)] {
-                if jx < nx && jy < ny {
+            for (side, (jx, jy)) in [(ix + 1, iy), (ix, iy + 1)].into_iter().enumerate() {
+                let share = faces[side][iy * nx + ix];
+                if jx < nx && jy < ny && share > 1e-3 {
                     let j = id[jy * nx + jx];
                     if j != usize::MAX {
-                        branches.push((i, j));
+                        branches.push((i, j, share as f64));
                         bw = bw.max(j.abs_diff(i));
                     }
                 }
@@ -1013,10 +1004,11 @@ pub fn cavity(
         let yb = Cx::new(2.0 * rs, w * l_sq).inv();
         let yc = Cx::new(w * c_cell * tand, w * c_cell);
         let mut m = Band::new(n, bw, bw);
-        for i in 0..n {
-            m.add(i, i, yc);
+        for (&i, &x) in id.iter().zip(&cu).filter(|x| *x.0 != usize::MAX) {
+            m.add(i, i, yc.scale(x as f64));
         }
-        for &(i, j) in &branches {
+        for &(i, j, share) in &branches {
+            let yb = yb.scale(share);
             m.add(i, i, yb);
             m.add(j, j, yb);
             m.add(i, j, Cx::new(-yb.re, -yb.im));

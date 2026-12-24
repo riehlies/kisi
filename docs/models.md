@@ -329,7 +329,9 @@ connector.
   series parts to the regulator: resistors up to 10 Ω, inductors, ferrites and every `pass` element of the power tree
   – a load switch, fuse, diode, MOSFET or jumper is a series resistance with the tree's `r=`, not a regulator; an
   alternative source that is off is open. Per IC the rail's
-  copper on all layers as an AC grid with plane capacitance (via contacts corrected as in the DC drop), capacitors with ESR/ESL and DC-bias derating
+  copper on all layers as an AC grid with plane capacitance (via contacts corrected as in the DC drop; copper that is
+  one piece on the board is one piece in the grid, a neck narrower than a cell with the width it has on the cells'
+  faces, and pieces with a clearance between them stay separate at any cell size), capacitors with ESR/ESL and DC-bias derating
   (estimated per package unless `PI_CAP` gives the data; the rated voltage and the dielectric also from the parts'
   own fields, the Value or the Description – [Capacitor ratings](reference.md#capacitor-ratings-from-the-parts-fields)), ferrites and series parts up to the regulators
   (typical values unless `PI_SERIES` gives them); the lumped model takes the same capacitors. A capacitor may

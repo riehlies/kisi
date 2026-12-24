@@ -125,7 +125,7 @@ function exportHint() {
   const col = fab ? stkActiveLabel() : null;
   $("ex-hint").textContent = (none ? "Nothing selected: “Export…” writes nothing. " : "")
     + (fab ? `Stackup: ${col ? col + " (what-if, all views)" : "the board's"}, with the fab tolerances in the header${$("ex-corners").checked ? " and the low-Z / high-Z corners" : ""}. ` : "")
-    + (o.pb ? "PyBERT (on PyPI: PipBERT; the version is in the README): run it in the lane's folder; it has a frequency grid of its own, and equaliser values are start values. " : "")
+    + (o.pb ? "PyBERT (on PyPI: PipBERT; the version is in the README): run it in the lane's folder; it has a frequency grid of its own; equaliser values are start values, the pins’ capacitances are in the _pins file (the _board file is for IBIS models). " : "")
     + (o.model === "compact"
       ? "Compact: lines as lossless-line cells (lossless LC lines carry the delay, the same fitted losses lumped once per cell) – passive, 2–5 × fewer elements than the ladder, PRBS benches 7–17 × faster in ngspice and LTspice; an 85 mm LVDS pair is 8 k elements at 25 GHz and 4 k at 5 × Nyquist. “From the profile”: 5 × Nyquist, or 0.5 / t_r of the profile's edge where that is higher."
       : "The ladder grows with the top frequency: an 85 mm LVDS pair has about 38 k elements at 25 GHz and 23 k at 5 × Nyquist; the compact model has 2–5 × fewer.") + last;

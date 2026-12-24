@@ -54,6 +54,8 @@ kisi <command> <board.kicad_pcb> [options] – JSON on stdout
                    --lane NAME | --bus NAME
                    [--format lib,spice,xyce,ltspice,touchstone,kicad (default all these; lib: the
                    subcircuits alone, spice: with the ngspice decks) and pybert (only on request)]
+                   [--pybert-ends cascade|config (the pins' capacitances in PyBERT's Touchstone
+                   file, with all reflections, default; or in its configuration, for IBIS models)]
                    [--kicad-style detailed|compact (one symbol per element, default; or the lane
                    as one symbol)] [--model compact|ladder (lines as lossless-line cells, LC
                    lines with the fitted losses lumped once per cell, default; or ladder: RLGC
@@ -278,15 +280,22 @@ pip install "PipBERT==11.2.0"                       # Python 3.10 to 3.13
 cd pet1 && pybert sim PCIe_PET1_P_pybert.yaml        # or pybert -c …; without a display QT_QPA_PLATFORM=offscreen
 ```
 
-`<lane>_pybert.yaml` has the bit rate, the ends of the interface profile and every equaliser off, which compares with
+`<lane>_pybert.yaml` has the bit rate, a matched source and load and every equaliser off, which compares with
 kisi's eye; for PCIe and USB 3.2 `<lane>_pybert_eq.yaml` adds equaliser **start values** from public documents (named in
 the file; `data/pybert.json`) – not a device's setting, and made for long channels. Other interfaces have none, and the
 file says so. Noise and jitter are 0: set those of your devices. Refused, with the reason: the PCIe reference clock,
 1000BASE-T and bit rates below 0.1 Gbit/s; next to other formats the lane's other files are written and
 `pybert.not_written` has the reason. PyBERT's files have their own frequency grid, whatever `--fmin` and `--fmax` are. Run
 PyBERT in the lane's folder: it looks for the Touchstone file in the working directory. The JSON has the values under
-`lanes[].pybert`. PyBERT leaves out some reflections, so its eye differs from kisi's:
-[Models and limits](models.md#channel-export).
+`lanes[].pybert`.
+
+The ends of the interface profile are in the Touchstone file `<lane>_pybert_pins.s4p` (the board channel with the pin
+capacitances and the source's resistance in cascade), not in `cout` and `cin`: PyBERT ignores S11 and S22 of a file, so a
+capacitance in its configuration loses its reflections with the channel (on a ThunderScope PCIe lane 2.7 dB at Nyquist, an
+eye of 0.63 instead of 0.51 of the swing). `<lane>_pybert_board.s4p` is the board channel alone. `--pybert-ends config` writes
+only that one, with the ends in the configuration (`rs`, `cout`, `rin`, `cin`). Use it with IBIS or IBIS-AMI models in PyBERT –
+they bring their own capacitance and resistance, so a file that has the pins already would count them twice – and to change
+the capacitances in PyBERT's window; PyBERT then leaves out those reflections. [Models and limits](models.md#channel-export).
 
 Every file starts with kisi's comment block – kisi's version, the board, the lane – and names the **stackup
 used** in two lines: copper layers, thickness and where the values come from (`board file`, `kisi.json`, `preset
@@ -505,6 +514,7 @@ The text above. `kisi.mjs` also accepts `--version`.
 | `--bounds`, `--pad`, … | `parasitics` | the options of [`parasitics`](#parasitics) |
 | `--fmax GHZ` | `export` | top frequency of the compact model's cells (or the ladders) and the Touchstone grid (default 25 GHz, at least 1.25 × the bit rate); `profile`: 5 × Nyquist of the lane's profile or 0.5 / t_r of its edge, the higher |
 | `--fmin GHZ` | `export` | start and step of the frequency grid (default f max / 500) |
+| `--pybert-ends cascade\|config` | `export` | with `--format pybert`: the profile's ends in the Touchstone file (default) or in PyBERT's configuration |
 | `--kicad-style STYLE` | `export` | `detailed` (one symbol per element, default) or `compact` (the lane as one symbol) |
 | `--model MODEL` | `export` | line sections as `compact` (lossless-line cells: LC lines with the fitted losses lumped once per cell, default) or `ladder` (RLGC ladders) |
 | `--corners` | `export` | also the low- and high-impedance tolerance corners (folders `zlo/`, `zhi/`); turns the option "fab stackups & tolerances" on ([export](#export)) |

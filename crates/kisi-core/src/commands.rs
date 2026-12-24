@@ -60,6 +60,8 @@ pub const HELP: &str = "kisi <command> <board.kicad_pcb> [options] – JSON on s
                    --lane NAME | --bus NAME
                    [--format lib,spice,xyce,ltspice,touchstone,kicad (default all these; lib: the
                    subcircuits alone, spice: with the ngspice decks) and pybert (only on request)]
+                   [--pybert-ends cascade|config (the pins' capacitances in PyBERT's Touchstone
+                   file, with all reflections, default; or in its configuration, for IBIS models)]
                    [--kicad-style detailed|compact (one symbol per element, default; or the lane
                    as one symbol)] [--model compact|ladder (lines as lossless-line cells, LC
                    lines with the fitted losses lumped once per cell, default; or ladder: RLGC
@@ -132,6 +134,7 @@ A quick design check: results are estimates, without any warranty of correctness
 /// The export's formats with the KiCad sheet's style.
 fn formats(o: &Opts) -> Result<crate::export::files::Formats, String> {
     let mut f = crate::export::files::Formats::parse(o.format.as_deref().unwrap_or("all"))?;
+    f.pybert_ends = crate::export::files::PybertEnds::parse(o.pybert_ends.as_deref().unwrap_or("cascade"))?;
     f.kicad_compact = match o.kicad_style.as_deref() {
         None | Some("detailed") => false,
         Some("compact") => true,
@@ -200,6 +203,8 @@ pub struct Opts {
     pub bus: Option<String>,
     pub format: Option<String>,
     pub kicad_style: Option<String>,
+    /// `export`: the profile's ends in PyBERT's Touchstone file or its configuration
+    pub pybert_ends: Option<String>,
     /// `export`: how line sections are written (ladder or compact)
     pub model: Option<String>,
     pub fmin: Option<String>,
@@ -282,6 +287,7 @@ pub fn parse_args(args: &[String]) -> Result<Opts, String> {
             "--lane" => o.lane = Some(val(&mut i, a)?),
             "--bus" => o.bus = Some(val(&mut i, a)?),
             "--format" => o.format = Some(val(&mut i, a)?),
+            "--pybert-ends" => o.pybert_ends = Some(val(&mut i, a)?),
             "--kicad-style" => o.kicad_style = Some(val(&mut i, a)?),
             "--model" => o.model = Some(val(&mut i, a)?),
             "--fmin" => o.fmin = Some(val(&mut i, a)?),

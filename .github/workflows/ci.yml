@@ -303,7 +303,7 @@ jobs:
         with:
           path: ~/.cache/pip
           key: pip-pybert-${{ runner.os }}-${{ hashFiles('validation/channel_export/pybert-requirements.txt') }}
-      - name: PyBERT export run in PyBERT (ThunderScope LVDS and PCIe, LibreVNA USB)
+      - name: PyBERT export run in PyBERT (ThunderScope LVDS, PCIe and a single line, LibreVNA USB)
         if: env.PYBERT == 'true'
         timeout-minutes: 25
         run: |
@@ -312,7 +312,7 @@ jobs:
           $RUNNER_TEMP/pybert/bin/pip install --quiet -r validation/channel_export/pybert-requirements.txt
           P="$RUNNER_TEMP/pybert/bin/python -W ignore validation/channel_export/pybert_check.py target/release/kisi"
           $P examples/Thunderscope_Rev5.3.kicad_pcb --config web/samples/ts.kisi.json --out $RUNNER_TEMP/pybert_ts \
-            --lane SYNC_OUT_P --lane PCIe_PET1_P --report pybert.md --strict
+            --lane SYNC_OUT_P --lane PCIe_PET1_P --lane REFINOUT2 --report pybert.md --strict
           $P examples/VNA.kicad_pcb --config web/samples/vna.kisi.json --out $RUNNER_TEMP/pybert_vna --lane USB_DP --report pybert.md --strict
           cat pybert.md >> "$GITHUB_STEP_SUMMARY"
       - name: Field solver validation (HFSS / baseline, viewer bundle)

@@ -338,6 +338,7 @@ pub fn export_req(
                 reversed: req.reversed,
                 cd: &cd,
                 ends: &ends,
+                mode: f.pybert_ends,
                 board_name,
                 port_info: &lc.port_info,
             };

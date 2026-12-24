@@ -38,7 +38,7 @@ PARASITICS = [
 ]
 # `export`: one lane per board (the ladder on ThunderScope, the compact model with the tolerance corners on
 # LibreVNA), the written files must be identical too
-EXPORT = {"ts": ["--lane", "SYNC_OUT_P", "--format", "all,pybert"], "vna": ["--lane", "SRC_REF_IN", "--format", "spice,touchstone,pybert", "--model", "compact", "--corners"]}
+EXPORT = {"ts": ["--lane", "SYNC_OUT_P", "--format", "all,pybert"], "vna": ["--lane", "SRC_REF_IN", "--format", "spice,touchstone,pybert", "--pybert-ends", "config", "--model", "compact", "--corners"]}
 
 
 def norm(x):

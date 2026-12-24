@@ -36,7 +36,7 @@ fn m4_id() -> M4 {
     }
     m
 }
-fn m4_mul(a: &M4, b: &M4) -> M4 {
+pub(crate) fn m4_mul(a: &M4, b: &M4) -> M4 {
     let mut m = [[z(); 4]; 4];
     for i in 0..4 {
         for j in 0..4 {

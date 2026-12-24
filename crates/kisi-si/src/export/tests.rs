@@ -685,7 +685,7 @@ fn pybert_pair_files() {
         rx: crate::eye::EndModel { r: 50.0, c_pf: 2.0, l_nh: 0.0 },
         notes: vec![],
     };
-    let run = |ends: &files::BenchEnds| {
+    let run = |ends: &files::BenchEnds, mode: files::PybertEnds| {
         let q = pybert::Req {
             board: &board,
             an: &an,
@@ -696,14 +696,15 @@ fn pybert_pair_files() {
             reversed: rev,
             cd: &cd,
             ends,
+            mode,
             board_name: "t.kicad_pcb",
             port_info: &lc.port_info,
         };
         pybert::lane_files(&q, "x/")
     };
-    let (fs, v, readme) = run(&ends).unwrap();
+    let (fs, v, readme) = run(&ends, files::PybertEnds::Config).unwrap();
     assert_eq!(fs.len(), 2, "no start values for LVDS: one configuration");
-    assert!(fs[0].path.ends_with("_pybert.s4p") && fs[1].path.ends_with("_pybert.yaml"));
+    assert!(fs[0].path.ends_with("_pybert_board.s4p") && fs[1].path.ends_with("_pybert.yaml"));
     assert!(readme.contains("PipBERT") && v["equaliser"]["start_values"] == false);
     // four data lines per frequency, the first with the frequency
     let rows: Vec<Vec<f64>> = fs[0]
@@ -729,6 +730,36 @@ fn pybert_pair_files() {
             }
         }
     }
+    // the default: PyBERT's formula on the file with the ends (½ · Sdd21 between matched source and load) is
+    // kisi's own transfer of the channel between the profile's ends
+    let tb = crate::topology::lane_builds(&board, &an, &field, l, Some((100.0, true)), &rp, rev, &cd).unwrap();
+    let crate::topology::LaneBuilds::Pair { bp, bn, .. } = tb.builds else { panic!("a pair") };
+    let pn = crate::rf::pair_net(&board, &an, &field, Some((100.0, true)), &rp, bp, bn);
+    for (tx, rx) in [((5000.0, 2.0), (50.0, 2.0)), ((34.0, 1.2), (48.0, 1.2)), ((50.0, 1.0), (50.0, 1.0))] {
+        ends.tx = crate::eye::EndModel { r: tx.0, c_pf: tx.1, l_nh: 0.3 };
+        ends.rx = crate::eye::EndModel { r: rx.0, c_pf: rx.1, l_nh: 0.0 };
+        let (h, dc) = crate::lanenet::ends_transfer(&pn.freq, &[pn.block()], 2, &ends.tx, &ends.rx).unwrap();
+        let (fs, v, _) = run(&ends, files::PybertEnds::Cascade).unwrap();
+        assert!(fs[0].path.ends_with("_pybert_pins.s4p") && fs[1].path.ends_with("_pybert_board.s4p") && fs.len() == 3);
+        let vod = v["configuration_ends"]["vod_v"].as_f64().unwrap();
+        let d: Vec<Vec<f64>> = fs[0]
+            .content
+            .lines()
+            .filter(|l| !l.starts_with(['!', '#']))
+            .map(|l| l.split_whitespace().map(|x| x.parse().unwrap()).collect())
+            .collect();
+        let el = |k: usize, i: usize, j: usize| {
+            let o = if i == 0 { 1 } else { 0 };
+            Cx::new(d[4 * k + i][o + 2 * j], d[4 * k + i][o + 2 * j + 1])
+        };
+        for k in [0, 1, 50, 500, pn.freq.len()] {
+            let sdd21 = (el(k, 1, 0) - el(k, 1, 2) - el(k, 3, 0) + el(k, 3, 2)).scale(0.5);
+            let want = if k == 0 { Cx::new(dc, 0.0) } else { h[k - 1] };
+            assert!((sdd21.scale(0.5 * vod / ends.amp) - want).abs() < 2e-5, "{tx:?} {rx:?} {k}");
+            let m: Vec<Cx> = (0..16).map(|q| el(k, q / 4, q % 4)).collect();
+            assert!(crate::rf::passivity(&[m], 4).0 < 1.0 + 1e-6);
+        }
+    }
     ends.profile = "pcie_refclk".into();
-    assert!(run(&ends).err().unwrap().contains("carries no data"));
+    assert!(run(&ends, files::PybertEnds::Cascade).err().unwrap().contains("carries no data"));
 }

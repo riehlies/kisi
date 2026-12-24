@@ -13,6 +13,27 @@ pub struct ExportFile {
     pub content: String,
 }
 
+/// Where the PyBERT files have the interface profile's ends.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum PybertEnds {
+    /// in the Touchstone file, in cascade with the channel (all reflections)
+    #[default]
+    Cascade,
+    /// in PyBERT's configuration, the Touchstone file is the board channel alone
+    Config,
+}
+
+impl PybertEnds {
+    /// From the CLI's `--pybert-ends cascade|config`.
+    pub fn parse(s: &str) -> Result<PybertEnds, String> {
+        match s {
+            "cascade" => Ok(PybertEnds::Cascade),
+            "config" => Ok(PybertEnds::Config),
+            x => Err(format!("--pybert-ends {x}: use cascade or config")),
+        }
+    }
+}
+
 /// What to write.
 #[derive(Debug, Clone, Copy)]
 pub struct Formats {
@@ -25,6 +46,7 @@ pub struct Formats {
     pub lib: bool,
     /// Touchstone file and configuration for PyBERT (`export::pybert`; not part of `all`)
     pub pybert: bool,
+    pub pybert_ends: PybertEnds,
     /// the KiCad sheet with the lane as one symbol (else one symbol per element)
     pub kicad_compact: bool,
     /// how line sections are written (`--model ladder|compact`)
@@ -40,6 +62,7 @@ impl Formats {
         ltspice: true,
         lib: true,
         pybert: false,
+        pybert_ends: PybertEnds::Cascade,
         kicad_compact: false,
         model: Model::Compact,
     };
@@ -53,6 +76,7 @@ impl Formats {
             ltspice: false,
             lib: false,
             pybert: false,
+            pybert_ends: PybertEnds::Cascade,
             kicad_compact: false,
             model: Model::Compact,
         };
@@ -65,7 +89,7 @@ impl Formats {
                 "ltspice" => f.ltspice = true,
                 "lib" | "netlist" => f.lib = true,
                 "pybert" => f.pybert = true,
-                "all" => f = Formats { kicad_compact: f.kicad_compact, model: f.model, pybert: f.pybert, ..Formats::ALL },
+                "all" => f = Formats { kicad_compact: f.kicad_compact, model: f.model, pybert: f.pybert, pybert_ends: f.pybert_ends, ..Formats::ALL },
                 _ => {
                     return Err(format!(
                         "--format {p}: use lib, spice, xyce, ltspice, touchstone, kicad, all (these) or pybert (comma-separated)"

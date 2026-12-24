@@ -7,19 +7,18 @@ Usage: QT_QPA_PLATFORM=offscreen python pybert_check.py <kisi> <board.kicad_pcb>
 Needs Python 3.10–3.13 with the version of PyBERT the export is written for: pip install "PipBERT==11.2.0"
 (the PyPI package named PyBERT is another project). Per lane, on kisi's formula impedances (native CLI):
 
-  1 file     PyBERT's own import of the Touchstone file against kisi's ordinary Touchstone file: Sdd21 and Sdd11
+  1 file     PyBERT's own import of the board channel's file against kisi's ordinary Touchstone file: Sdd21 and Sdd11
              (Sdd11 also says which end is the transmitter's); an artificially unequal pair (its N line longer and
              lossier) gives the Sdd21 computed here from the four lines, and another one in wrong port orders
   2 run      `pybert sim` runs each configuration as a user does; the eye PyBERT reports (every configuration)
-  3 pulse    the pulse response PyBERT computes, against the network solution (kisi's S-parameters with the profile's
-             ends, vertical edges as PyBERT's): once as exported, once with the ends as files in cascade with the
-             channel, where PyBERT needs no approximation. The first difference is PyBERT's treatment of the ends,
-             the second one its numerics and kisi's frequency grid
+  3 pulse    the pulse response and the loss at Nyquist that PyBERT computes, against the network solution (kisi's
+             S-parameters of the board with the profile's ends, vertical edges as PyBERT's). For comparison the same
+             with `--pybert-ends config`, where PyBERT leaves out reflections
   4 eye      kisi's eye (`kisi check`), the network solution with kisi's edge (must be kisi's eye) and with vertical
              edges, and PyBERT's without equaliser, as fractions of the swing
 
---strict fails when the file, the run or the numerics are off (limits: LIMITS); the differences that PyBERT's
-treatment of the ends makes are reported, not judged.
+--strict fails when the file, the run, PyBERT's loss, pulse response or eye leaves the network solution (LIMITS); the
+numbers of `--pybert-ends config` are reported, not judged.
 """
 import argparse, json, os, subprocess, sys
 
@@ -29,9 +28,11 @@ import numpy as np
 LIMITS = {
     "import": 1e-5,     # |S| difference of PyBERT's import to kisi's Touchstone file
     "order": 0.05,      # a wrong port order must change Sdd21 by at least this
-    "numerics": 0.02,   # cursors of the pulse response with the ends in cascade, of the main cursor
+    "loss_db": 0.1,     # loss at Nyquist with the ends, PyBERT against the network solution
+    "numerics": 0.02,   # cursors of PyBERT's pulse response, of the main cursor
+    "eye_net": 0.025,   # PyBERT's simulated eye at the best phase against the network solution's
     "eye_kisi": 0.02,   # kisi's eye height against the network solution with kisi's edge
-    "eye_pybert": 0.04, # the opening of PyBERT's simulated samples against the eye of its own pulse response
+    "eye_pybert": 0.02, # the opening of PyBERT's simulated samples against the eye of its own pulse response
 }
 SPU = 32
 BER = 1e-12
@@ -121,27 +122,6 @@ def kisi_json(exe, args):
     return json.loads(r.stdout)
 
 
-def two_port(path, f, s, z):
-    with open(path, "w") as h:
-        h.write(f"# HZ S RI R {z}\n")
-        for k, x in enumerate(f):
-            m = s[k]
-            h.write(f"{x:.9e} " + " ".join(f"{v.real:.9e} {v.imag:.9e}" for v in (m[0, 0], m[1, 0], m[0, 1], m[1, 1])) + "\n")
-
-
-def end_file(path, f, r, c, z, tx):
-    """An end as a 2-port: the resistance beyond z in series, then c in parallel (receiver: c alone)."""
-    out = np.zeros((len(f), 2, 2), complex)
-    for k, w in enumerate(2j * np.pi * f):
-        m = np.array([[1, 0], [w * c, 1]])
-        if tx:
-            m = np.array([[1, r - z], [0, 1]]) @ m
-        a, b, cc, d = m[0, 0], m[0, 1] / z, m[1, 0] * z, m[1, 1]
-        q = a + b + cc + d
-        out[k] = np.array([[a + b - cc - d, 2 * (a * d - b * cc)], [2, -a + b - cc + d]]) / q
-    two_port(path, f, out, z)
-
-
 def check_order(s, f, z, pair, ui):
     """An unequal pair through PyBERT's import: the right order gives the known Sdd21, others do not. (One line
     turned round, or the whole pair, leaves Sdd21 as it is: the channel is reciprocal. Sdd11 shows the direction.)"""
@@ -182,19 +162,22 @@ def lane(a, name):
     r = {"lane": ex["lane"], "profile": ex["profile"], "rate": pb["bit_rate_gbps"], "bad": []}
     if pybert.__version__ != pb["pybert_version"]:
         sys.exit(f"PyBERT {pybert.__version__} is installed, kisi writes for {pb['pybert_version']}")
+    cf = kisi_json(a.kisi, ["export", board, *cfg_args, "--lane", name, "--format", "pybert", "--pybert-ends", "config",
+                            "--out", os.path.join(out, "config_ends")])["lanes"][0]["pybert"]
     bad = lambda ok, what: ok or r["bad"].append(what)
     os.chdir(out)
 
     # 1: the file
-    pair, e = pb["touchstone"].endswith(".s4p"), pb["ends"]
-    mine = Network(pb["touchstone"])
+    bare = pb["touchstone_board"]
+    pair, diff = bare.endswith(".s4p"), pb["differential"]
+    mine = Network(bare)
     z = float(mine.z0[0, 0].real)
-    dd = import_freq(pb["touchstone"])                     # what PyBERT makes of it
+    dd = import_freq(bare)                     # what PyBERT makes of it
     f, s, zd = dd.f, dd.s, float(dd.z0[0, 0].real)
     # kisi's ordinary file on the same grid (its microstrip dispersion depends a little on the top frequency)
     kisi_json(a.kisi, ["export", board, *cfg_args, "--lane", name, "--format", "touchstone", "--out", os.path.join(out, "same_grid"),
                        "--fmax", repr(pb["f_max_hz"] / 1e9), "--fmin", repr(pb["f_step_hz"] / 1e9)])
-    ref = Network(os.path.join("same_grid", pb["touchstone"].replace("_pybert", "")))
+    ref = Network(os.path.join("same_grid", bare.replace("_pybert_board", "")))
     sr = renorm(ref.s, float(ref.z0[0, 0].real), z)
     sr = mixed(sr, (0, 2), (1, 3)) if pair else sr
     assert len(ref.f) == len(f) - 1 and np.allclose(ref.f, f[1:]), "different grids"
@@ -231,48 +214,44 @@ def lane(a, name):
                           "clock": opening(0), "best": max(opening(o) for o in range(-SPU // 2, SPU // 2)), "isi_ps": q.isi_dfe * 1e12,
                           "warning": q.dfe_warning})
 
-    # 3: the pulse responses (per volt of the source; the network solution on the file's own grid)
-    diff = pb["differential"]
-    cs, cl = e["cout_pf"] * 0.5e-12, e["cin_pf"] * 0.5e-12  # two in series, as PyBERT takes them
-    h = transfer(f, s, zd, e["rs_ohm"], cs, e["rin_ohm"], cl)
-    ts = ui / SPU
-
-    def chnl(over):
-        p = PyBERT(run_simulation=False, gui=False)
-        _apply_config(p, {**get_config(pb["configurations"][0]), **over})
-        p.calc_chnl_h()
-        return p
-    got = chnl({})
-    end_file("tx_end.s2p", f, e["rs_ohm"], cs, zd, True)
-    end_file("rx_end.s2p", f, e["rin_ohm"], cl, zd, False)
-    exact = chnl({"inter_sel": "multiple", "ch_files": ["tx_end.s2p", pb["touchstone"], "rx_end.s2p"], "rs": zd, "cout": 0.001, "cin": 0.0}) \
-        if abs(e["rin_ohm"] - zd) < 1e-6 * zd else None
+    # 3: the pulse responses (the network solution on the file's own grid, 1 at DC for a lossless channel as in kisi's eye)
+    tx, rx = ex["bench_ends"]["tx"], ex["bench_ends"]["rx"]
+    k_r, k_c = (2.0, 0.5e-12) if diff else (1.0, 1e-12)  # between the two lines: resistances add, capacitances in series
+    rs, rl = k_r * tx["r"], k_r * rx["r"] if rx["r"] > 0 else 1e9
+    h = transfer(f, s, zd, rs, k_c * tx["c_pf"], rl, k_c * rx["c_pf"]) * (rs + rl) / rl
+    ts, nyq = ui / SPU, 0.5 / ui
     n = np.arange(min(200, int(1 / f[1] / ui) - 1) * SPU) * ts
     net = pulse(f, h, ui, n)
-    r["pulse"] = cursor_diff(got.chnl_p, net)
-    nyq = 0.5 / ui
-    lvl = lambda H: 20 * np.log10(abs(np.interp(nyq, f, np.abs(H))) / abs(H[0]))
-    r["loss_nyq"] = {"channel, Sdd21": 20 * float(np.log10(np.interp(nyq, f, np.abs(s[:, 1, 0])))),
-                     "network solution with the ends": float(lvl(h)), "PyBERT": float(lvl(got.chnl_H))}
-    if exact is not None:
-        r["loss_nyq"]["PyBERT, ends in cascade"] = float(lvl(exact.chnl_H))
-        r["pulse_cascade"] = cursor_diff(exact.chnl_p, net)
-        bad(r["pulse_cascade"] < LIMITS["numerics"], f"pulse response with the ends in cascade: {r['pulse_cascade']:.4f} of the main cursor")
+    db = lambda H: 20 * float(np.log10(np.interp(nyq, f, np.abs(H))))
+    r["loss_nyq"] = {"Sdd21": db(s[:, 1, 0]), "network": db(h)}
+    r["pulse"], shape = {}, {}
+    for key, c, e in (("PyBERT", pb["configurations"][0], pb["configuration_ends"]),
+                      ("ends in the configuration", os.path.join("config_ends", cf["configurations"][0]), cf["configuration_ends"])):
+        q = PyBERT(run_simulation=False, gui=False)
+        g = get_config(c)
+        _apply_config(q, {**g, "ch_file": os.path.join(os.path.dirname(c), g["ch_file"])})
+        q.calc_chnl_h()
+        amp = e["vod_v"] / ex["bench_ends"]["amplitude_v"]
+        shape[key] = q.chnl_p * amp
+        r["loss_nyq"][key] = db(q.chnl_H * amp)
+        r["pulse"][key] = cursor_diff(shape[key], net)
+    d = abs(r["loss_nyq"]["PyBERT"] - r["loss_nyq"]["network"])
+    bad(d < LIMITS["loss_db"], f"loss at Nyquist {d:.2f} dB off the network solution")
+    bad(r["pulse"]["PyBERT"] < LIMITS["numerics"], f"pulse response {r['pulse']['PyBERT']:.4f} of the main cursor off the network solution")
 
     # 4: the eyes, as fractions of the swing
-    scale = (e["rs_ohm"] + e["rin_ohm"]) / e["rin_ohm"]  # 1 at DC for a lossless channel, as kisi's eye
     row = [x for x in kisi_json(a.kisi, ["check", board, *cfg_args, "--all", "--nets", ex["lane"].split("/")[-1]])["rows"] if x["lane"] == ex["lane"]]
     # a lane to a connector has the eye of the board share, for information
     k = {**row[0]["metrics"]} if row else {}
     if k and k.get("eye_h") is None and row[0].get("eye_board_share"):
         k = {"eye_h": row[0]["eye_board_share"]["height"], "eye_w_ui": row[0]["eye_board_share"]["width_ui"]}
-    own = lambda p: float(eye(p * scale))
     r["eye"] = {"kisi": k.get("eye_h"), "kisi_width": k.get("eye_w_ui"),
-                "network, kisi's edge": own(pulse(f, h, ui, n, ex["bench_ends"]["rise_ps"] * 1e-12)),
-                "network, vertical edges": own(net), "PyBERT's pulse response": own(got.chnl_p),
-                "PyBERT, simulated": r["runs"][0]["best"], "PyBERT, at its clock": r["runs"][0]["clock"]}
-    if exact is not None:
-        r["eye"]["PyBERT, ends in cascade"] = own(exact.chnl_p)
+                "network, kisi's edge": float(eye(pulse(f, h, ui, n, ex["bench_ends"]["rise_ps"] * 1e-12))),
+                "network, vertical edges": float(eye(net)), "PyBERT's pulse response": float(eye(shape["PyBERT"])),
+                "PyBERT, simulated": r["runs"][0]["best"], "PyBERT, at its clock": r["runs"][0]["clock"],
+                "ends in the configuration": float(eye(shape["ends in the configuration"]))}
+    d = abs(r["eye"]["PyBERT, simulated"] - r["eye"]["network, vertical edges"])
+    bad(d < LIMITS["eye_net"], f"PyBERT's eye {d:.3f} of the swing off the network solution")
     if k.get("eye_h") is not None:
         bad(abs(k["eye_h"] - r["eye"]["network, kisi's edge"]) < LIMITS["eye_kisi"], f"kisi's eye {k['eye_h']:.3f}, network solution {r['eye']['network, kisi' + chr(39) + 's edge']:.3f}")
     bad(abs(r["eye"]["PyBERT, simulated"] - r["eye"]["PyBERT's pulse response"]) < LIMITS["eye_pybert"], f"PyBERT's eye against its pulse response: {r['eye']}")
@@ -280,15 +259,15 @@ def lane(a, name):
 
 
 def report(rows):
-    o = ["| Lane | profile | import: max \\|ΔSdd21\\|, \\|ΔSdd11\\| | wrong port order: \\|ΔSdd21\\| ≥ | loss at Nyquist: Sdd21 / with ends (from the value at DC), network / PyBERT / PyBERT, ends in cascade (dB) | pulse response, largest cursor difference to the network solution: PyBERT / ends in cascade (% of the main cursor) |", "|---|---|---|---|---|---|"]
+    o = ["| Lane | profile | import: max \\|ΔSdd21\\|, \\|ΔSdd11\\| | wrong port order: \\|ΔSdd21\\| ≥ | at Nyquist (dB): Sdd21; with the ends: network / PyBERT / ends in the configuration | largest cursor difference to the network (% of the main cursor): PyBERT / ends in the configuration |", "|---|---|---|---|---|---|"]
     for r in rows:
-        l = r["loss_nyq"]
-        cas = r.get("pulse_cascade")
-        o.append(f"| {r['lane']} | {r['profile']}, {r['rate']:g} Gbit/s | {r['import'][0]:.1e}, {r['import'][1]:.1e} | {f"{min(r['order'].values()):.2f}" if 'order' in r else '–'} | "
-                 + " / ".join(f"{l[k]:.2f}" if k in l else "–" for k in ("channel, Sdd21", "network solution with the ends", "PyBERT", "PyBERT, ends in cascade"))
-                 + f" | {100 * r['pulse']:.1f} / {f'{100 * cas:.1f}' if cas is not None else '–'} |")
-    keys = ["kisi", "network, kisi's edge", "network, vertical edges", "PyBERT, ends in cascade", "PyBERT's pulse response", "PyBERT, simulated", "PyBERT, at its clock"]
-    o += ["", "Eye height without equaliser, no noise (fraction of the swing; at the best phase but for the last column):", "", "| Lane | " + " | ".join(keys) + " |", "|---" * (len(keys) + 1) + "|"]
+        l, u = r["loss_nyq"], r["pulse"]
+        o.append(f"| {r['lane']} | {r['profile']}, {r['rate']:g} Gbit/s | {r['import'][0]:.1e}, {r['import'][1]:.1e} | "
+                 + (f"{min(r['order'].values()):.2f}" if "order" in r else "–")
+                 + f" | {l['Sdd21']:.2f}; {l['network']:.2f} / {l['PyBERT']:.2f} / {l['ends in the configuration']:.2f}"
+                 + f" | {100 * u['PyBERT']:.1f} / {100 * u['ends in the configuration']:.1f} |")
+    keys = ["kisi", "network, kisi's edge", "network, vertical edges", "PyBERT's pulse response", "PyBERT, simulated", "PyBERT, at its clock", "ends in the configuration"]
+    o += ["", "Eye height without equaliser, no noise (fraction of the swing; at the best phase but for the column of PyBERT's clock):", "", "| Lane | " + " | ".join(keys) + " |", "|---" * (len(keys) + 1) + "|"]
     for r in rows:
         o.append(f"| {r['lane']} | " + " | ".join(f"{r['eye'][k]:.3f}" if r["eye"].get(k) is not None else "–" for k in keys) + " |")
     o += ["", f"PyBERT's results (no noise, no jitter; eye at BER {BER:g}):", "", "| Configuration | bit errors | eye width (UI) | eye height (V) | ISI jitter (ps) | kisi's width (UI) |", "|---|---|---|---|---|---|"]

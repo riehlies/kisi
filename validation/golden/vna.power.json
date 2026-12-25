@@ -2711,180 +2711,124 @@
      "notes": [
       "V2/V1 above 0 dB: a ripple at L3 near 24.7 kHz reaches U2 21.0 dB larger (resonance of the filter with its capacitors; a damping resistor in series with a bulk capacitor lowers it)"
      ],
+     "other_ics": [
+      {
+       "ic": "IC37",
+       "peak": {
+        "hz": 24639.5,
+        "z22_ohm": 3.64248
+       },
+       "target_ohm": 6.58871
+      },
+      {
+       "ic": "IC7 (+3V3)",
+       "peak": {
+        "hz": 24639.5,
+        "z22_ohm": 3.85269
+       },
+       "target_ohm": 7.32079
+      },
+      {
+       "ic": "U1",
+       "peak": {
+        "hz": 24639.5,
+        "z22_ohm": 3.68252
+       },
+       "target_ohm": 98.8307
+      },
+      {
+       "ic": "IC31",
+       "peak": {
+        "hz": 24639.5,
+        "z22_ohm": 3.82526
+       },
+       "target_ohm": 681.591
+      },
+      {
+       "ic": "IC35",
+       "peak": {
+        "hz": 24639.5,
+        "z22_ohm": 3.81147
+       },
+       "target_ohm": 681.591
+      },
+      {
+       "ic": "IC26",
+       "peak": {
+        "hz": 24639.5,
+        "z22_ohm": 3.80705
+       },
+       "target_ohm": 681.591
+      }
+     ],
+     "peak": {
+      "hz": 24639.5,
+      "z22_ohm": 3.73265
+     },
      "rows": [
       {
        "hz": 10000.0,
        "v2_v1_db": 1.5,
-       "without_dc_bias": {
-        "v2_v1_db": 1.5,
-        "z21_ohm": 0.00282701,
-        "z22_ohm": 0.21988
-       },
        "z11_ohm": 0.00236885,
-       "z21_band_ohm": [
-        0.002827,
-        0.002827
-       ],
        "z21_ohm": 0.002827,
-       "z22_band_ohm": [
-        0.219879,
-        0.21988
-       ],
        "z22_ohm": 0.21988
       },
       {
        "hz": 100000.0,
        "v2_v1_db": -23.7,
-       "without_dc_bias": {
-        "v2_v1_db": -23.7,
-        "z21_ohm": 0.000940439,
-        "z22_ohm": 0.128355
-       },
        "z11_ohm": 0.0144015,
-       "z21_band_ohm": [
-        0.000941451,
-        0.000942388
-       ],
        "z21_ohm": 0.000941919,
-       "z22_band_ohm": [
-        0.1284,
-        0.128443
-       ],
        "z22_ohm": 0.128421
       },
       {
        "hz": 1000000.0,
        "v2_v1_db": -50.5,
-       "without_dc_bias": {
-        "v2_v1_db": -50.5,
-        "z21_below_floor": true,
-        "z21_ohm": 1.96926e-05,
-        "z22_ohm": 0.129104
-       },
        "z11_ohm": 0.00663271,
-       "z21_band_ohm": [
-        1.96926e-05,
-        1.96926e-05
-       ],
        "z21_below_floor": true,
        "z21_ohm": 1.96926e-05,
-       "z22_band_ohm": [
-        0.129098,
-        0.129117
-       ],
        "z22_ohm": 0.129098
       },
       {
        "at": "L3 fsw",
        "hz": 2000000.0,
        "v2_v1_db": -42.9,
-       "without_dc_bias": {
-        "v2_v1_db": -42.9,
-        "z21_below_floor": true,
-        "z21_ohm": 3.53722e-05,
-        "z22_ohm": 0.115953
-       },
        "z11_ohm": 0.00492133,
-       "z21_band_ohm": [
-        3.53722e-05,
-        3.53722e-05
-       ],
        "z21_below_floor": true,
        "z21_ohm": 3.53722e-05,
-       "z22_band_ohm": [
-        0.115959,
-        0.115977
-       ],
        "z22_ohm": 0.115965
       },
       {
        "at": "2 × fsw",
        "hz": 4000000.0,
        "v2_v1_db": -46.8,
-       "without_dc_bias": {
-        "v2_v1_db": -46.8,
-        "z21_below_floor": true,
-        "z21_ohm": 6.85913e-05,
-        "z22_ohm": 0.0372424
-       },
        "z11_ohm": 0.0149894,
-       "z21_band_ohm": [
-        6.85913e-05,
-        6.85913e-05
-       ],
        "z21_below_floor": true,
        "z21_ohm": 6.85913e-05,
-       "z22_band_ohm": [
-        0.0372432,
-        0.0372455
-       ],
        "z22_ohm": 0.037244
       },
       {
        "at": "3 × fsw",
        "hz": 6000000.0,
        "v2_v1_db": -47.5,
-       "without_dc_bias": {
-        "v2_v1_db": -47.5,
-        "z21_below_floor": true,
-        "z21_ohm": 0.000102278,
-        "z22_ohm": 0.0261515
-       },
        "z11_ohm": 0.0241921,
-       "z21_band_ohm": [
-        0.000102278,
-        0.000102278
-       ],
        "z21_below_floor": true,
        "z21_ohm": 0.000102278,
-       "z22_band_ohm": [
-        0.0261501,
-        0.0261511
-       ],
        "z22_ohm": 0.0261508
       },
       {
        "hz": 10000000.0,
        "v2_v1_db": -47.8,
-       "without_dc_bias": {
-        "v2_v1_db": -47.8,
-        "z21_below_floor": true,
-        "z21_ohm": 0.00016994,
-        "z22_ohm": 0.0133302
-       },
        "z11_ohm": 0.0417659,
-       "z21_band_ohm": [
-        0.00016994,
-        0.00016994
-       ],
        "z21_below_floor": true,
        "z21_ohm": 0.00016994,
-       "z22_band_ohm": [
-        0.0133302,
-        0.0133302
-       ],
        "z22_ohm": 0.0133302
       },
       {
        "hz": 100000000.0,
        "v2_v1_db": -48.0,
-       "without_dc_bias": {
-        "v2_v1_db": -48.0,
-        "z21_below_floor": true,
-        "z21_ohm": 0.00169649,
-        "z22_ohm": 0.128388
-       },
        "z11_ohm": 0.425636,
-       "z21_band_ohm": [
-        0.00169649,
-        0.00169649
-       ],
        "z21_below_floor": true,
        "z21_ohm": 0.00169649,
-       "z22_band_ohm": [
-        0.128388,
-        0.128388
-       ],
        "z22_ohm": 0.128388
       }
      ],
@@ -2893,1184 +2837,7 @@
      ],
      "target_ohm": 3.95323,
      "to": "U2",
-     "to_net": "+3V3",
-     "z21_valid_to_hz": 100000000.0
-    },
-    {
-     "from": "L3",
-     "from_kind": "regulator",
-     "from_net": "/Power Supply/VREG3V3_SWL",
-     "highest_gain": {
-      "hz": 24736.7,
-      "v2_v1_db": 21.0
-     },
-     "notes": [
-      "V2/V1 above 0 dB: a ripple at L3 near 24.7 kHz reaches IC37 21.0 dB larger (resonance of the filter with its capacitors; a damping resistor in series with a bulk capacitor lowers it)"
-     ],
-     "rows": [
-      {
-       "hz": 10000.0,
-       "v2_v1_db": 1.5,
-       "without_dc_bias": {
-        "v2_v1_db": 1.5,
-        "z21_ohm": 0.00282697,
-        "z22_ohm": 0.173836
-       },
-       "z11_ohm": 0.00236885,
-       "z21_band_ohm": [
-        0.00282696,
-        0.00282697
-       ],
-       "z21_ohm": 0.00282696,
-       "z22_band_ohm": [
-        0.173836,
-        0.173836
-       ],
-       "z22_ohm": 0.173836
-      },
-      {
-       "hz": 100000.0,
-       "v2_v1_db": -23.7,
-       "without_dc_bias": {
-        "v2_v1_db": -23.7,
-        "z21_ohm": 0.000939181,
-        "z22_ohm": 0.0893379
-       },
-       "z11_ohm": 0.0144015,
-       "z21_band_ohm": [
-        0.000940192,
-        0.000941127
-       ],
-       "z21_ohm": 0.000940659,
-       "z22_band_ohm": [
-        0.0894318,
-        0.0895188
-       ],
-       "z22_ohm": 0.0894752
-      },
-      {
-       "hz": 1000000.0,
-       "v2_v1_db": -50.5,
-       "without_dc_bias": {
-        "v2_v1_db": -50.5,
-        "z21_below_floor": true,
-        "z21_ohm": 1.96926e-05,
-        "z22_ohm": 0.0149318
-       },
-       "z11_ohm": 0.00663271,
-       "z21_band_ohm": [
-        1.96926e-05,
-        1.96926e-05
-       ],
-       "z21_below_floor": true,
-       "z21_ohm": 1.96926e-05,
-       "z22_band_ohm": [
-        0.0149379,
-        0.0149831
-       ],
-       "z22_ohm": 0.0149489
-      },
-      {
-       "at": "L3 fsw",
-       "hz": 2000000.0,
-       "v2_v1_db": -42.9,
-       "without_dc_bias": {
-        "v2_v1_db": -42.9,
-        "z21_below_floor": true,
-        "z21_ohm": 3.53722e-05,
-        "z22_ohm": 0.0304777
-       },
-       "z11_ohm": 0.00492133,
-       "z21_band_ohm": [
-        3.53722e-05,
-        3.53722e-05
-       ],
-       "z21_below_floor": true,
-       "z21_ohm": 3.53722e-05,
-       "z22_band_ohm": [
-        0.0304784,
-        0.0304802
-       ],
-       "z22_ohm": 0.0304791
-      },
-      {
-       "at": "2 × fsw",
-       "hz": 4000000.0,
-       "v2_v1_db": -46.8,
-       "without_dc_bias": {
-        "v2_v1_db": -46.8,
-        "z21_below_floor": true,
-        "z21_ohm": 6.85913e-05,
-        "z22_ohm": 0.0841699
-       },
-       "z11_ohm": 0.0149894,
-       "z21_band_ohm": [
-        6.85913e-05,
-        6.85913e-05
-       ],
-       "z21_below_floor": true,
-       "z21_ohm": 6.85913e-05,
-       "z22_band_ohm": [
-        0.0841396,
-        0.0841622
-       ],
-       "z22_ohm": 0.0841545
-      },
-      {
-       "at": "3 × fsw",
-       "hz": 6000000.0,
-       "v2_v1_db": -47.5,
-       "without_dc_bias": {
-        "v2_v1_db": -47.5,
-        "z21_below_floor": true,
-        "z21_ohm": 0.000102278,
-        "z22_ohm": 0.103827
-       },
-       "z11_ohm": 0.0241921,
-       "z21_band_ohm": [
-        0.000102278,
-        0.000102278
-       ],
-       "z21_below_floor": true,
-       "z21_ohm": 0.000102278,
-       "z22_band_ohm": [
-        0.103831,
-        0.103839
-       ],
-       "z22_ohm": 0.103834
-      },
-      {
-       "hz": 10000000.0,
-       "v2_v1_db": -47.8,
-       "without_dc_bias": {
-        "v2_v1_db": -47.8,
-        "z21_below_floor": true,
-        "z21_ohm": 0.00016994,
-        "z22_ohm": 0.0731934
-       },
-       "z11_ohm": 0.0417659,
-       "z21_band_ohm": [
-        0.00016994,
-        0.00016994
-       ],
-       "z21_below_floor": true,
-       "z21_ohm": 0.00016994,
-       "z22_band_ohm": [
-        0.0731962,
-        0.0732036
-       ],
-       "z22_ohm": 0.0731988
-      },
-      {
-       "hz": 100000000.0,
-       "v2_v1_db": -48.0,
-       "without_dc_bias": {
-        "v2_v1_db": -48.0,
-        "z21_below_floor": true,
-        "z21_ohm": 0.00169649,
-        "z22_ohm": 0.296792
-       },
-       "z11_ohm": 0.425636,
-       "z21_band_ohm": [
-        0.00169649,
-        0.00169649
-       ],
-       "z21_below_floor": true,
-       "z21_ohm": 0.00169649,
-       "z22_band_ohm": [
-        0.296789,
-        0.296791
-       ],
-       "z22_ohm": 0.29679
-      }
-     ],
-     "series_parts": [
-      "L4"
-     ],
-     "target_ohm": 6.58871,
-     "to": "IC37",
-     "to_net": "+3V3",
-     "z21_valid_to_hz": 100000000.0
-    },
-    {
-     "from": "L3",
-     "from_kind": "regulator",
-     "from_net": "/Power Supply/VREG3V3_SWL",
-     "highest_gain": {
-      "hz": 24736.7,
-      "v2_v1_db": 21.0
-     },
-     "notes": [
-      "V2/V1 above 0 dB: a ripple at L3 near 24.7 kHz reaches IC35 21.0 dB larger (resonance of the filter with its capacitors; a damping resistor in series with a bulk capacitor lowers it)"
-     ],
-     "rows": [
-      {
-       "hz": 10000.0,
-       "v2_v1_db": 1.5,
-       "without_dc_bias": {
-        "v2_v1_db": 1.5,
-        "z21_ohm": 0.00282702,
-        "z22_ohm": 0.279048
-       },
-       "z11_ohm": 0.00236885,
-       "z21_band_ohm": [
-        0.00282701,
-        0.00282701
-       ],
-       "z21_ohm": 0.00282701,
-       "z22_band_ohm": [
-        0.279047,
-        0.279048
-       ],
-       "z22_ohm": 0.279047
-      },
-      {
-       "hz": 100000.0,
-       "v2_v1_db": -23.7,
-       "without_dc_bias": {
-        "v2_v1_db": -23.7,
-        "z21_ohm": 0.000940784,
-        "z22_ohm": 0.190149
-       },
-       "z11_ohm": 0.0144015,
-       "z21_band_ohm": [
-        0.000941797,
-        0.000942734
-       ],
-       "z21_ohm": 0.000942264,
-       "z22_band_ohm": [
-        0.190164,
-        0.190179
-       ],
-       "z22_ohm": 0.190171
-      },
-      {
-       "hz": 1000000.0,
-       "v2_v1_db": -50.5,
-       "without_dc_bias": {
-        "v2_v1_db": -50.5,
-        "z21_below_floor": true,
-        "z21_ohm": 1.96926e-05,
-        "z22_ohm": 0.21292
-       },
-       "z11_ohm": 0.00663271,
-       "z21_band_ohm": [
-        1.96926e-05,
-        1.96926e-05
-       ],
-       "z21_below_floor": true,
-       "z21_ohm": 1.96926e-05,
-       "z22_band_ohm": [
-        0.212853,
-        0.212895
-       ],
-       "z22_ohm": 0.212874
-      },
-      {
-       "at": "L3 fsw",
-       "hz": 2000000.0,
-       "v2_v1_db": -42.9,
-       "without_dc_bias": {
-        "v2_v1_db": -42.9,
-        "z21_below_floor": true,
-        "z21_ohm": 3.53722e-05,
-        "z22_ohm": 0.152935
-       },
-       "z11_ohm": 0.00492133,
-       "z21_band_ohm": [
-        3.53722e-05,
-        3.53722e-05
-       ],
-       "z21_below_floor": true,
-       "z21_ohm": 3.53722e-05,
-       "z22_band_ohm": [
-        0.152938,
-        0.152948
-       ],
-       "z22_ohm": 0.152941
-      },
-      {
-       "at": "2 × fsw",
-       "hz": 4000000.0,
-       "v2_v1_db": -46.8,
-       "without_dc_bias": {
-        "v2_v1_db": -46.8,
-        "z21_below_floor": true,
-        "z21_ohm": 6.85913e-05,
-        "z22_ohm": 0.281424
-       },
-       "z11_ohm": 0.0149894,
-       "z21_band_ohm": [
-        6.85913e-05,
-        6.85913e-05
-       ],
-       "z21_below_floor": true,
-       "z21_ohm": 6.85913e-05,
-       "z22_band_ohm": [
-        0.281403,
-        0.281419
-       ],
-       "z22_ohm": 0.281414
-      },
-      {
-       "at": "3 × fsw",
-       "hz": 6000000.0,
-       "v2_v1_db": -47.5,
-       "without_dc_bias": {
-        "v2_v1_db": -47.5,
-        "z21_below_floor": true,
-        "z21_ohm": 0.000102278,
-        "z22_ohm": 0.68847
-       },
-       "z11_ohm": 0.0241921,
-       "z21_band_ohm": [
-        0.000102278,
-        0.000102278
-       ],
-       "z21_below_floor": true,
-       "z21_ohm": 0.000102278,
-       "z22_band_ohm": [
-        0.688481,
-        0.688513
-       ],
-       "z22_ohm": 0.688491
-      },
-      {
-       "hz": 10000000.0,
-       "v2_v1_db": -47.8,
-       "without_dc_bias": {
-        "v2_v1_db": -47.8,
-        "z21_below_floor": true,
-        "z21_ohm": 0.00016994,
-        "z22_ohm": 0.160494
-       },
-       "z11_ohm": 0.0417659,
-       "z21_band_ohm": [
-        0.00016994,
-        0.00016994
-       ],
-       "z21_below_floor": true,
-       "z21_ohm": 0.00016994,
-       "z22_band_ohm": [
-        0.160497,
-        0.160504
-       ],
-       "z22_ohm": 0.160499
-      },
-      {
-       "hz": 100000000.0,
-       "v2_v1_db": -48.0,
-       "without_dc_bias": {
-        "v2_v1_db": -48.0,
-        "z21_below_floor": true,
-        "z21_ohm": 0.00169649,
-        "z22_ohm": 0.903602
-       },
-       "z11_ohm": 0.425636,
-       "z21_band_ohm": [
-        0.00169649,
-        0.00169649
-       ],
-       "z21_below_floor": true,
-       "z21_ohm": 0.00169649,
-       "z22_band_ohm": [
-        0.903601,
-        0.903602
-       ],
-       "z22_ohm": 0.903602
-      }
-     ],
-     "series_parts": [
-      "L4"
-     ],
-     "target_ohm": 681.591,
-     "to": "IC35",
-     "to_net": "+3V3",
-     "z21_valid_to_hz": 100000000.0
-    },
-    {
-     "from": "L3",
-     "from_kind": "regulator",
-     "from_net": "/Power Supply/VREG3V3_SWL",
-     "highest_gain": {
-      "hz": 24736.7,
-      "v2_v1_db": 21.0
-     },
-     "notes": [
-      "V2/V1 above 0 dB: a ripple at L3 near 24.7 kHz reaches IC31 21.0 dB larger (resonance of the filter with its capacitors; a damping resistor in series with a bulk capacitor lowers it)"
-     ],
-     "rows": [
-      {
-       "hz": 10000.0,
-       "v2_v1_db": 1.5,
-       "without_dc_bias": {
-        "v2_v1_db": 1.5,
-        "z21_ohm": 0.00282697,
-        "z22_ohm": 0.289636
-       },
-       "z11_ohm": 0.00236885,
-       "z21_band_ohm": [
-        0.00282696,
-        0.00282696
-       ],
-       "z21_ohm": 0.00282696,
-       "z22_band_ohm": [
-        0.289635,
-        0.289635
-       ],
-       "z22_ohm": 0.289635
-      },
-      {
-       "hz": 100000.0,
-       "v2_v1_db": -23.7,
-       "without_dc_bias": {
-        "v2_v1_db": -23.7,
-        "z21_ohm": 0.000939015,
-        "z22_ohm": 0.211137
-       },
-       "z11_ohm": 0.0144015,
-       "z21_band_ohm": [
-        0.000940025,
-        0.00094096
-       ],
-       "z21_ohm": 0.000940491,
-       "z22_band_ohm": [
-        0.211156,
-        0.211176
-       ],
-       "z22_ohm": 0.211166
-      },
-      {
-       "hz": 1000000.0,
-       "v2_v1_db": -50.5,
-       "without_dc_bias": {
-        "v2_v1_db": -50.5,
-        "z21_below_floor": true,
-        "z21_ohm": 1.96926e-05,
-        "z22_ohm": 0.23114
-       },
-       "z11_ohm": 0.00663271,
-       "z21_band_ohm": [
-        1.96926e-05,
-        1.96926e-05
-       ],
-       "z21_below_floor": true,
-       "z21_ohm": 1.96926e-05,
-       "z22_band_ohm": [
-        0.231148,
-        0.231198
-       ],
-       "z22_ohm": 0.231162
-      },
-      {
-       "at": "L3 fsw",
-       "hz": 2000000.0,
-       "v2_v1_db": -42.9,
-       "without_dc_bias": {
-        "v2_v1_db": -42.9,
-        "z21_below_floor": true,
-        "z21_ohm": 3.53722e-05,
-        "z22_ohm": 0.360799
-       },
-       "z11_ohm": 0.00492133,
-       "z21_band_ohm": [
-        3.53722e-05,
-        3.53722e-05
-       ],
-       "z21_below_floor": true,
-       "z21_ohm": 3.53722e-05,
-       "z22_band_ohm": [
-        0.3608,
-        0.360801
-       ],
-       "z22_ohm": 0.3608
-      },
-      {
-       "at": "2 × fsw",
-       "hz": 4000000.0,
-       "v2_v1_db": -46.8,
-       "without_dc_bias": {
-        "v2_v1_db": -46.8,
-        "z21_below_floor": true,
-        "z21_ohm": 6.85913e-05,
-        "z22_ohm": 0.920629
-       },
-       "z11_ohm": 0.0149894,
-       "z21_band_ohm": [
-        6.85913e-05,
-        6.85913e-05
-       ],
-       "z21_below_floor": true,
-       "z21_ohm": 6.85913e-05,
-       "z22_band_ohm": [
-        0.920576,
-        0.920617
-       ],
-       "z22_ohm": 0.920604
-      },
-      {
-       "at": "3 × fsw",
-       "hz": 6000000.0,
-       "v2_v1_db": -47.5,
-       "without_dc_bias": {
-        "v2_v1_db": -47.5,
-        "z21_below_floor": true,
-        "z21_ohm": 0.000102278,
-        "z22_ohm": 0.426684
-       },
-       "z11_ohm": 0.0241921,
-       "z21_band_ohm": [
-        0.000102278,
-        0.000102278
-       ],
-       "z21_below_floor": true,
-       "z21_ohm": 0.000102278,
-       "z22_band_ohm": [
-        0.426687,
-        0.426696
-       ],
-       "z22_ohm": 0.42669
-      },
-      {
-       "hz": 10000000.0,
-       "v2_v1_db": -47.8,
-       "without_dc_bias": {
-        "v2_v1_db": -47.8,
-        "z21_below_floor": true,
-        "z21_ohm": 0.00016994,
-        "z22_ohm": 0.135257
-       },
-       "z11_ohm": 0.0417659,
-       "z21_band_ohm": [
-        0.00016994,
-        0.00016994
-       ],
-       "z21_below_floor": true,
-       "z21_ohm": 0.00016994,
-       "z22_band_ohm": [
-        0.135257,
-        0.135258
-       ],
-       "z22_ohm": 0.135257
-      },
-      {
-       "hz": 100000000.0,
-       "v2_v1_db": -48.0,
-       "without_dc_bias": {
-        "v2_v1_db": -48.0,
-        "z21_below_floor": true,
-        "z21_ohm": 0.00169649,
-        "z22_ohm": 0.700631
-       },
-       "z11_ohm": 0.425636,
-       "z21_band_ohm": [
-        0.00169649,
-        0.00169649
-       ],
-       "z21_below_floor": true,
-       "z21_ohm": 0.00169649,
-       "z22_band_ohm": [
-        0.700631,
-        0.700631
-       ],
-       "z22_ohm": 0.700631
-      }
-     ],
-     "series_parts": [
-      "L4"
-     ],
-     "target_ohm": 681.591,
-     "to": "IC31",
-     "to_net": "+3V3",
-     "z21_valid_to_hz": 100000000.0
-    },
-    {
-     "from": "L3",
-     "from_kind": "regulator",
-     "from_net": "/Power Supply/VREG3V3_SWL",
-     "highest_gain": {
-      "hz": 24736.7,
-      "v2_v1_db": 21.0
-     },
-     "notes": [
-      "V2/V1 above 0 dB: a ripple at L3 near 24.7 kHz reaches U1 21.0 dB larger (resonance of the filter with its capacitors; a damping resistor in series with a bulk capacitor lowers it)"
-     ],
-     "rows": [
-      {
-       "hz": 10000.0,
-       "v2_v1_db": 1.5,
-       "without_dc_bias": {
-        "v2_v1_db": 1.5,
-        "z21_ohm": 0.00282698,
-        "z22_ohm": 0.190383
-       },
-       "z11_ohm": 0.00236885,
-       "z21_band_ohm": [
-        0.00282697,
-        0.00282698
-       ],
-       "z21_ohm": 0.00282698,
-       "z22_band_ohm": [
-        0.190383,
-        0.190383
-       ],
-       "z22_ohm": 0.190383
-      },
-      {
-       "hz": 100000.0,
-       "v2_v1_db": -23.7,
-       "without_dc_bias": {
-        "v2_v1_db": -23.7,
-        "z21_ohm": 0.000939611,
-        "z22_ohm": 0.0997599
-       },
-       "z11_ohm": 0.0144015,
-       "z21_band_ohm": [
-        0.000940622,
-        0.000941557
-       ],
-       "z21_ohm": 0.000941089,
-       "z22_band_ohm": [
-        0.0998332,
-        0.0999018
-       ],
-       "z22_ohm": 0.0998674
-      },
-      {
-       "hz": 1000000.0,
-       "v2_v1_db": -50.5,
-       "without_dc_bias": {
-        "v2_v1_db": -50.5,
-        "z21_below_floor": true,
-        "z21_ohm": 1.96926e-05,
-        "z22_ohm": 0.067034
-       },
-       "z11_ohm": 0.00663271,
-       "z21_band_ohm": [
-        1.96926e-05,
-        1.96926e-05
-       ],
-       "z21_below_floor": true,
-       "z21_ohm": 1.96926e-05,
-       "z22_band_ohm": [
-        0.0670366,
-        0.0670745
-       ],
-       "z22_ohm": 0.0670443
-      },
-      {
-       "at": "L3 fsw",
-       "hz": 2000000.0,
-       "v2_v1_db": -42.9,
-       "without_dc_bias": {
-        "v2_v1_db": -42.9,
-        "z21_below_floor": true,
-        "z21_ohm": 3.53722e-05,
-        "z22_ohm": 0.102239
-       },
-       "z11_ohm": 0.00492133,
-       "z21_band_ohm": [
-        3.53722e-05,
-        3.53722e-05
-       ],
-       "z21_below_floor": true,
-       "z21_ohm": 3.53722e-05,
-       "z22_band_ohm": [
-        0.10224,
-        0.102242
-       ],
-       "z22_ohm": 0.10224
-      },
-      {
-       "at": "2 × fsw",
-       "hz": 4000000.0,
-       "v2_v1_db": -46.8,
-       "without_dc_bias": {
-        "v2_v1_db": -46.8,
-        "z21_below_floor": true,
-        "z21_ohm": 6.85913e-05,
-        "z22_ohm": 0.262244
-       },
-       "z11_ohm": 0.0149894,
-       "z21_band_ohm": [
-        6.85913e-05,
-        6.85913e-05
-       ],
-       "z21_below_floor": true,
-       "z21_ohm": 6.85913e-05,
-       "z22_band_ohm": [
-        0.262201,
-        0.262233
-       ],
-       "z22_ohm": 0.262223
-      },
-      {
-       "at": "3 × fsw",
-       "hz": 6000000.0,
-       "v2_v1_db": -47.5,
-       "without_dc_bias": {
-        "v2_v1_db": -47.5,
-        "z21_below_floor": true,
-        "z21_ohm": 0.000102278,
-        "z22_ohm": 0.364266
-       },
-       "z11_ohm": 0.0241921,
-       "z21_band_ohm": [
-        0.000102278,
-        0.000102278
-       ],
-       "z21_below_floor": true,
-       "z21_ohm": 0.000102278,
-       "z22_band_ohm": [
-        0.364312,
-        0.364435
-       ],
-       "z22_ohm": 0.364355
-      },
-      {
-       "hz": 10000000.0,
-       "v2_v1_db": -47.8,
-       "without_dc_bias": {
-        "v2_v1_db": -47.8,
-        "z21_below_floor": true,
-        "z21_ohm": 0.00016994,
-        "z22_ohm": 0.219152
-       },
-       "z11_ohm": 0.0417659,
-       "z21_band_ohm": [
-        0.00016994,
-        0.00016994
-       ],
-       "z21_below_floor": true,
-       "z21_ohm": 0.00016994,
-       "z22_band_ohm": [
-        0.219148,
-        0.219151
-       ],
-       "z22_ohm": 0.21915
-      },
-      {
-       "hz": 100000000.0,
-       "v2_v1_db": -48.0,
-       "without_dc_bias": {
-        "v2_v1_db": -48.0,
-        "z21_below_floor": true,
-        "z21_ohm": 0.00169649,
-        "z22_ohm": 0.453979
-       },
-       "z11_ohm": 0.425636,
-       "z21_band_ohm": [
-        0.00169649,
-        0.00169649
-       ],
-       "z21_below_floor": true,
-       "z21_ohm": 0.00169649,
-       "z22_band_ohm": [
-        0.453979,
-        0.453979
-       ],
-       "z22_ohm": 0.453979
-      }
-     ],
-     "series_parts": [
-      "L4"
-     ],
-     "target_ohm": 98.8307,
-     "to": "U1",
-     "to_net": "+3V3",
-     "z21_valid_to_hz": 100000000.0
-    },
-    {
-     "from": "L3",
-     "from_kind": "regulator",
-     "from_net": "/Power Supply/VREG3V3_SWL",
-     "highest_gain": {
-      "hz": 24736.7,
-      "v2_v1_db": 21.0
-     },
-     "notes": [
-      "V2/V1 above 0 dB: a ripple at L3 near 24.7 kHz reaches IC7 (+3V3) 21.0 dB larger (resonance of the filter with its capacitors; a damping resistor in series with a bulk capacitor lowers it)"
-     ],
-     "rows": [
-      {
-       "hz": 10000.0,
-       "v2_v1_db": 1.5,
-       "without_dc_bias": {
-        "v2_v1_db": 1.5,
-        "z21_ohm": 0.00282693,
-        "z22_ohm": 0.314043
-       },
-       "z11_ohm": 0.00236885,
-       "z21_band_ohm": [
-        0.00282692,
-        0.00282693
-       ],
-       "z21_ohm": 0.00282692,
-       "z22_band_ohm": [
-        0.314042,
-        0.314042
-       ],
-       "z22_ohm": 0.314042
-      },
-      {
-       "hz": 100000.0,
-       "v2_v1_db": -23.7,
-       "without_dc_bias": {
-        "v2_v1_db": -23.7,
-        "z21_ohm": 0.000937558,
-        "z22_ohm": 0.230932
-       },
-       "z11_ohm": 0.0144015,
-       "z21_band_ohm": [
-        0.000938671,
-        0.00093972
-       ],
-       "z21_ohm": 0.000939193,
-       "z22_band_ohm": [
-        0.231061,
-        0.231208
-       ],
-       "z22_ohm": 0.231132
-      },
-      {
-       "hz": 1000000.0,
-       "v2_v1_db": -50.5,
-       "without_dc_bias": {
-        "v2_v1_db": -50.5,
-        "z21_below_floor": true,
-        "z21_ohm": 1.96926e-05,
-        "z22_ohm": 0.264427
-       },
-       "z11_ohm": 0.00663271,
-       "z21_band_ohm": [
-        1.96926e-05,
-        1.96926e-05
-       ],
-       "z21_below_floor": true,
-       "z21_ohm": 1.96926e-05,
-       "z22_band_ohm": [
-        0.24322,
-        0.260879
-       ],
-       "z22_ohm": 0.256227
-      },
-      {
-       "at": "L3 fsw",
-       "hz": 2000000.0,
-       "v2_v1_db": -42.9,
-       "without_dc_bias": {
-        "v2_v1_db": -42.9,
-        "z21_below_floor": true,
-        "z21_ohm": 3.53722e-05,
-        "z22_ohm": 0.436236
-       },
-       "z11_ohm": 0.00492133,
-       "z21_band_ohm": [
-        3.53722e-05,
-        3.53722e-05
-       ],
-       "z21_below_floor": true,
-       "z21_ohm": 3.53722e-05,
-       "z22_band_ohm": [
-        0.425746,
-        0.434267
-       ],
-       "z22_ohm": 0.431858
-      },
-      {
-       "at": "2 × fsw",
-       "hz": 4000000.0,
-       "v2_v1_db": -46.8,
-       "without_dc_bias": {
-        "v2_v1_db": -46.8,
-        "z21_below_floor": true,
-        "z21_ohm": 6.85913e-05,
-        "z22_ohm": 0.339067
-       },
-       "z11_ohm": 0.0149894,
-       "z21_band_ohm": [
-        6.85913e-05,
-        6.85913e-05
-       ],
-       "z21_below_floor": true,
-       "z21_ohm": 6.85913e-05,
-       "z22_band_ohm": [
-        0.342859,
-        0.354455
-       ],
-       "z22_ohm": 0.346689
-      },
-      {
-       "at": "3 × fsw",
-       "hz": 6000000.0,
-       "v2_v1_db": -47.5,
-       "without_dc_bias": {
-        "v2_v1_db": -47.5,
-        "z21_below_floor": true,
-        "z21_ohm": 0.000102278,
-        "z22_ohm": 0.0961628
-       },
-       "z11_ohm": 0.0241921,
-       "z21_band_ohm": [
-        0.000102278,
-        0.000102278
-       ],
-       "z21_below_floor": true,
-       "z21_ohm": 0.000102278,
-       "z22_band_ohm": [
-        0.0967494,
-        0.0985404
-       ],
-       "z22_ohm": 0.0973411
-      },
-      {
-       "hz": 10000000.0,
-       "v2_v1_db": -47.8,
-       "without_dc_bias": {
-        "v2_v1_db": -47.8,
-        "z21_below_floor": true,
-        "z21_ohm": 0.00016994,
-        "z22_ohm": 0.127338
-       },
-       "z11_ohm": 0.0417659,
-       "z21_band_ohm": [
-        0.00016994,
-        0.00016994
-       ],
-       "z21_below_floor": true,
-       "z21_ohm": 0.00016994,
-       "z22_band_ohm": [
-        0.127455,
-        0.127799
-       ],
-       "z22_ohm": 0.127571
-      },
-      {
-       "hz": 100000000.0,
-       "v2_v1_db": -48.0,
-       "without_dc_bias": {
-        "v2_v1_db": -48.0,
-        "z21_below_floor": true,
-        "z21_ohm": 0.00169649,
-        "z22_ohm": 1.56631
-       },
-       "z11_ohm": 0.425636,
-       "z21_band_ohm": [
-        0.00169649,
-        0.00169649
-       ],
-       "z21_below_floor": true,
-       "z21_ohm": 0.00169649,
-       "z22_band_ohm": [
-        1.56571,
-        1.56616
-       ],
-       "z22_ohm": 1.56601
-      }
-     ],
-     "series_parts": [
-      "L4"
-     ],
-     "target_ohm": 7.32079,
-     "to": "IC7 (+3V3)",
-     "to_net": "+3V3",
-     "z21_valid_to_hz": 100000000.0
-    },
-    {
-     "from": "L3",
-     "from_kind": "regulator",
-     "from_net": "/Power Supply/VREG3V3_SWL",
-     "highest_gain": {
-      "hz": 24736.7,
-      "v2_v1_db": 21.0
-     },
-     "notes": [
-      "V2/V1 above 0 dB: a ripple at L3 near 24.7 kHz reaches IC26 21.0 dB larger (resonance of the filter with its capacitors; a damping resistor in series with a bulk capacitor lowers it)"
-     ],
-     "rows": [
-      {
-       "hz": 10000.0,
-       "v2_v1_db": 1.5,
-       "without_dc_bias": {
-        "v2_v1_db": 1.5,
-        "z21_ohm": 0.00282702,
-        "z22_ohm": 0.275496
-       },
-       "z11_ohm": 0.00236885,
-       "z21_band_ohm": [
-        0.00282701,
-        0.00282701
-       ],
-       "z21_ohm": 0.00282701,
-       "z22_band_ohm": [
-        0.275495,
-        0.275495
-       ],
-       "z22_ohm": 0.275495
-      },
-      {
-       "hz": 100000.0,
-       "v2_v1_db": -23.7,
-       "without_dc_bias": {
-        "v2_v1_db": -23.7,
-        "z21_ohm": 0.000940805,
-        "z22_ohm": 0.186149
-       },
-       "z11_ohm": 0.0144015,
-       "z21_band_ohm": [
-        0.000941817,
-        0.000942755
-       ],
-       "z21_ohm": 0.000942285,
-       "z22_band_ohm": [
-        0.186164,
-        0.18618
-       ],
-       "z22_ohm": 0.186172
-      },
-      {
-       "hz": 1000000.0,
-       "v2_v1_db": -50.5,
-       "without_dc_bias": {
-        "v2_v1_db": -50.5,
-        "z21_below_floor": true,
-        "z21_ohm": 1.96926e-05,
-        "z22_ohm": 0.215188
-       },
-       "z11_ohm": 0.00663271,
-       "z21_band_ohm": [
-        1.96926e-05,
-        1.96926e-05
-       ],
-       "z21_below_floor": true,
-       "z21_ohm": 1.96926e-05,
-       "z22_band_ohm": [
-        0.215179,
-        0.215195
-       ],
-       "z22_ohm": 0.215179
-      },
-      {
-       "at": "L3 fsw",
-       "hz": 2000000.0,
-       "v2_v1_db": -42.9,
-       "without_dc_bias": {
-        "v2_v1_db": -42.9,
-        "z21_below_floor": true,
-        "z21_ohm": 3.53722e-05,
-        "z22_ohm": 0.153007
-       },
-       "z11_ohm": 0.00492133,
-       "z21_band_ohm": [
-        3.53722e-05,
-        3.53722e-05
-       ],
-       "z21_below_floor": true,
-       "z21_ohm": 3.53722e-05,
-       "z22_band_ohm": [
-        0.153014,
-        0.153034
-       ],
-       "z22_ohm": 0.153021
-      },
-      {
-       "at": "2 × fsw",
-       "hz": 4000000.0,
-       "v2_v1_db": -46.8,
-       "without_dc_bias": {
-        "v2_v1_db": -46.8,
-        "z21_below_floor": true,
-        "z21_ohm": 6.85913e-05,
-        "z22_ohm": 0.268219
-       },
-       "z11_ohm": 0.0149894,
-       "z21_band_ohm": [
-        6.85913e-05,
-        6.85913e-05
-       ],
-       "z21_below_floor": true,
-       "z21_ohm": 6.85913e-05,
-       "z22_band_ohm": [
-        0.268207,
-        0.268216
-       ],
-       "z22_ohm": 0.268213
-      },
-      {
-       "at": "3 × fsw",
-       "hz": 6000000.0,
-       "v2_v1_db": -47.5,
-       "without_dc_bias": {
-        "v2_v1_db": -47.5,
-        "z21_below_floor": true,
-        "z21_ohm": 0.000102278,
-        "z22_ohm": 0.641076
-       },
-       "z11_ohm": 0.0241921,
-       "z21_band_ohm": [
-        0.000102278,
-        0.000102278
-       ],
-       "z21_below_floor": true,
-       "z21_ohm": 0.000102278,
-       "z22_band_ohm": [
-        0.64108,
-        0.641093
-       ],
-       "z22_ohm": 0.641085
-      },
-      {
-       "hz": 10000000.0,
-       "v2_v1_db": -47.8,
-       "without_dc_bias": {
-        "v2_v1_db": -47.8,
-        "z21_below_floor": true,
-        "z21_ohm": 0.00016994,
-        "z22_ohm": 0.137947
-       },
-       "z11_ohm": 0.0417659,
-       "z21_band_ohm": [
-        0.00016994,
-        0.00016994
-       ],
-       "z21_below_floor": true,
-       "z21_ohm": 0.00016994,
-       "z22_band_ohm": [
-        0.137947,
-        0.137947
-       ],
-       "z22_ohm": 0.137947
-      },
-      {
-       "hz": 100000000.0,
-       "v2_v1_db": -48.0,
-       "without_dc_bias": {
-        "v2_v1_db": -48.0,
-        "z21_below_floor": true,
-        "z21_ohm": 0.00169649,
-        "z22_ohm": 0.946125
-       },
-       "z11_ohm": 0.425636,
-       "z21_band_ohm": [
-        0.00169649,
-        0.00169649
-       ],
-       "z21_below_floor": true,
-       "z21_ohm": 0.00169649,
-       "z22_band_ohm": [
-        0.946125,
-        0.946125
-       ],
-       "z22_ohm": 0.946125
-      }
-     ],
-     "series_parts": [
-      "L4"
-     ],
-     "target_ohm": 681.591,
-     "to": "IC26",
-     "to_net": "+3V3",
-     "z21_valid_to_hz": 100000000.0
+     "to_net": "+3V3"
     },
     {
      "from": "L3",
@@ -4083,25 +2850,16 @@
      "notes": [
       "V2/V1 above 0 dB: a ripple at L3 near 24.7 kHz reaches IC17 21.0 dB larger (resonance of the filter with its capacitors; a damping resistor in series with a bulk capacitor lowers it)"
      ],
+     "peak": {
+      "hz": 523385.0,
+      "z22_ohm": 14.361
+     },
      "rows": [
       {
        "hz": 10000.0,
        "v2_v1_db": 1.5,
-       "without_dc_bias": {
-        "v2_v1_db": 1.5,
-        "z21_ohm": 0.00282791,
-        "z22_ohm": 1.08682
-       },
        "z11_ohm": 0.00236885,
-       "z21_band_ohm": [
-        0.00282788,
-        0.0028279
-       ],
        "z21_ohm": 0.00282789,
-       "z22_band_ohm": [
-        1.08657,
-        1.08676
-       ],
        "z22_ohm": 1.08669
       },
       {
@@ -4173,90 +2931,34 @@
        "at": "2 × fsw",
        "hz": 4000000.0,
        "v2_v1_db": -46.8,
-       "without_dc_bias": {
-        "v2_v1_db": -46.8,
-        "z21_below_floor": true,
-        "z21_ohm": 6.85913e-05,
-        "z22_ohm": 0.407112
-       },
        "z11_ohm": 0.0149894,
-       "z21_band_ohm": [
-        6.85913e-05,
-        6.85913e-05
-       ],
        "z21_below_floor": true,
        "z21_ohm": 6.85913e-05,
-       "z22_band_ohm": [
-        0.407145,
-        0.407245
-       ],
        "z22_ohm": 0.407179
       },
       {
        "at": "3 × fsw",
        "hz": 6000000.0,
        "v2_v1_db": -47.5,
-       "without_dc_bias": {
-        "v2_v1_db": -47.5,
-        "z21_below_floor": true,
-        "z21_ohm": 0.000102278,
-        "z22_ohm": 0.231874
-       },
        "z11_ohm": 0.0241921,
-       "z21_band_ohm": [
-        0.000102278,
-        0.000102278
-       ],
        "z21_below_floor": true,
        "z21_ohm": 0.000102278,
-       "z22_band_ohm": [
-        0.231883,
-        0.231909
-       ],
        "z22_ohm": 0.231892
       },
       {
        "hz": 10000000.0,
        "v2_v1_db": -47.8,
-       "without_dc_bias": {
-        "v2_v1_db": -47.8,
-        "z21_below_floor": true,
-        "z21_ohm": 0.00016994,
-        "z22_ohm": 0.0722139
-       },
        "z11_ohm": 0.0417659,
-       "z21_band_ohm": [
-        0.00016994,
-        0.00016994
-       ],
        "z21_below_floor": true,
        "z21_ohm": 0.00016994,
-       "z22_band_ohm": [
-        0.0722151,
-        0.0722188
-       ],
        "z22_ohm": 0.0722163
       },
       {
        "hz": 100000000.0,
        "v2_v1_db": -48.0,
-       "without_dc_bias": {
-        "v2_v1_db": -48.0,
-        "z21_below_floor": true,
-        "z21_ohm": 0.00169649,
-        "z22_ohm": 1.13141
-       },
        "z11_ohm": 0.425636,
-       "z21_band_ohm": [
-        0.00169649,
-        0.00169649
-       ],
        "z21_below_floor": true,
        "z21_ohm": 0.00169649,
-       "z22_band_ohm": [
-        1.13141,
-        1.13141
-       ],
        "z22_ohm": 1.13141
       }
      ],
@@ -4266,8 +2968,7 @@
      ],
      "target_ohm": 985.462,
      "to": "IC17",
-     "to_net": "/Attenuator Amp Switches/3V3_P2_SWITCH",
-     "z21_valid_to_hz": 100000000.0
+     "to_net": "/Attenuator Amp Switches/3V3_P2_SWITCH"
     },
     {
      "from": "L3",
@@ -4280,6 +2981,10 @@
      "notes": [
       "V2/V1 above 0 dB: a ripple at L3 near 24.7 kHz reaches IC7 (3V3_CLKGEN) 21.0 dB larger (resonance of the filter with its capacitors; a damping resistor in series with a bulk capacitor lowers it)"
      ],
+     "peak": {
+      "hz": 481330.0,
+      "z22_ohm": 6.67532
+     },
      "rows": [
       {
        "hz": 10000.0,
@@ -4437,23 +3142,9 @@
       {
        "hz": 100000000.0,
        "v2_v1_db": -48.0,
-       "without_dc_bias": {
-        "v2_v1_db": -48.0,
-        "z21_below_floor": true,
-        "z21_ohm": 0.00169649,
-        "z22_ohm": 0.498147
-       },
        "z11_ohm": 0.425636,
-       "z21_band_ohm": [
-        0.00169649,
-        0.00169649
-       ],
        "z21_below_floor": true,
        "z21_ohm": 0.00169649,
-       "z22_band_ohm": [
-        0.497882,
-        0.49808
-       ],
        "z22_ohm": 0.498014
       }
      ],
@@ -4463,8 +3154,7 @@
      ],
      "target_ohm": 11.1906,
      "to": "IC7 (3V3_CLKGEN)",
-     "to_net": "/2.LO + Ref Clock/3V3_CLKGEN",
-     "z21_valid_to_hz": 100000000.0
+     "to_net": "/2.LO + Ref Clock/3V3_CLKGEN"
     },
     {
      "from": "L3",
@@ -4477,6 +3167,10 @@
      "notes": [
       "V2/V1 above 0 dB: a ripple at L3 near 24.7 kHz reaches IC21 21.0 dB larger (resonance of the filter with its capacitors; a damping resistor in series with a bulk capacitor lowers it)"
      ],
+     "peak": {
+      "hz": 488944.0,
+      "z22_ohm": 5.50927
+     },
      "rows": [
       {
        "hz": 10000.0,
@@ -4634,23 +3328,9 @@
       {
        "hz": 100000000.0,
        "v2_v1_db": -48.0,
-       "without_dc_bias": {
-        "v2_v1_db": -48.0,
-        "z21_below_floor": true,
-        "z21_ohm": 0.00169649,
-        "z22_ohm": 0.493426
-       },
        "z11_ohm": 0.425636,
-       "z21_band_ohm": [
-        0.00169649,
-        0.00169649
-       ],
        "z21_below_floor": true,
        "z21_ohm": 0.00169649,
-       "z22_band_ohm": [
-        0.4934,
-        0.493419
-       ],
        "z22_ohm": 0.493413
       }
      ],
@@ -4660,8 +3340,7 @@
      ],
      "target_ohm": 9.83956,
      "to": "IC21",
-     "to_net": "/1.LO/3V3_LO1_3",
-     "z21_valid_to_hz": 100000000.0
+     "to_net": "/1.LO/3V3_LO1_3"
     },
     {
      "from": "L3",
@@ -4674,6 +3353,10 @@
      "notes": [
       "V2/V1 above 0 dB: a ripple at L3 near 24.7 kHz reaches IC10 21.0 dB larger (resonance of the filter with its capacitors; a damping resistor in series with a bulk capacitor lowers it)"
      ],
+     "peak": {
+      "hz": 495028.0,
+      "z22_ohm": 7.41635
+     },
      "rows": [
       {
        "hz": 10000.0,
@@ -4831,23 +3514,9 @@
       {
        "hz": 100000000.0,
        "v2_v1_db": -48.0,
-       "without_dc_bias": {
-        "v2_v1_db": -48.0,
-        "z21_below_floor": true,
-        "z21_ohm": 0.00169649,
-        "z22_ohm": 0.522065
-       },
        "z11_ohm": 0.425636,
-       "z21_band_ohm": [
-        0.00169649,
-        0.00169649
-       ],
        "z21_below_floor": true,
        "z21_ohm": 0.00169649,
-       "z22_band_ohm": [
-        0.522033,
-        0.522056
-       ],
        "z22_ohm": 0.522049
       }
      ],
@@ -4857,8 +3526,7 @@
      ],
      "target_ohm": 9.84992,
      "to": "IC10",
-     "to_net": "/HF Source/3V3_SRC_3",
-     "z21_valid_to_hz": 100000000.0
+     "to_net": "/HF Source/3V3_SRC_3"
     },
     {
      "from": "L3",
@@ -4871,25 +3539,16 @@
      "notes": [
       "V2/V1 above 0 dB: a ripple at L3 near 24.7 kHz reaches IC13 21.0 dB larger (resonance of the filter with its capacitors; a damping resistor in series with a bulk capacitor lowers it)"
      ],
+     "peak": {
+      "hz": 528233.0,
+      "z22_ohm": 23.5848
+     },
      "rows": [
       {
        "hz": 10000.0,
        "v2_v1_db": 1.5,
-       "without_dc_bias": {
-        "v2_v1_db": 1.5,
-        "z21_ohm": 0.0028279,
-        "z22_ohm": 0.646425
-       },
        "z11_ohm": 0.00236885,
-       "z21_band_ohm": [
-        0.00282787,
-        0.00282789
-       ],
        "z21_ohm": 0.00282788,
-       "z22_band_ohm": [
-        0.646015,
-        0.646321
-       ],
        "z22_ohm": 0.646218
       },
       {
@@ -4961,90 +3620,34 @@
        "at": "2 × fsw",
        "hz": 4000000.0,
        "v2_v1_db": -46.8,
-       "without_dc_bias": {
-        "v2_v1_db": -46.8,
-        "z21_below_floor": true,
-        "z21_ohm": 6.85913e-05,
-        "z22_ohm": 0.407805
-       },
        "z11_ohm": 0.0149894,
-       "z21_band_ohm": [
-        6.85913e-05,
-        6.85913e-05
-       ],
        "z21_below_floor": true,
        "z21_ohm": 6.85913e-05,
-       "z22_band_ohm": [
-        0.40784,
-        0.407946
-       ],
        "z22_ohm": 0.407876
       },
       {
        "at": "3 × fsw",
        "hz": 6000000.0,
        "v2_v1_db": -47.5,
-       "without_dc_bias": {
-        "v2_v1_db": -47.5,
-        "z21_below_floor": true,
-        "z21_ohm": 0.000102278,
-        "z22_ohm": 0.23225
-       },
        "z11_ohm": 0.0241921,
-       "z21_band_ohm": [
-        0.000102278,
-        0.000102278
-       ],
        "z21_below_floor": true,
        "z21_ohm": 0.000102278,
-       "z22_band_ohm": [
-        0.23226,
-        0.23229
-       ],
        "z22_ohm": 0.23227
       },
       {
        "hz": 10000000.0,
        "v2_v1_db": -47.8,
-       "without_dc_bias": {
-        "v2_v1_db": -47.8,
-        "z21_below_floor": true,
-        "z21_ohm": 0.00016994,
-        "z22_ohm": 0.072428
-       },
        "z11_ohm": 0.0417659,
-       "z21_band_ohm": [
-        0.00016994,
-        0.00016994
-       ],
        "z21_below_floor": true,
        "z21_ohm": 0.00016994,
-       "z22_band_ohm": [
-        0.0724298,
-        0.0724352
-       ],
        "z22_ohm": 0.0724316
       },
       {
        "hz": 100000000.0,
        "v2_v1_db": -48.0,
-       "without_dc_bias": {
-        "v2_v1_db": -48.0,
-        "z21_below_floor": true,
-        "z21_ohm": 0.00169649,
-        "z22_ohm": 1.13079
-       },
        "z11_ohm": 0.425636,
-       "z21_band_ohm": [
-        0.00169649,
-        0.00169649
-       ],
        "z21_below_floor": true,
        "z21_ohm": 0.00169649,
-       "z22_band_ohm": [
-        1.13079,
-        1.13079
-       ],
        "z22_ohm": 1.13079
       }
      ],
@@ -5054,8 +3657,7 @@
      ],
      "target_ohm": 986.239,
      "to": "IC13",
-     "to_net": "/Attenuator Amp Switches/3V3_HBLB_SWITCH",
-     "z21_valid_to_hz": 100000000.0
+     "to_net": "/Attenuator Amp Switches/3V3_HBLB_SWITCH"
     },
     {
      "from": "L3",
@@ -5068,25 +3670,16 @@
      "notes": [
       "V2/V1 above 0 dB: a ripple at L3 near 24.7 kHz reaches IC18 21.0 dB larger (resonance of the filter with its capacitors; a damping resistor in series with a bulk capacitor lowers it)"
      ],
+     "peak": {
+      "hz": 516750.0,
+      "z22_ohm": 15.6173
+     },
      "rows": [
       {
        "hz": 10000.0,
        "v2_v1_db": 1.5,
-       "without_dc_bias": {
-        "v2_v1_db": 1.5,
-        "z21_ohm": 0.00282806,
-        "z22_ohm": 0.820019
-       },
        "z11_ohm": 0.00236885,
-       "z21_band_ohm": [
-        0.00282804,
-        0.00282806
-       ],
        "z21_ohm": 0.00282805,
-       "z22_band_ohm": [
-        0.819689,
-        0.819935
-       ],
        "z22_ohm": 0.819852
       },
       {
@@ -5135,113 +3728,43 @@
        "at": "L3 fsw",
        "hz": 2000000.0,
        "v2_v1_db": -42.9,
-       "without_dc_bias": {
-        "v2_v1_db": -42.9,
-        "z21_below_floor": true,
-        "z21_ohm": 3.53722e-05,
-        "z22_ohm": 0.918328
-       },
        "z11_ohm": 0.00492133,
-       "z21_band_ohm": [
-        3.53722e-05,
-        3.53722e-05
-       ],
        "z21_below_floor": true,
        "z21_ohm": 3.53722e-05,
-       "z22_band_ohm": [
-        0.91862,
-        0.919497
-       ],
        "z22_ohm": 0.918912
       },
       {
        "at": "2 × fsw",
        "hz": 4000000.0,
        "v2_v1_db": -46.8,
-       "without_dc_bias": {
-        "v2_v1_db": -46.8,
-        "z21_below_floor": true,
-        "z21_ohm": 6.85913e-05,
-        "z22_ohm": 0.383184
-       },
        "z11_ohm": 0.0149894,
-       "z21_band_ohm": [
-        6.85913e-05,
-        6.85913e-05
-       ],
        "z21_below_floor": true,
        "z21_ohm": 6.85913e-05,
-       "z22_band_ohm": [
-        0.383215,
-        0.38331
-       ],
        "z22_ohm": 0.383247
       },
       {
        "at": "3 × fsw",
        "hz": 6000000.0,
        "v2_v1_db": -47.5,
-       "without_dc_bias": {
-        "v2_v1_db": -47.5,
-        "z21_below_floor": true,
-        "z21_ohm": 0.000102278,
-        "z22_ohm": 0.196208
-       },
        "z11_ohm": 0.0241921,
-       "z21_band_ohm": [
-        0.000102278,
-        0.000102278
-       ],
        "z21_below_floor": true,
        "z21_ohm": 0.000102278,
-       "z22_band_ohm": [
-        0.196217,
-        0.196243
-       ],
        "z22_ohm": 0.196226
       },
       {
        "hz": 10000000.0,
        "v2_v1_db": -47.8,
-       "without_dc_bias": {
-        "v2_v1_db": -47.8,
-        "z21_below_floor": true,
-        "z21_ohm": 0.00016994,
-        "z22_ohm": 0.0407217
-       },
        "z11_ohm": 0.0417659,
-       "z21_band_ohm": [
-        0.00016994,
-        0.00016994
-       ],
        "z21_below_floor": true,
        "z21_ohm": 0.00016994,
-       "z22_band_ohm": [
-        0.0407224,
-        0.0407242
-       ],
        "z22_ohm": 0.040723
       },
       {
        "hz": 100000000.0,
        "v2_v1_db": -48.0,
-       "without_dc_bias": {
-        "v2_v1_db": -48.0,
-        "z21_below_floor": true,
-        "z21_ohm": 0.00169649,
-        "z22_ohm": 1.75308
-       },
        "z11_ohm": 0.425636,
-       "z21_band_ohm": [
-        0.00169649,
-        0.00169649
-       ],
        "z21_below_floor": true,
        "z21_ohm": 0.00169649,
-       "z22_band_ohm": [
-        1.75308,
-        1.75308
-       ],
        "z22_ohm": 1.75308
       }
      ],
@@ -5251,8 +3774,7 @@
      ],
      "target_ohm": 986.481,
      "to": "IC18",
-     "to_net": "/Attenuator Amp Switches/3V3_P1_SWITCH",
-     "z21_valid_to_hz": 100000000.0
+     "to_net": "/Attenuator Amp Switches/3V3_P1_SWITCH"
     },
     {
      "from": "L3",
@@ -5265,25 +3787,16 @@
      "notes": [
       "V2/V1 above 0 dB: a ripple at L3 near 24.7 kHz reaches IC16 21.0 dB larger (resonance of the filter with its capacitors; a damping resistor in series with a bulk capacitor lowers it)"
      ],
+     "peak": {
+      "hz": 525839.0,
+      "z22_ohm": 16.2186
+     },
      "rows": [
       {
        "hz": 10000.0,
        "v2_v1_db": 1.5,
-       "without_dc_bias": {
-        "v2_v1_db": 1.5,
-        "z21_ohm": 0.0028279,
-        "z22_ohm": 0.976216
-       },
        "z11_ohm": 0.00236885,
-       "z21_band_ohm": [
-        0.00282788,
-        0.00282789
-       ],
        "z21_ohm": 0.00282789,
-       "z22_band_ohm": [
-        0.975941,
-        0.976146
-       ],
        "z22_ohm": 0.976077
       },
       {
@@ -5355,90 +3868,34 @@
        "at": "2 × fsw",
        "hz": 4000000.0,
        "v2_v1_db": -46.8,
-       "without_dc_bias": {
-        "v2_v1_db": -46.8,
-        "z21_below_floor": true,
-        "z21_ohm": 6.85913e-05,
-        "z22_ohm": 0.423676
-       },
        "z11_ohm": 0.0149894,
-       "z21_band_ohm": [
-        6.85913e-05,
-        6.85913e-05
-       ],
        "z21_below_floor": true,
        "z21_ohm": 6.85913e-05,
-       "z22_band_ohm": [
-        0.423711,
-        0.423818
-       ],
        "z22_ohm": 0.423747
       },
       {
        "at": "3 × fsw",
        "hz": 6000000.0,
        "v2_v1_db": -47.5,
-       "without_dc_bias": {
-        "v2_v1_db": -47.5,
-        "z21_below_floor": true,
-        "z21_ohm": 0.000102278,
-        "z22_ohm": 0.256092
-       },
        "z11_ohm": 0.0241921,
-       "z21_band_ohm": [
-        0.000102278,
-        0.000102278
-       ],
        "z21_below_floor": true,
        "z21_ohm": 0.000102278,
-       "z22_band_ohm": [
-        0.256102,
-        0.256131
-       ],
        "z22_ohm": 0.256112
       },
       {
        "hz": 10000000.0,
        "v2_v1_db": -47.8,
-       "without_dc_bias": {
-        "v2_v1_db": -47.8,
-        "z21_below_floor": true,
-        "z21_ohm": 0.00016994,
-        "z22_ohm": 0.108882
-       },
        "z11_ohm": 0.0417659,
-       "z21_band_ohm": [
-        0.00016994,
-        0.00016994
-       ],
        "z21_below_floor": true,
        "z21_ohm": 0.00016994,
-       "z22_band_ohm": [
-        0.108884,
-        0.108889
-       ],
        "z22_ohm": 0.108886
       },
       {
        "hz": 100000000.0,
        "v2_v1_db": -48.0,
-       "without_dc_bias": {
-        "v2_v1_db": -48.0,
-        "z21_below_floor": true,
-        "z21_ohm": 0.00169649,
-        "z22_ohm": 0.72173
-       },
        "z11_ohm": 0.425636,
-       "z21_band_ohm": [
-        0.00169649,
-        0.00169649
-       ],
        "z21_below_floor": true,
        "z21_ohm": 0.00169649,
-       "z22_band_ohm": [
-        0.721729,
-        0.721729
-       ],
        "z22_ohm": 0.721729
       }
      ],
@@ -5448,8 +3905,7 @@
      ],
      "target_ohm": 985.465,
      "to": "IC16",
-     "to_net": "/Attenuator Amp Switches/3V3_P12_SWITCH",
-     "z21_valid_to_hz": 100000000.0
+     "to_net": "/Attenuator Amp Switches/3V3_P12_SWITCH"
     },
     {
      "from": "L3",
@@ -5462,25 +3918,16 @@
      "notes": [
       "V2/V1 above 0 dB: a ripple at L3 near 24.7 kHz reaches IC14 21.0 dB larger (resonance of the filter with its capacitors; a damping resistor in series with a bulk capacitor lowers it)"
      ],
+     "peak": {
+      "hz": 528233.0,
+      "z22_ohm": 23.3394
+     },
      "rows": [
       {
        "hz": 10000.0,
        "v2_v1_db": 1.5,
-       "without_dc_bias": {
-        "v2_v1_db": 1.5,
-        "z21_ohm": 0.00282789,
-        "z22_ohm": 0.667976
-       },
        "z11_ohm": 0.00236885,
-       "z21_band_ohm": [
-        0.00282787,
-        0.00282789
-       ],
        "z21_ohm": 0.00282788,
-       "z22_band_ohm": [
-        0.667616,
-        0.667884
-       ],
        "z22_ohm": 0.667794
       },
       {
@@ -5529,113 +3976,43 @@
        "at": "L3 fsw",
        "hz": 2000000.0,
        "v2_v1_db": -42.9,
-       "without_dc_bias": {
-        "v2_v1_db": -42.9,
-        "z21_below_floor": true,
-        "z21_ohm": 3.53722e-05,
-        "z22_ohm": 0.929215
-       },
        "z11_ohm": 0.00492133,
-       "z21_band_ohm": [
-        3.53722e-05,
-        3.53722e-05
-       ],
        "z21_below_floor": true,
        "z21_ohm": 3.53722e-05,
-       "z22_band_ohm": [
-        0.929508,
-        0.930416
-       ],
        "z22_ohm": 0.929807
       },
       {
        "at": "2 × fsw",
        "hz": 4000000.0,
        "v2_v1_db": -46.8,
-       "without_dc_bias": {
-        "v2_v1_db": -46.8,
-        "z21_below_floor": true,
-        "z21_ohm": 6.85913e-05,
-        "z22_ohm": 0.403014
-       },
        "z11_ohm": 0.0149894,
-       "z21_band_ohm": [
-        6.85913e-05,
-        6.85913e-05
-       ],
        "z21_below_floor": true,
        "z21_ohm": 6.85913e-05,
-       "z22_band_ohm": [
-        0.403047,
-        0.403145
-       ],
        "z22_ohm": 0.403079
       },
       {
        "at": "3 × fsw",
        "hz": 6000000.0,
        "v2_v1_db": -47.5,
-       "without_dc_bias": {
-        "v2_v1_db": -47.5,
-        "z21_below_floor": true,
-        "z21_ohm": 0.000102278,
-        "z22_ohm": 0.225257
-       },
        "z11_ohm": 0.0241921,
-       "z21_band_ohm": [
-        0.000102278,
-        0.000102278
-       ],
        "z21_below_floor": true,
        "z21_ohm": 0.000102278,
-       "z22_band_ohm": [
-        0.225266,
-        0.225293
-       ],
        "z22_ohm": 0.225275
       },
       {
        "hz": 10000000.0,
        "v2_v1_db": -47.8,
-       "without_dc_bias": {
-        "v2_v1_db": -47.8,
-        "z21_below_floor": true,
-        "z21_ohm": 0.00016994,
-        "z22_ohm": 0.0629214
-       },
        "z11_ohm": 0.0417659,
-       "z21_band_ohm": [
-        0.00016994,
-        0.00016994
-       ],
        "z21_below_floor": true,
        "z21_ohm": 0.00016994,
-       "z22_band_ohm": [
-        0.062923,
-        0.0629278
-       ],
        "z22_ohm": 0.0629246
       },
       {
        "hz": 100000000.0,
        "v2_v1_db": -48.0,
-       "without_dc_bias": {
-        "v2_v1_db": -48.0,
-        "z21_below_floor": true,
-        "z21_ohm": 0.00169649,
-        "z22_ohm": 1.25213
-       },
        "z11_ohm": 0.425636,
-       "z21_band_ohm": [
-        0.00169649,
-        0.00169649
-       ],
        "z21_below_floor": true,
        "z21_ohm": 0.00169649,
-       "z22_band_ohm": [
-        1.25213,
-        1.25213
-       ],
        "z22_ohm": 1.25213
       }
      ],
@@ -5645,8 +4022,7 @@
      ],
      "target_ohm": 1095.59,
      "to": "IC14",
-     "to_net": "/Attenuator Amp Switches/3V3_HBLB_ATT",
-     "z21_valid_to_hz": 100000000.0
+     "to_net": "/Attenuator Amp Switches/3V3_HBLB_ATT"
     },
     {
      "from": "L3",
@@ -5659,6 +4035,10 @@
      "notes": [
       "V2/V1 above 0 dB: a ripple at L3 near 24.7 kHz reaches IC15 21.0 dB larger (resonance of the filter with its capacitors; a damping resistor in series with a bulk capacitor lowers it)"
      ],
+     "peak": {
+      "hz": 24639.5,
+      "z22_ohm": 4.28439
+     },
      "rows": [
       {
        "hz": 10000.0,
@@ -5816,23 +4196,9 @@
       {
        "hz": 100000000.0,
        "v2_v1_db": -48.0,
-       "without_dc_bias": {
-        "v2_v1_db": -48.0,
-        "z21_below_floor": true,
-        "z21_ohm": 0.00169649,
-        "z22_ohm": 1.14095
-       },
        "z11_ohm": 0.425636,
-       "z21_band_ohm": [
-        0.00169649,
-        0.00169649
-       ],
        "z21_below_floor": true,
        "z21_ohm": 0.00169649,
-       "z22_band_ohm": [
-        1.14094,
-        1.14094
-       ],
        "z22_ohm": 1.14094
       }
      ],
@@ -5842,11 +4208,11 @@
      ],
      "target_ohm": 3.56309,
      "to": "IC15",
-     "to_net": "/Attenuator Amp Switches/3V3_HBLB_AMP",
-     "z21_valid_to_hz": 100000000.0
+     "to_net": "/Attenuator Amp Switches/3V3_HBLB_AMP"
     }
    ],
-   "filters_note": "Per IC behind series parts: port 1 at the nearest regulator's output (--pdn-from REF: at another IC), port 2 at the IC's supply pins, each against ground at its place, everything connected. z22 is the IC's own Z(f), against its target; z21 (= z12) the noise voltage at one side per ampere of noise current into the other; v2_v1 what arrives of a ripple standing at port 1 (above 0 dB the filter amplifies). A bead that isolates raises z22: read both. Ground is ideal and nothing couples past the parts: z21_below_floor gives a guide floor instead (estimate), nothing is believable above z21_valid_to_hz.",
+   "filters_note": "Per net behind series parts, for the IC there whose Z(f) is highest against its target (other_ics: the peak of the others' Z(f)): port 1 at the nearest regulator's output (--pdn-from REF: at another IC), port 2 at the IC's supply pins, each against ground at its place, everything connected. z22 is the IC's own Z(f), against its target; z21 (= z12) the noise voltage at one side per ampere of noise current into the other; v2_v1 what arrives of a ripple standing at port 1 (above 0 dB the filter amplifies). A bead that isolates raises z22: read both. Ground is ideal and nothing couples past the parts: z21_below_floor gives a guide floor instead (estimate), nothing is believable above filters_valid_to_hz.",
+   "filters_valid_to_hz": 100000000.0,
    "grid": {
     "cell_mm": 0.3,
     "layers": 6,

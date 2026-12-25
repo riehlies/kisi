@@ -1584,11 +1584,30 @@ pub fn pdn_ic_json(r: &crate::pdn_ic::IcPdnResult, from: Option<&str>) -> Value 
     let nh = |l: f64| (l * 1e12).round() / 1e3;
     let r1 = |x: f64| (x * 10.0).round() / 10.0;
     let mut warnings = r.warnings.clone();
-    let filters: Vec<Value> = r
-        .isolation
-        .iter()
-        .filter(|x| from.map_or(x.kind == "regulator", |f| x.from_ref == f))
-        .map(|x| {
+    // Z(f) at an IC at its highest up to the end of its target's band: (Hz, Ω)
+    let top = |pt: &crate::pdn_ic::PortResult| {
+        let band = r.freq.iter().zip(&pt.z).filter(|x| *x.0 <= pt.f_max);
+        band.fold((0.0, 0.0), |a: (f64, f64), (&f, &z)| if z > a.1 { (f, z) } else { a })
+    };
+    // one entry per source and target net: in full for the IC that is worst off (Z against its target), what
+    // differs for the others
+    let mut groups: Vec<Vec<(&crate::isolation::Isolation, &crate::pdn_ic::PortResult)>> = Vec::new();
+    for x in r.isolation.iter().filter(|x| from.map_or(x.kind == "regulator", |f| x.from_ref == f)) {
+        let Some(pt) = r.ports.iter().find(|p| p.label == x.to) else { continue };
+        match groups.iter_mut().find(|g| g[0].0.from == x.from && g[0].0.to_net == x.to_net) {
+            Some(g) => g.push((x, pt)),
+            None => groups.push(vec![(x, pt)]),
+        }
+    }
+    let filters: Vec<Value> = groups
+        .into_iter()
+        .map(|mut g| {
+            // (ICs without a target last)
+            let rank = |pt: &crate::pdn_ic::PortResult| pt.target.map_or(top(pt).1 * 1e-6, |t| top(pt).1 / t);
+            g.sort_by(|a, b| rank(b.1).total_cmp(&rank(a.1)));
+            let (x, pt) = g[0];
+            // a band or a value without DC bias that moves nothing is left out
+            let moves = |b: [f64; 2]| b[1] > b[0] * 1.001;
             let rows: Vec<Value> = x
                 .rows
                 .iter()
@@ -1600,7 +1619,7 @@ pub fn pdn_ic_json(r: &crate::pdn_ic::IcPdnResult, from: Option<&str>) -> Value 
                     if w.below_floor {
                         v["z21_below_floor"] = json!(true);
                     }
-                    if let Some(b) = &w.biased {
+                    if let Some(b) = w.biased.as_ref().filter(|b| moves(b.z22_band) || moves(b.z21_band)) {
                         v["z22_band_ohm"] = json!(b.z22_band);
                         v["z21_band_ohm"] = json!(b.z21_band);
                         v["without_dc_bias"] =
@@ -1612,8 +1631,15 @@ pub fn pdn_ic_json(r: &crate::pdn_ic::IcPdnResult, from: Option<&str>) -> Value 
                     v
                 })
                 .collect();
+            let peak = |pt: &crate::pdn_ic::PortResult| json!({"hz": top(pt).0, "z22_ohm": top(pt).1});
             let mut v = json!({"from": x.from, "from_net": x.from_net, "from_kind": x.kind, "to": x.to, "to_net": x.to_net, "series_parts": x.parts,
-                "target_ohm": r.ports.iter().find(|p| p.label == x.to).and_then(|p| p.target), "rows": rows, "z21_valid_to_hz": x.f_max, "notes": x.notes});
+                "target_ohm": pt.target, "peak": peak(pt), "rows": rows, "notes": x.notes});
+            if g.len() > 1 {
+                v["other_ics"] = g[1..]
+                    .iter()
+                    .map(|(x, pt)| json!({"ic": x.to, "target_ohm": pt.target, "peak": peak(pt)}))
+                    .collect();
+            }
             if let Some((f, g)) = x.gain {
                 v["highest_gain"] = json!({"hz": f, "v2_v1_db": r1(g)});
             }
@@ -1657,6 +1683,7 @@ pub fn pdn_ic_json(r: &crate::pdn_ic::IcPdnResult, from: Option<&str>) -> Value 
         "series_parts": r.series.iter().map(|x| json!({"ref": x.refdes, "value": x.value, "kind": x.kind, "from": x.from, "to": x.to, "r_ohm": x.r, "l_nh": nh(x.l), "lp_nh": x.lp.map(nh), "rp_ohm": x.rp, "z_100mhz_ohm": (x.z100 * 10.0).round() / 10.0, "source": x.source, "dc_bias": x.bias.as_ref().map(bias)})).collect::<Vec<_>>(),
         "filters": filters,
         "filters_note": FILTERS_NOTE,
+        "filters_valid_to_hz": r.isolation.first().map(|x| x.f_max),
         "domain_ends": r.boundary,
         "grid": {"cell_mm": r.cell_mm, "nodes": r.nodes, "layers": r.layers.len()},
         "note": "AC grid of the rail domain (the rail and the nets behind series resistors, inductors, ferrite beads and the power tree's pass elements, up to the regulators) over all layers against ground (ideal reference); series parts with R, L and the bead's lossy part (estimates unless PI_SERIES or the value gives them), a bead at its DC current from the power tree (dc_bias: kisi's curve over the rated current is an estimate with a band); capacitors with ESR, ESL, mounting and DC-bias-derated capacitance (estimates unless PI_CAP; rated voltage and dielectric also from the parts' rating fields or value, an assumed rating otherwise); targets from each IC's current step unless PI_TARGET. Design check, not a signoff PDN simulation.",
@@ -1665,7 +1692,7 @@ pub fn pdn_ic_json(r: &crate::pdn_ic::IcPdnResult, from: Option<&str>) -> Value 
 }
 
 /// What `filters` of the PDN per IC means.
-const FILTERS_NOTE: &str = "Per IC behind series parts: port 1 at the nearest regulator's output (--pdn-from REF: at another IC), port 2 at the IC's supply pins, each against ground at its place, everything connected. z22 is the IC's own Z(f), against its target; z21 (= z12) the noise voltage at one side per ampere of noise current into the other; v2_v1 what arrives of a ripple standing at port 1 (above 0 dB the filter amplifies). A bead that isolates raises z22: read both. Ground is ideal and nothing couples past the parts: z21_below_floor gives a guide floor instead (estimate), nothing is believable above z21_valid_to_hz.";
+const FILTERS_NOTE: &str = "Per net behind series parts, for the IC there whose Z(f) is highest against its target (other_ics: the peak of the others' Z(f)): port 1 at the nearest regulator's output (--pdn-from REF: at another IC), port 2 at the IC's supply pins, each against ground at its place, everything connected. z22 is the IC's own Z(f), against its target; z21 (= z12) the noise voltage at one side per ampere of noise current into the other; v2_v1 what arrives of a ripple standing at port 1 (above 0 dB the filter amplifies). A bead that isolates raises z22: read both. Ground is ideal and nothing couples past the parts: z21_below_floor gives a guide floor instead (estimate), nothing is believable above filters_valid_to_hz.";
 
 /// Everything in one document, written as `analysis/kisi.json` next to the board
 /// (layout of kicad-happy's analysis folder).

@@ -1738,6 +1738,12 @@ def prepare_power(b, page_url):
     cell("bead-ratings", "FB1", 'data-k="rdc"', "100 mΩ ", "z100=600 rdc=100m", "100 mΩ", "PI_SERIES")
     pg.evaluate("prepSetFld('FB2', 'PI_SERIES', 'z100=600 x,rdc=0.15')")
     cell("bead-ratings", "FB2", 'data-k="rdc"', "0,2", "z100=600 rdc=0.2", "0.2", "PI_SERIES")
+    # both carry a known current: the step asks on for the rated current, and is done with it
+    prep_apply(pg, "bead-ratings")
+    want(steps().get("bead-ratings") != "done", True, "the bead step without the rated currents")
+    prep_open(pg, B)
+    cell("bead-ratings", "FB1", 'data-k="irated"', "0.5", "z100=600 rdc=100m irated=0.5A", "0.5 A", "PI_SERIES")
+    cell("bead-ratings", "FB2", 'data-k="irated"', "1 A", "z100=600 rdc=0.2 irated=1A", "1 A", "PI_SERIES")
     # supply: a choice, both together, none; it stays reachable once it is made
     prep_idle(pg)
     F = '.prep-sec[data-sec="supply"]'

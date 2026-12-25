@@ -361,7 +361,8 @@ connector.
   nothing published supports the shape below 8 % of the rated current. For a rail that matters take `z100@` from the
   vendor's curves. Filter resonances use the derated bead and name the regulator's `fsw=` when it is known.
 - **Filters: isolation against impedance:** a bead or inductor that keeps noise out also raises the impedance the IC
-  sees. Per IC behind series parts (resistor, inductor, bead, pass element) kisi shows both over the same frequencies:
+  sees. Per IC behind series parts (resistor, inductor, bead, pass element) kisi gives both over the same frequencies (the
+  viewer in the tabs Impedance Z(f) and Isolation of a rail):
   - the IC's own Z(f), Z22, against its target;
   - the isolation in dB, how much smaller a noise voltage is on the other side of the filter: from port 1 to the IC
     |Z11/Z21| (a regulator's ripple, another part's noise), and back from the IC to port 1 |Z22/Z12| (what the IC gives

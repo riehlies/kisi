@@ -186,7 +186,7 @@ async function solveAllPdn() {
   }
   stepProgress("pdn", null);
   S.pdnSolved = true; S.pdnMs = Math.round(performance.now() - t0);
-  if (S.piRail && S.pdnRes.has(S.piRail)) S.piTab = "z";
+  if (S.piRail && S.pdnRes.has(S.piRail) && S.piTab !== "iso") S.piTab = "z";
   renderPi();
 }
 $("pdn-run").onclick = () => solveAllPdn();
@@ -627,15 +627,20 @@ function showPiTip(mx, my) {
   tip.style.left = Math.max(8, tx) + "px"; tip.style.top = Math.max(8, ty) + "px";
 }
 
+// the tabs of a rail's detail: [key, name]; the impedance and the filters' isolation come from the same solution
+const PDN_TABS = [["z", "Impedance Z(f)"], ["iso", "Isolation"]];
+const piTabs = (list, on) => `<div class="tabs" role="tablist" aria-label="Rail view">${list.map(([k, n]) => `<button role="tab" data-pt="${k}" aria-selected="${on === k}">${n}</button>`).join("")}</div>`;
+function renderPiTabBody() { (S.piTab === "iso" ? renderIso : renderPdn)($("pdn-body"), S.piSetups.get(S.piRail)); }
 function renderPiDetail() {
   const box = $("pi-detail"), r = S.piRes.get(S.piRail);
   if (!r || !r.res) {
     if (S.pdnRes && S.pdnRes.has(S.piRail)) {
       // Z(f) computed, DC not (yet): impedance view only
       const st = S.piSetups.get(S.piRail);
-      box.innerHTML = `<header><div><h3>${esc(netLabel(S.piRail))} · ${fmtSI(st ? st.voltage : 0, "V")}</h3><div class="muted">${r && r.error ? esc(r.error) : "DC voltage drop: step 2"}</div></div><button class="x" id="closePi" aria-label="Close">×</button></header><div id="pdn-body"></div>`;
+      box.innerHTML = `<header><div><h3>${esc(netLabel(S.piRail))} · ${fmtSI(st ? st.voltage : 0, "V")}</h3><div class="muted">${r && r.error ? esc(r.error) : "DC voltage drop: step 2"}</div></div><button class="x" id="closePi" aria-label="Close">×</button></header>${piTabs(PDN_TABS, S.piTab === "iso" ? "iso" : "z")}<div id="pdn-body"></div>`;
       box.hidden = false; $("closePi").onclick = () => { box.hidden = true; };
-      renderPdn($("pdn-body"), st);
+      box.querySelectorAll("[data-pt]").forEach((b) => b.onclick = () => { S.piTab = b.dataset.pt; renderPiDetail(); draw(); });
+      renderPiTabBody();
       return;
     }
     box.hidden = !(r && r.error);
@@ -661,14 +666,14 @@ function renderPiDetail() {
   const fedNote = feed ? `<div class="dstats"><span>Starts at ${fmtSI(x.voltage, "V", 5)}: the voltage at ${esc(feeds.map((e) => e.in_at).join(" and "))}'s input pads on ${esc(netName(feed.from))} minus ${feeds.length > 1 ? "their" : "its"} I·R${several ? ` – links with ${feeds.map((e) => `${esc(e.id)} ${fmtSI(e.r, "Ω")}`).join(", ")}, solved together with the copper; the drops count from the highest of their pads` : ` ${fmtSI(feed.drop_v, "V")} (${esc(feed.id)}, ${fmtSI(feed.r, "Ω")})`}. Path: hover a load's path drop.</span></div>` : "";
   const srcs = x.sources.map((s) => `${esc(s.refdes)} ${fmtSI(s.current, "A")}${s.v != null ? ` at ${fmtSI(s.v, "V", 5)}` : ""}`).join(" · ");
   const vias = x.vias.slice(0, 3).map((v) => `${fmtSI(v.current, "A")} (drill ${fmt(v.drill, 2)} mm)`).join(" · ");
-  const tabs = `<div class="tabs" role="tablist" aria-label="Rail view">${[["dc", "DC"], ["z", "Impedance Z(f)"]].map(([k, n]) => `<button role="tab" data-pt="${k}" aria-selected="${(S.piTab || "dc") === k}">${n}</button>`).join("")}</div>`;
+  const tabs = piTabs([["dc", "DC"], ...PDN_TABS], S.piTab || "dc");
   const head = `<header><div><h3>${esc(netLabel(x.net))} · ${fmtSI(x.voltage, "V")}</h3><div class="muted">grid ${fmtSI(x.cell * 1e-3, "m")} · ${x.nodes.toLocaleString("en-US")} nodes</div></div><button class="x" id="closePi" aria-label="Close">×</button></header>${tabs}`;
   const wire = () => {
     box.hidden = false;
     $("closePi").onclick = () => { box.hidden = true; renderLegend(); draw(); };
     box.querySelectorAll("[data-pt]").forEach((b) => b.onclick = () => { S.piTab = b.dataset.pt; renderPiDetail(); renderLegend(); draw(); });
   };
-  if (S.piTab === "z") { box.innerHTML = head + `<div id="pdn-body"></div>`; wire(); renderPdn($("pdn-body"), S.piSetups.get(S.piRail)); return; }
+  if (S.piTab === "z" || S.piTab === "iso") { box.innerHTML = head + `<div id="pdn-body"></div>`; wire(); renderPiTabBody(); return; }
   box.innerHTML = head + `
     <div class="dstats"><span>Load <b>${fmtSI(x.total_load, "A")}</b></span><span>Loss <b>${fmtSI(x.power_loss_w, "W")}</b></span><span>max. current density <b>${fmtSI(x.max_j, "A/mm²")}</b></span></div>
     <div class="tablewrap"><table class="xs-table"><thead><tr><th>Load</th><th class="num">current</th><th class="num">V min</th><th class="num">drop</th><th class="num">%</th>${withP ? `<th class="num" title="drop from the regulator over the whole path: the copper of every rail on the way and the I·R of the pass elements (hover for the parts)">path</th>` : ""}${withG ? `<th class="num" title="the drop from the regulator over the whole path, with the ground between its ground pads and the part’s: what the part misses between its supply and ground pins">incl. GND</th>` : ""}</tr></thead><tbody>${loads}</tbody></table></div>

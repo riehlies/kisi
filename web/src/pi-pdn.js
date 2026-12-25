@@ -65,7 +65,7 @@ function filterHtml(r, pt, iso) {
     <div class="chart"><canvas id="ch-pdn-iso" style="height:170px" aria-label="Isolation of the filter over frequency"></canvas></div>
     ${iso.notes.map((n) => `<div class="warn">${esc(n)}</div>`).join("")}
     <div class="tablewrap"><table class="xs-table" id="pdn-filter"><thead><tr><th>f</th><th class="num" title="the IC's own impedance">Z at ${ic}</th><th class="num" title="how much smaller a noise voltage at ${esc(iso.from)} arrives at ${esc(pt.label)}">${other} → ${ic}, dB</th><th class="num" title="how much smaller a noise voltage at ${esc(pt.label)} arrives at ${esc(iso.from)}">${ic} → ${other}, dB</th>${bias ? `<th class="num" title="with the beads without DC current: impedance and both isolations; hover for the derating's band">no DC: Z · dB · dB</th>` : ""}</tr></thead><tbody>${rows}</tbody></table></div>
-    <p class="note">Isolation: how much smaller a noise voltage is on the other side; 0 dB is none, 40 dB a hundredth, below 0 dB the filter amplifies. More bead impedance raises it and raises the IC's own Z(f) above too: read both. ≤, pale in the plot: an upper bound, a real board does not isolate better (guide value, an estimate: ground is ideal here and nothing couples past the parts). Not believable above ${fHz(iso.f_max)}.</p>`;
+    <p class="note">Isolation: how much smaller a noise voltage is on the other side; 0 dB is none, 40 dB a hundredth, below 0 dB the filter amplifies. More bead impedance raises it and raises the IC's own Z(f) too (tab Impedance): read both. ≤, pale in the plot: an upper bound, a real board does not isolate better (guide value, an estimate: ground is ideal here and nothing couples past the parts). Not believable above ${fHz(iso.f_max)}.</p>`;
 }
 // the filter's isolation in both directions, on the frequency axis of Z(f)
 function drawIso(c, r, iso) {
@@ -75,30 +75,55 @@ function drawIso(c, r, iso) {
   drawZf(c, { db: true, freq: r.freq, fEval: iso.f_max, series: curves(iso.iso_db, b).concat(iso.iso_unbiased_db ? curves(iso.iso_unbiased_db, b0, { dash: [2, 3] }) : []),
     lines: iso.rows.filter((w) => /fsw$/.test(w.label) && !/×/.test(w.label)).map((w) => ({ f: w.hz, label: `${w.label} ${fHz(w.hz)}` })) });
 }
+// the PDN per IC, not computed yet: `text` and the button; `then` renders the result
+function pdnIcRun(host, setup, text, then) {
+  host.innerHTML = `${text}<button class="btn small primary" id="pdn-ic-run">Compute per IC</button>`;
+  $("pdn-ic-run").onclick = () => {
+    $("pdn-ic-run").disabled = true; $("pdn-ic-run").textContent = "Computing …";
+    setTimeout(() => {
+      let res;
+      const setups = S.piSetups ? [...S.piSetups.values()] : [];
+      try { res = S.engine.pdnIc({ setup, setups, params: {} }); } catch (e) { res = { error: e.message }; }
+      S.pdnIc.set(setup.net, res);
+      renderPiSide(); // the count of step 3 goes by it
+      S.pdnIcSel = res.ports && res.ports.length ? res.ports[0].label : null;
+      then(); draw();
+    }, 30);
+  };
+}
+// the ICs as chips, `list` of ports; the colour: against the target
+const icChips = (r, list, pt) => list.map((x) => `<button class="chip" data-ic="${esc(x.label)}" aria-pressed="${x.label === pt.label}" title="${esc(x.net)}"><i style="background:${x.above.length ? S.colors.high2 : S.colors.ok}"></i>${esc(x.label)}${x.net === r.net ? "" : ` <span class="muted">· ${esc(netName(x.net))}</span>`}</button>`).join("");
+// the Isolation tab: the series parts in front of each IC as a filter
+function renderIso(host, setup) {
+  if (!S.pdnIc) S.pdnIc = new Map();
+  const r = pdnIcOf(setup.net), again = () => renderIso(host, setup);
+  if (!r) {
+    pdnIcRun(host, setup, `<p class="note">How well the series parts on this rail (beads, inductors, resistors) keep a noise voltage on one side from the other, in dB and in both directions. It comes from the same solution as Z(f) seen from the ICs. Takes a few seconds.</p>`, again);
+    return;
+  }
+  if (r.error) { host.innerHTML = `<p class="err">${esc(r.error)}</p>`; return; }
+  const list = r.ports.filter((x) => pdnFilters(r, x).length);
+  if (!list.length) { host.innerHTML = `<p class="note">No filter on this rail: no IC here has a series part between it and the regulator or another IC.</p>`; return; }
+  const pt = list.find((x) => x.label === S.pdnIcSel) || list[0], iso = pdnFilter(r, pt);
+  S.pdnIcSel = pt.label;
+  host.innerHTML = `<div class="chips">${icChips(r, list, pt)}</div>${filterHtml(r, pt, iso)}`;
+  host.querySelectorAll("[data-ic]").forEach((b) => b.onclick = () => { S.pdnIcSel = b.dataset.ic; again(); draw(); });
+  $("pdn-from").onchange = (e) => { S.pdnFrom = e.target.value; again(); draw(); };
+  renderLegend();
+  drawIso($("ch-pdn-iso"), r, iso);
+}
 function renderPdnIc(host, setup, lumped) {
   if (!S.pdnIc) S.pdnIc = new Map();
   const r = pdnIcOf(setup.net);
   if (!r) {
-    host.innerHTML = `<h4 class="sub">Seen from the ICs</h4><p class="note">AC grid of the rail copper on all layers with vias, together with the nets behind series resistors, inductors and ferrite beads up to the regulators; every load IC as a port: Z(f) at each IC, the loop inductance of every capacitor to it, a target from the IC's own current step and recommendations. Takes a few seconds.</p><button class="btn small primary" id="pdn-ic-run">Compute per IC</button>`;
-    $("pdn-ic-run").onclick = () => {
-      $("pdn-ic-run").disabled = true; $("pdn-ic-run").textContent = "Computing …";
-      setTimeout(() => {
-        let res;
-        const setups = S.piSetups ? [...S.piSetups.values()] : [];
-        try { res = S.engine.pdnIc({ setup, setups, params: {} }); } catch (e) { res = { error: e.message }; }
-        S.pdnIc.set(setup.net, res);
-        renderPiSide(); // the count of step 3 goes by it
-        S.pdnIcSel = res.ports && res.ports.length ? res.ports[0].label : null;
-        renderPdnIc(host, setup, lumped); draw();
-      }, 30);
-    };
+    pdnIcRun(host, setup, `<h4 class="sub">Seen from the ICs</h4><p class="note">AC grid of the rail copper on all layers with vias, together with the nets behind series resistors, inductors and ferrite beads up to the regulators; every load IC as a port: Z(f) at each IC, the loop inductance of every capacitor to it, a target from the IC's own current step and recommendations. Takes a few seconds.</p>`, () => renderPdnIc(host, setup, lumped));
     return;
   }
   if (r.error) { host.innerHTML = `<h4 class="sub">Seen from the ICs</h4><p class="err">${esc(r.error)}</p>`; return; }
   let pt = r.ports.find((x) => x.label === S.pdnIcSel) || r.ports[0];
   S.pdnIcSel = pt.label;
   const own = pt.net === r.net, dn = (n) => r.domain.find((d) => d.net === n) || { voltage: r.voltage };
-  const chips = r.ports.map((x) => `<button class="chip" data-ic="${esc(x.label)}" aria-pressed="${x.label === pt.label}" title="${esc(x.net)}"><i style="background:${x.above.length ? S.colors.high2 : S.colors.ok}"></i>${esc(x.label)}${x.net === r.net ? "" : ` <span class="muted">· ${esc(netName(x.net))}</span>`}</button>`).join("");
+  const chips = icChips(r, r.ports, pt);
   // the rail domain: nets behind series parts, up to the regulators
   const ser = r.series.map((x) => `<tr title="${esc(x.from)} → ${esc(x.to)}"><td>${esc(x.refdes)}</td><td>${esc(x.kind)}${x.value && x.value.toUpperCase() !== "FERRITE" ? ` <span class="muted">${esc(x.value)}</span>` : ""}</td><td>${esc(netName(x.from))} → ${esc(netName(x.to))}</td><td>${x.kind === "bead" ? `${ohm(x.rp)} ∥ ${fmtSI(x.lp, "H")}` : x.kind === "inductor" ? fmtSI(x.l, "H") : ohm(x.r)}</td><td>${ohm(x.r)}</td><td>${beadZ(x)}</td><td>${x.source === "estimate" ? "estimate" : esc(x.source)}</td></tr>`).join("");
   const domain = r.domain.length > 1 || r.boundary.length ? `<details class="acc"><summary>Rail domain: ${r.domain.length} net${r.domain.length === 1 ? "" : "s"}, ${r.series.length} series part${r.series.length === 1 ? "" : "s"}, regulator ${esc(r.regulators.join(", ") || "none")}</summary>
@@ -125,7 +150,7 @@ function renderPdnIc(host, setup, lumped) {
     <div class="clegend"><span><i style="background:var(--pw-use)"></i>|Z| at ${esc(pt.refdes)} (grid)</span>${bias ? `<span><i class="dash" style="border-color:var(--muted)"></i>beads without DC current</span>` : ""}${own && !iso ? `<span><i class="dash" style="border-color:var(--muted)"></i>lumped (rail)</span>` : ""}${pt.target != null ? `<span><i style="background:${S.colors.high2}"></i>target</span>` : ""}<span>▼ anti-resonance</span></div>
     <div class="chart"><canvas id="ch-pdn-ic" style="height:200px" aria-label="Impedance at the IC over frequency"></canvas></div>
     ${pt.target != null ? `<div class="dstats"><span>${over ? `<b class="warn">above target: ${over}</b>` : `<b>below target up to ${fHz(pt.f_max)}</b>`}</span></div>` : ""}
-    ${iso ? filterHtml(r, pt, iso) : ""}
+    ${iso ? `<p class="note"><button class="btn small" id="pdn-to-iso">Isolation by ${esc(iso.parts.join(" + "))} …</button></p>` : ""}
     ${recs ? `<p class="note"><b>Recommendations</b> (dashed circles on the board):</p><ul class="plain">${recs}</ul>` : ""}
     ${peaks ? `<p class="note"><b>Anti-resonances</b></p><ul class="plain">${peaks}</ul>` : ""}
     <div class="tablewrap"><table class="xs-table"><thead><tr><th>Capacitor</th><th>C at ${fmtSI(Math.abs(dn(pt.net).voltage), "V")}</th><th>Package</th><th class="num" title="loop inductance from the IC through the planes and vias to the capacitor pad">L path</th><th class="num" title="L path + ground-side mounting + ESL">L total</th><th class="num">Resonance</th><th class="num">mm</th></tr></thead><tbody>${rows}</tbody></table></div>
@@ -133,7 +158,7 @@ function renderPdnIc(host, setup, lumped) {
     <p class="note">AC grid (${fmt(r.cell_mm, 2)} mm cells, ${r.nodes.toLocaleString("en-US")} nodes, ${r.layers.length} layers) of the rail domain copper against ground as ideal reference: plane capacitance and μ0·d per square, vias with their barrel inductance, the IC's rail pins shorted as one port. Capacitors with ESR, ESL and ground-side mounting by package and DC-bias derating (estimates unless a PI_CAP field gives them; the rated voltage also from the parts' rating fields or value – hover a capacitor for its source); regulator ${vrmText(r.vrm)}. Targets from the IC's current step unless PI_TARGET. Recommendations add parts next to the IC until the target holds, then widen the radius as far as the result allows (estimate).</p>
     ${r.warnings.map((w) => `<div class="warn">${esc(w)}</div>`).join("")}`;
   host.querySelectorAll("[data-ic]").forEach((b) => b.onclick = () => { S.pdnIcSel = b.dataset.ic; renderPdnIc(host, setup, lumped); draw(); });
-  if (iso) $("pdn-from").onchange = (e) => { S.pdnFrom = e.target.value; renderPdnIc(host, setup, lumped); draw(); };
+  if (iso) $("pdn-to-iso").onclick = () => { S.piTab = "iso"; renderPiDetail(); draw(); };
   const keepOpen = host.querySelector("details.acc");
   if (keepOpen) { keepOpen.open = !!S.pdnDomOpen; keepOpen.ontoggle = () => { S.pdnDomOpen = keepOpen.open; }; }
   host.querySelectorAll("[data-cap]").forEach((tr) => {
@@ -146,7 +171,6 @@ function renderPdnIc(host, setup, lumped) {
     bias ? [{ z: bias, color: "--pw-use", dash: [2, 3], name: "Z, no DC" }] : [],
     own && !iso ? [{ f: lumped.freq, z: lumped.z, color: "--muted", dash: [4, 3], name: "lumped" }] : []),
     target: pt.target, fEval: pt.f_max, marks: pt.peaks.map((k) => ({ f: k.f, label: "anti-resonance" })) });
-  if (iso) drawIso($("ch-pdn-iso"), r, iso);
 }
 // ---- outlined parts on the board (PDN per IC, jumps from the power flow) ------------------
 // footprint outline from the scene's pads: [x0, y0, x1, y1]
@@ -194,7 +218,7 @@ function drawPiMark(px, labels) {
 
 // recommendation circles, the IC, its capacitors (ranked) and the series parts on the board
 // (rail detail, impedance tab): outlined footprints, their references queued in `labels`; true when drawn
-const pdnOverlayOn = () => !!S.piRail && !$("pi-detail").hidden && !!$("ch-pdn-ic");
+const pdnOverlayOn = () => !!S.piRail && !$("pi-detail").hidden && !!($("ch-pdn-ic") || $("ch-pdn-iso"));
 function drawPdnOverlay(px, labels) {
   if (!pdnOverlayOn()) return; // only while the per-IC view is open
   const r = pdnIcOf(S.piRail);

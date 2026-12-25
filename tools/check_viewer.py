@@ -103,7 +103,9 @@ def pdn_filter(pg, tag):
         return
     pg.wait_for_timeout(200)
     n = pg.evaluate("""() => {
-      const r = S.pdnIc.get(S.piRail), sel = document.getElementById('pdn-from'), rows = () => document.querySelectorAll('#pdn-filter tbody tr').length;
+      const r = S.pdnIc.get(S.piRail), shown = (document.querySelector('#pdn-ic details.acc').textContent.match(/, estimate/g) || []).length;
+      document.getElementById('pdn-to-iso').click(); // from Z(f) to the Isolation tab
+      const sel = document.getElementById('pdn-from'), rows = () => document.querySelectorAll('#pdn-filter tbody tr').length;
       const a = { rows: rows(), want: r.isolation[0].rows.length, options: sel.options.length, froms: r.isolation.filter((x) => x.to === S.pdnIcSel).length };
       sel.value = sel.options[sel.options.length - 1].value; sel.dispatchEvent(new Event('change'));
       const f = r.isolation.find((x) => x.to === S.pdnIcSel && x.from === S.pdnFrom);
@@ -113,9 +115,10 @@ def pdn_filter(pg, tag):
       a.curves = f.iso_db.length === 2 && f.iso_db.every((v) => v.length === r.freq.length && v.every(isFinite));
       a.drawn = c.width > 0 && new Set(new Uint32Array(c.getContext('2d').getImageData(0, 0, c.width, c.height).data.buffer)).size > 5;
       a.derated = r.series.filter((x) => x.bias && x.bias.source === 'curve').length;
-      a.shown = (document.querySelector('#pdn-ic details.acc').textContent.match(/, estimate/g) || []).length;
+      a.shown = shown;
+      a.tab = document.querySelector('#pi-detail [data-pt=iso]').getAttribute('aria-selected') === 'true';
       return a; }""")
-    if n["rows"] != n["want"] or n["options"] != n["froms"] or not n["picked"] or not n["curves"] or not n["drawn"] or n["shown"] != n["derated"]:
+    if n["rows"] != n["want"] or n["options"] != n["froms"] or not n["picked"] or not n["curves"] or not n["drawn"] or not n["tab"] or n["shown"] != n["derated"]:
         problems.append(f"{tag}: filter of {rail} in the PDN per IC: {n}")
 
 

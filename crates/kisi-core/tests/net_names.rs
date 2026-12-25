@@ -253,3 +253,29 @@ fn loads_per_rail() {
     ]);
     assert!(g.is_null(), "{g}");
 }
+
+/// A bead with an impedance is a gap only when it carries a known current and nothing says how much it stands.
+#[test]
+fn a_bead_without_its_rated_current() {
+    let gap = |series: &str, load: &str| {
+        let f = [
+            ("FB1", "PI_REG", "+3V3 > /A/VDD pass r=0"),
+            ("FB1", "PI_SERIES", series),
+            ("FB2", "PI_SERIES", "z100=600"),
+            ("FB3", "PI_SERIES", "z100=600"),
+            ("U3", "PI_LOAD", load),
+        ];
+        let v = kisi("gaps b.kicad_pcb", &f, json!({}));
+        let g = v["gaps"].as_array().unwrap().iter().find(|g| g["id"] == "bead-ratings").cloned();
+        g.map(|g| {
+            assert_eq!(g["priority"], "low");
+            g["items"].as_array().unwrap().iter().map(|i| (i["ref"].to_string(), i["missing"].to_string())).collect()
+        })
+        .unwrap_or_else(Vec::<(String, String)>::new)
+    };
+    let fb1 = vec![("\"FB1\"".to_string(), "\"irated\"".to_string())];
+    assert_eq!(gap("z100=600", "/A/VDD=0.1A"), fb1);
+    assert!(gap("z100=600", "/A/VDD=0A").is_empty());
+    assert!(gap("z100=600 irated=1A", "/A/VDD=0.1A").is_empty());
+    assert!(gap("z100=600 z100@0.1A=300", "/A/VDD=0.1A").is_empty());
+}

@@ -41,7 +41,7 @@ const PREP_FIELDS = [
   ["PI_TARGET", "PDN target impedance", "+1V0=0.01"],
 ];
 const PREP_KV = { PI_SERIES: ["z100", "rdc", "irated"], PI_THERMAL: ["theta_jb", "theta_jc", "psi_jt", "tj_max"], PI_CAP: ["rated", "esr", "esl"] };
-const PREP_OPT = ["psi_jt", "tj_max", "irated"];
+const PREP_OPT = ["psi_jt", "tj_max"];
 const PREP_KEY = (name) => "kisi.prep.v1." + (name ?? S.name);
 
 S.prep = { handOpen: {}, agentScope: "tab", open: false, tab: "impedance", scope: "all", cards: {}, dismissing: null, busy: false, note: "", saved: "", base: null, cur: null, check: null, d: null, mem: {}, pend: {}, takeNote: "",
@@ -775,10 +775,12 @@ function prepEditor(g, gs, tab) {
   if (mode === "series" || mode === "thermal") {
     const name = mode === "series" ? "PI_SERIES" : "PI_THERMAL", keys = PREP_KV[name];
     const heads = mode === "series" ? ["Z at 100 MHz (Ω)", "DC resistance (Ω)", "Rated current (A)"] : ["θJB K/W", "θJC K/W", "ψJT K/W", "Tj max °C"];
+    // beads under a known current whose rated one is asked for, as the draft stands
+    const rated = new Set(((prepGapsNow().find((x) => x.id === g.id) || g).items || []).filter((x) => x.missing === "irated").map((x) => x.ref));
     const rows = items.map((it) => {
       const f = prepFld(it.ref, name), v = prepCur(it.ref, name), z = (String(it.value).match(/^(\d+)R/) || [])[1] || "";
       return `<tr>${prepTd(mode === "series" ? "bead" : "part", `${esc(it.ref)}<span class="sub">${esc(it.mpn || it.value || "")}${it.rail ? " · " + esc(netName(it.rail)) : ""}${it.heat_w ? " · " + fmtSI(it.heat_w, "W") : ""}</span>`, "m")}
-        ${keys.map((k, i) => prepTd(heads[i], prepIn(`data-a="kv" data-r="${esc(it.ref)}" data-n="${name}" data-k="${k}"`, prepGet(it.ref, name, v, k), k === "z100" ? z || "220" : k === "rdc" ? "0.1" : k === "irated" ? "1 A" : k === "tj_max" ? "125" : "", "num" + prepNeed(!PREP_OPT.includes(k) && prepBlank(prepGet(it.ref, name, v, k)))), PREP_OPT.includes(k) ? "opt" : "")).join("")}
+        ${keys.map((k, i) => prepTd(heads[i], prepIn(`data-a="kv" data-r="${esc(it.ref)}" data-n="${name}" data-k="${k}"`, prepGet(it.ref, name, v, k), k === "z100" ? z || "220" : k === "rdc" ? "0.1" : k === "irated" ? "1 A" : k === "tj_max" ? "125" : "", "num" + prepNeed((k === "irated" ? rated.has(it.ref) : !PREP_OPT.includes(k)) && prepBlank(prepGet(it.ref, name, v, k)))), PREP_OPT.includes(k) ? "opt" : "")).join("")}
         ${prepTd("source", prepSrcCell(`fld:${it.ref}|${name}`, f))}</tr>`;
     }).join("");
     return `<table class="prep-ed"><thead><tr><th>${mode === "series" ? "Bead" : "Part"}</th>${heads.map((h, i) => `<th${PREP_OPT.includes(keys[i]) ? ' class="opt"' : ""}>${h}</th>`).join("")}<th>Source</th></tr></thead><tbody>${rows}</tbody></table>${prepSharedBlock(name, mode === "series" ? "Source for the bead data" : "Source for the thermal data (the parts' Thermal Information tables)")}`;
@@ -844,7 +846,7 @@ function prepRequiredLine(g, tab) {
     case "ldo-dropout": return `Add dropout= (V, at the rated current) to the PI_REG of ${N} – optional, gives the headroom a verdict.`;
     case "ic-loads": return `Enter the current per rail for ${prepPl(prepLoadItems(g, tab).length || n, g.id)}, with a source.`;
     case "cap-ratings": return `Enter rated voltage and dielectric for ${N} (${prepCapGroups(its).length} groups) – optional refinement.`;
-    case "bead-ratings": return `Enter Z at 100 MHz and DC resistance for ${N}, with a source – optional refinement.`;
+    case "bead-ratings": return `Enter ${its.every((x) => x.missing) ? "the rated current" : "Z at 100 MHz, DC resistance and rated current"} for ${N}, with a source – optional refinement.`;
     case "thermal-data": return `Enter θJB and θJC (or ψJT) for ${N}, with a source – optional refinement.`;
     case "channel-part-values": case "cap-values": return `Fix the Value field of ${N} in KiCad, then reload the board.`;
     case "stackup-missing": return "The board file has no stackup: enter it in KiCad, or hand it to the agent.";
@@ -1102,7 +1104,7 @@ const PREP_NEED = {
   "assembly-variant-forks": "the unused alternative per fork, as not fitted", "power-tree": "the regulator chain (PI_REG)",
   "rails-without-voltage": "the rail's voltage", "rails-without-source": "the rail's source", "power-tree-flow": "the entries that make the power tree impossible", "supply-choice": "the source to analyse", "ic-loads": "the current per rail",
   "cap-ratings": "rated voltage and dielectric", "thermal-data": "θJB and θJC (or ψJT)", "regulator-efficiency": "efficiency", "ldo-dropout": "dropout voltage at the rated current",
-  "bead-ratings": "impedance at 100 MHz and DC resistance", "channel-part-values": "the part's value", "cap-values": "the capacitance",
+  "bead-ratings": "impedance at 100 MHz, DC resistance and rated current", "channel-part-values": "the part's value", "cap-values": "the capacitance",
 };
 function prepHandover(scope) {
   const tabs = scope === "all" ? Object.keys(PREP_VIEWS) : [scope], seen = new Set(), out = [];

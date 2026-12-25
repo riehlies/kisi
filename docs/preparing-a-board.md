@@ -64,7 +64,7 @@ patterns, [reference](reference.md#target-impedance-from-net-class-names)), or i
 | `ldo-dropout` | low | P | LDOs with less than 1.5 V between their rails and no dropout voltage: their headroom gets no verdict | `PI_REG` (`ldo 500mA dropout=0.25V`) |
 | `ic-loads` | medium, low | P | ICs on supply rails without a load current: medium for an IC without any, low where only some of its rails lack one (`partial`: the pins there may only monitor the rail; `RAIL=0A` says so) | `fields`: `PI_LOAD` |
 | `cap-ratings` | low | P | decoupling capacitors of 100 nF and more whose rated voltage kisi cannot find (not in `PI_CAP`, a rating field such as `Voltage Rating`, the Value or the description – [Capacitor ratings](reference.md#capacitor-ratings-from-the-parts-fields)) | `PI_CAP`, a rating field in KiCad, or the Value field (`10u 6.3V X5R`) |
-| `bead-ratings` | low | P | ferrite beads on supply rails without an impedance rating | `PI_SERIES` or the Value field |
+| `bead-ratings` | low | P | ferrite beads on supply rails without an impedance rating, or under a known DC current without a rated one (`irated=`, `z100@<A>=`) | `PI_SERIES` or the Value field |
 | `cap-values` | low | P | capacitors on supply rails whose value kisi cannot read: left out of Z(f) | the Value field in KiCad (not kisi.json) |
 | `thermal-data` | low | P | parts with 0.1 W or more without thermal data: package defaults, Tj max 125 °C | `PI_THERMAL` |
 

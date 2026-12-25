@@ -142,6 +142,14 @@ pub(crate) fn dc_current<'a>(
         .next()
 }
 
+/// The DC current through a part between two nets of the rails `setups` (`dc_current`).
+pub fn part_current(board: &crate::board::Board, setups: &[RailSetup], fi: u32) -> Option<f64> {
+    let nets: Vec<u32> = board.pads.iter().filter(|q| q.fp == fi && q.net != 0).map(|q| q.net).collect();
+    let r = board.footprints[fi as usize].reference.as_str();
+    let on = |s: &RailSetup| crate::pi::find_net(board, &s.net).is_some_and(|n| nets.contains(&n));
+    dc_current(setups.iter(), [r, r], &on)
+}
+
 impl SeriesModel {
     /// The model of part `f` (package `pkg` with the body inductance `esl`), its pass stage's resistance `pass_r`
     /// and its DC current `i`; and the unreadable keys of its field.

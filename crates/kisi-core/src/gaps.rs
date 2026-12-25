@@ -630,39 +630,59 @@ pub fn gaps(p: &Project, profiles: &Profiles) -> Value {
             unrated,
         ));
     }
-    // ferrite beads on supply rails without an impedance rating: typical 220 Ω at 100 MHz assumed
+    // ferrite beads on supply rails without an impedance rating (typical 220 Ω at 100 MHz assumed), or under a
+    // known DC current without a rated one (not derated)
+    let setups = match &solved {
+        Some(t) => t.setups.clone(),
+        None => crate::pi::rails_from_fields(b).0,
+    };
     let mut beads = Vec::new();
+    let (mut no_z, mut no_i) = (0, 0);
     let mut seen_b = HashSet::new();
     for pad in &b.pads {
         let Some(f) = b.footprints.get(pad.fp as usize) else { continue };
-        let pre: String =
-            f.reference.chars().take_while(|c| c.is_ascii_alphabetic()).collect::<String>().to_ascii_uppercase();
-        let up = f.value.to_ascii_uppercase();
-        let bead = pre == "FB" || (pre == "L" && (up.contains("FERRITE") || up.contains("BEAD")));
-        if f.dnp
-            || !bead
-            || !rail_names.contains(b.net_name(pad.net))
-            // a field with nothing but ratings (irated=, p=) says nothing about the impedance
-            || f.prop("PI_SERIES").is_some_and(|v| {
-                crate::pdn_ic::parse_pi_series(v).map_or(true, |s| [s.r, s.l, s.z100, s.rp, s.lp, s.cp].iter().any(|x| x.is_some()))
-            })
-            || crate::pdn_ic::bead_z100(&f.value).is_some()
-            || !seen_b.insert(f.reference.clone())
-        {
+        if f.dnp || !rail_names.contains(b.net_name(pad.net)) || seen_b.contains(&f.reference) {
             continue;
         }
-        beads.push(part_json(
-            json!({"ref": f.reference, "value": f.value, "rail": short(b.net_name(pad.net))}),
-            Some(f),
-        ));
+        // (an unreadable field is reported as such)
+        let Ok(s) = f.prop("PI_SERIES").map_or(Ok(Default::default()), crate::pdn_ic::parse_pi_series) else {
+            continue;
+        };
+        if !crate::pdn_ic::is_bead(f, &s) {
+            continue;
+        }
+        seen_b.insert(f.reference.clone());
+        // a field with nothing but ratings (irated=, p=) says nothing about the impedance
+        let has_z = [s.r, s.l, s.z100, s.rp, s.lp, s.cp].iter().any(|x| x.is_some())
+            || crate::pdn_ic::bead_z100(&f.value).is_some();
+        let has_i = s.irated.is_some() || !s.z100_at.is_empty();
+        let i = crate::series::part_current(b, &setups, pad.fp).filter(|i| *i > 0.0);
+        let mut v = json!({"ref": f.reference, "value": f.value, "rail": short(b.net_name(pad.net))});
+        match (has_z, has_i, i) {
+            (false, _, _) => no_z += 1,
+            (true, false, Some(i)) => {
+                no_i += 1;
+                v["missing"] = json!("irated");
+                v["current_a"] = json!(i);
+            }
+            _ => continue,
+        }
+        beads.push(part_json(v, Some(f)));
     }
     if !beads.is_empty() {
+        let mut issue = Vec::new();
+        if no_z > 0 {
+            issue.push(format!("{no_z} ferrite bead(s) on supply rails have no impedance rating: the PDN per IC assumes a typical 220 Ω at 100 MHz and 0.1 Ω DC resistance."));
+        }
+        if no_i > 0 {
+            issue.push(format!("{no_i} ferrite bead(s) carry a DC current and have no rated current: the PDN uses their impedance without DC bias, which is too high."));
+        }
         out.push(gap(
             "bead-ratings",
             "low",
             "power",
-            format!("{} ferrite bead(s) on supply rails have no impedance rating: the PDN per IC assumes a typical 220 Ω at 100 MHz and 0.1 Ω DC resistance.", beads.len()),
-            "Bead datasheet: impedance at 100 MHz, DC resistance and rated current, which derates the impedance at the rail's current; z100@<A>= where it shows curves with DC bias (or the part number in the Value field, e.g. 600R@100MHz or BLM18PG221SN1).",
+            issue.join(" "),
+            "Bead datasheet: impedance at 100 MHz, DC resistance and rated current, which derates the impedance at the rail's current; z100@<A>= where it shows curves with DC bias (or the part number in the Value field, e.g. 600R@100MHz or BLM18PG221SN1, for the impedance).",
             json!({"to": "fields[] (name PI_SERIES) or the KiCad Value field", "example": {"ref": beads[0]["ref"], "name": "PI_SERIES", "value": "z100=600 rdc=0.15 irated=1A", "source": {"kind": "datasheet", "document": "ferrite bead datasheet", "note": "impedance at 100 MHz, DC resistance, rated current"}}}),
             beads,
         ));

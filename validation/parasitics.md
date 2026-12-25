@@ -287,6 +287,30 @@ LibreVNA RF_HBLB_PORT1: IC16 pin 13, the F.Cu trace, the via to In2.Cu with its 
   by 7 %), R by up to 5 %, L by up to 1.3 %; doubling the air changes nothing (below 0.5 %).
 * **The grounded box** (`--boundary grounded`) takes 5–31 % off self capacitances on the board windows.
 
+## Windows kisi chooses itself
+
+Without `--bounds` kisi chooses the window (`--loop`, `--net`, or from `--port` and `--pad`;
+[docs/cli.md](../docs/cli.md#parasitics)). `parasitics/auto_windows.py` runs four such cases at `standard` and solves
+the same window with FastHenry and FastCap (`parasitics/results/auto_windows.json`):
+
+| Case | Window | kisi | Reference | Deviation |
+|---|---|---|---|---|
+| `--loop C9,U20` (ThunderScope buck, input loop) | 10.5 × 10.9 mm | 1.01 mΩ, 0.66 nH at DC | FastHenry 0.1 mm: 0.94 mΩ, 0.67 nH | R +7 %, L −0.5 % |
+| `--loop U14,C117` (ThunderScope LDO, output loop) | 11.8 × 11.4 mm | 1.46 mΩ, 0.85 nH at DC | FastHenry 0.15 mm: 1.30 mΩ, 0.84 nH | R +12 %, L +2 % |
+| `--net Net-(U20-SW)` (switch node) | 6.4 × 3.3 mm | 1.68 pF | FastCap 0.05 mm: 1.72 pF | −2.4 % |
+| `--pad U1009_1.2` (BUF_IN) | 7.2 × 5.3 mm | 0.78 pF | FastCap 0.05 mm: 0.82 pF | −5 % |
+
+* **What the window itself changes.** The U20 loop in the tight window above (3 × 3.4 mm) has 1.68 mΩ and 1.00 nH: the
+  planes' copper outside is missing, R comes out 67 % and L 51 % higher than in the chosen window. Twice the
+  chosen margin changes R and L by 0.1 % (U20) and 3.8 % (U14). For capacitance, 1 and 2 mm more around the chosen
+  window change the switch node by 3.6 % and BUF_IN by 0.7 %.
+* **At high frequency** the chosen window can exceed the MQS budget. The U20 loop at 1 MHz is solved with 2 mm of margin
+  instead of 4 (1.40 mΩ, 0.49 nH; R and L at DC there are within 5 % of the largest window's), and the result says so.
+* The reference's raster must resolve the clearances: at 0.2 mm FastHenry's decks of both loops are 27–28 % too low in
+  R, as the copper of neighbouring shapes merges. The U14 loop's reference is at one raster only, so its +12 % is less
+  certain than U20's +7 %.
+* Search and solution together take 9–22 s in these cases, the U20 loop with 1 MHz about 70 s (two cores).
+
 ## Robustness
 
 `parasitics/corpus_smoke.py` on the 32 boards of the weekly corpus (`tools/corpus.py fetch`), three windows each
@@ -385,6 +409,8 @@ cargo build --release -p kisi-cli
 python3 validation/parasitics/windows.py kisi target/release/kisi               # kisi, presets and convergence (about 30 min)
 python3 validation/parasitics/windows.py references --fastcap /tmp/solvers/fastcap \
   --fasthenry /tmp/solvers/fasthenry --kisi-validate target/release/kisi-validate  # the references (about 2.5 h, up to 4 GB)
+python3 validation/parasitics/auto_windows.py target/release/kisi --fasthenry /tmp/solvers/fasthenry \
+  --fastcap /tmp/solvers/fastcap                                                # the windows kisi chooses (about 1.5 h)
 python3 validation/parasitics/windows.py report                                 # the tables above
 python3 validation/parasitics/windows.py summary                                # per preset and quantity (data/accuracy.json)
 python3 tools/golden.py parasitics target/release/kisi examples                 # kisi's stored results (in CI)

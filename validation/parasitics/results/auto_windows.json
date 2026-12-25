@@ -1,0 +1,431 @@
+{
+ "ts_u20_loop": {
+  "options": [
+   "--loop",
+   "C9,U20"
+  ],
+  "kisi": {
+   "window": {
+    "bounds": "automatic",
+    "change_at_twice_the_margin": 0.001,
+    "loop": {
+     "parts": "C9,U20",
+     "ports": [
+      {
+       "net": "+VUSB",
+       "port": "C9.2,U20.3"
+      },
+      {
+       "net": "GND",
+       "port": "U20.1,C9.1"
+      }
+     ]
+    },
+    "margin_mm": 4.0,
+    "rule": "the margin around the ports' pads was doubled until that changed R and L at DC by less than 5 %",
+    "settled": true,
+    "steps": [
+     {
+      "bounds_mm": [
+       179.57,
+       116.91,
+       184.08,
+       121.83
+      ],
+      "l_dc_h": [
+       6.896629701982875e-10
+      ],
+      "margin_mm": 1.0,
+      "r_dc_ohm": [
+       0.001054322546377928
+      ]
+     },
+     {
+      "bounds_mm": [
+       178.57,
+       115.91,
+       185.08,
+       122.83
+      ],
+      "change": 0.084,
+      "l_dc_h": [
+       6.360245807441643e-10
+      ],
+      "margin_mm": 2.0,
+      "r_dc_ohm": [
+       0.0009879100426993385
+      ]
+     },
+     {
+      "bounds_mm": [
+       176.57,
+       113.91,
+       187.08,
+       124.83
+      ],
+      "change": 0.053,
+      "l_dc_h": [
+       6.041735122627396e-10
+      ],
+      "margin_mm": 4.0,
+      "r_dc_ohm": [
+       0.0009599195912105144
+      ]
+     },
+     {
+      "bounds_mm": [
+       172.57,
+       109.91,
+       191.08,
+       128.83
+      ],
+      "change": 0.001,
+      "l_dc_h": [
+       6.049530445867522e-10
+      ],
+      "margin_mm": 8.0,
+      "r_dc_ohm": [
+       0.0009603032211484635
+      ]
+     }
+    ]
+   },
+   "loop": {
+    "l_dc_h": 6.621419286439133e-10,
+    "note": "the current through all ports in series (the sum over their matrix), without the parts that close it",
+    "r_dc_ohm": 0.0010076937907253934
+   },
+   "r_dc_ohm": [
+    [
+     0.0004168937252688565,
+     0.0
+    ],
+    [
+     0.0,
+     0.0005908000654565368
+    ]
+   ],
+   "l_dc_h": [
+    [
+     3.497701066912297e-10,
+     -1.671977013213458e-10
+    ],
+    [
+     -1.671977013213458e-10,
+     6.467672245953753e-10
+    ]
+   ],
+   "warnings": [
+    "the window cuts the copper of GND, +VUSB, as any window does with planes; twice its margin changes R and L at DC by 0.1 % (window.steps)"
+   ],
+   "bounds_mm": [
+    176.57,
+    113.91,
+    187.08,
+    124.83
+   ],
+   "seconds": 21.7
+  },
+  "fasthenry 0.15": {
+   "segments": 33661,
+   "seconds": 452,
+   "r_ohm": 0.0009426680509999987,
+   "l_h": 6.579040403720899e-10
+  },
+  "fasthenry 0.1": {
+   "segments": 61267,
+   "seconds": 756,
+   "r_ohm": 0.0009438013265169946,
+   "l_h": 6.65277211420708e-10
+  }
+ },
+ "ts_u14_loop": {
+  "options": [
+   "--loop",
+   "U14,C117"
+  ],
+  "kisi": {
+   "window": {
+    "bounds": "automatic",
+    "change_at_twice_the_margin": 0.038,
+    "loop": {
+     "parts": "U14,C117",
+     "ports": [
+      {
+       "net": "+1V8_ACQ",
+       "other_pads_on_the_net": [
+        "U14.2"
+       ],
+       "port": "U14.1,C117.2"
+      },
+      {
+       "net": "GND",
+       "other_pads_on_the_net": [
+        "U14.4"
+       ],
+       "port": "C117.1,U14.11"
+      }
+     ]
+    },
+    "margin_mm": 4.0,
+    "rule": "the margin around the ports' pads was doubled until that changed R and L at DC by less than 5 %",
+    "settled": true,
+    "steps": [
+     {
+      "bounds_mm": [
+       149.45,
+       95.25,
+       155.23,
+       100.61
+      ],
+      "l_dc_h": [
+       8.262592250610936e-10
+      ],
+      "margin_mm": 1.0,
+      "r_dc_ohm": [
+       0.001369318121780589
+      ]
+     },
+     {
+      "bounds_mm": [
+       148.45,
+       94.25,
+       156.23,
+       101.61
+      ],
+      "change": 0.076,
+      "l_dc_h": [
+       7.678421045073415e-10
+      ],
+      "margin_mm": 2.0,
+      "r_dc_ohm": [
+       0.0013107523420104674
+      ]
+     },
+     {
+      "bounds_mm": [
+       146.45,
+       92.25,
+       158.23,
+       103.61
+      ],
+      "change": 0.059,
+      "l_dc_h": [
+       7.653620351552093e-10
+      ],
+      "margin_mm": 4.0,
+      "r_dc_ohm": [
+       0.0012378753898398863
+      ]
+     },
+     {
+      "bounds_mm": [
+       142.45,
+       88.25,
+       162.23,
+       107.61
+      ],
+      "change": 0.038,
+      "l_dc_h": [
+       7.465485577279223e-10
+      ],
+      "margin_mm": 8.0,
+      "r_dc_ohm": [
+       0.0011929324282751415
+      ]
+     }
+    ]
+   },
+   "loop": {
+    "l_dc_h": 8.528029211404639e-10,
+    "note": "the current through all ports in series (the sum over their matrix), without the parts that close it",
+    "r_dc_ohm": 0.0014588318808059276
+   },
+   "r_dc_ohm": [
+    [
+     0.0011771257382025481,
+     0.0
+    ],
+    [
+     0.0,
+     0.0002817061426033795
+    ]
+   ],
+   "l_dc_h": [
+    [
+     7.432789475705437e-10,
+     -1.7946219097408327e-10
+    ],
+    [
+     -1.7946219097408327e-10,
+     4.684483555180868e-10
+    ]
+   ],
+   "warnings": [
+    "the window cuts the copper of +1V8_ACQ, GND, as any window does with planes; twice its margin changes R and L at DC by 3.8 % (window.steps)"
+   ],
+   "bounds_mm": [
+    146.45,
+    92.25,
+    158.23,
+    103.61
+   ],
+   "seconds": 14.9
+  },
+  "fasthenry 0.15": {
+   "segments": 44199,
+   "seconds": 655,
+   "r_ohm": 0.0012989728868699946,
+   "l_h": 8.380828739815953e-10
+  }
+ },
+ "ts_u20_sw": {
+  "options": [
+   "--net",
+   "Net-(U20-SW)"
+  ],
+  "kisi": {
+   "window": {
+    "bounds": "automatic",
+    "nets": [
+     {
+      "electrodes": [
+       "L2.1"
+      ],
+      "net": "Net-(U20-SW)"
+     }
+    ],
+    "reference": {
+     "chosen": "the nearest ground pad",
+     "net": "GND",
+     "pad": "U20.1"
+    },
+    "rule": "the whole copper of the electrodes and 1 mm around it"
+   },
+   "electrodes": [
+    [
+     "L2.1"
+    ],
+    [
+     "U20.1"
+    ]
+   ],
+   "c_maxwell_f": [
+    [
+     1.677713424021257e-12,
+     -1.6661620854317276e-12
+    ],
+    [
+     -1.6661620854317276e-12,
+     1.9083607674189044e-12
+    ]
+   ],
+   "warnings": [],
+   "bounds_mm": [
+    181.4,
+    118.52,
+    187.83,
+    121.86
+   ],
+   "seconds": 9.2
+  },
+  "fastcap 0.07": {
+   "panels": 68520,
+   "seconds": 146,
+   "c_maxwell_f": [
+    [
+     1.7237063855474606e-12,
+     -1.7127431764240583e-12
+    ],
+    [
+     -1.7127431764240583e-12,
+     1.958415694301243e-12
+    ]
+   ]
+  },
+  "fastcap 0.05": {
+   "panels": 49946,
+   "seconds": 97,
+   "c_maxwell_f": [
+    [
+     1.71979211824337e-12,
+     -1.7102335301004458e-12
+    ],
+    [
+     -1.7102335301004458e-12,
+     1.956082477713786e-12
+    ]
+   ]
+  }
+ },
+ "ts_buf_in": {
+  "options": [
+   "--pad",
+   "U1009_1.2",
+   "--reference-pad",
+   "U1009_1.17",
+   "--stage",
+   "es"
+  ],
+  "kisi": {
+   "window": {
+    "bounds": "automatic",
+    "rule": "the whole copper of the electrodes and 1 mm around it"
+   },
+   "electrodes": [
+    [
+     "U1009_1.2"
+    ],
+    [
+     "U1009_1.17"
+    ]
+   ],
+   "c_maxwell_f": [
+    [
+     7.783331477653504e-13,
+     -7.704387548994564e-13
+    ],
+    [
+     -7.704387548994564e-13,
+     1.0758297428376672e-12
+    ]
+   ],
+   "warnings": [],
+   "bounds_mm": [
+    119.72,
+    63.05,
+    126.95,
+    68.36
+   ],
+   "seconds": 15.4
+  },
+  "fastcap 0.07": {
+   "panels": 114797,
+   "seconds": 361,
+   "c_maxwell_f": [
+    [
+     8.11861223413929e-13,
+     -7.976609228122605e-13
+    ],
+    [
+     -7.976609228122605e-13,
+     1.1046197751221643e-12
+    ]
+   ]
+  },
+  "fastcap 0.05": {
+   "panels": 83305,
+   "seconds": 243,
+   "c_maxwell_f": [
+    [
+     8.194374219230059e-13,
+     -8.107731280865419e-13
+    ],
+    [
+     -8.107731280865419e-13,
+     1.1199088522064808e-12
+    ]
+   ]
+  }
+ }
+}

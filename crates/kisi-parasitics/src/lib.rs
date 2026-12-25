@@ -26,11 +26,13 @@ mod options;
 mod reference;
 mod region;
 mod spice;
+mod window;
 
 pub use external::{JobFile, SolverJob};
 pub use options::{Accuracy, Args, Boundary, ElectricBackend, FilamentAxis, MqsSolver, PortContact, Stage, ViaContact};
 pub use reference::MqsReference;
 pub use region::Window;
+pub use window::resolve;
 
 use kisi_board::board::Board;
 use kisi_board::num::{Cx, C0};
@@ -45,11 +47,70 @@ const WINDOW_MARGIN_NOTE: &str = "0.5 mm more on each side moved the capacitance
 /// Run `kisi parasitics` on a board: the window's geometry, or the stage's matrices. `format` and `out`
 /// are the shared options of the CLI. A result with `_field_solver` asks the front end to run an external
 /// solver and to call again with its report in `Args::external_report`.
+///
+/// Without `--bounds`, and with `--loop` or `--net`, the window and the terminals are found first (`resolve`);
+/// a front end that calls several times for one result does that once and passes the resolved options.
 pub fn run(board: &Board, args: &Args, format: Option<&str>, out: Option<&str>) -> Result<Value, String> {
-    let q = args;
-    q.validate(format, out)?;
+    args.validate(format, out)?;
+    let mut q = resolve(board, args)?;
+    if args.resolve_only {
+        return Ok(json!({"_resolved": q}));
+    }
+    let mut v = loop {
+        match solve(board, &q, format, out) {
+            Err(e) if magnetic::beyond_budget(&e) && window::shrink(&mut q, &e) => {}
+            other => break other?,
+        }
+    };
+    if v.get("_field_solver").is_some() {
+        return Ok(v);
+    }
+    if let Some(said) = &q.window {
+        v["window"] = said.clone();
+    }
+    if q.current_loop.is_some() {
+        v["loop"] = loop_total(&v);
+    }
+    Ok(v)
+}
+
+/// R and L of the current loop: the same current through all its ports, the sum over their matrix.
+fn loop_total(v: &Value) -> Value {
+    let sum = |m: &Value| {
+        m.as_array()
+            .into_iter()
+            .flatten()
+            .flat_map(|r| r.as_array().into_iter().flatten())
+            .filter_map(Value::as_f64)
+            .sum::<f64>()
+    };
+    let mut o = json!({"note": "the current through all ports in series (the sum over their matrix), without the parts that close it"});
+    if v.get("r_dc_ohm").is_some() {
+        o["r_dc_ohm"] = json!(sum(&v["r_dc_ohm"]));
+        o["l_dc_h"] = json!(sum(&v["l_dc_h"]));
+    }
+    if let (Some(z), Some(f)) = (v["z_rl_ohm"].as_array(), v["frequencies_hz"].as_array()) {
+        let part = |m: &Value, k: usize| {
+            m.as_array()
+                .into_iter()
+                .flatten()
+                .flat_map(|r| r.as_array().into_iter().flatten())
+                .filter_map(|x| x[k].as_f64())
+                .sum::<f64>()
+        };
+        o["r_ohm"] = json!(z.iter().map(|m| part(m, 0)).collect::<Vec<_>>());
+        // (no inductance from an impedance at 0 Hz)
+        let l =
+            |m: &Value, f: &Value| f.as_f64().filter(|&f| f > 0.0).map(|f| part(m, 1) / (std::f64::consts::TAU * f));
+        o["l_h"] = json!(z.iter().zip(f).map(|(m, f)| l(m, f)).collect::<Vec<_>>());
+    }
+    o
+}
+
+/// The extraction with a given window and given terminals.
+fn solve(board: &Board, q: &Args, format: Option<&str>, out: Option<&str>) -> Result<Value, String> {
     let stage = q.stage();
-    let bounds = q.bounds.ok_or("parasitics needs --bounds XMIN,YMIN,XMAX,YMAX (mm)")?;
+    let bounds = q.bounds.ok_or(window::NEEDS)?;
 
     let pairs = q.ports.iter().map(|p| port_pair(p)).collect::<Result<Vec<_>, _>>()?;
     if let Some(reference) = &q.mqs_reference_data {
@@ -203,12 +264,14 @@ pub fn run(board: &Board, args: &Args, format: Option<&str>, out: Option<&str>) 
     if !cut_nets.is_empty() {
         let names: Vec<&str> =
             cut_nets.iter().map(|&n| board.nets.get(n as usize).map_or("?", |s| s.as_str())).collect();
-        warnings.push(json!(format!(
+        result["model"]["cut_nets"] = json!(names);
+        let chosen = q.window.as_ref().and_then(|w| window::cut_warning(w, &names.join(", ")));
+        warnings.push(json!(chosen.unwrap_or_else(|| format!(
             "the window cuts the copper of {}: the result is that of the copper inside it, and a larger window gives \
              another one (on the board windows of validation/parasitics.md, {WINDOW_MARGIN_NOTE}); draw the window \
-             around the whole node or current path where that matters",
+             around the whole node or current path where that matters, or leave --bounds out",
             names.join(", ")
-        )));
+        ))));
     }
     if let Some((budget, per_worker)) = q.worker_plan() {
         result["model"]["worker_plan"] = json!({

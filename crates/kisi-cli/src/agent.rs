@@ -54,6 +54,10 @@ fn run(o: &mut Opts) -> Result<Value, String> {
         Some(t) => Some(serde_json::from_str::<Value>(&read(t)?).map_err(|e| format!("{t}: {e}"))?),
         None => None,
     };
+    // `parasitics` without a window: found once, also for a second call with an external solver's report
+    if let ("parasitics", Some(p)) = (o.cmd.as_str(), &p) {
+        o.parasitics = kisi_core::parasitics::resolve(&p.board, &o.parasitics)?;
+    }
     let mut v = commands::run(o, p.as_ref(), tree)?;
     if let Some(job) = v.as_object_mut().and_then(|result| result.remove("_field_solver")) {
         let job = serde_json::from_value(job).map_err(|e| format!("invalid field solver job: {e}"))?;

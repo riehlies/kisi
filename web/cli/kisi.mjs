@@ -239,6 +239,7 @@ async function parasiticsSweep(eng, inputs, opts) {
       result.mqs_currents.currents_a = parts.flatMap((part) => part.mqs_currents.currents_a);
     }
     result.frequencies_hz = frequencies;
+    if (result.loop) for (const k of ["r_ohm", "l_h"]) result.loop[k] = parts.flatMap((part) => part.loop[k]);
     result.warnings = Array.from(new Set(parts.flatMap((part) => part.warnings)));
     if (result.model.worker_plan) result.model.worker_plan.worker_limit = workers.length;
     return result;
@@ -319,6 +320,12 @@ async function main(argv) {
         }
       }
       const inputs = { opts: o, pcb_path: pcbPath, pcb, pro, config, stackup, field: {}, files };
+      // `parasitics` without a window, with --loop or --net: found once, also for the workers and a second call with
+      // an external solver's report
+      if (o.cmd === "parasitics" && (!o.parasitics.bounds || o.parasitics.current_loop || (o.parasitics.nets || []).length)) {
+        eng.json("kisi_cli_project", inputs);
+        o.parasitics = eng.json("kisi_cli_run", { opts: { ...o, parasitics: { ...o.parasitics, resolve_only: true } } })._resolved;
+      }
       // `parasitics --workers N`: frequency batches in worker threads, each with its own engine
       if (o.cmd === "parasitics" && o.parasitics.workers > 1 && o.parasitics.mqs_solver !== "fasterhenry" && ["eqs", "mqs"].includes(o.parasitics.stage)) {
         const result = await parasiticsSweep(eng, inputs, o);

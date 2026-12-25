@@ -552,6 +552,11 @@ impl Dense {
     }
 }
 
+/// Whether an MQS solution failed because the window has too many filaments.
+pub fn beyond_budget(error: &str) -> bool {
+    error.contains(far::BUDGET) || error.starts_with("MQS needs more than")
+}
+
 impl Mqs {
     /// The system; where the near pairs exceed their budget, filaments graded from the skin depth are
     /// capped further (at most 3 through the copper and 2 across an edge branch), then left to the preset.

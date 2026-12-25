@@ -136,6 +136,9 @@ the via's cage. Known limit: a via whose inner-layer exit has one plane close an
 few parts, a few millimetres to about 20 mm – for circuit simulation ([CLI](cli.md#parasitics)). It is local and
 quasi-static: no full-board extraction, no radiation or resonances of the board (a warning when the window is not
 well below a tenth of the wavelength).
+- **Window:** given (`--bounds`), or chosen from the terminals: the electrodes' whole copper for capacitance; for R
+  and L the margin around the ports' pads is doubled until a DC solution changes by less than 5 %. In a plane the
+  current spreads out like that of a dipole, so what lies outside counts less with every step.
 - **Copper:** the window's tracks, zones (clipped to it), pads and vias on an adaptive square raster per copper
   layer: base cells of about a sixteenth of the window, split as a quadtree where the copper needs it – where two
   nets share a cell, along the edges of the copper that carries port current, around its barrels – with

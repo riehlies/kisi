@@ -68,8 +68,11 @@ kisi <command> <board.kicad_pcb> [options] – JSON on stdout
                    every fab tolerance at its limit, in folders zlo/ and zhi/; turns the option
                    fab stackups & tolerances on)] [--class CLASS=PROFILE]
   parasitics       quasi-static R, L, C of a small board window (estimates; not in the viewer)
-                   --bounds XMIN,YMIN,XMAX,YMAX (mm) [--pad REF.PAD]… [--reference-pad REF.PAD]
-                   [--port PLUS,MINUS]… [--stage geometry|es|ms|mqs|eqs|export (default geometry:
+                   --loop REF,REF[,REF…] (R and L of the current loop through these parts) |
+                   --net NET… (capacitance of a net's copper) | [--pad REF.PAD]… [--port PLUS,MINUS]…
+                   [--reference-pad REF.PAD] [--bounds XMIN,YMIN,XMAX,YMAX (mm; default: chosen from
+                   the terminals)] [--stage geometry|es|ms|mqs|eqs|export (default: ms with --loop,
+                   mqs with --frequencies too, es with --net, else geometry:
                    the window's copper; es: capacitance matrix of the pads; ms: R and L at DC between
                    the ports; mqs: R(f), L(f); eqs (experimental): admittance with laminate loss;
                    export: a SPICE subcircuit or a FasterCap deck)] [--frequencies HZ,… (mqs, eqs, mqs-spice)]
@@ -330,20 +333,42 @@ preset from the validation ([Models and limits](models.md#parasitic-extraction))
 the wavelength at the highest frequency (else a warning). It is not a full-board or full-wave solver.
 
 ```sh
-kisi parasitics board.kicad_pcb --bounds 10,20,16,24                                     # what the window holds
-kisi parasitics board.kicad_pcb --bounds 10,20,16,24 --stage es --pad U1.2 --pad C3.1 --reference-pad C3.2
+kisi parasitics board.kicad_pcb --loop C1,U1                          # R and L of the input loop at DC
+kisi parasitics board.kicad_pcb --loop C1,U1 --frequencies 0,1e6     # and at 1 MHz
+kisi parasitics board.kicad_pcb --net SW                              # capacitance of the switch node
+kisi parasitics board.kicad_pcb --bounds 10,20,16,24                  # what a window holds
+kisi parasitics board.kicad_pcb --stage es --pad U1.2 --pad C3.1 --reference-pad C3.2
 kisi parasitics board.kicad_pcb --bounds 10,20,16,24 --stage mqs --port C1.1,U1.3 --port U1.5,C1.2 \
   --frequencies 0,1e5,1e6,1e7
 kisi parasitics board.kicad_pcb --bounds 10,20,16,24 --stage export --pad U1.2 --port C1.1,U1.3 --out loop.lib
 ```
 
-**The window is the problem.** Copper outside `--bounds` does not exist for the solve: where the window cuts a
+**Parts and nets.** `--loop A,B` finds the two nets both parts are on and makes a port along each, between the pads
+nearest to each other: out over the supply, back over the ground. With three or more parts, neighbours in the list
+(and the last with the first) share one net each. `loop` in the result is the loop's R and L – the current through all
+ports in series, without the parts that close it. `--net NET` makes every piece of the net's copper that has a pad an
+electrode and takes the nearest ground pad as the reference unless `--reference-pad` names one. `window` in the result
+says which pads were taken and which others there were (`other_pads_on_the_net`); choose differently with `--port`
+and `--pad`. Where the choice is not clear, kisi stops and says why.
+
+**The window.** Without `--bounds`, kisi chooses it from the terminals:
+* For capacitance: the electrodes' whole copper, followed through tracks, vias, pads and zones, and 1 mm around it. Of
+  copper too large for a window (24 mm) only the part within 4 mm of the pad is taken, with a warning.
+* For R and L: it starts 1 mm around the ports' pads and doubles that margin until a fast solution at DC changes by
+  less than 5 % (for `--loop` the loop's R and L, else every port's own). The smaller of the last two windows is used;
+  `window.change_at_twice_the_margin` is its measured error, `window.steps` lists every step. If 24 mm is reached
+  first, or a larger window is beyond the budget of the high-frequency solution, `window.settled` is false and a warning
+  names the error.
+
+The search takes a few seconds to half a minute; to repeat a run, pass `model.bounds_mm` as `--bounds`.
+
+**What a window cuts is missing.** Copper outside the window does not exist for the solve: where the window cuts a
 plane, a pour or a track of an electrode's net or of a net that carries port current, the result is that of the
 copper inside it, and a larger window gives another one (the result warns and names the nets). On the board
 windows of the validation, 0.5 mm more on each side moved the capacitance of a cut node by 8–85 % (40-fold where
 the node's plane came into the window) and the DC resistance of a cut ground return by 13–38 %; nodes and paths
-wholly inside the window moved by less than 0.5 %. Draw the window around the whole node or current path where
-that matters, or read the result as that of the window.
+wholly inside the window moved by less than 0.5 %. With `--bounds`, draw the window around the whole node or current
+path where that matters, or read the result as that of the window.
 
 **Terminals.** `--pad REF.PAD` makes the copper island under a pad an electrode of the capacitance matrix (several
 pads on one island share a row; the other copper in the window floats); `--reference-pad REF.PAD` adds one more,
@@ -351,7 +376,7 @@ named as the circuit's reference. `--port PLUS,MINUS` is a galvanic pair: curren
 leaves at the second, on one copper island. A loop closed by parts outside the window (a capacitor, a switch) is
 given as several ports along it – the forward and the return path – and the parts close it in the circuit.
 
-**Stages** (`--stage`, default `geometry`):
+**Stages** (`--stage`):
 
 | Stage | Result |
 |---|---|
@@ -378,11 +403,13 @@ that R(f) is too low.
 
 | Option | Meaning |
 |---|---|
-| `--bounds XMIN,YMIN,XMAX,YMAX` | the window in board coordinates (mm, KiCad's, y down) |
+| `--loop REF,REF[,…]` | the ports along the current loop through these parts, in the order of the current (instead of `--port`) |
+| `--net NET` | the pieces of a net's copper as electrodes (repeatable; the last part of a hierarchical name is enough) |
+| `--bounds XMIN,YMIN,XMAX,YMAX` | the window in board coordinates (mm, KiCad's, y down; default: chosen from the terminals) |
 | `--pad REF.PAD` | an electrode (repeatable) |
 | `--reference-pad REF.PAD` | the reference electrode |
 | `--port PLUS,MINUS` | a galvanic port pair (repeatable, up to 24) |
-| `--stage STAGE` | `geometry` (default), `es`, `ms`, `mqs`, `eqs`, `export` |
+| `--stage STAGE` | `geometry`, `es`, `ms`, `mqs`, `eqs`, `export` (default: `ms` with `--loop`, with `--frequencies` too `mqs`; `es` with `--net`; else `geometry`) |
 | `--frequencies HZ,…` | 1–32 ascending frequencies for `mqs`, `eqs` and `--format mqs-spice` |
 | `--accuracy LEVEL` | `fast`, `standard` (default), `fine` |
 | `--boundary open\|grounded` | the electric outer boundary (default `open`) |

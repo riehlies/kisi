@@ -18,6 +18,10 @@ pub struct Args {
     pub pads: Vec<String>,
     pub reference_pad: Option<String>,
     pub ports: Vec<String>,
+    /// `--loop`: the parts along a current loop, and `--net`: nets as electrodes (`window::resolve` makes ports and
+    /// pads of them)
+    pub current_loop: Option<String>,
+    pub nets: Vec<String>,
     pub stage: Option<Stage>,
     pub frequencies: Option<Vec<f64>>,
     pub accuracy: Option<Accuracy>,
@@ -54,6 +58,10 @@ pub struct Args {
     pub mqs_reference_data: Option<MqsReference>,
     pub skin_at_hz: Option<f64>,
     pub external_report: Option<serde_json::Value>,
+    /// Filled by `window::resolve`: how the window and the terminals were found (`window` of the result).
+    pub window: Option<serde_json::Value>,
+    /// Only `window::resolve`: the result is the resolved options (`_resolved`), for a sweep split over workers.
+    pub resolve_only: bool,
 }
 
 macro_rules! choice {
@@ -100,6 +108,8 @@ impl Args {
             "--pad" => self.pads.push(value()?),
             "--reference-pad" => self.reference_pad = Some(value()?),
             "--port" => self.ports.push(value()?),
+            "--loop" => self.current_loop = Some(value()?),
+            "--net" => self.nets.push(value()?),
             "--stage" => self.stage = Some(value()?.parse()?),
             "--frequencies" => {
                 self.frequencies = Some(value()?.split(',').map(|s| real(s.to_string())).collect::<Result<_, _>>()?)
@@ -143,8 +153,19 @@ impl Args {
         serde_json::to_value(self).is_ok_and(|v| v != defaults)
     }
 
+    /// `--stage`, or what `--loop` and `--net` are for.
     pub fn stage(&self) -> Stage {
-        self.stage.unwrap_or(Stage::Geometry)
+        self.stage.unwrap_or(match (&self.current_loop, &self.frequencies) {
+            (Some(_), Some(_)) => Stage::Mqs,
+            (Some(_), None) => Stage::Ms,
+            _ if !self.nets.is_empty() => Stage::Es,
+            _ => Stage::Geometry,
+        })
+    }
+
+    /// Whether the window or terminals are still to be found on the board (`window::resolve`).
+    pub fn needs_window(&self) -> bool {
+        self.window.is_none() && (self.bounds.is_none() || self.current_loop.is_some() || !self.nets.is_empty())
     }
 
     pub fn accuracy(&self) -> Accuracy {
@@ -160,8 +181,15 @@ impl Args {
     /// The options against each other and their ranges; `format` and `out` are the shared options.
     pub fn validate(&self, format: Option<&str>, out: Option<&str>) -> Result<(), String> {
         let stage = self.stage();
-        if self.bounds.is_none() {
-            return Err("parasitics needs --bounds XMIN,YMIN,XMAX,YMAX (mm)".into());
+        let any_port = !self.ports.is_empty() || self.current_loop.is_some();
+        if self.bounds.is_none() && !any_port && self.nets.is_empty() && self.pads.is_empty() {
+            return Err(crate::window::NEEDS.into());
+        }
+        if self.window.is_none() && self.current_loop.is_some() && !self.ports.is_empty() {
+            return Err("give the current path either by --loop or by --port".into());
+        }
+        if !self.nets.is_empty() && !matches!(stage, Stage::Geometry | Stage::Es | Stage::Eqs | Stage::Export) {
+            return Err("--net makes electrodes: it requires --stage geometry, es, eqs or export".into());
         }
         let mqs_spice = stage == Stage::Export && format == Some("mqs-spice");
         let layered_deck = stage == Stage::Export && format == Some("fastercap-layered");
@@ -235,8 +263,8 @@ impl Args {
         if (self.filaments.is_some() || self.width_filaments.is_some() || self.surface_filaments) && !magnetic_sweep {
             return Err("--filaments, --width-filaments and --surface-filaments require --stage mqs or --stage export --format mqs-spice".into());
         }
-        if !matches!(stage, Stage::Ms | Stage::Mqs | Stage::Export) && !self.ports.is_empty() {
-            return Err("--port requires --stage ms, mqs or export".into());
+        if !matches!(stage, Stage::Ms | Stage::Mqs | Stage::Export) && any_port {
+            return Err("--port and --loop require --stage ms, mqs or export".into());
         }
         if self.separate_filaments && !magnetic_sweep {
             return Err("--separate-filaments requires --stage mqs or --stage export --format mqs-spice".into());
@@ -262,13 +290,16 @@ impl Args {
         if self.length_filaments.is_some_and(|n| !(1..=12).contains(&n)) {
             return Err("--length-filaments needs an integer from 1 through 12".into());
         }
-        if self.mqs_current_port.is_some_and(|n| stage != Stage::Mqs || !(1..=self.ports.len()).contains(&n)) {
+        if self.mqs_current_port.is_some_and(|n| {
+            stage != Stage::Mqs
+                || !(1..=self.ports.len().max(if self.current_loop.is_some() { 24 } else { 0 })).contains(&n)
+        }) {
             return Err("--mqs-current-port requires --stage mqs and the one-based index of a --port".into());
         }
         if (self.mqs_reference.is_some() || self.mqs_reference_data.is_some()) && !mqs_spice {
             return Err("--mqs-reference requires --stage export --format mqs-spice".into());
         }
-        if self.ports.is_empty() {
+        if !any_port {
             for (given, flag) in [
                 (self.port_contact.is_some(), "--port-contact"),
                 (self.volume_inductance, "--volume-inductance"),
@@ -343,7 +374,7 @@ impl Args {
                 return Err("--format mqs-spice needs at least one positive --frequencies sample".into());
             }
         }
-        if mqs_spice && self.ports.is_empty() {
+        if mqs_spice && !any_port {
             return Err("--format mqs-spice requires at least one --port PLUS,MINUS".into());
         }
         if self.ports.len() > 24 {

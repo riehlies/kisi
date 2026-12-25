@@ -74,8 +74,11 @@ pub const HELP: &str = "kisi <command> <board.kicad_pcb> [options] – JSON on s
                    every fab tolerance at its limit, in folders zlo/ and zhi/; turns the option
                    fab stackups & tolerances on)] [--class CLASS=PROFILE]
   parasitics       quasi-static R, L, C of a small board window (estimates; not in the viewer)
-                   --bounds XMIN,YMIN,XMAX,YMAX (mm) [--pad REF.PAD]… [--reference-pad REF.PAD]
-                   [--port PLUS,MINUS]… [--stage geometry|es|ms|mqs|eqs|export (default geometry:
+                   --loop REF,REF[,REF…] (R and L of the current loop through these parts) |
+                   --net NET… (capacitance of a net's copper) | [--pad REF.PAD]… [--port PLUS,MINUS]…
+                   [--reference-pad REF.PAD] [--bounds XMIN,YMIN,XMAX,YMAX (mm; default: chosen from
+                   the terminals)] [--stage geometry|es|ms|mqs|eqs|export (default: ms with --loop,
+                   mqs with --frequencies too, es with --net, else geometry:
                    the window's copper; es: capacitance matrix of the pads; ms: R and L at DC between
                    the ports; mqs: R(f), L(f); eqs (experimental): admittance with laminate loss;
                    export: a SPICE subcircuit or a FasterCap deck)] [--frequencies HZ,… (mqs, eqs, mqs-spice)]

@@ -36,7 +36,7 @@ and a way to see – down to the fields of a single segment or via – why a boa
   a bus exports as SPICE subcircuits with test benches (ngspice, Xyce, LTspice), Touchstone and a KiCad project,
   or with a ready configuration for the link simulator PyBERT.
 - **Parasitics** of a small board window (command line only): R, L and C between pads – a buck's
-  hot loop, a high-impedance node – at DC and over frequency, as matrices or a SPICE subcircuit
+  hot loop, a high-impedance node; the window is chosen from the parts and nets – at DC and over frequency, as matrices or a SPICE subcircuit
   ([`kisi parasitics`](docs/cli.md#parasitics)).
 
 <table>
@@ -100,7 +100,7 @@ Sources: [cross-sections.md](validation/cross-sections.md), [vias.md](validation
 All of it as one PDF: `kisi-docs.pdf` on every [release](https://github.com/riehlies/kisi/releases/latest).
 
 ## Limits
-- `kisi parasitics` is a quasi-static estimate of a window of a few to about 10 mm: no wave propagation, no magnetic
+- `kisi parasitics` is a quasi-static estimate of a window of a few to about 20 mm: no wave propagation, no magnetic
   materials, no shields or connectors; its `eqs` stage is experimental.
 - A linear checker: transmitter and receiver are linear models from the interface profile; IBIS, IBIS-AMI,
   equalisers, jitter and noise are out of scope – for sign-off, export the channel to PyBERT or a circuit simulator

@@ -7,6 +7,9 @@ const LEAF: usize = 16;
 const MAX_NEAR_PAIRS: usize = 40_000_000;
 /// The text of the error when the near pairs exceed their budget.
 pub(super) const BUDGET: &str = "near-pair budget";
+fn over_budget() -> String {
+    format!("compressed MQS exceeded its {BUDGET}; reduce the window or filament count")
+}
 const ZERO: Cx = Cx::new(0.0, 0.0);
 const QUADRATIC: [(usize, usize); 6] = [(0, 0), (0, 1), (0, 2), (1, 1), (1, 2), (2, 2)];
 type Coefficients = [Cx; 11];
@@ -117,10 +120,22 @@ impl Coupling {
             stream,
             separation: if angle > 0.3 { 2.0 } else { 4.0 },
         };
+        let mut roots = Vec::new();
         for ids in groups.into_iter().filter(|ids| !ids.is_empty()) {
             let start = result.order.len();
             result.order.extend(ids);
             let root = result.cluster(f, start, result.order.len());
+            roots.push(root);
+        }
+        // counted before any is computed: a layout beyond the budget is known at once
+        if result.stream.is_none() {
+            let near: usize = roots.iter().map(|&r| result.near_count(angle, r, r)).sum();
+            if near > MAX_NEAR_PAIRS {
+                return Err(over_budget());
+            }
+            result.near.reserve(near);
+        }
+        for root in roots {
             result.pairs(f, weights, angle, root, root)?;
         }
         for i in (0..f.len()).filter(|&i| oblique[i]) {
@@ -172,16 +187,40 @@ impl Coupling {
         i
     }
 
+    /// Whether two clusters are a far pair.
+    fn is_far(&self, angle: f64, a: usize, b: usize) -> bool {
+        let (x, y) = (&self.clusters[a], &self.clusters[b]);
+        let d = std::array::from_fn(|j| x.centre[j] - y.centre[j]);
+        let dist = dot(d, d).sqrt();
+        let extent = x.radius + y.radius;
+        a != b && extent < angle * dist && (!self.volume || dist - extent > self.separation * x.longest.max(y.longest))
+    }
+
+    /// The near pairs `pairs` will find.
+    fn near_count(&self, angle: f64, a: usize, b: usize) -> usize {
+        let (x, y) = (&self.clusters[a], &self.clusters[b]);
+        let n = |c: &Cluster| c.end - c.start;
+        if self.is_far(angle, a, b) {
+            0
+        } else if let Some([l, r]) = x.split.filter(|_| a == b) {
+            self.near_count(angle, l, l) + self.near_count(angle, l, r) + self.near_count(angle, r, r)
+        } else if let Some([l, r]) = x.split.filter(|_| y.split.is_none() || x.radius >= y.radius) {
+            self.near_count(angle, l, b) + self.near_count(angle, r, b)
+        } else if let Some([l, r]) = y.split {
+            self.near_count(angle, a, l) + self.near_count(angle, a, r)
+        } else if a == b {
+            n(x) * (n(x) + 1) / 2
+        } else {
+            n(x) * n(y)
+        }
+    }
+
     fn pairs(&mut self, f: &[Filament], weights: &[f64], angle: f64, a: usize, b: usize) -> Result<(), String> {
         let x = &self.clusters[a];
         let y = &self.clusters[b];
         let d = std::array::from_fn(|j| x.centre[j] - y.centre[j]);
         let dist = dot(d, d).sqrt();
-        let extent = x.radius + y.radius;
-        if a != b
-            && extent < angle * dist
-            && (!self.volume || dist - extent > self.separation * x.longest.max(y.longest))
-        {
+        if self.is_far(angle, a, b) {
             let k = MU0 / (4.0 * std::f64::consts::PI * dist);
             let u = d.map(|p| p / dist);
             let slope = u.map(|p| -k * p / dist);
@@ -224,7 +263,7 @@ impl Coupling {
             return Ok(());
         }
         if self.near.len() == MAX_NEAR_PAIRS {
-            return Err("compressed MQS exceeded its near-pair budget; reduce the window or filament count".into());
+            return Err(over_budget());
         }
         self.near.push(NearPair {
             a: i as u32,

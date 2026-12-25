@@ -649,3 +649,99 @@ fn calibrated_eqs_export_preserves_dc_and_complex_admittance() {
     let deck = coupled["netlist"].as_str().unwrap();
     assert!(deck.contains("Vs0 p1") && deck.contains("Ceqc0"));
 }
+
+/// A capacitor and a converter on two pours over a ground plane, a third part in series, a cut-off piece of SW.
+const LOOP: &str = r#"(kicad_pcb (version 20241229) (generator "pcbnew")
+  (layers (0 "F.Cu" signal) (2 "B.Cu" signal))
+  (net 0 "") (net 1 "VIN") (net 2 "GND") (net 3 "/Power/SW") (net 4 "FAR")
+  (gr_rect (start -30 -30) (end 30 30) (stroke (width 0.05) (type default)) (fill none) (layer "Edge.Cuts"))
+  (footprint "C" (layer "F.Cu") (at 0 0) (property "Reference" "C1")
+    (pad "1" smd rect (at 0 0) (size 0.6 0.6) (layers "F.Cu") (net 1 "VIN"))
+    (pad "2" smd rect (at 0 1.2) (size 0.6 0.6) (layers "F.Cu") (net 2 "GND")))
+  (footprint "U" (layer "F.Cu") (at 0 0) (property "Reference" "U1")
+    (pad "1" smd rect (at 2 0) (size 0.4 0.4) (layers "F.Cu") (net 1 "VIN"))
+    (pad "4" smd rect (at 3 0) (size 0.4 0.4) (layers "F.Cu") (net 1 "VIN"))
+    (pad "2" smd rect (at 2 1.2) (size 0.4 0.4) (layers "F.Cu") (net 2 "GND"))
+    (pad "3" smd rect (at 4 1.2) (size 0.4 0.4) (layers "F.Cu") (net 3 "/Power/SW")))
+  (footprint "L" (layer "F.Cu") (at 0 0) (property "Reference" "L1")
+    (pad "1" smd rect (at 6 1.2) (size 0.6 0.6) (layers "F.Cu") (net 3 "/Power/SW"))
+    (pad "2" smd rect (at 6 3) (size 0.6 0.6) (layers "F.Cu") (net 4 "FAR")))
+  (footprint "T" (layer "F.Cu") (at 0 0) (property "Reference" "TP1")
+    (pad "1" smd rect (at 8 5) (size 0.6 0.6) (layers "F.Cu") (net 3 "/Power/SW")))
+  (footprint "T" (layer "F.Cu") (at 0 0) (property "Reference" "TP2")
+    (pad "1" smd rect (at 28 28) (size 0.6 0.6) (layers "F.Cu") (net 4 "FAR")))
+  (segment (start 0 0) (end 3 0) (width 0.5) (layer "F.Cu") (net 1))
+  (segment (start 0 1.2) (end 2 1.2) (width 0.5) (layer "F.Cu") (net 2))
+  (segment (start 4 1.2) (end 6 1.2) (width 0.4) (layer "F.Cu") (net 3))
+  (segment (start 6 3) (end 28 28) (width 0.2) (layer "F.Cu") (net 4))
+  (via (at 1 1.2) (size 0.5) (drill 0.2) (layers "F.Cu" "B.Cu") (net 2))
+  (zone (net 2) (net_name "GND") (layer "B.Cu")
+    (filled_polygon (layer "B.Cu") (pts (xy -29 -29) (xy 29 -29) (xy 29 29) (xy -29 29)))))"#;
+
+#[test]
+fn a_loop_finds_its_ports_and_a_settled_window() {
+    let p = project_from(LOOP);
+    let v = run(&args(&["--loop", "C1,U1"]).unwrap(), Some(&p), None).unwrap();
+    assert_eq!(v["stage"], "ms");
+    let w = &v["window"];
+    // out over the supply, back over the ground; the nearest pads, and what else there was
+    assert_eq!(w["loop"]["ports"][0]["port"], "C1.1,U1.1");
+    assert_eq!(w["loop"]["ports"][0]["other_pads_on_the_net"], json!(["U1.4"]));
+    assert_eq!(w["loop"]["ports"][1]["port"], "U1.2,C1.2");
+    assert_eq!((&w["bounds"], &w["settled"]), (&json!("automatic"), &json!(true)));
+    assert!(w["change_at_twice_the_margin"].as_f64().unwrap() <= 0.05);
+    // the matrices' sum, and the same as with this window given by hand
+    let sum = |v: &serde_json::Value| {
+        v.as_array().unwrap().iter().flat_map(|r| r.as_array().unwrap()).map(number).sum::<f64>()
+    };
+    assert!((number(&v["loop"]["r_dc_ohm"]) - sum(&v["r_dc_ohm"])).abs() < 1e-12);
+    let b: Vec<String> = v["model"]["bounds_mm"].as_array().unwrap().iter().map(|x| x.to_string()).collect();
+    let bounds = b.join(",");
+    let hand = ["--bounds", &bounds, "--stage", "ms", "--port", "C1.1,U1.1", "--port", "U1.2,C1.2"];
+    let hand = run(&args(&hand).unwrap(), Some(&p), None).unwrap();
+    assert_eq!((&hand["r_dc_ohm"], &hand["l_dc_h"]), (&v["r_dc_ohm"], &v["l_dc_h"]));
+    assert!(hand["window"].is_null() && hand["loop"].is_null());
+    // the resolved options go through JSON to workers and a second call, and give the same result
+    let mut o = args(&["--loop", "C1,U1"]).unwrap();
+    o.parasitics.resolve_only = true;
+    let r = run(&o, Some(&p), None).unwrap();
+    o.parasitics = serde_json::from_value(r["_resolved"].clone()).unwrap();
+    assert!(!o.parasitics.needs_window() && !o.parasitics.resolve_only);
+    assert_eq!(run(&o, Some(&p), None).unwrap(), v);
+}
+
+#[test]
+fn a_net_takes_the_whole_copper_of_its_pieces() {
+    let p = project_from(LOOP);
+    // the last part of a hierarchical net name is enough
+    let v = run(&args(&["--net", "SW", "--accuracy", "fast"]).unwrap(), Some(&p), None).unwrap();
+    assert_eq!(v["stage"], "es");
+    let w = &v["window"];
+    assert_eq!(w["nets"], json!([{"net": "/Power/SW", "electrodes": ["U1.3", "TP1.1"]}]));
+    assert_eq!(w["reference"]["net"], "GND");
+    let b: Vec<f64> = v["model"]["bounds_mm"].as_array().unwrap().iter().map(number).collect();
+    assert!(b[0] <= 2.8 && b[1] <= 0.0 && b[2] >= 9.3 && b[3] >= 6.3, "{b:?}");
+    // a net longer than a window: the part around the pad, and the result says so
+    let v = run(&args(&["--pad", "L1.2", "--stage", "geometry"]).unwrap(), Some(&p), None).unwrap();
+    assert_eq!(v["window"]["cut_electrodes"], json!(["FAR"]));
+}
+
+#[test]
+fn what_cannot_be_chosen_is_named() {
+    let p = project_from(LOOP);
+    let fails = |flags: &[&str], text: &str| {
+        let e = match args(flags) {
+            Err(e) => e,
+            Ok(o) => run(&o, Some(&p), None).unwrap_err(),
+        };
+        assert!(e.contains(text), "{flags:?}: {e}");
+    };
+    fails(&["--stage", "ms"], "parasitics needs --bounds");
+    fails(&["--loop", "C1,L1"], "these share 0");
+    fails(&["--loop", "C1"], "two or more different parts");
+    fails(&["--loop", "C1,X9"], "no part 'X9'");
+    fails(&["--loop", "C1,U1", "--port", "C1.1,U1.1"], "either by --loop or by --port");
+    fails(&["--loop", "C1,U1", "--stage", "es"], "require --stage ms, mqs or export");
+    fails(&["--net", "NONE"], "no net 'NONE'");
+    fails(&["--net", "SW", "--stage", "ms", "--port", "C1.1,U1.1"], "--net makes electrodes");
+}

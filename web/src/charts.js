@@ -33,17 +33,23 @@ function drawEye(c, e) {
   g.textAlign = "center"; g.textBaseline = "top";
   for (const [col, lab] of [[0, "0"], [e.cols / 4, "½"], [e.cols / 2, "1"], [3 * e.cols / 4, "1½"], [e.cols, "2 UI"]]) g.fillText(lab, Math.min(X(col), padL + W - 14), padT + H + 5);
   g.textAlign = "left"; g.textBaseline = "top"; g.fillText("%", 2, 0);
-  g.imageSmoothingEnabled = true; g.drawImage(off, padL, padT, W, H);
-  // opening at the sampling phase
+  g.imageSmoothingEnabled = true;
+  // the rows' middles lie on v_hi … v_lo
+  const rh = H / (e.rows - 1);
+  g.save(); g.beginPath(); g.rect(padL, padT, W, H); g.clip(); g.drawImage(off, padL, padT - rh / 2, W, H + rh); g.restore();
+  // the measurement: height at the sampling phase, width at the threshold
   if (e.height > 0) {
-    const acc = cs.getPropertyValue("--fg").trim();
-    g.strokeStyle = acc; g.setLineDash([4, 3]); g.lineWidth = 1;
-    for (const cc of [e.cols / 4, 3 * e.cols / 4]) {
-      const y0 = Y(e.threshold + e.height / 2), y1 = Y(e.threshold - e.height / 2);
-      const hw = e.width_ps / e.ui_ps * e.cols / 4;
-      g.strokeRect(X(cc - hw), y0, X(cc + hw) - X(cc - hw), y1 - y0);
+    g.strokeStyle = cs.getPropertyValue("--fg").trim(); g.lineWidth = 1.5;
+    const bar = (x0, y0, x1, y1) => {
+      const tx = x0 === x1 ? 4 : 0, ty = x0 === x1 ? 0 : 4;
+      g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1);
+      for (const [x, y] of [[x0, y0], [x1, y1]]) { g.moveTo(x - tx, y - ty); g.lineTo(x + tx, y + ty); }
+      g.stroke();
+    };
+    for (const u of [0, e.cols / 2]) {
+      bar(X(u + e.best_col), Y(e.levels[0]), X(u + e.best_col), Y(e.levels[1]));
+      if (e.width_ps > 0) bar(X(u + e.open_cols[0]), Y(e.threshold), X(u + e.open_cols[1]), Y(e.threshold));
     }
-    g.setLineDash([]);
   }
 }
 

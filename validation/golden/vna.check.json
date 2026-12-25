@@ -47,7 +47,7 @@
      "note": null,
      "red_below": null,
      "status": "yellow",
-     "value": 0.46875
+     "value": 0.474909
     },
     {
      "hi": null,
@@ -82,7 +82,7 @@
    "metrics": {
     "error": null,
     "eye_h": 0.398386,
-    "eye_w_ui": 0.46875,
+    "eye_w_ui": 0.474909,
     "il_nyq_db": -9.82,
     "rl_db": 0.329874,
     "skew_ps": null,
@@ -170,7 +170,7 @@
      "note": null,
      "red_below": null,
      "status": "green",
-     "value": 0.96875
+     "value": 0.995563
     },
     {
      "hi": null,
@@ -214,7 +214,7 @@
    "metrics": {
     "error": null,
     "eye_h": 0.822531,
-    "eye_w_ui": 0.96875,
+    "eye_w_ui": 0.995563,
     "il_nyq_db": -1.92806,
     "rl_db": 11.1173,
     "skew_ps": null,
@@ -279,7 +279,7 @@
      "note": null,
      "red_below": null,
      "status": "green",
-     "value": 1.0
+     "value": 0.99996
     },
     {
      "hi": null,
@@ -305,7 +305,7 @@
    "metrics": {
     "error": null,
     "eye_h": 0.99943,
-    "eye_w_ui": 1.0,
+    "eye_w_ui": 0.99996,
     "il_nyq_db": -0.0128675,
     "rl_db": 39.8041,
     "skew_ps": null,
@@ -359,7 +359,7 @@
      "note": null,
      "red_below": null,
      "status": "green",
-     "value": 1.0
+     "value": 0.999988
     },
     {
      "hi": null,
@@ -385,7 +385,7 @@
    "metrics": {
     "error": null,
     "eye_h": 0.99978,
-    "eye_w_ui": 1.0,
+    "eye_w_ui": 0.999988,
     "il_nyq_db": -0.00343068,
     "rl_db": 48.4013,
     "skew_ps": null,
@@ -439,7 +439,7 @@
      "note": null,
      "red_below": null,
      "status": "green",
-     "value": 0.96875
+     "value": 0.999973
     },
     {
      "hi": null,
@@ -465,7 +465,7 @@
    "metrics": {
     "error": null,
     "eye_h": 0.999506,
-    "eye_w_ui": 0.96875,
+    "eye_w_ui": 0.999973,
     "il_nyq_db": -0.00885223,
     "rl_db": 43.7465,
     "skew_ps": null,
@@ -519,7 +519,7 @@
      "note": null,
      "red_below": null,
      "status": "green",
-     "value": 0.96875
+     "value": 0.999972
     },
     {
      "hi": null,
@@ -545,7 +545,7 @@
    "metrics": {
     "error": null,
     "eye_h": 0.99948,
-    "eye_w_ui": 0.96875,
+    "eye_w_ui": 0.999972,
     "il_nyq_db": -0.00904524,
     "rl_db": 43.0098,
     "skew_ps": null,
@@ -599,7 +599,7 @@
      "note": null,
      "red_below": null,
      "status": "green",
-     "value": 0.96875
+     "value": 0.999975
     },
     {
      "hi": null,
@@ -625,7 +625,7 @@
    "metrics": {
     "error": null,
     "eye_h": 0.999477,
-    "eye_w_ui": 0.96875,
+    "eye_w_ui": 0.999975,
     "il_nyq_db": -0.00812159,
     "rl_db": 45.3566,
     "skew_ps": null,
@@ -679,7 +679,7 @@
      "note": null,
      "red_below": null,
      "status": "green",
-     "value": 0.96875
+     "value": 0.999975
     },
     {
      "hi": null,
@@ -705,7 +705,7 @@
    "metrics": {
     "error": null,
     "eye_h": 0.999465,
-    "eye_w_ui": 0.96875,
+    "eye_w_ui": 0.999975,
     "il_nyq_db": -0.00807037,
     "rl_db": 52.643,
     "skew_ps": null,
@@ -759,7 +759,7 @@
      "note": null,
      "red_below": null,
      "status": "green",
-     "value": 1.0
+     "value": 0.999979
     },
     {
      "hi": null,
@@ -785,7 +785,7 @@
    "metrics": {
     "error": null,
     "eye_h": 0.999574,
-    "eye_w_ui": 1.0,
+    "eye_w_ui": 0.999979,
     "il_nyq_db": -0.00661697,
     "rl_db": 45.53,
     "skew_ps": null,
@@ -839,7 +839,7 @@
      "note": null,
      "red_below": null,
      "status": "green",
-     "value": 0.96875
+     "value": 0.999975
     },
     {
      "hi": null,
@@ -865,7 +865,7 @@
    "metrics": {
     "error": null,
     "eye_h": 0.999485,
-    "eye_w_ui": 0.96875,
+    "eye_w_ui": 0.999975,
     "il_nyq_db": -0.00812427,
     "rl_db": 40.2939,
     "skew_ps": null,
@@ -919,7 +919,7 @@
      "note": null,
      "red_below": null,
      "status": "green",
-     "value": 0.96875
+     "value": 0.999975
     },
     {
      "hi": null,
@@ -945,7 +945,7 @@
    "metrics": {
     "error": null,
     "eye_h": 0.999485,
-    "eye_w_ui": 0.96875,
+    "eye_w_ui": 0.999975,
     "il_nyq_db": -0.00788376,
     "rl_db": 50.3634,
     "skew_ps": null,
@@ -999,7 +999,7 @@
      "note": null,
      "red_below": null,
      "status": "green",
-     "value": 0.96875
+     "value": 0.999975
     },
     {
      "hi": null,
@@ -1025,7 +1025,7 @@
    "metrics": {
     "error": null,
     "eye_h": 0.999472,
-    "eye_w_ui": 0.96875,
+    "eye_w_ui": 0.999975,
     "il_nyq_db": -0.008065,
     "rl_db": 48.7259,
     "skew_ps": null,
@@ -1087,7 +1087,7 @@
      "note": null,
      "red_below": null,
      "status": "green",
-     "value": 0.78125
+     "value": 0.999375
     },
     {
      "hi": null,
@@ -1131,7 +1131,7 @@
    "metrics": {
     "error": null,
     "eye_h": 0.99585,
-    "eye_w_ui": 0.78125,
+    "eye_w_ui": 0.999375,
     "il_nyq_db": -0.114607,
     "rl_db": 24.9722,
     "skew_ps": null,
@@ -1189,7 +1189,7 @@
      "note": null,
      "red_below": 0.4,
      "status": "green",
-     "value": 0.99751
+     "value": 0.99792
     },
     {
      "hi": null,
@@ -1198,7 +1198,7 @@
      "note": null,
      "red_below": null,
      "status": "green",
-     "value": 0.65625
+     "value": 0.999894
     },
     {
      "hi": null,
@@ -1232,8 +1232,8 @@
    "length_mm": 17.1758,
    "metrics": {
     "error": null,
-    "eye_h": 0.99751,
-    "eye_w_ui": 0.65625,
+    "eye_h": 0.99792,
+    "eye_w_ui": 0.999894,
     "il_nyq_db": -0.0539539,
     "rl_db": 32.2588,
     "skew_ps": null,
@@ -1297,7 +1297,7 @@
      "note": null,
      "red_below": null,
      "status": "green",
-     "value": 0.9375
+     "value": 0.999918
     },
     {
      "hi": null,
@@ -1332,7 +1332,7 @@
    "metrics": {
     "error": null,
     "eye_h": 0.998864,
-    "eye_w_ui": 0.9375,
+    "eye_w_ui": 0.999918,
     "il_nyq_db": -0.0240126,
     "rl_db": 53.8194,
     "skew_ps": null,
@@ -1399,7 +1399,7 @@
      "note": null,
      "red_below": null,
      "status": "green",
-     "value": 1.0
+     "value": 0.99996
     },
     {
      "hi": null,
@@ -1434,7 +1434,7 @@
    "metrics": {
     "error": null,
     "eye_h": 0.999446,
-    "eye_w_ui": 1.0,
+    "eye_w_ui": 0.99996,
     "il_nyq_db": -0.0123349,
     "rl_db": 52.9826,
     "skew_ps": null,
@@ -1498,7 +1498,7 @@
      "note": null,
      "red_below": null,
      "status": "green",
-     "value": 1.0
+     "value": 0.999962
     },
     {
      "hi": null,
@@ -1533,7 +1533,7 @@
    "metrics": {
     "error": null,
     "eye_h": 0.999325,
-    "eye_w_ui": 1.0,
+    "eye_w_ui": 0.999962,
     "il_nyq_db": -0.0104249,
     "rl_db": 42.2579,
     "skew_ps": null,
@@ -1600,7 +1600,7 @@
      "note": null,
      "red_below": null,
      "status": "green",
-     "value": 0.96875
+     "value": 0.999921
     },
     {
      "hi": null,
@@ -1635,7 +1635,7 @@
    "metrics": {
     "error": null,
     "eye_h": 0.947755,
-    "eye_w_ui": 0.96875,
+    "eye_w_ui": 0.999921,
     "il_nyq_db": -0.480783,
     "rl_db": 24.9465,
     "skew_ps": null,
@@ -1715,7 +1715,7 @@
      "note": null,
      "red_below": null,
      "status": "green",
-     "value": 0.78125
+     "value": 0.999559
     },
     {
      "hi": null,
@@ -1759,7 +1759,7 @@
    "metrics": {
     "error": null,
     "eye_h": 0.996593,
-    "eye_w_ui": 0.78125,
+    "eye_w_ui": 0.999559,
     "il_nyq_db": -0.135047,
     "rl_db": 20.3307,
     "skew_ps": null,
@@ -1829,7 +1829,7 @@
      "note": null,
      "red_below": null,
      "status": "green",
-     "value": 0.8125
+     "value": 0.999638
     },
     {
      "hi": null,
@@ -1873,7 +1873,7 @@
    "metrics": {
     "error": null,
     "eye_h": 0.995899,
-    "eye_w_ui": 0.8125,
+    "eye_w_ui": 0.999638,
     "il_nyq_db": -0.158413,
     "rl_db": 20.8547,
     "skew_ps": null,
@@ -1943,7 +1943,7 @@
      "note": null,
      "red_below": null,
      "status": "green",
-     "value": 0.75
+     "value": 0.999633
     },
     {
      "hi": null,
@@ -1987,7 +1987,7 @@
    "metrics": {
     "error": null,
     "eye_h": 0.994472,
-    "eye_w_ui": 0.75,
+    "eye_w_ui": 0.999633,
     "il_nyq_db": -0.119358,
     "rl_db": 22.3733,
     "skew_ps": null,
@@ -2054,7 +2054,7 @@
      "note": null,
      "red_below": null,
      "status": "green",
-     "value": 0.9375
+     "value": 0.999939
     },
     {
      "hi": null,
@@ -2089,7 +2089,7 @@
    "metrics": {
     "error": null,
     "eye_h": 0.999066,
-    "eye_w_ui": 0.9375,
+    "eye_w_ui": 0.999939,
     "il_nyq_db": -0.0251345,
     "rl_db": 25.9042,
     "skew_ps": null,
@@ -2167,7 +2167,7 @@
      "note": null,
      "red_below": null,
      "status": "green",
-     "value": 0.96875
+     "value": 0.998006
     },
     {
      "hi": null,
@@ -2211,7 +2211,7 @@
    "metrics": {
     "error": null,
     "eye_h": 0.960182,
-    "eye_w_ui": 0.96875,
+    "eye_w_ui": 0.998006,
     "il_nyq_db": -0.525272,
     "rl_db": 20.1708,
     "skew_ps": null,
@@ -2282,7 +2282,7 @@
      "note": null,
      "red_below": null,
      "status": "green",
-     "value": 0.9375
+     "value": 0.999937
     },
     {
      "hi": null,
@@ -2317,7 +2317,7 @@
    "metrics": {
     "error": null,
     "eye_h": 0.998859,
-    "eye_w_ui": 0.9375,
+    "eye_w_ui": 0.999937,
     "il_nyq_db": -0.0275365,
     "rl_db": 27.1222,
     "skew_ps": null,
@@ -2386,7 +2386,7 @@
      "note": null,
      "red_below": 0.4,
      "status": "green",
-     "value": 0.99664
+     "value": 0.997609
     },
     {
      "hi": null,
@@ -2395,7 +2395,7 @@
      "note": null,
      "red_below": null,
      "status": "green",
-     "value": 0.75
+     "value": 0.999563
     },
     {
      "hi": null,
@@ -2438,8 +2438,8 @@
    "length_mm": 21.2362,
    "metrics": {
     "error": null,
-    "eye_h": 0.99664,
-    "eye_w_ui": 0.75,
+    "eye_h": 0.997609,
+    "eye_w_ui": 0.999563,
     "il_nyq_db": -0.0873569,
     "rl_db": 23.6585,
     "skew_ps": null,
@@ -2510,7 +2510,7 @@
      "note": null,
      "red_below": null,
      "status": "green",
-     "value": 0.9375
+     "value": 0.999904
     },
     {
      "hi": null,
@@ -2545,7 +2545,7 @@
    "metrics": {
     "error": null,
     "eye_h": 0.998758,
-    "eye_w_ui": 0.9375,
+    "eye_w_ui": 0.999904,
     "il_nyq_db": -0.0318179,
     "rl_db": 26.0594,
     "skew_ps": null,
@@ -2623,7 +2623,7 @@
      "note": null,
      "red_below": null,
      "status": "green",
-     "value": 1.0
+     "value": 0.999019
     },
     {
      "hi": null,
@@ -2667,7 +2667,7 @@
    "metrics": {
     "error": null,
     "eye_h": 0.983991,
-    "eye_w_ui": 1.0,
+    "eye_w_ui": 0.999019,
     "il_nyq_db": -0.328708,
     "rl_db": 30.0268,
     "skew_ps": null,
@@ -2766,7 +2766,7 @@
     "connector_end": "profile",
     "height": 0.981425,
     "note": "eye of the board share with the connector end model (termination or driver at the connector); information, not judged",
-    "width_ui": 0.875
+    "width_ui": 0.995812
    },
    "eye_computed": true,
    "from": "IC7.6",
@@ -2871,7 +2871,7 @@
     "connector_end": "profile",
     "height": 0.98719,
     "note": "eye of the board share with the connector end model (termination or driver at the connector); information, not judged",
-    "width_ui": 0.90625
+    "width_ui": 0.995156
    },
    "eye_computed": true,
    "from": "IC7.16",
@@ -2946,7 +2946,7 @@
      "note": null,
      "red_below": null,
      "status": "green",
-     "value": 0.9375
+     "value": 0.999936
     },
     {
      "hi": null,
@@ -2972,7 +2972,7 @@
    "metrics": {
     "error": null,
     "eye_h": 0.999092,
-    "eye_w_ui": 0.9375,
+    "eye_w_ui": 0.999936,
     "il_nyq_db": -0.0208602,
     "rl_db": 55.9184,
     "skew_ps": null,

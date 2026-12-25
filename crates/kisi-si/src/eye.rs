@@ -203,8 +203,13 @@ pub struct Eye {
     pub height: f64,
     /// horizontal opening at the decision threshold (ps)
     pub width_ps: f64,
-    /// column of the best sampling phase in the histogram
-    pub best_col: usize,
+    /// where the measurement lies in the histogram (columns from its left edge, one UI = `cols` / 2;
+    /// the opening's middle is at a quarter of the width): the sampling phase of `height` and the two
+    /// ends of the opening at the threshold
+    pub best_col: f64,
+    pub open_cols: [f64; 2],
+    /// lowest one and highest zero at the sampling phase, crosstalk included (fraction of swing)
+    pub levels: [f64; 2],
     /// decision threshold (fraction of swing)
     pub threshold: f64,
     /// DC gain of the channel (fraction of swing)
@@ -234,6 +239,52 @@ pub struct EyeXt {
     pub peak: f64,
     /// the eye height without crosstalk
     pub height_alone: f64,
+}
+
+/// The measurement in an eye: `phases` holds the lowest one and the highest zero per sampling phase.
+struct Opening {
+    /// largest vertical opening
+    height: f64,
+    /// its phase; where the opening is equally high over a range (within `flat`), the one nearest
+    /// to the middle of the width
+    phase: usize,
+    /// ends of the opening at the threshold, interpolated between the phases; both at `phase` when
+    /// the eye is closed there
+    left: f64,
+    right: f64,
+}
+
+impl Opening {
+    fn of(phases: &[(f64, f64)], thr: f64, flat: f64) -> Opening {
+        let h = |i: usize| phases[i].0 - phases[i].1;
+        // distance of the nearer level from the threshold, negative on its wrong side
+        let margin = |i: usize| (phases[i].0 - thr).min(thr - phases[i].1);
+        let n = phases.len();
+        // the phases run over two UI around the main cursor; at the same height the one nearest to it
+        let mid = n / 2;
+        let top =
+            (0..n).max_by(|&a, &b| h(a).total_cmp(&h(b)).then(b.abs_diff(mid).cmp(&a.abs_diff(mid)))).unwrap_or(0);
+        let mut o = Opening { height: h(top), phase: top, left: top as f64, right: top as f64 };
+        if margin(top) <= 0.0 {
+            return o;
+        }
+        let (mut a, mut b) = (top, top);
+        while a > 0 && margin(a - 1) > 0.0 {
+            a -= 1;
+        }
+        while b + 1 < n && margin(b + 1) > 0.0 {
+            b += 1;
+        }
+        let cross = |inside: usize, outside: usize| margin(inside) / (margin(inside) - margin(outside));
+        o.left = a as f64 - if a > 0 { cross(a, a - 1) } else { 0.0 };
+        o.right = b as f64 + if b + 1 < n { cross(b, b + 1) } else { 0.0 };
+        let c = (o.left + o.right) / 2.0;
+        o.phase = (a..=b)
+            .filter(|&i| h(i) >= o.height - flat)
+            .min_by(|&x, &y| (x as f64 - c).abs().total_cmp(&(y as f64 - c).abs()))
+            .unwrap_or(top);
+        o
+    }
 }
 
 fn prbs(order: u32) -> Vec<u8> {
@@ -377,44 +428,25 @@ pub fn eye_with_xt(
     // n = k·spu + ipk + d  →  bit k
     let thr = dc / 2.0;
     let mut best_alone = f64::NEG_INFINITY;
-    let half = (spu / 2) as isize;
-    let mut best = (f64::NEG_INFINITY, 0isize);
-    let mut open: Vec<bool> = Vec::with_capacity(spu);
-    for d in -half..half {
+    // one UI to both sides of the main cursor: the opening is up to one UI wide and need not have
+    // the cursor in its middle (a slow edge, a reflection)
+    let span = spu as isize;
+    let mut phases: Vec<(f64, f64)> = Vec::with_capacity(2 * spu + 1);
+    for d in -span..=span {
         let (mut lo1, mut hi0) = (f64::INFINITY, f64::NEG_INFINITY);
-        for kb in 0..nb {
-            let n = (kb as isize * spu as isize + ipk as isize + d).rem_euclid(np as isize) as usize;
-            if bits[kb] == 1 {
+        for (kb, &bit) in bits.iter().enumerate() {
+            let n = (kb as isize * span + ipk as isize + d).rem_euclid(np as isize) as usize;
+            if bit == 1 {
                 lo1 = lo1.min(v[n]);
             } else {
                 hi0 = hi0.max(v[n]);
             }
         }
         best_alone = best_alone.max(lo1 - hi0);
-        let (lo1, hi0) = (lo1 - xpk, hi0 + xpk);
-        let h = lo1 - hi0;
-        open.push(lo1 > thr && hi0 < thr);
-        if h > best.0 {
-            best = (h, d);
-        }
+        phases.push((lo1 - xpk, hi0 + xpk));
     }
-    // width: contiguous open phases around the best one
-    let bi = (best.1 + half) as usize;
-    let mut w = 0;
-    if open[bi] {
-        w = 1;
-        let mut j = bi;
-        while j > 0 && open[j - 1] {
-            j -= 1;
-            w += 1;
-        }
-        let mut j = bi;
-        while j + 1 < open.len() && open[j + 1] {
-            j += 1;
-            w += 1;
-        }
-    }
-    // histogram: 2 UI, best phase in the middle of each UI
+    let op = Opening::of(&phases, thr, 0.005 * dc);
+    // histogram: 2 UI, the middle of the opening in the middle of each UI
     let cols = 2 * spu;
     let rows = ep.rows.clamp(32, 256);
     let vmin = v.iter().cloned().fold(f64::INFINITY, f64::min);
@@ -424,7 +456,9 @@ pub fn eye_with_xt(
     let row =
         |x: f64| (((v_hi - x) / (v_hi - v_lo)) * (rows - 1) as f64).round().clamp(0.0, (rows - 1) as f64) as usize;
     let mut hist = vec![0u32; rows * cols];
-    let centre = ipk as isize + best.1; // sampling instant of bit 0
+    let mid = ((op.left + op.right) / 2.0).round();
+    let centre = ipk as isize + mid as isize - span; // the opening's middle for bit 0
+    let col = |phase: f64| phase - mid + (spu / 2) as f64;
     for n in 0..np {
         let c = ((n as isize - centre + (spu / 2) as isize).rem_euclid(cols as isize)) as usize;
         let n2 = (n + 1) % np;
@@ -435,7 +469,7 @@ pub fn eye_with_xt(
             hist[r * cols + c] += 1;
         }
     }
-    if best.0 <= 0.0 {
+    if op.height <= 0.0 {
         warnings.push("eye closed (without equalisation)".into());
     }
     Ok(Eye {
@@ -446,9 +480,11 @@ pub fn eye_with_xt(
         hist,
         v_lo,
         v_hi,
-        height: best.0.max(0.0),
-        width_ps: w as f64 * dt * 1e12,
-        best_col: spu / 2,
+        height: op.height.max(0.0),
+        width_ps: (op.right - op.left) * dt * 1e12,
+        best_col: col(op.phase as f64),
+        open_cols: [col(op.left), col(op.right)],
+        levels: [phases[op.phase].0, phases[op.phase].1],
         threshold: thr,
         dc,
         main_cursor: p[ipk],
@@ -576,6 +612,56 @@ mod tests2 {
         let e = eye(&ch, &EyeParams { bitrate: 5e9, rise: 35e-12, ..Default::default() }).unwrap();
         assert!(e.height > 0.95, "height {}", e.height);
         assert!(e.width_ps > 0.7 * e.ui_ps, "width {}", e.width_ps);
+    }
+
+    /// An RC low pass with vertical edges: highest late in the bit. Height, width and their places
+    /// against the exponentials.
+    #[test]
+    fn opening_beside_the_cursor_is_measured_whole() {
+        let n = 4000;
+        let df = 100e9 / n as f64;
+        let ui = 1e-9;
+        let tau = 0.25 * ui;
+        let freq: Vec<f64> = (1..=n).map(|k| k as f64 * df).collect();
+        let h: Vec<Cx> = freq.iter().map(|&f| Cx::new(1.0, 2.0 * PI * f * tau).inv()).collect();
+        let e = eye_of(&freq, &h, Some(1.0), 0.0, &EyeParams { bitrate: 1.0 / ui, rise: 1e-12, ..Default::default() })
+            .unwrap();
+        // the threshold is crossed ln 2·τ after the edge from a settled level, earlier from a level that
+        // has moved for one bit only
+        let u = (-ui / tau).exp();
+        let late = tau * 2f64.ln();
+        let early = tau * (2.0 * (1.0 - u)).ln();
+        let want = ui - (late - early);
+        assert!((e.width_ps - want * 1e12).abs() < 0.012 * e.ui_ps, "{} ps, expected {}", e.width_ps, want * 1e12);
+        // highest at the end of the bit
+        let hw = 1.0 - 2.0 * u;
+        assert!((e.height - hw).abs() < 0.02, "{} against {hw}", e.height);
+        let q = e.cols as f64 / 4.0;
+        assert!((e.open_cols[0] + e.open_cols[1] - 2.0 * q).abs() <= 1.0, "{:?}", e.open_cols);
+        assert!(e.best_col > q + 2.0 && e.best_col < e.open_cols[1], "{} in {:?}", e.best_col, e.open_cols);
+        // nothing of the histogram inside the two measured lines
+        let row = |x: f64| ((e.v_hi - x) / (e.v_hi - e.v_lo) * (e.rows - 1) as f64).round() as usize;
+        let lit = |r: usize, c: usize| e.hist[r * e.cols + c] > 0;
+        let (l, r) = (e.open_cols[0].ceil() as usize + 1, e.open_cols[1].floor() as usize - 1);
+        assert!((l..r).all(|c| !lit(row(e.threshold), c)), "waveform inside the width");
+        let c = e.best_col as usize;
+        assert!((row(e.levels[0]) + 2..row(e.levels[1]) - 2).all(|r| !lit(r, c)), "waveform inside the height");
+    }
+
+    #[test]
+    fn opening_of_flat_shifted_and_closed_eyes() {
+        // open from phase 10 to 40 of 65 (cursor 32), equally high: sampled in the middle
+        let p: Vec<(f64, f64)> =
+            (0..65).map(|i| if (10..=40).contains(&i) { (0.9, 0.1) } else { (0.1, 0.9) }).collect();
+        let o = Opening::of(&p, 0.5, 0.005);
+        assert_eq!((o.phase, o.left, o.right), (25, 9.5, 40.5));
+        assert!((o.height - 0.8).abs() < 1e-12);
+        // closed: no width
+        let o = Opening::of(&vec![(0.4, 0.6); 65], 0.5, 0.005);
+        assert!(o.height < 0.0 && o.left == o.right);
+        // open, but beside the receiver's threshold: a height and no width
+        let o = Opening::of(&vec![(0.9, 0.6); 65], 0.5, 0.005);
+        assert!(o.height > 0.0 && o.left == o.right);
     }
 
     #[test]

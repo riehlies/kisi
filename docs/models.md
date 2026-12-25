@@ -223,6 +223,8 @@ about 10 mm; above them the command says which limit and what to reduce.
   for DC) and the Gaussian edge as window. Warnings when the band ends inside the edge spectrum (above 35 % left:
   the edge rings by about 2 % and more), when there is response before the signal can arrive (non-causal data,
   time aliasing) or the step has not settled, and when S-parameters are not passive.
+  Height: the largest distance between the lowest one and the highest zero over the sampling phases; width: the
+  opening at half the DC level around that phase. The viewer draws both where they are measured.
 - **At a connector:** the eye uses the end set in `connector_ends` and the channel behind it; without a channel
   behind the connector it covers the board share only and is information, not judged. Lanes from connector to
   connector have no eye (transmitter and receiver are off the board).

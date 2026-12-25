@@ -47,7 +47,7 @@
      "note": null,
      "red_below": null,
      "status": "green",
-     "value": 1.0
+     "value": 0.99993
     },
     {
      "hi": null,
@@ -91,7 +91,7 @@
    "metrics": {
     "error": null,
     "eye_h": 0.95139,
-    "eye_w_ui": 1.0,
+    "eye_w_ui": 0.99993,
     "il_nyq_db": -0.442936,
     "rl_db": 25.689,
     "skew_ps": -0.00944937,
@@ -159,7 +159,7 @@
      "note": null,
      "red_below": null,
      "status": "green",
-     "value": 1.0
+     "value": 0.999932
     },
     {
      "hi": null,
@@ -203,7 +203,7 @@
    "metrics": {
     "error": null,
     "eye_h": 0.95142,
-    "eye_w_ui": 1.0,
+    "eye_w_ui": 0.999932,
     "il_nyq_db": -0.442609,
     "rl_db": 26.1628,
     "skew_ps": -0.0569484,
@@ -277,7 +277,7 @@
      "note": null,
      "red_below": null,
      "status": "green",
-     "value": 0.75
+     "value": 0.999434
     },
     {
      "hi": null,
@@ -321,7 +321,7 @@
    "metrics": {
     "error": null,
     "eye_h": 0.995847,
-    "eye_w_ui": 0.75,
+    "eye_w_ui": 0.999434,
     "il_nyq_db": -0.106487,
     "rl_db": 25.1681,
     "skew_ps": null,
@@ -395,7 +395,7 @@
      "note": null,
      "red_below": null,
      "status": "green",
-     "value": 0.65625
+     "value": 0.999722
     },
     {
      "hi": null,
@@ -430,7 +430,7 @@
    "metrics": {
     "error": null,
     "eye_h": 0.995123,
-    "eye_w_ui": 0.65625,
+    "eye_w_ui": 0.999722,
     "il_nyq_db": -0.0733769,
     "rl_db": 34.2211,
     "skew_ps": null,
@@ -504,7 +504,7 @@
      "note": null,
      "red_below": null,
      "status": "green",
-     "value": 0.84375
+     "value": 0.999461
     },
     {
      "hi": null,
@@ -539,7 +539,7 @@
    "metrics": {
     "error": null,
     "eye_h": 0.993495,
-    "eye_w_ui": 0.84375,
+    "eye_w_ui": 0.999461,
     "il_nyq_db": -0.163559,
     "rl_db": 17.0747,
     "skew_ps": null,
@@ -611,7 +611,7 @@
      "note": null,
      "red_below": null,
      "status": "green",
-     "value": 0.71875
+     "value": 0.999747
     },
     {
      "hi": null,
@@ -646,7 +646,7 @@
    "metrics": {
     "error": null,
     "eye_h": 0.997475,
-    "eye_w_ui": 0.71875,
+    "eye_w_ui": 0.999747,
     "il_nyq_db": -0.0813479,
     "rl_db": 23.0367,
     "skew_ps": null,
@@ -720,7 +720,7 @@
      "note": null,
      "red_below": null,
      "status": "green",
-     "value": 0.75
+     "value": 0.999407
     },
     {
      "hi": null,
@@ -755,7 +755,7 @@
    "metrics": {
     "error": null,
     "eye_h": 0.993502,
-    "eye_w_ui": 0.75,
+    "eye_w_ui": 0.999407,
     "il_nyq_db": -0.138235,
     "rl_db": 20.7472,
     "skew_ps": null,
@@ -823,7 +823,7 @@
      "note": null,
      "red_below": null,
      "status": "green",
-     "value": 0.8125
+     "value": 0.994471
     },
     {
      "hi": null,
@@ -867,7 +867,7 @@
    "metrics": {
     "error": null,
     "eye_h": 0.930142,
-    "eye_w_ui": 0.8125,
+    "eye_w_ui": 0.994471,
     "il_nyq_db": -0.115622,
     "rl_db": 21.3414,
     "skew_ps": 11.5964,
@@ -932,7 +932,7 @@
      "note": null,
      "red_below": null,
      "status": "green",
-     "value": 0.84375
+     "value": 0.993835
     },
     {
      "hi": null,
@@ -976,7 +976,7 @@
    "metrics": {
     "error": null,
     "eye_h": 0.923366,
-    "eye_w_ui": 0.84375,
+    "eye_w_ui": 0.993835,
     "il_nyq_db": -0.111847,
     "rl_db": 21.577,
     "skew_ps": 7.20484,
@@ -1060,7 +1060,7 @@
     "connector_end": "profile",
     "height": 0.662831,
     "note": "eye of the board share with the connector end model (termination or driver at the connector); information, not judged",
-    "width_ui": 1.0
+    "width_ui": 0.998143
    },
    "eye_computed": true,
    "from": "J3.3",
@@ -1166,7 +1166,7 @@
     "connector_end": "profile",
     "height": 0.992895,
     "note": "eye of the board share with the connector end model (termination or driver at the connector); information, not judged",
-    "width_ui": 0.96875
+    "width_ui": 0.968148
    },
    "eye_computed": true,
    "from": "J9.5",
@@ -1263,7 +1263,7 @@
     "connector_end": "profile",
     "height": 0.983953,
     "note": "eye of the board share with the connector end model (termination or driver at the connector); information, not judged",
-    "width_ui": 0.96875
+    "width_ui": 0.967344
    },
    "eye_computed": true,
    "from": "J9.8",
@@ -1360,7 +1360,7 @@
     "connector_end": "profile",
     "height": 0.999436,
     "note": "eye of the board share with the connector end model (termination or driver at the connector); information, not judged",
-    "width_ui": 0.96875
+    "width_ui": 0.968285
    },
    "eye_computed": true,
    "from": "J9.32",
@@ -1457,7 +1457,7 @@
     "connector_end": "profile",
     "height": 0.994958,
     "note": "eye of the board share with the connector end model (termination or driver at the connector); information, not judged",
-    "width_ui": 0.96875
+    "width_ui": 0.96783
    },
    "eye_computed": true,
    "from": "J9.35",
@@ -1560,7 +1560,7 @@
     "connector_end": "profile",
     "height": 0.726176,
     "note": "eye of the board share with the connector end model (termination or driver at the connector); information, not judged",
-    "width_ui": 0.875
+    "width_ui": 0.882199
    },
    "eye_computed": true,
    "from": "P1.A16",
@@ -1668,7 +1668,7 @@
     "connector_end": "profile",
     "height": 0.700494,
     "note": "eye of the board share with the connector end model (termination or driver at the connector); information, not judged",
-    "width_ui": 0.90625
+    "width_ui": 0.891069
    },
    "eye_computed": true,
    "from": "P1.A21",
@@ -1776,7 +1776,7 @@
     "connector_end": "profile",
     "height": 0.723547,
     "note": "eye of the board share with the connector end model (termination or driver at the connector); information, not judged",
-    "width_ui": 0.90625
+    "width_ui": 0.902457
    },
    "eye_computed": true,
    "from": "P1.A25",
@@ -1884,7 +1884,7 @@
     "connector_end": "profile",
     "height": 0.711999,
     "note": "eye of the board share with the connector end model (termination or driver at the connector); information, not judged",
-    "width_ui": 0.9375
+    "width_ui": 0.946842
    },
    "eye_computed": true,
    "from": "P1.A29",
@@ -2001,7 +2001,7 @@
     "connector_end": "profile",
     "height": 0.443077,
     "note": "eye of the board share with the connector end model (termination or driver at the connector); information, not judged",
-    "width_ui": 0.78125
+    "width_ui": 0.771812
    },
    "eye_computed": true,
    "from": "P1.B14",
@@ -2118,7 +2118,7 @@
     "connector_end": "profile",
     "height": 0.468305,
     "note": "eye of the board share with the connector end model (termination or driver at the connector); information, not judged",
-    "width_ui": 0.78125
+    "width_ui": 0.787485
    },
    "eye_computed": true,
    "from": "P1.B19",
@@ -2235,7 +2235,7 @@
     "connector_end": "profile",
     "height": 0.556616,
     "note": "eye of the board share with the connector end model (termination or driver at the connector); information, not judged",
-    "width_ui": 0.8125
+    "width_ui": 0.799394
    },
    "eye_computed": true,
    "from": "P1.B23",
@@ -2352,7 +2352,7 @@
     "connector_end": "profile",
     "height": 0.55996,
     "note": "eye of the board share with the connector end model (termination or driver at the connector); information, not judged",
-    "width_ui": 0.75
+    "width_ui": 0.771077
    },
    "eye_computed": true,
    "from": "P1.B27",
@@ -2469,7 +2469,7 @@
     "connector_end": "profile",
     "height": 0.999532,
     "note": "eye of the board share with the connector end model (termination or driver at the connector); information, not judged",
-    "width_ui": 1.0
+    "width_ui": 0.999979
    },
    "eye_computed": true,
    "from": "P1.A13",
@@ -2547,7 +2547,7 @@
      "note": null,
      "red_below": null,
      "status": "green",
-     "value": 0.96875
+     "value": 0.999953
     },
     {
      "hi": null,
@@ -2573,7 +2573,7 @@
    "metrics": {
     "error": null,
     "eye_h": 0.999271,
-    "eye_w_ui": 0.96875,
+    "eye_w_ui": 0.999953,
     "il_nyq_db": -0.0164177,
     "rl_db": 29.1743,
     "skew_ps": null,
@@ -2618,7 +2618,7 @@
      "note": null,
      "red_below": 0.4,
      "status": "green",
-     "value": 0.998867
+     "value": 0.998903
     },
     {
      "hi": null,
@@ -2627,7 +2627,7 @@
      "note": null,
      "red_below": null,
      "status": "green",
-     "value": 0.59375
+     "value": 0.999918
     },
     {
      "hi": null,
@@ -2652,8 +2652,8 @@
    "length_mm": 8.52176,
    "metrics": {
     "error": null,
-    "eye_h": 0.998867,
-    "eye_w_ui": 0.59375,
+    "eye_h": 0.998903,
+    "eye_w_ui": 0.999918,
     "il_nyq_db": -0.0241391,
     "rl_db": 29.2065,
     "skew_ps": null,
@@ -2707,7 +2707,7 @@
      "note": null,
      "red_below": null,
      "status": "green",
-     "value": 0.90625
+     "value": 0.999833
     },
     {
      "hi": null,
@@ -2733,7 +2733,7 @@
    "metrics": {
     "error": null,
     "eye_h": 0.994844,
-    "eye_w_ui": 0.90625,
+    "eye_w_ui": 0.999833,
     "il_nyq_db": -0.203318,
     "rl_db": 10.9296,
     "skew_ps": null,
@@ -2787,7 +2787,7 @@
      "note": null,
      "red_below": null,
      "status": "green",
-     "value": 1.0
+     "value": 0.999973
     },
     {
      "hi": null,
@@ -2813,7 +2813,7 @@
    "metrics": {
     "error": null,
     "eye_h": 0.9996,
-    "eye_w_ui": 1.0,
+    "eye_w_ui": 0.999973,
     "il_nyq_db": -0.00894365,
     "rl_db": 31.9542,
     "skew_ps": null,
@@ -2867,7 +2867,7 @@
      "note": null,
      "red_below": null,
      "status": "green",
-     "value": 0.96875
+     "value": 0.999945
     },
     {
      "hi": null,
@@ -2893,7 +2893,7 @@
    "metrics": {
     "error": null,
     "eye_h": 0.999154,
-    "eye_w_ui": 0.96875,
+    "eye_w_ui": 0.999945,
     "il_nyq_db": -0.0174126,
     "rl_db": 32.0632,
     "skew_ps": null,
@@ -2947,7 +2947,7 @@
      "note": null,
      "red_below": null,
      "status": "green",
-     "value": 1.0
+     "value": 0.999932
     },
     {
      "hi": null,
@@ -2973,7 +2973,7 @@
    "metrics": {
     "error": null,
     "eye_h": 0.999036,
-    "eye_w_ui": 1.0,
+    "eye_w_ui": 0.999932,
     "il_nyq_db": -0.0228626,
     "rl_db": 27.3781,
     "skew_ps": null,
@@ -3027,7 +3027,7 @@
      "note": null,
      "red_below": null,
      "status": "green",
-     "value": 0.96875
+     "value": 0.999961
     },
     {
      "hi": null,
@@ -3053,7 +3053,7 @@
    "metrics": {
     "error": null,
     "eye_h": 0.999403,
-    "eye_w_ui": 0.96875,
+    "eye_w_ui": 0.999961,
     "il_nyq_db": -0.0152853,
     "rl_db": 27.4758,
     "skew_ps": null,

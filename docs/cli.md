@@ -199,12 +199,14 @@ output as modelled: `zout_ohm`, `lout_nh`, and whether each is an estimate.
 `z_100mhz_without_ohm`, `z_100mhz_band_ohm`, `source` (`PI_SERIES z100@`, `curve` – kisi's, with `estimate: true` – or
 `none`: not derated) and a `note`. `ics[]` has the highest Z(f) up to the target's upper end, `z_peak_ohm`, and without DC
 bias `z_peak_without_dc_bias_ohm`.
-`pdn.per_ic.filters[]`: per IC behind series parts (`to`, `to_net`, `series_parts`, `target_ohm`) from the nearest
-regulator or, with `--pdn-from`, from another IC (`from`, `from_net`, `from_kind`). `rows[]` at the decades from 10 kHz to
-100 MHz and at the regulator's `fsw=` with two harmonics (`at`): `z22_ohm` (the IC's own impedance), `z21_ohm` (transfer
-impedance, = z12), `z11_ohm`, `v2_v1_db` (what arrives of a ripple at the source); `z21_below_floor`: the model gave
-less than a real board reaches, the guide floor stands there; with derated beads `z22_band_ohm`, `z21_band_ohm` and
-`without_dc_bias`. `highest_gain` where V2/V1 exceeds 0 dB; `notes`; nothing above `z21_valid_to_hz` is believable
+`pdn.per_ic.filters[]`: per net behind series parts (`to_net`, `series_parts`) from the nearest regulator or, with
+`--pdn-from`, from another IC (`from`, `from_net`, `from_kind`), in full for one IC, `to`: the one whose Z(f) is highest
+against its target (`target_ohm`; `peak`: `hz`, `z22_ohm`). `other_ics[]`: the same net's other ICs with their target and
+peak. `rows[]` at the decades from 10 kHz to 100 MHz and at the regulator's `fsw=` with two harmonics (`at`): `z22_ohm` (the
+IC's own impedance), `z21_ohm` (transfer impedance, = z12), `z11_ohm`, `v2_v1_db` (what arrives of a ripple at the
+source); `z21_below_floor`: the model gave less than a real board reaches, the guide floor stands there; where derated
+beads move them, `z22_band_ohm`, `z21_band_ohm` and `without_dc_bias`. `highest_gain` where V2/V1 exceeds 0 dB; `notes`;
+nothing above `filters_valid_to_hz` is believable
 ([models](models.md#power)).
 
 `rails[].voltage` is the source voltage a rail is solved from: the regulator's output, or for a rail behind a pass

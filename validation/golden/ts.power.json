@@ -2179,25 +2179,16 @@
      "from_kind": "regulator",
      "from_net": "/FPGA/FPGA Voltage Regs/+1V0_R",
      "notes": [],
+     "peak": {
+      "hz": 79432800.0,
+      "z22_ohm": 0.0571096
+     },
      "rows": [
       {
        "hz": 10000.0,
        "v2_v1_db": -0.1,
-       "without_dc_bias": {
-        "v2_v1_db": -0.1,
-        "z21_ohm": 0.0023594,
-        "z22_ohm": 0.0196882
-       },
        "z11_ohm": 0.00239555,
-       "z21_band_ohm": [
-        0.00235943,
-        0.00235944
-       ],
        "z21_ohm": 0.00235944,
-       "z22_band_ohm": [
-        0.0196885,
-        0.0196886
-       ],
        "z22_ohm": 0.0196885
       },
       {
@@ -2223,124 +2214,46 @@
       {
        "hz": 1000000.0,
        "v2_v1_db": -38.2,
-       "without_dc_bias": {
-        "v2_v1_db": -38.2,
-        "z21_ohm": 2.70885e-05,
-        "z22_ohm": 0.00217915
-       },
        "z11_ohm": 0.0022068,
-       "z21_band_ohm": [
-        2.70594e-05,
-        2.70842e-05
-       ],
        "z21_ohm": 2.70779e-05,
-       "z22_band_ohm": [
-        0.00217849,
-        0.00217919
-       ],
        "z22_ohm": 0.00217909
       },
       {
        "at": "L2 fsw",
        "hz": 2400000.0,
        "v2_v1_db": -33.6,
-       "without_dc_bias": {
-        "v2_v1_db": -33.6,
-        "z21_ohm": 7.86545e-05,
-        "z22_ohm": 0.00247535
-       },
        "z11_ohm": 0.0037773,
-       "z21_band_ohm": [
-        7.85865e-05,
-        7.86385e-05
-       ],
        "z21_ohm": 7.86218e-05,
-       "z22_band_ohm": [
-        0.00247451,
-        0.00247517
-       ],
        "z22_ohm": 0.00247497
       },
       {
        "at": "2 × fsw",
        "hz": 4800000.0,
        "v2_v1_db": -25.9,
-       "without_dc_bias": {
-        "v2_v1_db": -25.9,
-        "z21_ohm": 0.000424257,
-        "z22_ohm": 0.00670034
-       },
        "z11_ohm": 0.00835222,
-       "z21_band_ohm": [
-        0.000423745,
-        0.000424132
-       ],
        "z21_ohm": 0.000424005,
-       "z22_band_ohm": [
-        0.00669662,
-        0.00669947
-       ],
        "z22_ohm": 0.00669856
       },
       {
        "at": "3 × fsw",
        "hz": 7200000.0,
        "v2_v1_db": -34.4,
-       "without_dc_bias": {
-        "v2_v1_db": -34.4,
-        "z21_ohm": 0.000241397,
-        "z22_ohm": 0.00418755
-       },
        "z11_ohm": 0.0126095,
-       "z21_band_ohm": [
-        0.000241404,
-        0.000241422
-       ],
        "z21_ohm": 0.000241411,
-       "z22_band_ohm": [
-        0.004188,
-        0.00418927
-       ],
        "z22_ohm": 0.00418843
       },
       {
        "hz": 10000000.0,
        "v2_v1_db": -37.0,
-       "without_dc_bias": {
-        "v2_v1_db": -37.0,
-        "z21_ohm": 0.000248521,
-        "z22_ohm": 0.0059362
-       },
        "z11_ohm": 0.0175387,
-       "z21_band_ohm": [
-        0.000248459,
-        0.000248506
-       ],
        "z21_ohm": 0.00024849,
-       "z22_band_ohm": [
-        0.00593582,
-        0.00593611
-       ],
        "z22_ohm": 0.00593601
       },
       {
        "hz": 100000000.0,
        "v2_v1_db": -33.7,
-       "without_dc_bias": {
-        "v2_v1_db": -33.7,
-        "z21_ohm": 0.00361036,
-        "z22_ohm": 0.0719837
-       },
        "z11_ohm": 0.175485,
-       "z21_band_ohm": [
-        0.00360805,
-        0.00360978
-       ],
        "z21_ohm": 0.0036092,
-       "z22_band_ohm": [
-        0.0719605,
-        0.0719779
-       ],
        "z22_ohm": 0.071972
       }
      ],
@@ -2349,14 +2262,17 @@
      ],
      "target_ohm": 0.0992014,
      "to": "U18 (+1V0)",
-     "to_net": "+1V0",
-     "z21_valid_to_hz": 100000000.0
+     "to_net": "+1V0"
     },
     {
      "from": "L2",
      "from_kind": "regulator",
      "from_net": "/FPGA/FPGA Voltage Regs/+1V0_R",
      "notes": [],
+     "peak": {
+      "hz": 79432800.0,
+      "z22_ohm": 0.177845
+     },
      "rows": [
       {
        "hz": 10000.0,
@@ -2514,23 +2430,9 @@
       {
        "hz": 100000000.0,
        "v2_v1_db": -40.3,
-       "without_dc_bias": {
-        "v2_v1_db": -40.3,
-        "z21_below_floor": true,
-        "z21_ohm": 0.00169649,
-        "z22_ohm": 0.226992
-       },
        "z11_ohm": 0.175485,
-       "z21_band_ohm": [
-        0.00169649,
-        0.00169649
-       ],
        "z21_below_floor": true,
        "z21_ohm": 0.00169649,
-       "z22_band_ohm": [
-        0.226798,
-        0.226943
-       ],
        "z22_ohm": 0.226894
       }
      ],
@@ -2540,11 +2442,11 @@
      ],
      "target_ohm": 0.326329,
      "to": "U18 (+1V0_MGT)",
-     "to_net": "+1V0_MGT",
-     "z21_valid_to_hz": 100000000.0
+     "to_net": "+1V0_MGT"
     }
    ],
-   "filters_note": "Per IC behind series parts: port 1 at the nearest regulator's output (--pdn-from REF: at another IC), port 2 at the IC's supply pins, each against ground at its place, everything connected. z22 is the IC's own Z(f), against its target; z21 (= z12) the noise voltage at one side per ampere of noise current into the other; v2_v1 what arrives of a ripple standing at port 1 (above 0 dB the filter amplifies). A bead that isolates raises z22: read both. Ground is ideal and nothing couples past the parts: z21_below_floor gives a guide floor instead (estimate), nothing is believable above z21_valid_to_hz.",
+   "filters_note": "Per net behind series parts, for the IC there whose Z(f) is highest against its target (other_ics: the peak of the others' Z(f)): port 1 at the nearest regulator's output (--pdn-from REF: at another IC), port 2 at the IC's supply pins, each against ground at its place, everything connected. z22 is the IC's own Z(f), against its target; z21 (= z12) the noise voltage at one side per ampere of noise current into the other; v2_v1 what arrives of a ripple standing at port 1 (above 0 dB the filter amplifies). A bead that isolates raises z22: read both. Ground is ideal and nothing couples past the parts: z21_below_floor gives a guide floor instead (estimate), nothing is believable above filters_valid_to_hz.",
+   "filters_valid_to_hz": 100000000.0,
    "grid": {
     "cell_mm": 0.2,
     "layers": 3,

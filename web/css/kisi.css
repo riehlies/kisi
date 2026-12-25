@@ -321,6 +321,7 @@ pre.fields { margin: 0; padding: 6px 8px; background: var(--panel-2); border: 1p
 .clegend span { display: inline-flex; align-items: center; gap: 6px; }
 .clegend i { width: 16px; height: 2px; display: inline-block; border-radius: 1px; }
 .clegend i.dash { height: 0; border-top: 2px dashed; border-radius: 0; background: none; }
+.clegend i.zone { height: 10px; opacity: 0.3; border-radius: 2px; flex: none; }
 .marks { display: flex; flex-wrap: wrap; gap: 4px 14px; font-family: var(--font-mono); font-size: 11.5px; }
 .marks b { font-weight: 500; }
 .xs-table tr.click { cursor: pointer; }

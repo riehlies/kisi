@@ -380,7 +380,7 @@ connector.
   reference and no coupling past the series part (between the planes, the capacitors' loops, through shared ground
   copper); a real board has all of it. Z21 below √((10 µΩ)² + (ω·2.7 pH)²) – 20 µΩ at 1 MHz, 1.7 mΩ at 100 MHz, dipole
   estimates for two 1 mm loops 3 mm apart, `data/components.json` `transfer_floor` – is taken as that floor, and the
-  isolation is marked "≤". On the example boards that begins at about 1 to 3 MHz: above that the layout decides, not the
+  isolation is marked "≤" (a tinted range in the plot): expect at most this much there. On the example boards that begins at about 1 to 3 MHz: above that the layout decides, not the
   bead. The bead's Cp (0.5 pF without data) and Rp matter from some 30 MHz on. Checked against an independent nodal
   analysis and ngspice ([validation](../validation/README.md)), not against a measurement.
 

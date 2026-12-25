@@ -192,7 +192,7 @@ function pathDecor(g, o, k) {
 function niceStep(x) { const p = Math.pow(10, Math.floor(Math.log10(x || 1))); const m = x / p; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p; }
 
 // |Z| over frequency, log-log: series [{f?, z, color, dash?, name, bound?}], target, fEval, marks [{f, label}],
-// lines [{f, label}] (vertical); `db`: the values are dB on a linear axis. `bound[i]`: the value is only an upper
+// lines [{f, label}] (vertical), zones [{f0, f1, label, color}] (tinted, named at the bottom); `db`: the values are dB on a linear axis. `bound[i]`: the value is only an upper
 // bound (pale, "≤")
 function drawZf(c, o) {
   const d = window.devicePixelRatio || 1, rc = c.getBoundingClientRect();
@@ -221,6 +221,12 @@ function drawZf(c, o) {
     g.textAlign = "center"; g.textBaseline = "top";
     for (let v = Math.ceil(fmin); v <= fmax; v++) { g.beginPath(); g.moveTo(X(v), padT); g.lineTo(X(v), padT + H); g.stroke(); if (dec > 1 && (v - Math.ceil(fmin)) % dec) continue; g.fillText(fHz(10 ** v), Math.min(Math.max(X(v), padL + 18), padL + W - 22), padT + H + 5); }
     if (o.db) { g.strokeStyle = muted; g.beginPath(); g.moveTo(padL, Y(0)); g.lineTo(padL + W, Y(0)); g.stroke(); }
+    for (const z of o.zones || []) {
+      const x0 = Math.max(X(Math.log10(z.f0)), padL), x1 = Math.min(X(Math.log10(z.f1)), padL + W); if (x1 <= x0) continue;
+      g.fillStyle = col(z.color); g.globalAlpha = 0.13; g.fillRect(x0, padT, x1 - x0, H); g.globalAlpha = 1;
+      g.fillStyle = muted; g.textAlign = "center"; g.textBaseline = "bottom";
+      const t = z.label.find((s) => g.measureText(s).width < x1 - x0 - 6); if (t) g.fillText(t, (x0 + x1) / 2, padT + H - 3);
+    }
     for (const l of o.lines || []) {
       const x = X(Math.log10(l.f)); if (x < padL || x > padL + W) continue;
       g.strokeStyle = g.fillStyle = muted; g.setLineDash([2, 3]); g.beginPath(); g.moveTo(x, padT); g.lineTo(x, padT + H); g.stroke(); g.setLineDash([]);
@@ -236,9 +242,9 @@ function drawZf(c, o) {
         const px = X(s.lf[i]), py = Y(v);
         if (!i) { g.moveTo(px, py); return; }
         g.lineTo(px, py);
-        if (i + 1 < s.lz.length && pale(i) !== pale(i + 1)) { g.globalAlpha = pale(i) ? 0.3 : 1; g.stroke(); g.beginPath(); g.moveTo(px, py); }
+        if (i + 1 < s.lz.length && pale(i) !== pale(i + 1)) { g.globalAlpha = pale(i) ? 0.55 : 1; g.stroke(); g.beginPath(); g.moveTo(px, py); }
       });
-      g.globalAlpha = pale(s.lz.length - 1) ? 0.3 : 1; g.stroke(); g.globalAlpha = 1; g.setLineDash([]);
+      g.globalAlpha = pale(s.lz.length - 1) ? 0.55 : 1; g.stroke(); g.globalAlpha = 1; g.setLineDash([]);
     }
     g.restore();
     g.fillStyle = col(main.color);

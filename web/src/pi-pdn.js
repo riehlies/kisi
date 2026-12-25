@@ -61,18 +61,29 @@ function filterHtml(r, pt, iso) {
   }).join("");
   const other = esc(iso.from_ref), ic = esc(pt.refdes);
   return `<p class="note"><b>Isolation by ${esc(iso.parts.join(" + "))}</b> <label>from <select id="pdn-from" aria-label="Other side of the filter">${pdnFilters(r, pt).map((x) => `<option value="${esc(x.from)}"${x === iso ? " selected" : ""}>${x.kind === "regulator" ? "regulator " : ""}${esc(x.from)}</option>`).join("")}</select></label></p>
-    <div class="clegend"><span><i style="background:var(--pw-loss)"></i>${other} → ${ic}</span><span><i style="background:var(--pw-use)"></i>${ic} → ${other}</span>${iso.iso_unbiased_db ? `<span><i class="dash" style="border-color:var(--muted)"></i>beads without DC current</span>` : ""}</div>
+    <div class="clegend"><span><i style="background:var(--pw-loss)"></i>${other} → ${ic}</span><span><i style="background:var(--pw-use)"></i>${ic} → ${other}</span>${iso.iso_unbiased_db ? `<span><i class="dash" style="border-color:var(--muted)"></i>beads without DC current</span>` : ""}${iso.z21.some((v, i) => r.freq[i] <= iso.f_max && isoBound(r, v, i)) ? `<span><i class="zone" style="background:${S.colors.high1}"></i>at best this much: the layout decides, not the filter</span>` : ""}</div>
     <div class="chart"><canvas id="ch-pdn-iso" style="height:170px" aria-label="Isolation of the filter over frequency"></canvas></div>
     ${iso.notes.map((n) => `<div class="warn">${esc(n)}</div>`).join("")}
     <div class="tablewrap"><table class="xs-table" id="pdn-filter"><thead><tr><th>f</th><th class="num" title="the IC's own impedance">Z at ${ic}</th><th class="num" title="how much smaller a noise voltage at ${esc(iso.from)} arrives at ${esc(pt.label)}">${other} → ${ic}, dB</th><th class="num" title="how much smaller a noise voltage at ${esc(pt.label)} arrives at ${esc(iso.from)}">${ic} → ${other}, dB</th>${bias ? `<th class="num" title="with the beads without DC current: impedance and both isolations; hover for the derating's band">no DC: Z · dB · dB</th>` : ""}</tr></thead><tbody>${rows}</tbody></table></div>
-    <p class="note">Isolation: how much smaller a noise voltage is on the other side; 0 dB is none, 40 dB a hundredth, below 0 dB the filter amplifies. More bead impedance raises it and raises the IC's own Z(f) too (tab Impedance): read both. ≤, pale in the plot: an upper bound, a real board does not isolate better (guide value, an estimate: ground is ideal here and nothing couples past the parts). Not believable above ${fHz(iso.f_max)}.</p>`;
+    <p class="note">Isolation: how much smaller a noise voltage is on the other side; 0 dB is none, 40 dB a hundredth, below 0 dB the filter amplifies. More bead impedance raises it and raises the IC's own Z(f) too (tab Impedance): read both. </p>
+    <p class="note"><b>Tinted range, “≤” in the table:</b> the filter alone would isolate better than shown, but on a real board noise also gets past it, through shared ground copper and from loop to loop. kisi does not compute that path; it limits the isolation to a guide value for it (an estimate). Expect at most this much; a larger bead does not help there, the placement and the ground do. Nothing is computed reliably above ${fHz(iso.f_max)} (grey).</p>`;
 }
+// Z21 at the guide floor: the isolation there is only an upper bound
+const isoBound = (r, z21, i) => z21 <= r.transfer_floor[i] * 1.0001;
 // the filter's isolation in both directions, on the frequency axis of Z(f)
 function drawIso(c, r, iso) {
-  const bound = (z) => z.map((v, i) => v <= r.transfer_floor[i] * 1.0001), b = bound(iso.z21), b0 = iso.z21_unbiased && bound(iso.z21_unbiased);
+  const bound = (z) => z.map((v, i) => isoBound(r, v, i)), b = bound(iso.z21), b0 = iso.z21_unbiased && bound(iso.z21_unbiased);
   const names = [`→ ${iso.to}`, `${iso.to} →`], cols = ["--pw-loss", "--pw-use"];
+  // the ranges of the upper bound, up to where anything is believable
+  const zones = [];
+  b.forEach((on, i) => {
+    if (!on || r.freq[i] >= iso.f_max) return;
+    const f1 = Math.min(r.freq[i + 1] || r.freq[i], iso.f_max), last = zones[zones.length - 1];
+    if (last && last.f1 >= r.freq[i] * 0.999) last.f1 = f1;
+    else zones.push({ f0: r.freq[i], f1, color: S.colors.high1, label: ["at best: the layout decides", "layout decides", "at best"] });
+  });
   const curves = (v, bnd, more) => v.map((z, k) => ({ z, bound: bnd, color: cols[k], name: names[k] + (more ? ", no DC" : ""), ...more }));
-  drawZf(c, { db: true, freq: r.freq, fEval: iso.f_max, series: curves(iso.iso_db, b).concat(iso.iso_unbiased_db ? curves(iso.iso_unbiased_db, b0, { dash: [2, 3] }) : []),
+  drawZf(c, { db: true, zones, freq: r.freq, fEval: iso.f_max, series: curves(iso.iso_db, b).concat(iso.iso_unbiased_db ? curves(iso.iso_unbiased_db, b0, { dash: [2, 3] }) : []),
     lines: iso.rows.filter((w) => /fsw$/.test(w.label) && !/×/.test(w.label)).map((w) => ({ f: w.hz, label: `${w.label} ${fHz(w.hz)}` })) });
 }
 // the PDN per IC, not computed yet: `text` and the button; `then` renders the result

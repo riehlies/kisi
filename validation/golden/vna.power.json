@@ -2704,12 +2704,12 @@
      "from": "L3",
      "from_kind": "regulator",
      "from_net": "/Power Supply/VREG3V3_SWL",
-     "highest_gain": {
+     "lowest_isolation": {
       "hz": 24736.7,
-      "v2_v1_db": 21.0
+      "isolation_db": -21.0
      },
      "notes": [
-      "V2/V1 above 0 dB: a ripple at L3 near 24.7 kHz reaches U2 21.0 dB larger (resonance of the filter with its capacitors; a damping resistor in series with a bulk capacitor lowers it)"
+      "isolation below 0 dB: a ripple at L3 near 24.7 kHz reaches U2 21.0 dB larger (resonance of the filter with its capacitors; a damping resistor in series with a bulk capacitor lowers it)"
      ],
      "other_ics": [
       {
@@ -2768,21 +2768,24 @@
      "rows": [
       {
        "hz": 10000.0,
-       "v2_v1_db": 1.5,
+       "isolation_back_db": 37.8,
+       "isolation_db": -1.5,
        "z11_ohm": 0.00236885,
        "z21_ohm": 0.002827,
        "z22_ohm": 0.21988
       },
       {
        "hz": 100000.0,
-       "v2_v1_db": -23.7,
+       "isolation_back_db": 42.7,
+       "isolation_db": 23.7,
        "z11_ohm": 0.0144015,
        "z21_ohm": 0.000941919,
        "z22_ohm": 0.128421
       },
       {
        "hz": 1000000.0,
-       "v2_v1_db": -50.5,
+       "isolation_back_db": 76.3,
+       "isolation_db": 50.5,
        "z11_ohm": 0.00663271,
        "z21_below_floor": true,
        "z21_ohm": 1.96926e-05,
@@ -2791,7 +2794,8 @@
       {
        "at": "L3 fsw",
        "hz": 2000000.0,
-       "v2_v1_db": -42.9,
+       "isolation_back_db": 70.3,
+       "isolation_db": 42.9,
        "z11_ohm": 0.00492133,
        "z21_below_floor": true,
        "z21_ohm": 3.53722e-05,
@@ -2800,7 +2804,8 @@
       {
        "at": "2 × fsw",
        "hz": 4000000.0,
-       "v2_v1_db": -46.8,
+       "isolation_back_db": 54.7,
+       "isolation_db": 46.8,
        "z11_ohm": 0.0149894,
        "z21_below_floor": true,
        "z21_ohm": 6.85913e-05,
@@ -2809,7 +2814,8 @@
       {
        "at": "3 × fsw",
        "hz": 6000000.0,
-       "v2_v1_db": -47.5,
+       "isolation_back_db": 48.2,
+       "isolation_db": 47.5,
        "z11_ohm": 0.0241921,
        "z21_below_floor": true,
        "z21_ohm": 0.000102278,
@@ -2817,7 +2823,8 @@
       },
       {
        "hz": 10000000.0,
-       "v2_v1_db": -47.8,
+       "isolation_back_db": 37.9,
+       "isolation_db": 47.8,
        "z11_ohm": 0.0417659,
        "z21_below_floor": true,
        "z21_ohm": 0.00016994,
@@ -2825,7 +2832,8 @@
       },
       {
        "hz": 100000000.0,
-       "v2_v1_db": -48.0,
+       "isolation_back_db": 37.6,
+       "isolation_db": 48.0,
        "z11_ohm": 0.425636,
        "z21_below_floor": true,
        "z21_ohm": 0.00169649,
@@ -2843,12 +2851,12 @@
      "from": "L3",
      "from_kind": "regulator",
      "from_net": "/Power Supply/VREG3V3_SWL",
-     "highest_gain": {
+     "lowest_isolation": {
       "hz": 24736.7,
-      "v2_v1_db": 21.0
+      "isolation_db": -21.0
      },
      "notes": [
-      "V2/V1 above 0 dB: a ripple at L3 near 24.7 kHz reaches IC17 21.0 dB larger (resonance of the filter with its capacitors; a damping resistor in series with a bulk capacitor lowers it)"
+      "isolation below 0 dB: a ripple at L3 near 24.7 kHz reaches IC17 21.0 dB larger (resonance of the filter with its capacitors; a damping resistor in series with a bulk capacitor lowers it)"
      ],
      "peak": {
       "hz": 523385.0,
@@ -2857,16 +2865,27 @@
      "rows": [
       {
        "hz": 10000.0,
-       "v2_v1_db": 1.5,
+       "isolation_back_db": 51.7,
+       "isolation_db": -1.5,
        "z11_ohm": 0.00236885,
        "z21_ohm": 0.00282789,
        "z22_ohm": 1.08669
       },
       {
        "hz": 100000.0,
-       "v2_v1_db": -23.4,
+       "isolation_back_band_db": [
+        61.7,
+        61.7
+       ],
+       "isolation_back_db": 61.7,
+       "isolation_band_db": [
+        23.4,
+        23.4
+       ],
+       "isolation_db": 23.4,
        "without_dc_bias": {
-        "v2_v1_db": -23.4,
+        "isolation_back_db": 61.7,
+        "isolation_db": 23.4,
         "z21_ohm": 0.000970799,
         "z22_ohm": 1.18269
        },
@@ -2884,9 +2903,19 @@
       },
       {
        "hz": 1000000.0,
-       "v2_v1_db": -50.5,
+       "isolation_back_band_db": [
+        101.6,
+        101.7
+       ],
+       "isolation_back_db": 101.7,
+       "isolation_band_db": [
+        50.5,
+        50.5
+       ],
+       "isolation_db": 50.5,
        "without_dc_bias": {
-        "v2_v1_db": -50.5,
+        "isolation_back_db": 101.6,
+        "isolation_db": 50.5,
         "z21_below_floor": true,
         "z21_ohm": 1.96926e-05,
         "z22_ohm": 2.37464
@@ -2907,9 +2936,19 @@
       {
        "at": "L3 fsw",
        "hz": 2000000.0,
-       "v2_v1_db": -42.9,
+       "isolation_back_band_db": [
+        88.4,
+        88.4
+       ],
+       "isolation_back_db": 88.4,
+       "isolation_band_db": [
+        42.9,
+        42.9
+       ],
+       "isolation_db": 42.9,
        "without_dc_bias": {
-        "v2_v1_db": -42.9,
+        "isolation_back_db": 88.4,
+        "isolation_db": 42.9,
         "z21_below_floor": true,
         "z21_ohm": 3.53722e-05,
         "z22_ohm": 0.928363
@@ -2930,7 +2969,8 @@
       {
        "at": "2 × fsw",
        "hz": 4000000.0,
-       "v2_v1_db": -46.8,
+       "isolation_back_db": 75.5,
+       "isolation_db": 46.8,
        "z11_ohm": 0.0149894,
        "z21_below_floor": true,
        "z21_ohm": 6.85913e-05,
@@ -2939,7 +2979,8 @@
       {
        "at": "3 × fsw",
        "hz": 6000000.0,
-       "v2_v1_db": -47.5,
+       "isolation_back_db": 67.1,
+       "isolation_db": 47.5,
        "z11_ohm": 0.0241921,
        "z21_below_floor": true,
        "z21_ohm": 0.000102278,
@@ -2947,7 +2988,8 @@
       },
       {
        "hz": 10000000.0,
-       "v2_v1_db": -47.8,
+       "isolation_back_db": 52.6,
+       "isolation_db": 47.8,
        "z11_ohm": 0.0417659,
        "z21_below_floor": true,
        "z21_ohm": 0.00016994,
@@ -2955,7 +2997,8 @@
       },
       {
        "hz": 100000000.0,
-       "v2_v1_db": -48.0,
+       "isolation_back_db": 56.5,
+       "isolation_db": 48.0,
        "z11_ohm": 0.425636,
        "z21_below_floor": true,
        "z21_ohm": 0.00169649,
@@ -2974,12 +3017,12 @@
      "from": "L3",
      "from_kind": "regulator",
      "from_net": "/Power Supply/VREG3V3_SWL",
-     "highest_gain": {
+     "lowest_isolation": {
       "hz": 24736.7,
-      "v2_v1_db": 21.0
+      "isolation_db": -21.0
      },
      "notes": [
-      "V2/V1 above 0 dB: a ripple at L3 near 24.7 kHz reaches IC7 (3V3_CLKGEN) 21.0 dB larger (resonance of the filter with its capacitors; a damping resistor in series with a bulk capacitor lowers it)"
+      "isolation below 0 dB: a ripple at L3 near 24.7 kHz reaches IC7 (3V3_CLKGEN) 21.0 dB larger (resonance of the filter with its capacitors; a damping resistor in series with a bulk capacitor lowers it)"
      ],
      "peak": {
       "hz": 481330.0,
@@ -2988,9 +3031,19 @@
      "rows": [
       {
        "hz": 10000.0,
-       "v2_v1_db": 1.5,
+       "isolation_back_band_db": [
+        46.9,
+        47.0
+       ],
+       "isolation_back_db": 47.0,
+       "isolation_band_db": [
+        -1.5,
+        -1.5
+       ],
+       "isolation_db": -1.5,
        "without_dc_bias": {
-        "v2_v1_db": 1.5,
+        "isolation_back_db": 47.1,
+        "isolation_db": -1.5,
         "z21_ohm": 0.00282896,
         "z22_ohm": 0.639178
        },
@@ -3008,9 +3061,19 @@
       },
       {
        "hz": 100000.0,
-       "v2_v1_db": -23.3,
+       "isolation_back_band_db": [
+        55.7,
+        57.0
+       ],
+       "isolation_back_db": 56.3,
+       "isolation_band_db": [
+        23.2,
+        23.4
+       ],
+       "isolation_db": 23.3,
        "without_dc_bias": {
-        "v2_v1_db": -23.1,
+        "isolation_back_db": 58.3,
+        "isolation_db": 23.1,
         "z21_ohm": 0.00100979,
         "z22_ohm": 0.831063
        },
@@ -3028,9 +3091,19 @@
       },
       {
        "hz": 1000000.0,
-       "v2_v1_db": -50.5,
+       "isolation_back_band_db": [
+        94.8,
+        96.2
+       ],
+       "isolation_back_db": 95.2,
+       "isolation_band_db": [
+        50.5,
+        50.5
+       ],
+       "isolation_db": 50.5,
        "without_dc_bias": {
-        "v2_v1_db": -50.5,
+        "isolation_back_db": 94.3,
+        "isolation_db": 50.5,
         "z21_below_floor": true,
         "z21_ohm": 1.96926e-05,
         "z22_ohm": 1.0228
@@ -3051,9 +3124,19 @@
       {
        "at": "L3 fsw",
        "hz": 2000000.0,
-       "v2_v1_db": -42.9,
+       "isolation_back_band_db": [
+        82.2,
+        82.5
+       ],
+       "isolation_back_db": 82.3,
+       "isolation_band_db": [
+        42.9,
+        42.9
+       ],
+       "isolation_db": 42.9,
        "without_dc_bias": {
-        "v2_v1_db": -42.9,
+        "isolation_back_db": 82.1,
+        "isolation_db": 42.9,
         "z21_below_floor": true,
         "z21_ohm": 3.53722e-05,
         "z22_ohm": 0.450248
@@ -3074,9 +3157,19 @@
       {
        "at": "2 × fsw",
        "hz": 4000000.0,
-       "v2_v1_db": -46.8,
+       "isolation_back_band_db": [
+        69.5,
+        69.6
+       ],
+       "isolation_back_db": 69.5,
+       "isolation_band_db": [
+        46.8,
+        46.8
+       ],
+       "isolation_db": 46.8,
        "without_dc_bias": {
-        "v2_v1_db": -46.8,
+        "isolation_back_db": 69.5,
+        "isolation_db": 46.8,
         "z21_below_floor": true,
         "z21_ohm": 6.85913e-05,
         "z22_ohm": 0.204428
@@ -3097,9 +3190,19 @@
       {
        "at": "3 × fsw",
        "hz": 6000000.0,
-       "v2_v1_db": -47.5,
+       "isolation_back_band_db": [
+        61.3,
+        61.4
+       ],
+       "isolation_back_db": 61.4,
+       "isolation_band_db": [
+        47.5,
+        47.5
+       ],
+       "isolation_db": 47.5,
        "without_dc_bias": {
-        "v2_v1_db": -47.5,
+        "isolation_back_db": 61.3,
+        "isolation_db": 47.5,
         "z21_below_floor": true,
         "z21_ohm": 0.000102278,
         "z22_ohm": 0.119274
@@ -3119,9 +3222,19 @@
       },
       {
        "hz": 10000000.0,
-       "v2_v1_db": -47.8,
+       "isolation_back_band_db": [
+        47.8,
+        47.8
+       ],
+       "isolation_back_db": 47.8,
+       "isolation_band_db": [
+        47.8,
+        47.8
+       ],
+       "isolation_db": 47.8,
        "without_dc_bias": {
-        "v2_v1_db": -47.8,
+        "isolation_back_db": 47.8,
+        "isolation_db": 47.8,
         "z21_below_floor": true,
         "z21_ohm": 0.00016994,
         "z22_ohm": 0.0415533
@@ -3141,7 +3254,8 @@
       },
       {
        "hz": 100000000.0,
-       "v2_v1_db": -48.0,
+       "isolation_back_db": 49.4,
+       "isolation_db": 48.0,
        "z11_ohm": 0.425636,
        "z21_below_floor": true,
        "z21_ohm": 0.00169649,
@@ -3160,12 +3274,12 @@
      "from": "L3",
      "from_kind": "regulator",
      "from_net": "/Power Supply/VREG3V3_SWL",
-     "highest_gain": {
+     "lowest_isolation": {
       "hz": 24736.7,
-      "v2_v1_db": 21.0
+      "isolation_db": -21.0
      },
      "notes": [
-      "V2/V1 above 0 dB: a ripple at L3 near 24.7 kHz reaches IC21 21.0 dB larger (resonance of the filter with its capacitors; a damping resistor in series with a bulk capacitor lowers it)"
+      "isolation below 0 dB: a ripple at L3 near 24.7 kHz reaches IC21 21.0 dB larger (resonance of the filter with its capacitors; a damping resistor in series with a bulk capacitor lowers it)"
      ],
      "peak": {
       "hz": 488944.0,
@@ -3174,9 +3288,19 @@
      "rows": [
       {
        "hz": 10000.0,
-       "v2_v1_db": 1.5,
+       "isolation_back_band_db": [
+        48.3,
+        48.4
+       ],
+       "isolation_back_db": 48.3,
+       "isolation_band_db": [
+        -1.5,
+        -1.5
+       ],
+       "isolation_db": -1.5,
        "without_dc_bias": {
-        "v2_v1_db": 1.5,
+        "isolation_back_db": 48.4,
+        "isolation_db": -1.5,
         "z21_ohm": 0.00282896,
         "z22_ohm": 0.747749
        },
@@ -3194,9 +3318,19 @@
       },
       {
        "hz": 100000.0,
-       "v2_v1_db": -23.4,
+       "isolation_back_band_db": [
+        57.1,
+        58.1
+       ],
+       "isolation_back_db": 57.6,
+       "isolation_band_db": [
+        23.3,
+        23.5
+       ],
+       "isolation_db": 23.4,
        "without_dc_bias": {
-        "v2_v1_db": -23.1,
+        "isolation_back_db": 59.2,
+        "isolation_db": 23.1,
         "z21_ohm": 0.00100986,
         "z22_ohm": 0.923704
        },
@@ -3214,9 +3348,19 @@
       },
       {
        "hz": 1000000.0,
-       "v2_v1_db": -50.5,
+       "isolation_back_band_db": [
+        94.8,
+        96.3
+       ],
+       "isolation_back_db": 95.3,
+       "isolation_band_db": [
+        50.5,
+        50.5
+       ],
+       "isolation_db": 50.5,
        "without_dc_bias": {
-        "v2_v1_db": -50.5,
+        "isolation_back_db": 94.3,
+        "isolation_db": 50.5,
         "z21_below_floor": true,
         "z21_ohm": 1.96926e-05,
         "z22_ohm": 1.02167
@@ -3237,9 +3381,19 @@
       {
        "at": "L3 fsw",
        "hz": 2000000.0,
-       "v2_v1_db": -42.9,
+       "isolation_back_band_db": [
+        82.2,
+        82.6
+       ],
+       "isolation_back_db": 82.3,
+       "isolation_band_db": [
+        42.9,
+        42.9
+       ],
+       "isolation_db": 42.9,
        "without_dc_bias": {
-        "v2_v1_db": -42.9,
+        "isolation_back_db": 82.1,
+        "isolation_db": 42.9,
         "z21_below_floor": true,
         "z21_ohm": 3.53722e-05,
         "z22_ohm": 0.450518
@@ -3260,9 +3414,19 @@
       {
        "at": "2 × fsw",
        "hz": 4000000.0,
-       "v2_v1_db": -46.8,
+       "isolation_back_band_db": [
+        69.5,
+        69.6
+       ],
+       "isolation_back_db": 69.6,
+       "isolation_band_db": [
+        46.8,
+        46.8
+       ],
+       "isolation_db": 46.8,
        "without_dc_bias": {
-        "v2_v1_db": -46.8,
+        "isolation_back_db": 69.5,
+        "isolation_db": 46.8,
         "z21_below_floor": true,
         "z21_ohm": 6.85913e-05,
         "z22_ohm": 0.204789
@@ -3283,9 +3447,19 @@
       {
        "at": "3 × fsw",
        "hz": 6000000.0,
-       "v2_v1_db": -47.5,
+       "isolation_back_band_db": [
+        61.4,
+        61.4
+       ],
+       "isolation_back_db": 61.4,
+       "isolation_band_db": [
+        47.5,
+        47.5
+       ],
+       "isolation_db": 47.5,
        "without_dc_bias": {
-        "v2_v1_db": -47.5,
+        "isolation_back_db": 61.4,
+        "isolation_db": 47.5,
         "z21_below_floor": true,
         "z21_ohm": 0.000102278,
         "z22_ohm": 0.119708
@@ -3305,9 +3479,19 @@
       },
       {
        "hz": 10000000.0,
-       "v2_v1_db": -47.8,
+       "isolation_back_band_db": [
+        47.9,
+        47.9
+       ],
+       "isolation_back_db": 47.9,
+       "isolation_band_db": [
+        47.8,
+        47.8
+       ],
+       "isolation_db": 47.8,
        "without_dc_bias": {
-        "v2_v1_db": -47.8,
+        "isolation_back_db": 47.9,
+        "isolation_db": 47.8,
         "z21_below_floor": true,
         "z21_ohm": 0.00016994,
         "z22_ohm": 0.0421767
@@ -3327,7 +3511,8 @@
       },
       {
        "hz": 100000000.0,
-       "v2_v1_db": -48.0,
+       "isolation_back_db": 49.3,
+       "isolation_db": 48.0,
        "z11_ohm": 0.425636,
        "z21_below_floor": true,
        "z21_ohm": 0.00169649,
@@ -3346,12 +3531,12 @@
      "from": "L3",
      "from_kind": "regulator",
      "from_net": "/Power Supply/VREG3V3_SWL",
-     "highest_gain": {
+     "lowest_isolation": {
       "hz": 24736.7,
-      "v2_v1_db": 21.0
+      "isolation_db": -21.0
      },
      "notes": [
-      "V2/V1 above 0 dB: a ripple at L3 near 24.7 kHz reaches IC10 21.0 dB larger (resonance of the filter with its capacitors; a damping resistor in series with a bulk capacitor lowers it)"
+      "isolation below 0 dB: a ripple at L3 near 24.7 kHz reaches IC10 21.0 dB larger (resonance of the filter with its capacitors; a damping resistor in series with a bulk capacitor lowers it)"
      ],
      "peak": {
       "hz": 495028.0,
@@ -3360,9 +3545,19 @@
      "rows": [
       {
        "hz": 10000.0,
-       "v2_v1_db": 1.5,
+       "isolation_back_band_db": [
+        45.6,
+        45.7
+       ],
+       "isolation_back_db": 45.7,
+       "isolation_band_db": [
+        -1.5,
+        -1.5
+       ],
+       "isolation_db": -1.5,
        "without_dc_bias": {
-        "v2_v1_db": 1.5,
+        "isolation_back_db": 45.9,
+        "isolation_db": -1.5,
         "z21_ohm": 0.00282892,
         "z22_ohm": 0.555389
        },
@@ -3380,9 +3575,19 @@
       },
       {
        "hz": 100000.0,
-       "v2_v1_db": -23.4,
+       "isolation_back_band_db": [
+        54.2,
+        55.9
+       ],
+       "isolation_back_db": 55.0,
+       "isolation_band_db": [
+        23.3,
+        23.5
+       ],
+       "isolation_db": 23.4,
        "without_dc_bias": {
-        "v2_v1_db": -23.1,
+        "isolation_back_db": 57.6,
+        "isolation_db": 23.1,
         "z21_ohm": 0.00100828,
         "z22_ohm": 0.766045
        },
@@ -3400,9 +3605,19 @@
       },
       {
        "hz": 1000000.0,
-       "v2_v1_db": -50.5,
+       "isolation_back_band_db": [
+        94.9,
+        96.6
+       ],
+       "isolation_back_db": 95.4,
+       "isolation_band_db": [
+        50.5,
+        50.5
+       ],
+       "isolation_db": 50.5,
        "without_dc_bias": {
-        "v2_v1_db": -50.5,
+        "isolation_back_db": 94.3,
+        "isolation_db": 50.5,
         "z21_below_floor": true,
         "z21_ohm": 1.96926e-05,
         "z22_ohm": 1.02449
@@ -3423,9 +3638,19 @@
       {
        "at": "L3 fsw",
        "hz": 2000000.0,
-       "v2_v1_db": -42.9,
+       "isolation_back_band_db": [
+        82.2,
+        82.6
+       ],
+       "isolation_back_db": 82.3,
+       "isolation_band_db": [
+        42.9,
+        42.9
+       ],
+       "isolation_db": 42.9,
        "without_dc_bias": {
-        "v2_v1_db": -42.9,
+        "isolation_back_db": 82.1,
+        "isolation_db": 42.9,
         "z21_below_floor": true,
         "z21_ohm": 3.53722e-05,
         "z22_ohm": 0.450222
@@ -3446,9 +3671,19 @@
       {
        "at": "2 × fsw",
        "hz": 4000000.0,
-       "v2_v1_db": -46.8,
+       "isolation_back_band_db": [
+        69.5,
+        69.6
+       ],
+       "isolation_back_db": 69.5,
+       "isolation_band_db": [
+        46.8,
+        46.8
+       ],
+       "isolation_db": 46.8,
        "without_dc_bias": {
-        "v2_v1_db": -46.8,
+        "isolation_back_db": 69.5,
+        "isolation_db": 46.8,
         "z21_below_floor": true,
         "z21_ohm": 6.85913e-05,
         "z22_ohm": 0.203705
@@ -3469,9 +3704,19 @@
       {
        "at": "3 × fsw",
        "hz": 6000000.0,
-       "v2_v1_db": -47.5,
+       "isolation_back_band_db": [
+        61.3,
+        61.3
+       ],
+       "isolation_back_db": 61.3,
+       "isolation_band_db": [
+        47.5,
+        47.5
+       ],
+       "isolation_db": 47.5,
        "without_dc_bias": {
-        "v2_v1_db": -47.5,
+        "isolation_back_db": 61.2,
+        "isolation_db": 47.5,
         "z21_below_floor": true,
         "z21_ohm": 0.000102278,
         "z22_ohm": 0.118101
@@ -3491,9 +3736,19 @@
       },
       {
        "hz": 10000000.0,
-       "v2_v1_db": -47.8,
+       "isolation_back_band_db": [
+        47.4,
+        47.4
+       ],
+       "isolation_back_db": 47.4,
+       "isolation_band_db": [
+        47.8,
+        47.8
+       ],
+       "isolation_db": 47.8,
        "without_dc_bias": {
-        "v2_v1_db": -47.8,
+        "isolation_back_db": 47.4,
+        "isolation_db": 47.8,
         "z21_below_floor": true,
         "z21_ohm": 0.00016994,
         "z22_ohm": 0.0397726
@@ -3513,7 +3768,8 @@
       },
       {
        "hz": 100000000.0,
-       "v2_v1_db": -48.0,
+       "isolation_back_db": 49.8,
+       "isolation_db": 48.0,
        "z11_ohm": 0.425636,
        "z21_below_floor": true,
        "z21_ohm": 0.00169649,
@@ -3532,12 +3788,12 @@
      "from": "L3",
      "from_kind": "regulator",
      "from_net": "/Power Supply/VREG3V3_SWL",
-     "highest_gain": {
+     "lowest_isolation": {
       "hz": 24736.7,
-      "v2_v1_db": 21.0
+      "isolation_db": -21.0
      },
      "notes": [
-      "V2/V1 above 0 dB: a ripple at L3 near 24.7 kHz reaches IC13 21.0 dB larger (resonance of the filter with its capacitors; a damping resistor in series with a bulk capacitor lowers it)"
+      "isolation below 0 dB: a ripple at L3 near 24.7 kHz reaches IC13 21.0 dB larger (resonance of the filter with its capacitors; a damping resistor in series with a bulk capacitor lowers it)"
      ],
      "peak": {
       "hz": 528233.0,
@@ -3546,16 +3802,27 @@
      "rows": [
       {
        "hz": 10000.0,
-       "v2_v1_db": 1.5,
+       "isolation_back_db": 47.2,
+       "isolation_db": -1.5,
        "z11_ohm": 0.00236885,
        "z21_ohm": 0.00282788,
        "z22_ohm": 0.646218
       },
       {
        "hz": 100000.0,
-       "v2_v1_db": -23.4,
+       "isolation_back_band_db": [
+        58.3,
+        58.3
+       ],
+       "isolation_back_db": 58.3,
+       "isolation_band_db": [
+        23.4,
+        23.4
+       ],
+       "isolation_db": 23.4,
        "without_dc_bias": {
-        "v2_v1_db": -23.4,
+        "isolation_back_db": 58.4,
+        "isolation_db": 23.4,
         "z21_ohm": 0.00097053,
         "z22_ohm": 0.803395
        },
@@ -3573,9 +3840,19 @@
       },
       {
        "hz": 1000000.0,
-       "v2_v1_db": -50.5,
+       "isolation_back_band_db": [
+        101.8,
+        101.9
+       ],
+       "isolation_back_db": 101.8,
+       "isolation_band_db": [
+        50.5,
+        50.5
+       ],
+       "isolation_db": 50.5,
        "without_dc_bias": {
-        "v2_v1_db": -50.5,
+        "isolation_back_db": 101.8,
+        "isolation_db": 50.5,
         "z21_below_floor": true,
         "z21_ohm": 1.96926e-05,
         "z22_ohm": 2.42147
@@ -3596,9 +3873,19 @@
       {
        "at": "L3 fsw",
        "hz": 2000000.0,
-       "v2_v1_db": -42.9,
+       "isolation_back_band_db": [
+        88.4,
+        88.4
+       ],
+       "isolation_back_db": 88.4,
+       "isolation_band_db": [
+        42.9,
+        42.9
+       ],
+       "isolation_db": 42.9,
        "without_dc_bias": {
-        "v2_v1_db": -42.9,
+        "isolation_back_db": 88.4,
+        "isolation_db": 42.9,
         "z21_below_floor": true,
         "z21_ohm": 3.53722e-05,
         "z22_ohm": 0.931805
@@ -3619,7 +3906,8 @@
       {
        "at": "2 × fsw",
        "hz": 4000000.0,
-       "v2_v1_db": -46.8,
+       "isolation_back_db": 75.5,
+       "isolation_db": 46.8,
        "z11_ohm": 0.0149894,
        "z21_below_floor": true,
        "z21_ohm": 6.85913e-05,
@@ -3628,7 +3916,8 @@
       {
        "at": "3 × fsw",
        "hz": 6000000.0,
-       "v2_v1_db": -47.5,
+       "isolation_back_db": 67.1,
+       "isolation_db": 47.5,
        "z11_ohm": 0.0241921,
        "z21_below_floor": true,
        "z21_ohm": 0.000102278,
@@ -3636,7 +3925,8 @@
       },
       {
        "hz": 10000000.0,
-       "v2_v1_db": -47.8,
+       "isolation_back_db": 52.6,
+       "isolation_db": 47.8,
        "z11_ohm": 0.0417659,
        "z21_below_floor": true,
        "z21_ohm": 0.00016994,
@@ -3644,7 +3934,8 @@
       },
       {
        "hz": 100000000.0,
-       "v2_v1_db": -48.0,
+       "isolation_back_db": 56.5,
+       "isolation_db": 48.0,
        "z11_ohm": 0.425636,
        "z21_below_floor": true,
        "z21_ohm": 0.00169649,
@@ -3663,12 +3954,12 @@
      "from": "L3",
      "from_kind": "regulator",
      "from_net": "/Power Supply/VREG3V3_SWL",
-     "highest_gain": {
+     "lowest_isolation": {
       "hz": 24736.7,
-      "v2_v1_db": 21.0
+      "isolation_db": -21.0
      },
      "notes": [
-      "V2/V1 above 0 dB: a ripple at L3 near 24.7 kHz reaches IC18 21.0 dB larger (resonance of the filter with its capacitors; a damping resistor in series with a bulk capacitor lowers it)"
+      "isolation below 0 dB: a ripple at L3 near 24.7 kHz reaches IC18 21.0 dB larger (resonance of the filter with its capacitors; a damping resistor in series with a bulk capacitor lowers it)"
      ],
      "peak": {
       "hz": 516750.0,
@@ -3677,16 +3968,27 @@
      "rows": [
       {
        "hz": 10000.0,
-       "v2_v1_db": 1.5,
+       "isolation_back_db": 49.2,
+       "isolation_db": -1.5,
        "z11_ohm": 0.00236885,
        "z21_ohm": 0.00282805,
        "z22_ohm": 0.819852
       },
       {
        "hz": 100000.0,
-       "v2_v1_db": -23.4,
+       "isolation_back_band_db": [
+        59.8,
+        59.9
+       ],
+       "isolation_back_db": 59.9,
+       "isolation_band_db": [
+        23.4,
+        23.4
+       ],
+       "isolation_db": 23.4,
        "without_dc_bias": {
-        "v2_v1_db": -23.4,
+        "isolation_back_db": 59.9,
+        "isolation_db": 23.4,
         "z21_ohm": 0.000976868,
         "z22_ohm": 0.967146
        },
@@ -3704,9 +4006,19 @@
       },
       {
        "hz": 1000000.0,
-       "v2_v1_db": -50.5,
+       "isolation_back_band_db": [
+        101.7,
+        101.7
+       ],
+       "isolation_back_db": 101.7,
+       "isolation_band_db": [
+        50.5,
+        50.5
+       ],
+       "isolation_db": 50.5,
        "without_dc_bias": {
-        "v2_v1_db": -50.5,
+        "isolation_back_db": 101.7,
+        "isolation_db": 50.5,
         "z21_below_floor": true,
         "z21_ohm": 1.96926e-05,
         "z22_ohm": 2.39161
@@ -3727,7 +4039,8 @@
       {
        "at": "L3 fsw",
        "hz": 2000000.0,
-       "v2_v1_db": -42.9,
+       "isolation_back_db": 88.3,
+       "isolation_db": 42.9,
        "z11_ohm": 0.00492133,
        "z21_below_floor": true,
        "z21_ohm": 3.53722e-05,
@@ -3736,7 +4049,8 @@
       {
        "at": "2 × fsw",
        "hz": 4000000.0,
-       "v2_v1_db": -46.8,
+       "isolation_back_db": 74.9,
+       "isolation_db": 46.8,
        "z11_ohm": 0.0149894,
        "z21_below_floor": true,
        "z21_ohm": 6.85913e-05,
@@ -3745,7 +4059,8 @@
       {
        "at": "3 × fsw",
        "hz": 6000000.0,
-       "v2_v1_db": -47.5,
+       "isolation_back_db": 65.7,
+       "isolation_db": 47.5,
        "z11_ohm": 0.0241921,
        "z21_below_floor": true,
        "z21_ohm": 0.000102278,
@@ -3753,7 +4068,8 @@
       },
       {
        "hz": 10000000.0,
-       "v2_v1_db": -47.8,
+       "isolation_back_db": 47.6,
+       "isolation_db": 47.8,
        "z11_ohm": 0.0417659,
        "z21_below_floor": true,
        "z21_ohm": 0.00016994,
@@ -3761,7 +4077,8 @@
       },
       {
        "hz": 100000000.0,
-       "v2_v1_db": -48.0,
+       "isolation_back_db": 60.3,
+       "isolation_db": 48.0,
        "z11_ohm": 0.425636,
        "z21_below_floor": true,
        "z21_ohm": 0.00169649,
@@ -3780,12 +4097,12 @@
      "from": "L3",
      "from_kind": "regulator",
      "from_net": "/Power Supply/VREG3V3_SWL",
-     "highest_gain": {
+     "lowest_isolation": {
       "hz": 24736.7,
-      "v2_v1_db": 21.0
+      "isolation_db": -21.0
      },
      "notes": [
-      "V2/V1 above 0 dB: a ripple at L3 near 24.7 kHz reaches IC16 21.0 dB larger (resonance of the filter with its capacitors; a damping resistor in series with a bulk capacitor lowers it)"
+      "isolation below 0 dB: a ripple at L3 near 24.7 kHz reaches IC16 21.0 dB larger (resonance of the filter with its capacitors; a damping resistor in series with a bulk capacitor lowers it)"
      ],
      "peak": {
       "hz": 525839.0,
@@ -3794,16 +4111,27 @@
      "rows": [
       {
        "hz": 10000.0,
-       "v2_v1_db": 1.5,
+       "isolation_back_db": 50.8,
+       "isolation_db": -1.5,
        "z11_ohm": 0.00236885,
        "z21_ohm": 0.00282789,
        "z22_ohm": 0.976077
       },
       {
        "hz": 100000.0,
-       "v2_v1_db": -23.4,
+       "isolation_back_band_db": [
+        60.9,
+        60.9
+       ],
+       "isolation_back_db": 60.9,
+       "isolation_band_db": [
+        23.4,
+        23.4
+       ],
+       "isolation_db": 23.4,
        "without_dc_bias": {
-        "v2_v1_db": -23.4,
+        "isolation_back_db": 60.9,
+        "isolation_db": 23.4,
         "z21_ohm": 0.000970729,
         "z22_ohm": 1.07967
        },
@@ -3821,9 +4149,19 @@
       },
       {
        "hz": 1000000.0,
-       "v2_v1_db": -50.5,
+       "isolation_back_band_db": [
+        101.7,
+        101.8
+       ],
+       "isolation_back_db": 101.7,
+       "isolation_band_db": [
+        50.5,
+        50.5
+       ],
+       "isolation_db": 50.5,
        "without_dc_bias": {
-        "v2_v1_db": -50.5,
+        "isolation_back_db": 101.7,
+        "isolation_db": 50.5,
         "z21_below_floor": true,
         "z21_ohm": 1.96926e-05,
         "z22_ohm": 2.39149
@@ -3844,9 +4182,19 @@
       {
        "at": "L3 fsw",
        "hz": 2000000.0,
-       "v2_v1_db": -42.9,
+       "isolation_back_band_db": [
+        88.5,
+        88.5
+       ],
+       "isolation_back_db": 88.5,
+       "isolation_band_db": [
+        42.9,
+        42.9
+       ],
+       "isolation_db": 42.9,
        "without_dc_bias": {
-        "v2_v1_db": -42.9,
+        "isolation_back_db": 88.5,
+        "isolation_db": 42.9,
         "z21_below_floor": true,
         "z21_ohm": 3.53722e-05,
         "z22_ohm": 0.937835
@@ -3867,7 +4215,8 @@
       {
        "at": "2 × fsw",
        "hz": 4000000.0,
-       "v2_v1_db": -46.8,
+       "isolation_back_db": 75.8,
+       "isolation_db": 46.8,
        "z11_ohm": 0.0149894,
        "z21_below_floor": true,
        "z21_ohm": 6.85913e-05,
@@ -3876,7 +4225,8 @@
       {
        "at": "3 × fsw",
        "hz": 6000000.0,
-       "v2_v1_db": -47.5,
+       "isolation_back_db": 68.0,
+       "isolation_db": 47.5,
        "z11_ohm": 0.0241921,
        "z21_below_floor": true,
        "z21_ohm": 0.000102278,
@@ -3884,7 +4234,8 @@
       },
       {
        "hz": 10000000.0,
-       "v2_v1_db": -47.8,
+       "isolation_back_db": 56.1,
+       "isolation_db": 47.8,
        "z11_ohm": 0.0417659,
        "z21_below_floor": true,
        "z21_ohm": 0.00016994,
@@ -3892,7 +4243,8 @@
       },
       {
        "hz": 100000000.0,
-       "v2_v1_db": -48.0,
+       "isolation_back_db": 52.6,
+       "isolation_db": 48.0,
        "z11_ohm": 0.425636,
        "z21_below_floor": true,
        "z21_ohm": 0.00169649,
@@ -3911,12 +4263,12 @@
      "from": "L3",
      "from_kind": "regulator",
      "from_net": "/Power Supply/VREG3V3_SWL",
-     "highest_gain": {
+     "lowest_isolation": {
       "hz": 24736.7,
-      "v2_v1_db": 21.0
+      "isolation_db": -21.0
      },
      "notes": [
-      "V2/V1 above 0 dB: a ripple at L3 near 24.7 kHz reaches IC14 21.0 dB larger (resonance of the filter with its capacitors; a damping resistor in series with a bulk capacitor lowers it)"
+      "isolation below 0 dB: a ripple at L3 near 24.7 kHz reaches IC14 21.0 dB larger (resonance of the filter with its capacitors; a damping resistor in series with a bulk capacitor lowers it)"
      ],
      "peak": {
       "hz": 528233.0,
@@ -3925,16 +4277,27 @@
      "rows": [
       {
        "hz": 10000.0,
-       "v2_v1_db": 1.5,
+       "isolation_back_db": 47.5,
+       "isolation_db": -1.5,
        "z11_ohm": 0.00236885,
        "z21_ohm": 0.00282788,
        "z22_ohm": 0.667794
       },
       {
        "hz": 100000.0,
-       "v2_v1_db": -23.4,
+       "isolation_back_band_db": [
+        58.4,
+        58.5
+       ],
+       "isolation_back_db": 58.5,
+       "isolation_band_db": [
+        23.4,
+        23.4
+       ],
+       "isolation_db": 23.4,
        "without_dc_bias": {
-        "v2_v1_db": -23.4,
+        "isolation_back_db": 58.5,
+        "isolation_db": 23.4,
         "z21_ohm": 0.000970473,
         "z22_ohm": 0.817835
        },
@@ -3952,9 +4315,19 @@
       },
       {
        "hz": 1000000.0,
-       "v2_v1_db": -50.5,
+       "isolation_back_band_db": [
+        101.8,
+        101.9
+       ],
+       "isolation_back_db": 101.8,
+       "isolation_band_db": [
+        50.5,
+        50.5
+       ],
+       "isolation_db": 50.5,
        "without_dc_bias": {
-        "v2_v1_db": -50.5,
+        "isolation_back_db": 101.8,
+        "isolation_db": 50.5,
         "z21_below_floor": true,
         "z21_ohm": 1.96926e-05,
         "z22_ohm": 2.41855
@@ -3975,7 +4348,8 @@
       {
        "at": "L3 fsw",
        "hz": 2000000.0,
-       "v2_v1_db": -42.9,
+       "isolation_back_db": 88.4,
+       "isolation_db": 42.9,
        "z11_ohm": 0.00492133,
        "z21_below_floor": true,
        "z21_ohm": 3.53722e-05,
@@ -3984,7 +4358,8 @@
       {
        "at": "2 × fsw",
        "hz": 4000000.0,
-       "v2_v1_db": -46.8,
+       "isolation_back_db": 75.4,
+       "isolation_db": 46.8,
        "z11_ohm": 0.0149894,
        "z21_below_floor": true,
        "z21_ohm": 6.85913e-05,
@@ -3993,7 +4368,8 @@
       {
        "at": "3 × fsw",
        "hz": 6000000.0,
-       "v2_v1_db": -47.5,
+       "isolation_back_db": 66.9,
+       "isolation_db": 47.5,
        "z11_ohm": 0.0241921,
        "z21_below_floor": true,
        "z21_ohm": 0.000102278,
@@ -4001,7 +4377,8 @@
       },
       {
        "hz": 10000000.0,
-       "v2_v1_db": -47.8,
+       "isolation_back_db": 51.4,
+       "isolation_db": 47.8,
        "z11_ohm": 0.0417659,
        "z21_below_floor": true,
        "z21_ohm": 0.00016994,
@@ -4009,7 +4386,8 @@
       },
       {
        "hz": 100000000.0,
-       "v2_v1_db": -48.0,
+       "isolation_back_db": 57.4,
+       "isolation_db": 48.0,
        "z11_ohm": 0.425636,
        "z21_below_floor": true,
        "z21_ohm": 0.00169649,
@@ -4028,12 +4406,12 @@
      "from": "L3",
      "from_kind": "regulator",
      "from_net": "/Power Supply/VREG3V3_SWL",
-     "highest_gain": {
+     "lowest_isolation": {
       "hz": 24736.7,
-      "v2_v1_db": 21.0
+      "isolation_db": -21.0
      },
      "notes": [
-      "V2/V1 above 0 dB: a ripple at L3 near 24.7 kHz reaches IC15 21.0 dB larger (resonance of the filter with its capacitors; a damping resistor in series with a bulk capacitor lowers it)"
+      "isolation below 0 dB: a ripple at L3 near 24.7 kHz reaches IC15 21.0 dB larger (resonance of the filter with its capacitors; a damping resistor in series with a bulk capacitor lowers it)"
      ],
      "peak": {
       "hz": 24639.5,
@@ -4042,9 +4420,19 @@
      "rows": [
       {
        "hz": 10000.0,
-       "v2_v1_db": 1.5,
+       "isolation_back_band_db": [
+        48.1,
+        48.2
+       ],
+       "isolation_back_db": 48.1,
+       "isolation_band_db": [
+        -1.5,
+        -1.5
+       ],
+       "isolation_db": -1.5,
        "without_dc_bias": {
-        "v2_v1_db": 1.5,
+        "isolation_back_db": 48.3,
+        "isolation_db": -1.5,
         "z21_ohm": 0.0028289,
         "z22_ohm": 0.734517
        },
@@ -4062,9 +4450,19 @@
       },
       {
        "hz": 100000.0,
-       "v2_v1_db": -23.5,
+       "isolation_back_band_db": [
+        56.6,
+        57.1
+       ],
+       "isolation_back_db": 56.7,
+       "isolation_band_db": [
+        23.4,
+        23.6
+       ],
+       "isolation_db": 23.5,
        "without_dc_bias": {
-        "v2_v1_db": -23.1,
+        "isolation_back_db": 59.0,
+        "isolation_db": 23.1,
         "z21_ohm": 0.00100764,
         "z22_ohm": 0.900075
        },
@@ -4082,9 +4480,19 @@
       },
       {
        "hz": 1000000.0,
-       "v2_v1_db": -50.5,
+       "isolation_back_band_db": [
+        95.6,
+        98.8
+       ],
+       "isolation_back_db": 96.9,
+       "isolation_band_db": [
+        50.5,
+        50.5
+       ],
+       "isolation_db": 50.5,
        "without_dc_bias": {
-        "v2_v1_db": -50.5,
+        "isolation_back_db": 94.2,
+        "isolation_db": 50.5,
         "z21_below_floor": true,
         "z21_ohm": 1.96926e-05,
         "z22_ohm": 1.01375
@@ -4105,9 +4513,19 @@
       {
        "at": "L3 fsw",
        "hz": 2000000.0,
-       "v2_v1_db": -42.9,
+       "isolation_back_band_db": [
+        82.1,
+        83.0
+       ],
+       "isolation_back_db": 82.4,
+       "isolation_band_db": [
+        42.9,
+        42.9
+       ],
+       "isolation_db": 42.9,
        "without_dc_bias": {
-        "v2_v1_db": -42.9,
+        "isolation_back_db": 81.8,
+        "isolation_db": 42.9,
         "z21_below_floor": true,
         "z21_ohm": 3.53722e-05,
         "z22_ohm": 0.435438
@@ -4128,9 +4546,19 @@
       {
        "at": "2 × fsw",
        "hz": 4000000.0,
-       "v2_v1_db": -46.8,
+       "isolation_back_band_db": [
+        68.2,
+        68.5
+       ],
+       "isolation_back_db": 68.3,
+       "isolation_band_db": [
+        46.8,
+        46.8
+       ],
+       "isolation_db": 46.8,
        "without_dc_bias": {
-        "v2_v1_db": -46.8,
+        "isolation_back_db": 68.1,
+        "isolation_db": 46.8,
         "z21_below_floor": true,
         "z21_ohm": 6.85913e-05,
         "z22_ohm": 0.174782
@@ -4151,9 +4579,19 @@
       {
        "at": "3 × fsw",
        "hz": 6000000.0,
-       "v2_v1_db": -47.5,
+       "isolation_back_band_db": [
+        57.4,
+        57.6
+       ],
+       "isolation_back_db": 57.5,
+       "isolation_band_db": [
+        47.5,
+        47.5
+       ],
+       "isolation_db": 47.5,
        "without_dc_bias": {
-        "v2_v1_db": -47.5,
+        "isolation_back_db": 57.4,
+        "isolation_db": 47.5,
         "z21_below_floor": true,
         "z21_ohm": 0.000102278,
         "z22_ohm": 0.0755773
@@ -4173,9 +4611,19 @@
       },
       {
        "hz": 10000000.0,
-       "v2_v1_db": -47.8,
+       "isolation_back_band_db": [
+        49.2,
+        49.3
+       ],
+       "isolation_back_db": 49.2,
+       "isolation_band_db": [
+        47.8,
+        47.8
+       ],
+       "isolation_db": 47.8,
        "without_dc_bias": {
-        "v2_v1_db": -47.8,
+        "isolation_back_db": 49.3,
+        "isolation_db": 47.8,
         "z21_below_floor": true,
         "z21_ohm": 0.00016994,
         "z22_ohm": 0.0494974
@@ -4195,7 +4643,8 @@
       },
       {
        "hz": 100000000.0,
-       "v2_v1_db": -48.0,
+       "isolation_back_db": 56.6,
+       "isolation_db": 48.0,
        "z11_ohm": 0.425636,
        "z21_below_floor": true,
        "z21_ohm": 0.00169649,
@@ -4211,7 +4660,7 @@
      "to_net": "/Attenuator Amp Switches/3V3_HBLB_AMP"
     }
    ],
-   "filters_note": "Per net behind series parts, for the IC there whose Z(f) is highest against its target (other_ics: the peak of the others' Z(f)): port 1 at the nearest regulator's output (--pdn-from REF: at another IC), port 2 at the IC's supply pins, each against ground at its place, everything connected. z22 is the IC's own Z(f), against its target; z21 (= z12) the noise voltage at one side per ampere of noise current into the other; v2_v1 what arrives of a ripple standing at port 1 (above 0 dB the filter amplifies). A bead that isolates raises z22: read both. Ground is ideal and nothing couples past the parts: z21_below_floor gives a guide floor instead (estimate), nothing is believable above filters_valid_to_hz.",
+   "filters_note": "Per net behind series parts, for the IC there whose Z(f) is highest against its target (other_ics: the peak of the others' Z(f)): port 1 at the nearest regulator's output (--pdn-from REF: at another IC), port 2 at the IC's supply pins, each against ground at its place, everything connected. isolation_db: how much smaller a noise voltage standing at port 1 arrives at the IC (|z11/z21|), isolation_back_db: one at the IC at port 1 (|z22/z21|); 0 dB is no isolation, below 0 dB the filter amplifies. z22 is the IC's own Z(f), against its target: a bead that isolates raises it, so read both. z21 (= z12) is the noise voltage at one side per ampere of noise current into the other. Ground is ideal and nothing couples past the parts: with z21_below_floor a guide floor stands in its place (estimate) and the isolations are upper bounds; nothing is believable above filters_valid_to_hz.",
    "filters_valid_to_hz": 100000000.0,
    "grid": {
     "cell_mm": 0.3,

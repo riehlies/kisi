@@ -47,17 +47,33 @@ function beadZ(x) {
   const band = b.z100_band ? ` (${ohm(b.z100_band[0])} … ${ohm(b.z100_band[1])})` : "";
   return `<span title="${esc(cur + b.note + band)}">${ohm(x.z100)}${b.source === "none" ? (b.current ? ' <span class="warn">not derated</span>' : "") : ` <span class="muted">of ${ohm(b.z100_unbiased)}${b.estimate ? ", estimate" : ""}</span>`}</span>`;
 }
-// the filter in front of the IC `pt` from the picked noise source (default: the regulator); undefined: none
+// the filter in front of the IC `pt` from the picked other side (default: the regulator); undefined: none
 const pdnFilters = (r, pt) => r.isolation.filter((x) => x.to === pt.label);
 const pdnFilter = (r, pt) => { const f = pdnFilters(r, pt); return f.find((x) => x.from === S.pdnFrom) || f[0]; };
 function filterHtml(r, pt, iso) {
-  const dB = (v) => `${fmt(v, 1)} dB`, lt = (w) => w.below_floor ? "≤ " : "";
   const bias = iso.rows.some((w) => w.biased);
-  const rows = iso.rows.map((w) => `<tr><td${w.label ? ` title="${esc(w.label)}"` : ""}>${fHz(w.hz)}${w.label ? ` <span class="muted">${esc(w.label)}</span>` : ""}</td><td class="num">${ohm(w.z22)}</td><td class="num">${lt(w)}${ohm(w.z21)}</td><td class="num">${lt(w)}${dB(w.v_db)}</td><td class="num">${ohm(w.z11)}</td>${bias ? `<td class="num" title="${esc(`over the derating's band: Z22 ${w.biased.z22_band.map(ohm).join(" … ")}, Z21 ${w.biased.z21_band.map(ohm).join(" … ")}`)}">${ohm(w.biased.z22_unbiased)} · ${w.biased.unbiased_below_floor ? "≤ " : ""}${ohm(w.biased.z21_unbiased)}</td>` : ""}</tr>`).join("");
-  return `<p class="note"><b>Filter ${esc(iso.parts.join(" + "))}</b> <label>noise from <select id="pdn-from" aria-label="Noise source">${pdnFilters(r, pt).map((x) => `<option value="${esc(x.from)}"${x === iso ? " selected" : ""}>${x.kind === "regulator" ? "regulator " : ""}${esc(x.from)}</option>`).join("")}</select></label></p>
+  // (from −0.5 dB on an amplification, as the core's note)
+  const dB = (v, bound) => `<span${v < -0.5 ? ' class="warn"' : ""}>${bound ? "≤ " : ""}${fmt(Math.abs(v) < 0.05 ? 0 : v, 1)}</span>`;
+  const band = (b) => b.map((v) => fmt(v, 1)).join(" … ");
+  const rows = iso.rows.map((w) => {
+    const b = w.biased;
+    return `<tr><td>${fHz(w.hz)}${w.label ? ` <span class="muted">${esc(w.label)}</span>` : ""}</td><td class="num">${ohm(w.z22)}</td><td class="num">${dB(w.iso_db, w.below_floor)}</td><td class="num">${dB(w.iso_back_db, w.below_floor)}</td>${bias ? `<td class="num" title="${esc(`over the derating's band: Z ${b.z22_band.map(ohm).join(" … ")}, isolation ${band(b.iso_band_db)} dB, back ${band(b.iso_back_band_db)} dB`)}">${ohm(b.z22_unbiased)} · ${dB(b.iso_unbiased_db, b.unbiased_below_floor)} · ${dB(b.iso_back_unbiased_db, b.unbiased_below_floor)}</td>` : ""}</tr>`;
+  }).join("");
+  const other = esc(iso.from_ref), ic = esc(pt.refdes);
+  return `<p class="note"><b>Isolation by ${esc(iso.parts.join(" + "))}</b> <label>from <select id="pdn-from" aria-label="Other side of the filter">${pdnFilters(r, pt).map((x) => `<option value="${esc(x.from)}"${x === iso ? " selected" : ""}>${x.kind === "regulator" ? "regulator " : ""}${esc(x.from)}</option>`).join("")}</select></label></p>
+    <div class="clegend"><span><i style="background:var(--pw-loss)"></i>${other} → ${ic}</span><span><i style="background:var(--pw-use)"></i>${ic} → ${other}</span>${iso.iso_unbiased_db ? `<span><i class="dash" style="border-color:var(--muted)"></i>beads without DC current</span>` : ""}</div>
+    <div class="chart"><canvas id="ch-pdn-iso" style="height:170px" aria-label="Isolation of the filter over frequency"></canvas></div>
     ${iso.notes.map((n) => `<div class="warn">${esc(n)}</div>`).join("")}
-    <div class="tablewrap"><table class="xs-table" id="pdn-filter"><thead><tr><th>f</th><th class="num" title="the IC's own impedance, Z22">Z at ${esc(pt.refdes)}</th><th class="num" title="noise voltage on one side per ampere into the other">Z21</th><th class="num" title="what arrives of a ripple standing at ${esc(iso.from)}: Z21/Z11">V2/V1</th><th class="num" title="impedance at ${esc(iso.from)}">Z11</th>${bias ? `<th class="num" title="with the beads without DC current; hover for the derating's band">no DC: Z · Z21</th>` : ""}</tr></thead><tbody>${rows}</tbody></table></div>
-    <p class="note">A low Z21 isolates, a low Z keeps the IC's own noise small; a bead with more impedance lowers the one and raises the other. ≤, pale in the plot: below what a real board reaches (guide floor, an estimate: ground is ideal here and nothing couples past the parts). Z21 is not believable above ${fHz(iso.f_max)}.</p>`;
+    <div class="tablewrap"><table class="xs-table" id="pdn-filter"><thead><tr><th>f</th><th class="num" title="the IC's own impedance">Z at ${ic}</th><th class="num" title="how much smaller a noise voltage at ${esc(iso.from)} arrives at ${esc(pt.label)}">${other} → ${ic}, dB</th><th class="num" title="how much smaller a noise voltage at ${esc(pt.label)} arrives at ${esc(iso.from)}">${ic} → ${other}, dB</th>${bias ? `<th class="num" title="with the beads without DC current: impedance and both isolations; hover for the derating's band">no DC: Z · dB · dB</th>` : ""}</tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="note">Isolation: how much smaller a noise voltage is on the other side; 0 dB is none, 40 dB a hundredth, below 0 dB the filter amplifies. More bead impedance raises it and raises the IC's own Z(f) above too: read both. ≤, pale in the plot: an upper bound, a real board does not isolate better (guide value, an estimate: ground is ideal here and nothing couples past the parts). Not believable above ${fHz(iso.f_max)}.</p>`;
+}
+// the filter's isolation in both directions, on the frequency axis of Z(f)
+function drawIso(c, r, iso) {
+  const bound = (z) => z.map((v, i) => v <= r.transfer_floor[i] * 1.0001), b = bound(iso.z21), b0 = iso.z21_unbiased && bound(iso.z21_unbiased);
+  const names = [`→ ${iso.to}`, `${iso.to} →`], cols = ["--pw-loss", "--pw-use"];
+  const curves = (v, bnd, more) => v.map((z, k) => ({ z, bound: bnd, color: cols[k], name: names[k] + (more ? ", no DC" : ""), ...more }));
+  drawZf(c, { db: true, freq: r.freq, fEval: iso.f_max, series: curves(iso.iso_db, b).concat(iso.iso_unbiased_db ? curves(iso.iso_unbiased_db, b0, { dash: [2, 3] }) : []),
+    lines: iso.rows.filter((w) => /fsw$/.test(w.label) && !/×/.test(w.label)).map((w) => ({ f: w.hz, label: `${w.label} ${fHz(w.hz)}` })) });
 }
 function renderPdnIc(host, setup, lumped) {
   if (!S.pdnIc) S.pdnIc = new Map();
@@ -106,7 +122,7 @@ function renderPdnIc(host, setup, lumped) {
     <div class="chips">${chips}</div>
     ${domain}
     <div class="dstats"><span>${esc(pt.refdes)} · ${fmtSI(pt.current, "A")} · ${pt.pins} pin${pt.pins === 1 ? "" : "s"}${own ? "" : ` on ${esc(netName(pt.net))}`}</span><span>Target <b>${pt.target != null ? ohm(pt.target) : "–"}</b> <span class="muted">${esc(pt.target_source)}</span></span></div>
-    <div class="clegend"><span><i style="background:var(--pw-use)"></i>|Z| at ${esc(pt.refdes)} (grid)</span>${iso ? `<span><i style="background:var(--pw-loss)"></i>|Z21| from ${esc(iso.from)}</span>` : ""}${bias ? `<span><i class="dash" style="border-color:var(--muted)"></i>beads without DC current</span>` : ""}${own && !iso ? `<span><i class="dash" style="border-color:var(--muted)"></i>lumped (rail)</span>` : ""}${pt.target != null ? `<span><i style="background:${S.colors.high2}"></i>target</span>` : ""}<span>▼ anti-resonance</span></div>
+    <div class="clegend"><span><i style="background:var(--pw-use)"></i>|Z| at ${esc(pt.refdes)} (grid)</span>${bias ? `<span><i class="dash" style="border-color:var(--muted)"></i>beads without DC current</span>` : ""}${own && !iso ? `<span><i class="dash" style="border-color:var(--muted)"></i>lumped (rail)</span>` : ""}${pt.target != null ? `<span><i style="background:${S.colors.high2}"></i>target</span>` : ""}<span>▼ anti-resonance</span></div>
     <div class="chart"><canvas id="ch-pdn-ic" style="height:200px" aria-label="Impedance at the IC over frequency"></canvas></div>
     ${pt.target != null ? `<div class="dstats"><span>${over ? `<b class="warn">above target: ${over}</b>` : `<b>below target up to ${fHz(pt.f_max)}</b>`}</span></div>` : ""}
     ${iso ? filterHtml(r, pt, iso) : ""}
@@ -127,11 +143,10 @@ function renderPdnIc(host, setup, lumped) {
   });
   renderLegend();
   drawZf($("ch-pdn-ic"), { freq: r.freq, series: [{ z: pt.z, color: "--pw-use", name: `Z ${pt.label}` }].concat(
-    iso ? [{ z: iso.z21, floor: r.transfer_floor, color: "--pw-loss", name: "Z21" }] : [],
     bias ? [{ z: bias, color: "--pw-use", dash: [2, 3], name: "Z, no DC" }] : [],
-    iso && iso.z21_unbiased ? [{ z: iso.z21_unbiased, floor: r.transfer_floor, color: "--pw-loss", dash: [2, 3], name: "Z21, no DC" }] : [],
     own && !iso ? [{ f: lumped.freq, z: lumped.z, color: "--muted", dash: [4, 3], name: "lumped" }] : []),
     target: pt.target, fEval: pt.f_max, marks: pt.peaks.map((k) => ({ f: k.f, label: "anti-resonance" })) });
+  if (iso) drawIso($("ch-pdn-iso"), r, iso);
 }
 // ---- outlined parts on the board (PDN per IC, jumps from the power flow) ------------------
 // footprint outline from the scene's pads: [x0, y0, x1, y1]

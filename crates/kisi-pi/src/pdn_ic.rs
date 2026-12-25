@@ -790,7 +790,7 @@ pub struct IcPdnResult {
     pub domain: Vec<DomainNet>,
     /// series parts inside the domain
     pub series: Vec<SeriesResult>,
-    /// the series parts in front of the ICs as filters: self and transfer impedances
+    /// the series parts in front of the ICs as filters: isolation in both directions, self and transfer impedances
     pub isolation: Vec<Isolation>,
     /// what |Z21| is not shown below, over `freq` (Ω; a guide value, an estimate)
     pub transfer_floor: Vec<f32>,
@@ -3117,6 +3117,11 @@ mod grid_tests {
             let u = row.biased.as_ref().unwrap();
             assert!((u.z22_unbiased / q.z22 - 1.0).abs() < 1e-6 && (u.z21_unbiased / q.z21 - 1.0).abs() < 1e-6);
             assert!(u.z21_band[0] <= row.z21 && row.z21 <= u.z21_band[1]);
+            assert!(
+                (u.iso_unbiased_db - q.iso_db).abs() < 1e-5 && (u.iso_back_unbiased_db - q.iso_back_db).abs() < 1e-5
+            );
+            assert!(u.iso_band_db[0] <= row.iso_db && row.iso_db <= u.iso_band_db[1]);
+            assert!(u.iso_back_band_db[0] <= row.iso_back_db && row.iso_back_db <= u.iso_back_band_db[1]);
         }
         let cap = |n: &str| r.caps.iter().find(|c| c.refdes == n).unwrap();
         let y = |c: &CapResult, w: f64| Cx::new(c.esr, w * (c.esl + c.l_gnd) - 1.0 / (w * c.c_eff)).inv();
@@ -3130,6 +3135,12 @@ mod grid_tests {
             assert!((row.z22 / z22.abs() - 1.0).abs() < 0.05, "{}: Z22 {} vs {}", row.hz, row.z22, z22.abs());
             if !row.below_floor {
                 assert!((row.z21 / z21.abs() - 1.0).abs() < 0.1, "{}: Z21 {} vs {}", row.hz, row.z21, z21.abs());
+                // a divider in either direction: 1 + Zb·Y of the side the noise arrives at
+                let one = Cx::new(1.0, 0.0);
+                for (got, y) in [(row.iso_db, y2), (row.iso_back_db, y1)] {
+                    let want = 20.0 * (one + zb * y).abs().log10();
+                    assert!((got - want).abs() < 0.8, "{}: isolation {got:.2} dB, divider {want:.2} dB", row.hz);
+                }
             }
         }
         // the switching frequency and its harmonics are rows of their own
@@ -3139,7 +3150,7 @@ mod grid_tests {
         let (f, g) = i.gain.unwrap();
         let (f0, _) = plain.isolation[0].gain.unwrap();
         eprintln!("gain {g:.1} dB at {f:.0} Hz, without DC bias at {f0:.0} Hz");
-        assert!(g > 3.0 && f > 1.5 * f0 && i.notes[0].contains("above 0 dB"));
+        assert!(g > 3.0 && f > 1.5 * f0 && i.notes[0].contains("below 0 dB"));
     }
 
     /// Mats: a change of one branch against the matrix solved anew (three nodes, two beads), and passivity.

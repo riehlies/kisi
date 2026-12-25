@@ -361,25 +361,27 @@ connector.
   nothing published supports the shape below 8 % of the rated current. For a rail that matters take `z100@` from the
   vendor's curves. Filter resonances use the derated bead and name the regulator's `fsw=` when it is known.
 - **Filters: isolation against impedance:** a bead or inductor that keeps noise out also raises the impedance the IC
-  sees. Per IC behind series parts (resistor, inductor, bead, pass element) kisi gives, in ohm, on the same axes as Z(f):
-  - Z22, the IC's own Z(f), against its target;
-  - Z21 = Z12, the noise voltage on one side per ampere of noise current into the other – the number for the isolation
-    between two parts, in both directions;
-  - Z11 at the noise source, and V2/V1 = Z21/Z11: what arrives of a ripple that stands at the source. Take it for a
-    regulator's ripple at `fsw=` and its harmonics, and to see a filter that amplifies: above 0 dB its resonance with the
-    capacitors is not damped enough, which is a note.
+  sees. Per IC behind series parts (resistor, inductor, bead, pass element) kisi shows both over the same frequencies:
+  - the IC's own Z(f), Z22, against its target;
+  - the isolation in dB, how much smaller a noise voltage is on the other side of the filter: from port 1 to the IC
+    |Z11/Z21| (a regulator's ripple, another part's noise), and back from the IC to port 1 |Z22/Z12| (what the IC gives
+    to the others). 0 dB is no isolation, 40 dB a hundredth. Below 0 dB the filter amplifies: its resonance with the
+    capacitors is not damped enough, which is a note. The regulator's `fsw=` is marked.
 
   Port 1 is the output of the nearest regulator or, chosen, the supply pins of another IC; port 2 the supply pins of the
   IC; each against ground at its own place. The network is the one of the PDN per IC with everything connected, the
-  regulators with their output impedance too, so Z11 at a regulator contains it; V2/V1 does not depend on the source. The
-  values are given with the beads at their DC current, over the derating's band, and without current.
-  **How far to believe Z21:** up to 100 MHz at most, and not below a floor. The model has ground as an ideal reference and
-  no coupling past the series part (between the planes, the capacitors' loops, through shared ground copper); a real
-  board has all of it. Values below √((10 µΩ)² + (ω·2.7 pH)²) – 20 µΩ at 1 MHz, 1.7 mΩ at 100 MHz, dipole estimates for two
-  1 mm loops 3 mm apart, `data/components.json` `transfer_floor` – are shown as that floor, marked "≤". On the example
-  boards the floor is reached from about 1 to 3 MHz: above that the layout decides, not the bead. The bead's Cp (0.5 pF
-  without data) and Rp matter from some 30 MHz on. Checked against an independent nodal analysis and ngspice
-  ([validation](../validation/README.md)), not against a measurement.
+  regulators with their output impedance too. The isolation does not depend on what makes the noise voltage, nor on the
+  impedance of the side it stands on: it is the divider of the series part and everything on the far side. The transfer
+  impedance Z21 = Z12 (noise voltage per ampere into the other side) is in the JSON output only: it is also low for a rail
+  that is merely stiff, with no filter at all. The values are given with the beads at their DC current, over the
+  derating's band, and without current.
+  **How far to believe it:** up to 100 MHz at most, and only up to an upper bound. The model has ground as an ideal
+  reference and no coupling past the series part (between the planes, the capacitors' loops, through shared ground
+  copper); a real board has all of it. Z21 below √((10 µΩ)² + (ω·2.7 pH)²) – 20 µΩ at 1 MHz, 1.7 mΩ at 100 MHz, dipole
+  estimates for two 1 mm loops 3 mm apart, `data/components.json` `transfer_floor` – is taken as that floor, and the
+  isolation is marked "≤". On the example boards that begins at about 1 to 3 MHz: above that the layout decides, not the
+  bead. The bead's Cp (0.5 pF without data) and Rp matter from some 30 MHz on. Checked against an independent nodal
+  analysis and ngspice ([validation](../validation/README.md)), not against a measurement.
 
 ## Temperature (estimate)
 Steady state of the board in air. One sheet per copper layer on a grid over the board outline (copper fill of

@@ -266,7 +266,7 @@ validation, and every result says which level it used and how uncertain it is.
   (per rail the vias with the most current against an IPC-2152 estimate, a warning above it);
   component data, steps 1–3 of `docs/research/component-models.md` (released in 0.3.5): one DC resistance per pass part
   (`PI_SERIES`), rating checks, LDO dropout, current limit, efficiency curves; step 4: beads under
-  their DC current and the filters' transfer impedance against the IC's own Z(f) (after 0.3.5); still open there: the
+  their DC current and the filters' isolation in dB against the IC's own Z(f) (after 0.3.5); still open there: the
   efficiency curves of the example boards' converters, Z(f, I) of real beads (the curve rests on two parts), a
   measurement of a filter;
   next: split of regulator losses between IC and inductor (also a second heat source in the temperature estimate).

@@ -203,9 +203,11 @@ bias `z_peak_without_dc_bias_ohm`.
 `--pdn-from`, from another IC (`from`, `from_net`, `from_kind`), in full for one IC, `to`: the one whose Z(f) is highest
 against its target (`target_ohm`; `peak`: `hz`, `z22_ohm`). `other_ics[]`: the same net's other ICs with their target and
 peak. `rows[]` at the decades from 10 kHz to 100 MHz and at the regulator's `fsw=` with two harmonics (`at`): `z22_ohm` (the
-IC's own impedance), `z21_ohm` (transfer impedance, = z12), `z11_ohm`, `v2_v1_db` (what arrives of a ripple at the
-source); `z21_below_floor`: the model gave less than a real board reaches, the guide floor stands there; where derated
-beads move them, `z22_band_ohm`, `z21_band_ohm` and `without_dc_bias`. `highest_gain` where V2/V1 exceeds 0 dB; `notes`;
+IC's own impedance), `isolation_db` (how much smaller a noise voltage at `from` arrives at the IC) and `isolation_back_db`
+(from the IC at `from`; below 0 dB the filter amplifies), `z11_ohm` and `z21_ohm` (transfer impedance, = z12);
+`z21_below_floor`: the model gave less than a real board reaches, the guide floor stands there and the isolations are
+upper bounds; where derated beads move them, `z22_band_ohm`, `z21_band_ohm`, `isolation_band_db`,
+`isolation_back_band_db` and `without_dc_bias`. `lowest_isolation` where `isolation_db` falls below 0 dB; `notes`;
 nothing above `filters_valid_to_hz` is believable
 ([models](models.md#power)).
 

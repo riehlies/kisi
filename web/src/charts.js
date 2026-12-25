@@ -191,7 +191,9 @@ function pathDecor(g, o, k) {
 
 function niceStep(x) { const p = Math.pow(10, Math.floor(Math.log10(x || 1))); const m = x / p; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p; }
 
-// |Z| over frequency, log-log: series [{f?, z, color, dash?, name}], target, fEval, marks [{f, label}]
+// |Z| over frequency, log-log: series [{f?, z, color, dash?, name, bound?}], target, fEval, marks [{f, label}],
+// lines [{f, label}] (vertical); `db`: the values are dB on a linear axis. `bound[i]`: the value is only an upper
+// bound (pale, "≤")
 function drawZf(c, o) {
   const d = window.devicePixelRatio || 1, rc = c.getBoundingClientRect();
   c.width = rc.width * d; c.height = rc.height * d;
@@ -199,28 +201,37 @@ function drawZf(c, o) {
   const cs = getComputedStyle(document.documentElement);
   const col = (v) => v.startsWith("--") ? cs.getPropertyValue(v).trim() : v;
   const muted = cs.getPropertyValue("--muted").trim(), line = cs.getPropertyValue("--line").trim();
-  const ser = o.series.map((s) => ({ ...s, lf: (s.f || o.freq).map(Math.log10), lz: s.z.map((z) => Math.log10(Math.max(z, 1e-6))) }));
+  const ser = o.series.map((s) => ({ ...s, lf: (s.f || o.freq).map(Math.log10), lz: o.db ? s.z : s.z.map((z) => Math.log10(Math.max(z, 1e-6))) }));
+  const show = o.db ? (v) => `${fmt(v, 1)} dB` : ohm;
   const fmin = Math.log10(o.freq[0]), fmax = Math.log10(o.freq[o.freq.length - 1]);
-  const inBand = (s) => s.lz.filter((_, i) => s.lf[i] <= Math.log10((o.fEval || 1e12) * 3) && s.lf[i] >= fmin);
+  const inBand = (s) => s.lz.filter((_, i) => s.lf[i] <= Math.log10((o.fEval || 1e12) * (o.db ? 1.001 : 3)) && s.lf[i] >= fmin);
   let lo = Math.min(...ser.flatMap(inBand)), hi = Math.max(...ser.flatMap(inBand));
   if (o.target) { lo = Math.min(lo, Math.log10(o.target)); hi = Math.max(hi, Math.log10(o.target)); }
-  lo = Math.floor(lo - 0.2); hi = Math.ceil(hi + 0.2);
+  // dB: 0 dB always in view, a line every 20 dB
+  const st = o.db ? 20 : 1;
+  if (o.db) { lo = st * Math.floor((Math.min(lo, 0) - 1) / st); hi = st * Math.ceil((Math.max(hi, 0) + 1) / st); } else { lo = Math.floor(lo - 0.2); hi = Math.ceil(hi + 0.2); }
   const padL = 50, padR = 10, padT = 8, padB = 20, W = rc.width - padL - padR, H = rc.height - padT - padB;
   const X = (v) => padL + (v - fmin) / (fmax - fmin) * W, Y = (v) => padT + (1 - (v - lo) / (hi - lo)) * H;
   const main = ser[0];
   const paint = (hi_i) => {
     g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, rc.width, rc.height);
     g.font = "10.5px " + cs.getPropertyValue("--font-mono"); g.fillStyle = muted; g.strokeStyle = line; g.lineWidth = 1;
-    for (let v = lo; v <= hi; v++) { g.beginPath(); g.moveTo(padL, Y(v)); g.lineTo(padL + W, Y(v)); g.stroke(); g.textAlign = "right"; g.textBaseline = "middle"; g.fillText(ohm(10 ** v), padL - 6, Y(v)); }
+    for (let v = lo; v <= hi; v += st) { g.beginPath(); g.moveTo(padL, Y(v)); g.lineTo(padL + W, Y(v)); g.stroke(); g.textAlign = "right"; g.textBaseline = "middle"; g.fillText(o.db ? `${v} dB` : ohm(10 ** v), padL - 6, Y(v)); }
+    const dec = W / (fmax - fmin) < 56 ? 2 : 1; // a narrow plot: every second decade named
     g.textAlign = "center"; g.textBaseline = "top";
-    for (let v = Math.ceil(fmin); v <= fmax; v++) { g.beginPath(); g.moveTo(X(v), padT); g.lineTo(X(v), padT + H); g.stroke(); g.fillText(fHz(10 ** v), Math.min(Math.max(X(v), padL + 18), padL + W - 22), padT + H + 5); }
+    for (let v = Math.ceil(fmin); v <= fmax; v++) { g.beginPath(); g.moveTo(X(v), padT); g.lineTo(X(v), padT + H); g.stroke(); if (dec > 1 && (v - Math.ceil(fmin)) % dec) continue; g.fillText(fHz(10 ** v), Math.min(Math.max(X(v), padL + 18), padL + W - 22), padT + H + 5); }
+    if (o.db) { g.strokeStyle = muted; g.beginPath(); g.moveTo(padL, Y(0)); g.lineTo(padL + W, Y(0)); g.stroke(); }
+    for (const l of o.lines || []) {
+      const x = X(Math.log10(l.f)); if (x < padL || x > padL + W) continue;
+      g.strokeStyle = g.fillStyle = muted; g.setLineDash([2, 3]); g.beginPath(); g.moveTo(x, padT); g.lineTo(x, padT + H); g.stroke(); g.setLineDash([]);
+      const right = x > padL + 0.7 * W; g.textAlign = right ? "right" : "left"; g.textBaseline = "top"; g.fillText(l.label, x + (right ? -4 : 4), padT + 2);
+    }
     if (o.fEval) { const xe = X(Math.log10(o.fEval)); if (xe < padL + W) { g.fillStyle = muted; g.globalAlpha = 0.1; g.fillRect(xe, padT, padL + W - xe, H); g.globalAlpha = 1; } }
     g.save(); g.beginPath(); g.rect(padL, padT, W, H); g.clip();
     if (o.target) { g.strokeStyle = S.colors.high2; g.setLineDash([5, 4]); g.lineWidth = 1.5; g.beginPath(); g.moveTo(padL, Y(Math.log10(o.target))); g.lineTo(padL + W, Y(Math.log10(o.target))); g.stroke(); g.setLineDash([]); }
     for (const s of ser.slice().reverse()) {
       g.strokeStyle = col(s.color); g.lineWidth = s === main ? 2 : 1.5; g.setLineDash(s.dash || []); g.beginPath();
-      // where a value is only its floor (`floor`): pale
-      const pale = (i) => !!s.floor && s.z[i] <= s.floor[i] * 1.0001;
+      const pale = (i) => !!s.bound && s.bound[i];
       s.lz.forEach((v, i) => {
         const px = X(s.lf[i]), py = Y(v);
         if (!i) { g.moveTo(px, py); return; }
@@ -250,8 +261,8 @@ function drawZf(c, o) {
     const lv = fmin + (px - padL) / W * (fmax - fmin);
     let bi = 0; for (let i = 0; i < main.lf.length; i++) if (Math.abs(main.lf[i] - lv) < Math.abs(main.lf[bi] - lv)) bi = i;
     paint(bi);
-    const others = ser.slice(1).map((s) => { let k = 0; for (let i = 0; i < s.lf.length; i++) if (Math.abs(s.lf[i] - lv) < Math.abs(s.lf[k] - lv)) k = i; return `<br>${esc(s.name)} ${s.floor && s.z[k] <= s.floor[k] * 1.0001 ? "≤ " : ""}${ohm(s.z[k])}`; }).join("");
-    tip.innerHTML = `${fHz(10 ** main.lf[bi])}<br>${esc(main.name)} ${ohm(main.z[bi])}${others}`;
+    const others = ser.slice(1).map((s) => { let k = 0; for (let i = 0; i < s.lf.length; i++) if (Math.abs(s.lf[i] - lv) < Math.abs(s.lf[k] - lv)) k = i; return `<br>${esc(s.name)} ${s.bound && s.bound[k] ? "≤ " : ""}${show(s.z[k])}`; }).join("");
+    tip.innerHTML = `${fHz(10 ** main.lf[bi])}<br>${esc(main.name)} ${main.bound && main.bound[bi] ? "≤ " : ""}${show(main.z[bi])}${others}`;
     tip.hidden = false;
     tip.style.left = Math.min(X(main.lf[bi]) + 10, rc.width - tip.offsetWidth - 4) + "px"; tip.style.top = "6px";
   };

@@ -210,6 +210,9 @@ pub struct Eye {
     pub open_cols: [f64; 2],
     /// lowest one and highest zero at the sampling phase, crosstalk included (fraction of swing)
     pub levels: [f64; 2],
+    /// lowest one and highest zero at the columns 0 … `cols` / 2 (one UI around the opening's
+    /// middle), crosstalk included: what an eye mask is held against (`profile::EyeMask::margin`)
+    pub inner: Vec<[f64; 2]>,
     /// decision threshold (fraction of swing)
     pub threshold: f64,
     /// DC gain of the channel (fraction of swing)
@@ -430,7 +433,7 @@ pub fn eye_with_xt(
     let mut best_alone = f64::NEG_INFINITY;
     // one UI to both sides of the main cursor: the opening is up to one UI wide and need not have
     // the cursor in its middle (a slow edge, a reflection)
-    let span = spu as isize;
+    let (span, half) = (spu as isize, (spu / 2) as isize);
     let mut phases: Vec<(f64, f64)> = Vec::with_capacity(2 * spu + 1);
     for d in -span..=span {
         let (mut lo1, mut hi0) = (f64::INFINITY, f64::NEG_INFINITY);
@@ -485,6 +488,12 @@ pub fn eye_with_xt(
         best_col: col(op.phase as f64),
         open_cols: [col(op.left), col(op.right)],
         levels: [phases[op.phase].0, phases[op.phase].1],
+        inner: (0..=span)
+            .map(|c| {
+                let (one, zero) = phases[(mid as isize + c - half).clamp(0, 2 * span) as usize];
+                [one, zero]
+            })
+            .collect(),
         threshold: thr,
         dc,
         main_cursor: p[ipk],
@@ -646,6 +655,10 @@ mod tests2 {
         assert!((l..r).all(|c| !lit(row(e.threshold), c)), "waveform inside the width");
         let c = e.best_col as usize;
         assert!((row(e.levels[0]) + 2..row(e.levels[1]) - 2).all(|r| !lit(r, c)), "waveform inside the height");
+        // the inner contour: closed at both ends of the UI, the measured levels at the sampling phase
+        assert_eq!(e.inner.len(), e.cols / 2 + 1);
+        assert_eq!(e.inner[c], e.levels);
+        assert!(e.inner[0][0] - e.inner[0][1] < 0.1 && e.inner[e.cols / 2][0] - e.inner[e.cols / 2][1] < 0.1);
     }
 
     #[test]

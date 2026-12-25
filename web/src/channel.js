@@ -453,6 +453,15 @@ function renderCheck() {
   box.querySelectorAll("tr[data-net]").forEach((tr, i) => tr.onclick = () => { S.chTab = "check"; const r = rows[i].r; S.selLane = r.laneKey || null; if (S.chMode === "o") setChMode("m"); selectNet(+tr.dataset.net); });
 }
 
+// the eye mask in the Eye tab: an option of the viewer, off by default, not part of the verdict
+const EYE_MASK_KEY = "kisi.eyemask.v1";
+function eyeMaskHtml(m, p) {
+  const hit = m.margin == null || m.margin < 0;
+  const guide = m.source.kind === "kisi";
+  const src = m.source.url ? `<a href="${esc(m.source.url)}" target="_blank" rel="noopener">source</a>` : "";
+  return `<div class="dstats"><span>Mask <b style="color:${hit ? S.colors.high2 : S.colors.ok}">${hit ? "touched" : "free"}</b>${m.margin == null ? "" : `, margin ${fmt(m.margin * 100, 0)} % of swing`}</span><span class="muted">${guide ? "guide value: " : ""}${esc(m.name)}</span></div>
+    <p class="note">${esc(m.source.text.replace(/\.$/, ""))}${src ? ` (${src})` : ""}. Not part of the verdict.${p.rate_gbps >= 5 ? " Links this fast are usually specified behind an equaliser; this eye has none, so a touched mask here is no failure." : ""}</p>`;
+}
 function renderEye(body, r) {
   const ch = r.channel, e = r.eye, p = r.profile;
   if (!ch) { body.innerHTML = `<p class="err">${esc(r.error || "no channel")}</p>`; return; }
@@ -462,7 +471,15 @@ function renderEye(body, r) {
   body.innerHTML = `<div class="dstats"><span>${fmt(g, g < 1 ? 2 : g % 1 ? 2 : 0)} Gbit/s NRZ, PRBS7</span><span>UI ${fmt(e.ui_ps, 1)} ps</span><span>DC level ${fmt(e.dc * 100, 0)} % of swing</span></div>
     <div class="dstats"><span>Eye height <b>${fmt(e.height * 100, 0)} %</b> = ${fmt(e.height * p.tx.swing_mv, 0)} mV</span><span>Eye width <b>${fmt(e.width_ps, 1)} ps</b> (${uiPct(e.width_ps)} % UI)</span><span>ISI total <b>${fmt(e.isi_sum * 100, 0)} %</b></span></div>
     ${e.xt ? `<div class="dstats"><span>Crosstalk from ${e.xt.aggressors.length} lane(s) in the file: peak <b>${fmt(e.xt.peak * 100, 1)} %</b> (worst case, included above)</span><span class="muted">eye without it ${fmt(e.xt.height_alone * 100, 0)} %</span></div>` : ""}
+    <label class="opt" style="justify-content:flex-start;gap:8px"><input type="checkbox" id="ch-mask"${lsGet(EYE_MASK_KEY) ? " checked" : ""}><span>Eye mask</span></label>
     <div class="chart"><canvas id="ch-eye" style="height:220px" aria-label="Eye diagram"></canvas></div>
+    <div id="ch-mask-info"></div>
     <p class="note">${r.end_note ? (/behind the connector/.test(r.end_note) ? `${esc(r.end_note)}. ` : `<b>Board share only</b> (${esc(r.end_note)}): the channel behind the connector is missing, so this eye is information, not judged; set one in the interface's card of the overview. `) : ""}Single-bit response of the channel between transmitter (${(r.tx_used || p.tx).r > 0 ? fmt((r.tx_used || p.tx).r, 0) + " Ω" : "ideal source"}, edge ${fmt(p.tx.rise_ps, 0)} ps) and receiver (${(r.rx_used || p.rx).r > 0 ? fmt((r.rx_used || p.rx).r, 0) + " Ω" : "high impedance"}), PRBS7 superposed linearly. 100 % = transmit swing (at the receiver termination; open circuit for a high-impedance receiver). No equalisation, jitter or noise.${ch.diff ? (r.model === "4-port" ? " Differential: 4-port of both lines (coupling and mode conversion), driven in opposite phase." : " Differential: odd mode (2-port).") : ""}</p>${warn}`;
-  drawEye($("ch-eye"), e);
+  const paint = () => {
+    const m = $("ch-mask").checked ? S.engine.eyeMask({ profile: p, limits: p.limits, inner: e.inner, threshold: e.threshold }) : null;
+    $("ch-mask-info").innerHTML = m ? eyeMaskHtml(m, p) : "";
+    drawEye($("ch-eye"), e, m);
+  };
+  $("ch-mask").onchange = () => { lsSet(EYE_MASK_KEY, $("ch-mask").checked ? true : null); paint(); };
+  paint();
 }

@@ -247,6 +247,15 @@
         "c_pf": 1.5,
         "l_nh": 0
       },
+      "eye_mask": {
+        "name": "USB 2.0 high-speed transmit template",
+        "points": [[-0.425, 0], [-0.125, 0.375], [0.125, 0.375], [0.425, 0], [0.125, -0.375], [-0.125, -0.375]],
+        "source": {
+          "kind": "datasheet",
+          "text": "SMSC USB3290 datasheet (Rev. 1.5), Figure 6.4: 0 V at 7.5 and 92.5 % UI, ±300 mV from 37.5 to 62.5 % UI, of a ±400 mV signal; for a hub or a device without a captive cable, measured at its connector (USB 2.0 specification, section 7.1.2). A receiver is specified with less, ±150 mV from 35 to 65 % UI.",
+          "url": "https://www.manualsdir.com/manuals/140274/smsc-usb3290.html?page=19"
+        }
+      },
       "match": [
         "USB_?D[PMN+-]",
         "USB2",

@@ -75,6 +75,73 @@ pub struct Profile {
     pub context: Vec<String>,
     pub sources: Vec<Source>,
     pub il_total: Option<serde_json::Value>,
+    /// the standard's eye mask; none: `EyeMask::of` makes one of the limits
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub eye_mask: Option<EyeMask>,
+}
+
+/// An eye mask: a convex area in the middle of the eye that no waveform may enter. Shown on
+/// request, not part of the verdict.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct EyeMask {
+    /// corners in order: (UI from the middle of the opening, fraction of the swing from the threshold)
+    pub points: Vec<[f64; 2]>,
+    pub name: String,
+    pub source: Source,
+}
+
+impl EyeMask {
+    /// The profile's mask, else a box of its limits (a kisi guide value): the height that is red
+    /// below it, and the smallest width.
+    pub fn of(p: &Profile, l: &Limits) -> EyeMask {
+        p.eye_mask.clone().filter(|m| m.points.len() > 2).unwrap_or_else(|| {
+            let (w, h) = (l.eye_w_min_ui.unwrap_or(0.5) / 2.0, l.eye_h_red.unwrap_or(0.4) / 2.0);
+            EyeMask {
+                points: vec![[-w, h], [w, h], [w, -h], [-w, -h]],
+                name: "box of kisi's limits".into(),
+                source: Source {
+                    kind: "kisi".into(),
+                    text: "Smallest eye width × the eye height that is red below it; a guide value, not a mask of the standard.".into(),
+                    url: None,
+                },
+            }
+        })
+    }
+    /// Lower and upper edge at `t` (UI from the middle), None beside the mask.
+    fn at(&self, t: f64) -> Option<(f64, f64)> {
+        let n = self.points.len();
+        let mut r: Option<(f64, f64)> = None;
+        for i in 0..n {
+            let ([t0, v0], [t1, v1]) = (self.points[i], self.points[(i + 1) % n]);
+            // a corner reached by rounding belongs to the mask
+            if t < t0.min(t1) - 1e-9 || t > t0.max(t1) + 1e-9 {
+                continue;
+            }
+            let ends = if t0 == t1 { [v0, v1] } else { [v0 + (v1 - v0) * (t - t0) / (t1 - t0); 2] };
+            for v in ends {
+                r = Some(r.map_or((v, v), |(a, b)| (a.min(v), b.max(v))));
+            }
+        }
+        r
+    }
+    /// Smallest vertical distance of the waveforms from the mask (fraction of the swing; negative:
+    /// inside it). `inner`: lowest one and highest zero over one UI (`eye::Eye::inner`).
+    pub fn margin(&self, inner: &[[f64; 2]], threshold: f64) -> Option<f64> {
+        let n = inner.len().checked_sub(1).filter(|&n| n > 0)?;
+        let t_of = |c: f64| c / n as f64 - 0.5;
+        // the samples, and the mask's corners between them
+        let mut cs: Vec<f64> = (0..=n).map(|c| c as f64).collect();
+        cs.extend(self.points.iter().map(|p| (p[0] + 0.5) * n as f64).filter(|c| (0.0..=n as f64).contains(c)));
+        cs.iter()
+            .filter_map(|&c| {
+                let (lo, hi) = self.at(t_of(c))?;
+                let i = (c as usize).min(n - 1);
+                let v = |k: usize| inner[i][k] + (inner[i + 1][k] - inner[i][k]) * (c - i as f64) - threshold;
+                Some((v(0) - hi).min(lo - v(1)))
+            })
+            .min_by(f64::total_cmp)
+    }
 }
 
 impl Profile {
@@ -265,6 +332,43 @@ pub fn judge(m: &Metrics, p: &Profile, l: &Limits) -> Verdict {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A triangular eye (levels ±(0.5 − |t|)) against a box and a hexagon: the corners decide.
+    #[test]
+    fn eye_mask_margin() {
+        let inner: Vec<[f64; 2]> = (0..=32)
+            .map(|c| {
+                let h = 0.5 - (c as f64 / 32.0 - 0.5).abs();
+                [0.5 + h, 0.5 - h]
+            })
+            .collect();
+        let p = Profiles::builtin();
+        // the box of the limits: 0.5 UI wide, ±0.2; the eye has ±0.25 at its corners
+        let se = p.get("se50").unwrap();
+        let m = EyeMask::of(se, &p.limits(se));
+        assert_eq!(m.source.kind, "kisi");
+        assert!((m.margin(&inner, 0.5).unwrap() - 0.05).abs() < 1e-12);
+        // USB 2.0: ±0.375 at ±0.125 UI, the eye has exactly that there; 0 V at ±0.425 UI
+        let usb = p.get("usb2").unwrap();
+        let m = EyeMask::of(usb, &p.limits(usb));
+        assert!(m.source.kind != "kisi" && m.points.len() == 6);
+        assert!(m.margin(&inner, 0.5).unwrap().abs() < 1e-12);
+        // a corner between two samples is seen; a closed eye is inside
+        let spike = EyeMask { points: vec![[-0.01, 0.0], [0.01, 0.0], [0.01, 0.6]], ..Default::default() };
+        assert!((spike.margin(&inner, 0.5).unwrap() - (0.49 - 0.6)).abs() < 1e-12);
+        assert!(m.margin(&[[0.4, 0.6]; 33], 0.5).unwrap() < 0.0);
+        assert!(m.margin(&[], 0.5).is_none());
+        // the masks shipped: convex round order, inside one UI, with a source
+        for q in p.profiles.iter().filter_map(|q| q.eye_mask.as_ref()) {
+            assert!(!q.source.text.is_empty() && !q.name.is_empty());
+            let k = q.points.len();
+            let turn = |i: usize| {
+                let (a, b, c) = (q.points[i], q.points[(i + 1) % k], q.points[(i + 2) % k]);
+                (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])
+            };
+            assert!((0..k).all(|i| turn(i) < 0.0) && q.points.iter().all(|x| x[0].abs() <= 0.5));
+        }
+    }
 
     #[test]
     fn builtin_profiles_load_and_match() {

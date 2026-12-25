@@ -890,6 +890,24 @@ pub extern "C" fn kisi_judge(p: *const u8, n: usize) -> i32 {
     }
 }
 
+/// Eye mask of a profile against an eye: {"profile", "limits", "inner", "threshold"} →
+/// EyeMask with "margin" (fraction of the swing, negative: touched)
+#[no_mangle]
+pub extern "C" fn kisi_eye_mask(p: *const u8, n: usize) -> i32 {
+    let txt = input(p, n);
+    reply((|| -> Result<String, String> {
+        let v: serde_json::Value = serde_json::from_str(&txt).map_err(|e| e.to_string())?;
+        let p: kisi_core::profile::Profile = serde_json::from_value(v["profile"].clone()).map_err(|e| e.to_string())?;
+        let l: kisi_core::profile::Limits = serde_json::from_value(v["limits"].clone()).unwrap_or_default();
+        let inner: Vec<[f64; 2]> = serde_json::from_value(v["inner"].clone()).map_err(|e| e.to_string())?;
+        let m = kisi_core::profile::EyeMask::of(&p, &l);
+        let margin = m.margin(&inner, v["threshold"].as_f64().unwrap_or(0.5));
+        let mut o = serde_json::to_value(&m).map_err(|e| e.to_string())?;
+        o["margin"] = serde_json::json!(margin);
+        Ok(o.to_string())
+    })())
+}
+
 /// Automatic profile of a net from the built-in rules: {"net", "class", "diff"} → "id"
 #[no_mangle]
 pub extern "C" fn kisi_profile_auto(p: *const u8, n: usize) -> i32 {

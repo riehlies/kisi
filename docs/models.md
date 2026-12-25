@@ -225,6 +225,9 @@ about 10 mm; above them the command says which limit and what to reduce.
   time aliasing) or the step has not settled, and when S-parameters are not passive.
   Height: the largest distance between the lowest one and the highest zero over the sampling phases; width: the
   opening at half the DC level around that phase. The viewer draws both where they are measured.
+  Its option "Eye mask" (off by default) adds the area no waveform may enter: the standard's mask where
+  `data/interfaces.json` has one (USB 2.0), else a box of kisi's limits (eye width × the height that is red
+  below it), a guide value. It is no part of the verdict: noise, jitter and the equaliser are not in this eye.
 - **At a connector:** the eye uses the end set in `connector_ends` and the channel behind it; without a channel
   behind the connector it covers the board share only and is information, not judged. Lanes from connector to
   connector have no eye (transmitter and receiver are off the board).

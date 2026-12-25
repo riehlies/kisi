@@ -1269,6 +1269,17 @@ def run(pg, tag, desktop):
                 problems.append(f"{tag}: lane export still greyed after the channel check")
             if pg.locator("#ch-detail [data-ct=eye]").count():
                 pg.click("#ch-detail [data-ct=eye]"); pg.wait_for_timeout(600)
+                # the eye mask: off by default, drawn with its margin when ticked, kept for the next lane
+                if pg.locator("#ch-mask").count():
+                    if pg.is_checked("#ch-mask") or pg.inner_text("#ch-mask-info"):
+                        problems.append(f"{tag}: eye mask on by default")
+                    bare = pg.evaluate("$('ch-eye').toDataURL()")
+                    pg.click("#ch-mask"); pg.wait_for_timeout(200); step("lane_mask")
+                    if "margin" not in pg.inner_text("#ch-mask-info") or pg.evaluate("$('ch-eye').toDataURL()") == bare or not pg.evaluate("lsGet(EYE_MASK_KEY)"):
+                        problems.append(f"{tag}: eye mask ticked, but not drawn, without its margin or not remembered")
+                    pg.click("#ch-mask"); pg.wait_for_timeout(200)
+                    if pg.evaluate("$('ch-eye').toDataURL()") != bare or pg.inner_text("#ch-mask-info"):
+                        problems.append(f"{tag}: eye mask still there after unticking")
             step("lane")
             # the lane's export (zip): the subcircuit library, the benches, Touchstone, KiCad project, README
             if tag == "light" and pg.locator("#ch-export").count():

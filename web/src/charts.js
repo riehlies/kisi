@@ -3,7 +3,8 @@
 const fHz = (f) => fmtSI(f, "Hz");
 const ohm = (z) => fmtSI(z, "Ω");
 
-function drawEye(c, e) {
+// mask: null, or the profile's eye mask with its margin (engine.eyeMask)
+function drawEye(c, e, mask) {
   const d = window.devicePixelRatio || 1, r = c.getBoundingClientRect();
   c.width = r.width * d; c.height = r.height * d;
   const g = c.getContext("2d"); g.setTransform(d, 0, 0, d, 0, 0);
@@ -37,6 +38,15 @@ function drawEye(c, e) {
   // the rows' middles lie on v_hi … v_lo
   const rh = H / (e.rows - 1);
   g.save(); g.beginPath(); g.rect(padL, padT, W, H); g.clip(); g.drawImage(off, padL, padT - rh / 2, W, H + rh); g.restore();
+  if (mask) {
+    const hit = mask.margin == null || mask.margin < 0;
+    g.fillStyle = g.strokeStyle = hit ? S.colors.high2 : muted; g.lineWidth = 1;
+    for (const u of [e.cols / 4, 3 * e.cols / 4]) {
+      g.beginPath();
+      for (const [t, v] of mask.points) g.lineTo(X(u + t * e.cols / 2), Y(e.threshold + v));
+      g.closePath(); g.globalAlpha = 0.3; g.fill(); g.globalAlpha = 1; g.stroke();
+    }
+  }
   // the measurement: height at the sampling phase, width at the threshold
   if (e.height > 0) {
     g.strokeStyle = cs.getPropertyValue("--fg").trim(); g.lineWidth = 1.5;

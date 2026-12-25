@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the self and transfer impedances of kisi's supply filters (PDN per IC) with a nodal analysis of its own,
+"""Check the isolation and the self and transfer impedances of kisi's supply filters (PDN per IC) with a nodal analysis of its own,
 and in ngspice.
 
 Usage:
@@ -7,7 +7,7 @@ Usage:
 
 `kisi-validate pdn-net` gives a rail's result with the elements of its AC grid. This script shares no code with kisi:
 it computes every element's admittance from its parameters, builds the nodal matrix, solves it with scipy and
-compares |Z11|, |Z22|, |Z21|, V2/V1 – and the same without the beads' DC bias, which kisi derives from one solution
+compares |Z11|, |Z22|, |Z21|, the isolation |Z11/Z21| and back |Z22/Z12| – and the same without the beads' DC bias, which kisi derives from one solution
 as changes of single branches – at the frequencies of kisi's own sweep. Per case also: the real part of the Z matrix
 positive semidefinite (passive) and Z12 = Z21.
 
@@ -20,7 +20,7 @@ Below 1 MHz the last two are also compared with a five-element ladder written do
 the part values are large against the copper's few mΩ and hundred pH).
 `--board`: a rail of a real board, its whole network (thousands of nodes); `--ngspice` runs every network in
 ngspice (.ac, one run per frequency, since the copper's resistance depends on it).
-`--strict`: exit code 1 when anything differs by more than 1e-6 (nodal analysis; relative, V2/V1 as a ratio), 1e-3
+`--strict`: exit code 1 when anything differs by more than 1e-6 (nodal analysis; relative, isolations as a ratio), 1e-3
 (ngspice) 5 % (closed form) or 10 % (hand-written ladder; the copper is the rest).
 """
 import json, math, os, subprocess, sys, tempfile
@@ -158,7 +158,7 @@ def check(name, r, ngspice, strict):
             e = x[2]["series"]
             lp0 = beads[(e["lp"], e["rp"])]
             e["rp"], e["lp"] = e["rp"] / (e["lp"] / lp0) ** 0.222, lp0
-    worst = dict.fromkeys(["Z11", "Z22", "Z21", "V2/V1", "Z22 no DC", "Z21 no DC", "Z12-Z21", "ngspice"], 0.0)
+    worst = dict.fromkeys(["Z11", "Z22", "Z21", "isolation", "isolation back", "Z22 no DC", "Z21 no DC", "isolation no DC", "Z12-Z21", "ngspice"], 0.0)
     eig, above, clamped = math.inf, 0, 0
     names = list(node)
     ports = {p["label"]: p for p in r["ports"]}
@@ -180,17 +180,23 @@ def check(name, r, ngspice, strict):
                     worst["Z22 no DC"] = max(worst["Z22 no DC"], rel(pt["z_unbiased"][k], abs(z0[q, q])))
                     worst["Z21 no DC"] = max(worst["Z21 no DC"], rel(x["z21_unbiased"][k], max(abs(z0[q, p]), floor)))
                 worst["Z21"] = max(worst["Z21"], rel(x["z21"][k], max(abs(z[q, p]), floor)))
+                for z_, curves, names_ in ((z, x["iso_db"], ("isolation", "isolation back")), (z0, x.get("iso_unbiased_db"), ("isolation no DC",) * 2)):
+                    for a, curve, n in zip((p, q), curves or (), names_):
+                        # (the curves are in single precision)
+                        worst[n] = max(worst[n], abs(curve[k] - 20 * math.log10(abs(z_[a, a]) / max(abs(z_[q, p]), floor))) / 20 * math.log(10))
                 above, clamped = above + (abs(z[q, p]) >= floor), clamped + (abs(z[q, p]) < floor)
             if ngspice and (n_f % 6 == 0 if net["n"] < 3000 else n_f in (2, 5, 8)):
                 zs = spice(net, f, nodes, tmp)
                 worst["ngspice"] = max(worst["ngspice"], np.max(np.abs(zs - z) / np.abs(z)) if net["n"] < 3000 else np.max(np.abs(zs - z)) / np.max(np.abs(z)))
-    # the rows of the table (V2/V1; exact frequencies)
+    # the rows of the table (isolation; exact frequencies)
     for x in r["isolation"]:
         p, q = names.index(x["from"]), names.index(x["to"])
         for w in x["rows"] if net["n"] < 3000 else x["rows"][:4]:
             z = solve(net, w["hz"], [nodes[p], nodes[q]])
             floor = math.hypot(1e-5, 2 * math.pi * w["hz"] * 2.7e-12)
-            worst["V2/V1"] = max(worst["V2/V1"], rel(10 ** (w["v_db"] / 20), max(abs(z[1, 0]), floor) / abs(z[0, 0])))
+            z21 = max(abs(z[1, 0]), floor)
+            worst["isolation"] = max(worst["isolation"], rel(10 ** (w["iso_db"] / 20), abs(z[0, 0]) / z21))
+            worst["isolation back"] = max(worst["isolation back"], rel(10 ** (w["iso_back_db"] / 20), abs(z[1, 1]) / z21))
     print(f"{name}: {net['n']} nodes, {len(pick)} frequencies, {len(r['isolation'])} port pairs ({above} values above the floor, {clamped} at it)")
     print("   largest relative difference: " + ", ".join(f"{k} {v:.1e}" for k, v in worst.items() if v or k != "ngspice"))
     print(f"   smallest eigenvalue of Re(Z) / its norm: {eig:.1e}")
@@ -219,7 +225,7 @@ def ladder(name, r):
             if kisi is x["z21"][k] and abs(hand) < math.hypot(1e-5, abs(w) * 2.7e-12) * 1.1:
                 continue
             worst = max(worst, (rel(kisi, abs(hand)), f))
-    print(f"   against the ladder by hand up to 1 MHz: {worst[0] * 100:.1f} % (at {worst[1] / 1e3:.0f} kHz), highest V2/V1 {x.get('gain')}")
+    print(f"   against the ladder by hand up to 1 MHz: {worst[0] * 100:.1f} % (at {worst[1] / 1e3:.0f} kHz), lowest isolation (Hz, dB amplified) {x.get('gain')}")
     return [f"{name}: ladder {worst[0]:.2f}"] if worst[0] > 0.1 else []
 
 

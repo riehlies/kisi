@@ -87,8 +87,8 @@ def board_text(pg, tag, where, expect=True):
 
 
 def pdn_filter(pg, tag):
-    """The PDN per IC of a rail behind a bead under DC current: the filter's table and curves, the noise source's
-    choice, the bead's derating in the domain table. Nothing to do on a board without such a rail."""
+    """The PDN per IC of a rail behind a bead under DC current: the filter's table and isolation curves, the choice of
+    its other side, the bead's derating in the domain table. Nothing to do on a board without such a rail."""
     rail = pg.evaluate("""() => {
       const all = [...S.piSetups.values()];
       for (const s of all.filter((s) => s.loads.length && s.sources.some((x) => x.pass)).slice(0, 12)) {
@@ -108,10 +108,14 @@ def pdn_filter(pg, tag):
       sel.value = sel.options[sel.options.length - 1].value; sel.dispatchEvent(new Event('change'));
       const f = r.isolation.find((x) => x.to === S.pdnIcSel && x.from === S.pdnFrom);
       a.picked = document.getElementById('pdn-from').value === f.from && rows() === f.rows.length;
+      // both directions and, with derated beads, both without DC current; drawn
+      const c = document.getElementById('ch-pdn-iso');
+      a.curves = f.iso_db.length === 2 && f.iso_db.every((v) => v.length === r.freq.length && v.every(isFinite));
+      a.drawn = c.width > 0 && new Set(new Uint32Array(c.getContext('2d').getImageData(0, 0, c.width, c.height).data.buffer)).size > 5;
       a.derated = r.series.filter((x) => x.bias && x.bias.source === 'curve').length;
       a.shown = (document.querySelector('#pdn-ic details.acc').textContent.match(/, estimate/g) || []).length;
       return a; }""")
-    if n["rows"] != n["want"] or n["options"] != n["froms"] or not n["picked"] or n["shown"] != n["derated"]:
+    if n["rows"] != n["want"] or n["options"] != n["froms"] or not n["picked"] or not n["curves"] or not n["drawn"] or n["shown"] != n["derated"]:
         problems.append(f"{tag}: filter of {rail} in the PDN per IC: {n}")
 
 

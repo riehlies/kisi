@@ -1,12 +1,13 @@
-//! Isolation of the filters in a rail domain: the self and transfer impedances (Ω) between the regulator, or
-//! another IC, before the series parts (port 1) and an IC behind them (port 2), from the same AC grid and the same
-//! solution as the PDN per IC (`pdn_ic`).
+//! Isolation of the filters in a rail domain, in dB: how much smaller a noise voltage is on the other side of the
+//! series parts, in both directions between the regulator, or another IC, before them (port 1) and an IC behind
+//! them (port 2), from the same AC grid and the same solution as the PDN per IC (`pdn_ic`).
 //!
 //! Every port is a place against ground at the same place, with everything connected as on the board, the
-//! regulators with their output impedance included. A noise current into one side gives the noise voltage
-//! Z21 = Z12 on the other; V2/V1 = Z21/Z11 is what arrives of a ripple that stands at port 1, whatever source
-//! makes it. Ground is the ideal reference and nothing couples past the series parts: values below a guide floor
-//! (`Floor`, an estimate) are shown as the floor.
+//! regulators with their output impedance included. A noise voltage that stands at port 1 arrives at port 2 by
+//! |Z11/Z21| smaller, one at port 2 arrives at port 1 by |Z22/Z12| smaller, whatever source makes it. Z21 = Z12
+//! alone (noise voltage per ampere into the other side) also falls with the impedance of the rails themselves, so
+//! it says less about the filter. Ground is the ideal reference and nothing couples past the series parts: where
+//! Z21 is below a guide floor (`Floor`, an estimate) the isolation is taken with the floor, its upper bound.
 
 use crate::num::Cx;
 use crate::series::SeriesModel;
@@ -65,11 +66,12 @@ impl Mats {
     pub fn unbiased(&self, i: usize, j: usize) -> Cx {
         self.other.as_ref().map_or(self.z(i, j), |o| o[0][i * self.m + j])
     }
-    /// smallest and largest |Z| over the band, the typical one included
-    fn band(&self, i: usize, j: usize) -> [f64; 2] {
-        let mut v = [self.z(i, j).abs(); 2];
+    /// smallest and largest value of `of(z)` over the band, the typical one included; `z(i, j)`: |Z|
+    fn band(&self, of: &dyn Fn(&dyn Fn(usize, usize) -> f64) -> f64) -> [f64; 2] {
+        let on = |m: &[Cx]| of(&|i, j| m[i * self.m + j].abs());
+        let mut v = [on(&self.used); 2];
         for o in self.other.iter().flat_map(|o| &o[1..]) {
-            let x = o[i * self.m + j].abs();
+            let x = on(o);
             v = [v[0].min(x), v[1].max(x)];
         }
         v
@@ -90,7 +92,7 @@ pub(crate) struct Place {
     pub fsw: Option<f64>,
 }
 
-/// Values at one frequency. Impedances in Ω, V2/V1 in dB.
+/// Values at one frequency. Impedances in Ω, isolations in dB (negative: the filter amplifies).
 #[derive(Debug, Clone, Serialize)]
 pub struct IsolationRow {
     pub hz: f64,
@@ -99,8 +101,10 @@ pub struct IsolationRow {
     pub z11: f64,
     pub z22: f64,
     pub z21: f64,
-    pub v_db: f64,
-    /// |Z21| is below the floor: the floor is given
+    /// from port 1 to the IC, |Z11/Z21|, and back from the IC to port 1, |Z22/Z12|
+    pub iso_db: f64,
+    pub iso_back_db: f64,
+    /// |Z21| is below the floor: the floor is given, and the isolations are upper bounds
     pub below_floor: bool,
     /// with the beads without DC bias, and over the derating's band [lowest, highest]
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -112,9 +116,12 @@ pub struct RowBias {
     pub z22_unbiased: f64,
     pub z21_unbiased: f64,
     pub unbiased_below_floor: bool,
-    pub v_unbiased_db: f64,
+    pub iso_unbiased_db: f64,
+    pub iso_back_unbiased_db: f64,
     pub z22_band: [f64; 2],
     pub z21_band: [f64; 2],
+    pub iso_band_db: [f64; 2],
+    pub iso_back_band_db: [f64; 2],
 }
 
 /// The series parts between port 1 (`from`) and the IC `to` as a filter.
@@ -135,10 +142,14 @@ pub struct Isolation {
     pub z21: Vec<f32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub z21_unbiased: Option<Vec<f32>>,
-    /// Z21 is not believable above this (Hz)
+    /// isolation in dB over `freq`: [to the IC, back from it], and with the beads without DC bias
+    pub iso_db: [Vec<f32>; 2],
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub iso_unbiased_db: Option<[Vec<f32>; 2]>,
+    /// nothing here is believable above this (Hz)
     pub f_max: f64,
     pub rows: Vec<IsolationRow>,
-    /// V2/V1 above 0 dB: where it is highest (Hz, dB)
+    /// isolation to the IC below 0 dB: where it is lowest, and by how much a ripple grows there (Hz, dB)
     #[serde(skip_serializing_if = "Option::is_none")]
     pub gain: Option<(f64, f64)>,
     pub notes: Vec<String>,
@@ -149,7 +160,7 @@ pub struct Isolation {
 
 /// Highest number of ICs taken as port 1 for one IC, the largest currents first.
 const MAX_AGGRESSORS: usize = 12;
-/// V2/V1 from here on is a gain (0.5 dB: rounding and the grid aside).
+/// V(IC)/V(port 1) from here on is a gain (0.5 dB: rounding and the grid aside).
 const GAIN: f64 = 1.06;
 
 fn db(x: f64) -> f64 {
@@ -210,7 +221,7 @@ pub(crate) fn isolations(
     eval: &mut dyn FnMut(f64) -> Result<std::rc::Rc<Mats>, String>,
 ) -> Result<Vec<Isolation>, String> {
     let mut out = Vec::new();
-    let mut tops: Vec<(usize, f64)> = Vec::new(); // maxima of V2/V1: (sweep point, refined Hz)
+    let mut tops: Vec<(usize, f64)> = Vec::new(); // maxima of V(IC)/V(port 1): (sweep point, refined Hz)
     for ic in d.ics {
         let way = |p: &Place| path(d.links, d.nets, p.ni, ic.ni).filter(|w| !w.is_empty());
         let reg = d.regulators.iter().filter_map(|r| Some((r, path(d.links, d.nets, r.ni, ic.ni)?)));
@@ -247,7 +258,9 @@ fn one(
     let zip = || d.freq.iter().zip(d.mats);
     let biased = d.mats.iter().any(|m| m.other.is_some());
     let ratio = |m: &Mats| m.z(q, p).abs() / m.z(p, p).abs();
-    // the highest V2/V1, refined between the sweep's points when it may be a gain
+    // the isolation away from port `a`
+    let iso = |own: f64, z21: f64, f: f64| db(own / lim(z21, f));
+    // the lowest isolation to the IC, refined between the sweep's points when it may be a gain
     let n = d.freq.partition_point(|&f| f <= f_max);
     let mut gain = None;
     if let Some(k) = (1..n.saturating_sub(1)).max_by(|&a, &b| ratio(&d.mats[a]).total_cmp(&ratio(&d.mats[b]))) {
@@ -295,31 +308,35 @@ fn one(
             z11,
             z22: m.z(q, q).abs(),
             z21: lim(z21, f),
-            v_db: db(lim(z21, f) / z11),
+            iso_db: iso(z11, z21, f),
+            iso_back_db: iso(m.z(q, q).abs(), z21, f),
             below_floor: z21 < d.floor.z(f),
             biased: m.other.is_some().then(|| RowBias {
                 z22_unbiased: m.unbiased(q, q).abs(),
                 unbiased_below_floor: m.unbiased(q, p).abs() < d.floor.z(f),
                 z21_unbiased: lim(m.unbiased(q, p).abs(), f),
-                v_unbiased_db: db(lim(m.unbiased(q, p).abs(), f) / m.unbiased(p, p).abs()),
-                z22_band: m.band(q, q),
-                z21_band: m.band(q, p).map(|z| lim(z, f)),
+                iso_unbiased_db: iso(m.unbiased(p, p).abs(), m.unbiased(q, p).abs(), f),
+                iso_back_unbiased_db: iso(m.unbiased(q, q).abs(), m.unbiased(q, p).abs(), f),
+                z22_band: m.band(&|z| z(q, q)),
+                z21_band: m.band(&|z| lim(z(q, p), f)),
+                iso_band_db: m.band(&|z| iso(z(p, p), z(q, p), f)),
+                iso_back_band_db: m.band(&|z| iso(z(q, q), z(q, p), f)),
             }),
         });
     }
     let mut notes = Vec::new();
     if let Some((f, g)) = gain {
         notes.push(format!(
-            "V2/V1 above 0 dB: a ripple at {} near {} reaches {} {g:.1} dB larger (resonance of the filter with its capacitors; a damping resistor in series with a bulk capacitor lowers it)",
+            "isolation below 0 dB: a ripple at {} near {} reaches {} {g:.1} dB larger (resonance of the filter with its capacitors; a damping resistor in series with a bulk capacitor lowers it)",
             from.label, hz(f), ic.label
         ));
     }
-    if let Some(r) = rows.iter().find(|r| r.label.ends_with(" fsw") && !r.label.contains('×') && r.v_db > 0.0) {
+    if let Some(r) = rows.iter().find(|r| r.label.ends_with(" fsw") && !r.label.contains('×') && r.iso_db < 0.0) {
         notes.push(format!(
             "{} ({}) lies in that resonance: its ripple is amplified by {:.1} dB, not filtered",
             r.label,
             hz(r.hz),
-            r.v_db
+            -r.iso_db
         ));
     }
     let recip = |m: &std::rc::Rc<Mats>| (m.z(p, q) - m.z(q, p)).abs() / m.z(q, p).abs().max(1e-30);
@@ -334,6 +351,10 @@ fn one(
         z11: d.mats.iter().map(|m| m.z(p, p).abs() as f32).collect(),
         z21: zip().map(|(&f, m)| lim(m.z(q, p).abs(), f) as f32).collect(),
         z21_unbiased: biased.then(|| zip().map(|(&f, m)| lim(m.unbiased(q, p).abs(), f) as f32).collect()),
+        iso_db: [p, q].map(|a| zip().map(|(&f, m)| iso(m.z(a, a).abs(), m.z(q, p).abs(), f) as f32).collect()),
+        iso_unbiased_db: biased.then(|| {
+            [p, q].map(|a| zip().map(|(&f, m)| iso(m.unbiased(a, a).abs(), m.unbiased(q, p).abs(), f) as f32).collect())
+        }),
         f_max,
         rows,
         gain,

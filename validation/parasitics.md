@@ -296,7 +296,7 @@ the same window with FastHenry and FastCap (`parasitics/results/auto_windows.jso
 | Case | Window | kisi | Reference | Deviation |
 |---|---|---|---|---|
 | `--loop C9,U20` (ThunderScope buck, input loop) | 10.5 × 10.9 mm | 1.01 mΩ, 0.66 nH at DC | FastHenry 0.1 mm: 0.94 mΩ, 0.67 nH | R +7 %, L −0.5 % |
-| `--loop U14,C117` (ThunderScope LDO, output loop) | 11.8 × 11.4 mm | 1.46 mΩ, 0.85 nH at DC | FastHenry 0.15 mm: 1.30 mΩ, 0.84 nH | R +12 %, L +2 % |
+| `--loop U14,C117` (ThunderScope LDO, output loop) | 11.8 × 11.4 mm | 1.46 mΩ, 0.85 nH at DC | FastHenry 0.1 mm: 1.56 mΩ, 0.89 nH | R −6 %, L −4 % |
 | `--net Net-(U20-SW)` (switch node) | 6.4 × 3.3 mm | 1.68 pF | FastCap 0.05 mm: 1.72 pF | −2.4 % |
 | `--pad U1009_1.2` (BUF_IN) | 7.2 × 5.3 mm | 0.78 pF | FastCap 0.05 mm: 0.82 pF | −5 % |
 
@@ -306,9 +306,9 @@ the same window with FastHenry and FastCap (`parasitics/results/auto_windows.jso
   window change the switch node by 3.6 % and BUF_IN by 0.7 %.
 * **At high frequency** the chosen window can exceed the MQS budget. The U20 loop at 1 MHz is solved with 2 mm of margin
   instead of 4 (1.40 mΩ, 0.49 nH; R and L at DC there are within 5 % of the largest window's), and the result says so.
-* The reference's raster must resolve the clearances: at 0.2 mm FastHenry's decks of both loops are 27–28 % too low in
-  R, as the copper of neighbouring shapes merges. The U14 loop's reference is at one raster only, so its +12 % is less
-  certain than U20's +7 %.
+* **The references' rasters are coarse here**, as the windows are large. The U20 loop's hardly moves from 0.15 to 0.1 mm
+  (R 0.1 %, L 1 %); the U14 loop's still rises (R 1.30 → 1.56 mΩ, L 0.84 → 0.89 nH), so its deviation is known to
+  about ±20 % in R and ±6 % in L only. At 0.2 mm both are far too low: the raster does not resolve the clearances.
 * Search and solution together take 9–22 s in these cases, the U20 loop with 1 MHz about 70 s (two cores).
 
 ## Robustness
@@ -410,7 +410,7 @@ python3 validation/parasitics/windows.py kisi target/release/kisi               
 python3 validation/parasitics/windows.py references --fastcap /tmp/solvers/fastcap \
   --fasthenry /tmp/solvers/fasthenry --kisi-validate target/release/kisi-validate  # the references (about 2.5 h, up to 4 GB)
 python3 validation/parasitics/auto_windows.py target/release/kisi --fasthenry /tmp/solvers/fasthenry \
-  --fastcap /tmp/solvers/fastcap                                                # the windows kisi chooses (about 1.5 h)
+  --fastcap /tmp/solvers/fastcap                                                # the windows kisi chooses (about 2 h)
 python3 validation/parasitics/windows.py report                                 # the tables above
 python3 validation/parasitics/windows.py summary                                # per preset and quantity (data/accuracy.json)
 python3 tools/golden.py parasitics target/release/kisi examples                 # kisi's stored results (in CI)

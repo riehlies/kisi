@@ -16,13 +16,13 @@
 //! and the ends as PyBERT's own fields, for IBIS(-AMI) models and for changing `cin`/`cout` there.
 
 use super::files::{emf_amp, touchstone, BenchEnds, ExportFile, PybertEnds};
-use super::{s2, s4, sdd, sig4};
+use super::{cinv, s2, s4, sdd, sig4};
 use crate::board::Board;
 use crate::extract::{Analysis, FieldResult};
 use crate::eye::EndModel;
 use crate::lanenet::M4;
 use crate::num::Cx;
-use crate::rf::{m4_mul, sep, Abcd, RfParams};
+use crate::rf::{Abcd, RfParams};
 use crate::topology::{ComponentData, Lane, LaneBuilds};
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -141,30 +141,54 @@ struct LaneNet {
 }
 
 impl LaneNet {
-    /// S-matrices with the reference `z` per port, in PyBERT's port order, with the ends `near` and `far`
-    /// (per line, as functions of ω) in cascade.
-    fn s(&self, z: f64, ends: Option<&dyn Fn(f64) -> (Abcd, Abcd)>) -> Vec<Vec<Cx>> {
-        let mut out: Vec<Vec<Cx>> = self
-            .freq
-            .iter()
-            .enumerate()
-            .map(|(k, &f)| {
-                let e = ends.map(|e| e(2.0 * std::f64::consts::PI * f));
-                match &self.net {
-                    Net::Pair(t) => {
-                        let m = e.map_or(t[k], |(a, b)| m4_mul(&m4_mul(&sep(&a, &a), &t[k]), &sep(&b, &b)));
-                        let s = s4(&m, z);
-                        PAIR.iter().flat_map(|&i| PAIR.iter().map(move |&j| i * 4 + j)).map(|q| s[q]).collect()
-                    }
-                    Net::Line(t) => s2(&e.map_or(t[k], |(a, b)| a.mul(&t[k]).mul(&b)), z),
-                }
-            })
-            .collect();
+    /// The board channel's S-matrices with the reference `z` per port, in PyBERT's port order. Rounded to
+    /// 1e-9: the last bits depend on the platform's sine and cosine, and the native and the Node CLI write
+    /// the same files.
+    fn s(&self, z: f64) -> Vec<Vec<Cx>> {
+        let mut out: Vec<Vec<Cx>> = match &self.net {
+            Net::Pair(t) => t
+                .iter()
+                .map(|t| {
+                    let s = s4(t, z);
+                    PAIR.iter().flat_map(|&i| PAIR.iter().map(move |&j| i * 4 + j)).map(|q| s[q]).collect()
+                })
+                .collect(),
+            Net::Line(t) => t.iter().map(|t| s2(t, z)).collect(),
+        };
         if self.dc_low {
             out[0] = out[1].iter().map(|x| Cx::new(x.re, 0.0)).collect();
         }
+        let q = |x: f64| (x * 1e9).round() / 1e9 + 0.0;
+        for x in out.iter_mut().flatten() {
+            *x = Cx::new(q(x.re), q(x.im));
+        }
         out
     }
+}
+
+/// The S-matrix `s` (n ports, reference `z`; odd ports at the transmitter, even ones at the receiver) with the
+/// ends `near` and `far` in cascade at every line: S' = A + B·(1 − S·C)⁻¹·S·B, with each end's reflection seen
+/// from outside (A) and from the channel (C) and its transmission (B). From the channel's rounded S-matrix, not
+/// from its cascade matrix: only sums, products and quotients follow, the same on every platform.
+fn with_ends(s: &[Cx], n: usize, near: &Abcd, far: &Abcd, z: f64) -> Vec<Cx> {
+    let (o1, b1, c1) = near.s_params(z);
+    let (c2, b2, o2) = far.s_params(z);
+    let end = |p: usize| if p.is_multiple_of(2) { (o1, b1, c1) } else { (o2, b2, c2) };
+    let id = |i: usize, j: usize| Cx::new(if i == j { 1.0 } else { 0.0 }, 0.0);
+    let m: Vec<Cx> = (0..n * n).map(|k| id(k / n, k % n) - s[k] * end(k % n).2).collect();
+    let mi = cinv(&m, n);
+    (0..n * n)
+        .map(|k| {
+            let (i, j) = (k / n, k % n);
+            let t = (0..n).fold(Cx::new(0.0, 0.0), |a, q| a + mi[i * n + q] * s[q * n + j]);
+            let r = end(i).1 * t * end(j).1;
+            if i == j {
+                r + end(i).0
+            } else {
+                r
+            }
+        })
+        .collect()
 }
 
 /// PyBERT's port order in kisi's (P, N at the transmitter, P, N at the receiver).
@@ -500,15 +524,24 @@ pub fn lane_files(q: &Req, dir: &str) -> Result<(Vec<ExportFile>, Value, String)
         };
         format!("per line {} at the transmitter's pin{src}, {} at the receiver's pin", cl(&e.tx), cl(&e.rx))
     };
+    let board = ls.s(z);
     if casc {
         let mut c = c0.clone();
         c.push(format!("the board channel WITH the ends of profile {} in cascade: {inside}", e.profile));
         c.push(format!("use it between a matched source and load ({} ohm per port) without further capacitances; the board channel alone: {bare}", sig4(z)));
-        let s = ls.s(z, Some(&|w| me.at(w)));
+        let s: Vec<Vec<Cx>> = ls
+            .freq
+            .iter()
+            .zip(&board)
+            .map(|(&f, s)| {
+                let (a, b) = me.at(2.0 * std::f64::consts::PI * f);
+                with_ends(s, n, &a, &b, z)
+            })
+            .collect();
         files.push(ExportFile { path: path(&ts), content: touchstone(&c, &ls.freq, &s, n, zf) });
     }
     c0.push("the board channel alone, without the ends of the interface profile (for IBIS or IBIS-AMI models, which bring their own capacitance)".into());
-    files.push(ExportFile { path: path(&bare), content: touchstone(&c0, &ls.freq, &ls.s(z, None), n, zf) });
+    files.push(ExportFile { path: path(&bare), content: touchstone(&c0, &ls.freq, &board, n, zf) });
 
     let head = |what: String| {
         let mut h = vec![

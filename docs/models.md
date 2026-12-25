@@ -136,7 +136,8 @@ the via's cage. Known limit: a via whose inner-layer exit has one plane close an
 few parts, a few millimetres to about 20 mm – for circuit simulation ([CLI](cli.md#parasitics)). It is local and
 quasi-static: no full-board extraction, no radiation or resonances of the board (a warning when the window is not
 well below a tenth of the wavelength).
-- **Window:** given (`--bounds`), or chosen from the terminals: the electrodes' whole copper for capacitance; for R
+- **Window:** given (`--bounds`), or chosen from the terminals: the electrodes' whole copper and twice its
+  distance to the nearest plane (1–3 mm) for capacitance; for R
   and L the margin around the ports' pads is doubled until a DC solution changes by less than 5 %. In a plane the
   current spreads out like that of a dipole, so what lies outside counts less with every step.
 - **Copper:** the window's tracks, zones (clipped to it), pads and vias on an adaptive square raster per copper
@@ -148,7 +149,8 @@ well below a tenth of the wavelength).
 - **Capacitance (ES):** the Maxwell matrix of the selected pads by finite volumes in the layered dielectric – the
   laminate only inside the window, air around it –, by default with an open boundary (graded air and a Robin
   condition at the outer faces); the grid's columns form a quadtree refined at copper edges, its layers are graded
-  towards the copper; copper not selected floats.
+  towards the copper; copper not selected is held at 0 V net by net and its
+  coupling listed, or floats (`--other-nets`).
 - **Resistance and inductance (MS, MQS):** the copper as a network of sheet branches (PEEC-like) with partial
   inductances (integrated over the filaments' cross-sections where they are near, at `standard` and `fine`), each
   branch at its copper's centroid; at DC and per frequency with filaments graded from the skin depth at the highest

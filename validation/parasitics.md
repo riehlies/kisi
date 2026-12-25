@@ -290,26 +290,37 @@ LibreVNA RF_HBLB_PORT1: IC16 pin 13, the F.Cu trace, the via to In2.Cu with its 
 ## Windows kisi chooses itself
 
 Without `--bounds` kisi chooses the window (`--loop`, `--net`, or from `--port` and `--pad`;
-[docs/cli.md](../docs/cli.md#parasitics)). `parasitics/auto_windows.py` runs four such cases at `standard` and solves
+[docs/cli.md](../docs/cli.md#parasitics)). `parasitics/auto_windows.py` runs five such cases at `standard` and solves
 the same window with FastHenry and FastCap (`parasitics/results/auto_windows.json`):
 
 | Case | Window | kisi | Reference | Deviation |
 |---|---|---|---|---|
 | `--loop C9,U20` (ThunderScope buck, input loop) | 10.5 × 10.9 mm | 1.01 mΩ, 0.66 nH at DC | FastHenry 0.1 mm: 0.94 mΩ, 0.67 nH | R +7 %, L −0.5 % |
 | `--loop U14,C117` (ThunderScope LDO, output loop) | 11.8 × 11.4 mm | 1.46 mΩ, 0.85 nH at DC | FastHenry 0.1 mm: 1.56 mΩ, 0.89 nH | R −6 %, L −4 % |
-| `--net Net-(U20-SW)` (switch node) | 6.4 × 3.3 mm | 1.68 pF | FastCap 0.05 mm: 1.72 pF | −2.4 % |
-| `--pad U1009_1.2` (BUF_IN) | 7.2 × 5.3 mm | 0.78 pF | FastCap 0.05 mm: 0.82 pF | −5 % |
+| `--net Net-(U20-SW)` (switch node) | 6.5 × 3.4 mm | 1.64 pF; to GND 1.58 pF, +VUSB 40 fF | FastCap 0.035 mm: 1.67 pF; 1.61 pF, 50 fF | −2.3 %; −1.8 %, −20 % |
+| `--pad U1009_1.2` (BUF_IN) | 8.6 × 8.0 mm | 778 fF; to GND 732 fF, +5 V 13.3 fF, BUF_IN_BIAS 13.1 fF | FastCap 0.05 mm: 831 fF; 784, 13.7, 13.4 fF | −6.4 %; −6.6 %, −2.5 %, −2.5 % |
+| `--net NODE` (coupon `pair_2layer`: two 5 × 0.3 mm lines 0.2 mm apart, 1.5 mm above the plane) | 11 × 6.6 mm | 313 fF; to GND 169 fF, to the other line 135 fF | FastCap 0.025 mm: 322 fF; 175, 138 fF | −2.8 %; −3.2 %, −2.6 % |
+
+For capacitance every other net is held at 0 V in both solvers (`couplings`). BUF_IN's reference is solved in a smaller
+window (1 mm around the node), as FastCap needs more than 8 GB for kisi's own.
 
 * **What the window itself changes.** The U20 loop in the tight window above (3 × 3.4 mm) has 1.68 mΩ and 1.00 nH: the
   planes' copper outside is missing, R comes out 67 % and L 51 % higher than in the chosen window. Twice the
-  chosen margin changes R and L by 0.1 % (U20) and 3.8 % (U14). For capacitance, 1 and 2 mm more around the chosen
-  window change the switch node by 3.6 % and BUF_IN by 0.7 %.
+  chosen margin changes R and L by 0.1 % (U20) and 3.8 % (U14).
+* **The margin for capacitance follows the plane's distance.** With 1 mm everywhere the capacitance to GND came out
+  10–16 % low at 1.5 mm of laminate (the rest counted as environment), at 0.2 mm within 2 % (raster aside). With twice the plane's
+  distance (1–3 mm), 5 mm more change the whole capacitance by at most 0.2 % on lines and pads of 1 to 5 mm at both
+  heights and the part to GND by at most 3.5 % (2 % at 3 mm of 4 × 4 mm). What is missing is listed as environment.
+* **The raster on the copper's edges.** A raster that followed only the window's size moved the same line by up to 8 %
+  from one window to the next, as its edges were rounded. Lines on the longest edges and 8 cells across the narrowest
+  track remove that; with 4 cells the pair of lines is 8 % low, with 6 cells 4 %, with 8 cells 2–3 %.
 * **At high frequency** the chosen window can exceed the MQS budget. The U20 loop at 1 MHz is solved with 2 mm of margin
   instead of 4 (1.40 mΩ, 0.49 nH; R and L at DC there are within 5 % of the largest window's), and the result says so.
 * **The references' rasters are coarse here**, as the windows are large. The U20 loop's hardly moves from 0.15 to 0.1 mm
   (R 0.1 %, L 1 %); the U14 loop's still rises (R 1.30 → 1.56 mΩ, L 0.84 → 0.89 nH), so its deviation is known to
   about ±20 % in R and ±6 % in L only. At 0.2 mm both are far too low: the raster does not resolve the clearances.
-* Search and solution together take 9–22 s in these cases, the U20 loop with 1 MHz about 70 s (two cores).
+* Search and solution take 6–25 s in these cases, BUF_IN about 2 min (2.9 million voxels), the U20 loop with 1 MHz
+  about 70 s (two cores).
 
 ## Robustness
 

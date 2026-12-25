@@ -3,11 +3,12 @@
 //! * `--loop A,B[,C…]`: the ports along a current loop through these parts, from the nets that neighbours share.
 //! * `--net NET`: a pad of every piece of the net's copper as an electrode.
 //! * Without `--bounds`: capacitance needs the electrodes' whole copper, so the window goes around it, followed
-//!   through tracks, vias, pads and zones, with a margin. R and L depend on how the current spreads in planes and
+//!   through tracks, vias, pads and zones, with a margin that follows the distance to the next plane (its field
+//!   spreads that far) and a raster that follows the copper's width. R and L depend on how the current spreads in planes and
 //!   pours: the window grows from the ports' pads, its margin doubled each time, until a fast DC solution changes by
 //!   less than `SETTLED`; the smaller of the last two windows is taken, with that change as its measured error.
 
-use crate::options::{port_pair, Accuracy, Args, Stage};
+use crate::options::{port_pair, Accuracy, Args, ElectricBackend, OtherNets, Stage};
 use crate::region::Window;
 use kisi_board::board::{pad_polygons, Board};
 use kisi_board::geom::{dot, len, sub, BBox, P};
@@ -20,10 +21,14 @@ const SETTLED: f64 = 0.05;
 /// First margin around the ports' pads (mm), and the largest side a window grows to.
 const FIRST_MARGIN_MM: f64 = 1.0;
 const MAX_SIDE_MM: f64 = 24.0;
-/// Margin around an electrode's whole copper (mm).
-const NODE_MARGIN_MM: f64 = 1.0;
+/// Margin around an electrode's whole copper: this many times its distance to the nearest plane, within limits (mm).
+const PLANE_DISTANCES: f64 = 2.0;
+const NODE_MARGIN_MM: [f64; 2] = [1.0, 3.0];
 /// Margin around the pads of an electrode whose copper is too large for a window (mm).
 const PLANE_MARGIN_MM: f64 = 4.0;
+/// The finest cells across an electrode's narrowest track or pad, at least: the first that fits the electric grid's
+/// voxel limit (at `fast` the last). 4, 6 and 8 cells across the 0.3 mm line of the coupon pair_2layer: 8, 4 and 2 % low.
+const CELLS_ACROSS: [u32; 3] = [8, 6, 4];
 /// Copper closer than this touches (mm), as in the PDN grid.
 const TOUCH_MM: f64 = 0.002;
 
@@ -163,6 +168,44 @@ fn pieces(items: &[Item]) -> Vec<usize> {
         n += 1;
     }
     of
+}
+
+/// Copper of other nets lies over or under at least half of these items on a plane's layer: the smallest such
+/// distance (mm) per layer the items use, of those the largest. None: a layer has no plane at all.
+fn plane_distance(board: &Board, net: u32, items: &[&Item]) -> Option<f64> {
+    let stack = board.stackup();
+    // from the middle of copper layer a to that of b, less half of both
+    let gap = |a: usize, b: usize| {
+        let (a, b) = (a.min(b), a.max(b));
+        (a..b).map(|l| stack.dielectrics.get(l).map_or(0.0, |d| d.thickness)).sum::<f64>()
+            + (a + 1..b).map(|l| stack.copper[l].thickness).sum::<f64>()
+    };
+    let covered = |layer: usize, on: usize| {
+        let zones: Vec<_> =
+            board.zones.iter().filter(|z| z.layer as usize == layer && z.net != net && z.pts.len() >= 3).collect();
+        let points: Vec<P> = items
+            .iter()
+            .filter(|x| x.layers >> on & 1 == 1)
+            .flat_map(|x| x.outlines.iter().flat_map(|o| o.pts.iter().copied()))
+            .collect();
+        let over = |p: &P| {
+            zones.iter().any(|z| (0..2).all(|k| z.bbox.min[k] <= p[k] && p[k] <= z.bbox.max[k]) && inside(*p, &z.pts))
+        };
+        !points.is_empty() && 2 * points.iter().filter(|p| over(p)).count() >= points.len()
+    };
+    let n = stack.copper.len();
+    let used = (0..n).filter(|&l| items.iter().any(|x| x.layers >> l & 1 == 1));
+    let nearest = used.map(|l| {
+        let mut others: Vec<usize> = (0..n).filter(|&o| o != l).collect();
+        others.sort_by(|&a, &b| gap(l, a).total_cmp(&gap(l, b)));
+        others.into_iter().find(|&o| covered(o, l)).map(|o| gap(l, o))
+    });
+    nearest.reduce(|a, b| Some(a?.max(b?))).flatten()
+}
+
+fn node_margin(board: &Board, net: u32, items: &[&Item]) -> f64 {
+    let [lo, hi] = NODE_MARGIN_MM;
+    plane_distance(board, net, items).map_or(hi, |d| (PLANE_DISTANCES * d).clamp(lo, hi))
 }
 
 fn join(a: &mut BBox, b: &BBox) {
@@ -349,7 +392,7 @@ fn net_called(board: &Board, text: &str) -> Result<u32, String> {
 
 /// Fill in what the options leave to kisi: the pads of `--loop` and `--net`, and the window. The result has
 /// `bounds`, `ports`, `pads` and `stage`, and says in `window` how they were found. Unchanged with nothing to fill in.
-pub fn resolve(board: &Board, args: &Args) -> Result<Args, String> {
+pub fn resolve(board: &Board, args: &Args, format: Option<&str>) -> Result<Args, String> {
     let mut q = args.clone();
     q.resolve_only = false;
     if !args.needs_window() {
@@ -365,12 +408,17 @@ pub fn resolve(board: &Board, args: &Args) -> Result<Args, String> {
     // the electrodes with the box of their whole copper
     let mut node = BBox::empty();
     let mut cut = Vec::new();
-    let mut add_node = |net: u32, copper: &BBox, pad: &BBox| {
-        if side(copper) + 2.0 * NODE_MARGIN_MM > MAX_SIDE_MM {
+    let mut margins: Vec<f64> = Vec::new();
+    let mut add_node = |net: u32, items: &[&Item], pad: &BBox| {
+        let mut copper = *pad;
+        items.iter().for_each(|x| join(&mut copper, &x.bbox));
+        let margin = node_margin(board, net, items);
+        if side(&copper) + 2.0 * margin > MAX_SIDE_MM {
             cut.push(board.net_name(net).to_string());
             join(&mut node, &grown(pad, PLANE_MARGIN_MM));
         } else {
-            join(&mut node, &grown(copper, NODE_MARGIN_MM));
+            join(&mut node, &grown(&copper, margin));
+            margins.push(margin);
         }
     };
     let auto = q.bounds.is_none();
@@ -384,13 +432,11 @@ pub fn resolve(board: &Board, args: &Args) -> Result<Args, String> {
             let of: Vec<usize> = (0..items.len()).filter(|&i| piece[i] == k).collect();
             // (a piece without a pad is no terminal of anything)
             let Some(pad) = of.iter().filter_map(|&i| items[i].pad).find(|&i| conducts(board, i)) else { continue };
-            let mut copper = BBox::empty();
-            of.iter().for_each(|&i| join(&mut copper, &items[i].bbox));
             let name = pad_name(board, pad);
             if !q.pads.contains(&name) {
                 q.pads.push(name.clone());
             }
-            add_node(net, &copper, &pad_box(board, pad));
+            add_node(net, &of.iter().map(|&i| &items[i]).collect::<Vec<_>>(), &pad_box(board, pad));
             chosen.push(name);
         }
         if chosen.is_empty() {
@@ -405,16 +451,15 @@ pub fn resolve(board: &Board, args: &Args) -> Result<Args, String> {
                 let items = net_items(board, net);
                 let piece = pieces(&items);
                 let own = items.iter().position(|x| x.pad == Some(pad)).map(|i| piece[i]);
-                let mut copper = pad_box(board, pad);
-                (0..items.len()).filter(|&i| Some(piece[i]) == own).for_each(|i| join(&mut copper, &items[i].bbox));
-                add_node(net, &copper, &pad_box(board, pad));
+                let of: Vec<&Item> = (0..items.len()).filter(|&i| Some(piece[i]) == own).map(|i| &items[i]).collect();
+                add_node(net, &of, &pad_box(board, pad));
             }
         }
     }
     if !from_nets.is_empty() {
         said["nets"] = json!(from_nets);
         if q.reference_pad.is_none() {
-            // the ground as reference, at the pad nearest to the node: other copper floats
+            // the ground as reference, at the pad nearest to the node
             let c = node.is_valid().then(|| [0, 1].map(|k| 0.5 * (node.min[k] + node.max[k])));
             let taken: Vec<u32> =
                 q.pads.iter().filter_map(|n| Some(board.pads[*pads_called(board, n).ok()?.first()?].net)).collect();
@@ -462,9 +507,35 @@ pub fn resolve(board: &Board, args: &Args) -> Result<Args, String> {
         }
         q.bounds = Some(on_board(board, &node)?);
         said["bounds"] = json!("automatic");
-        said["rule"] = json!(format!("the whole copper of the electrodes and {NODE_MARGIN_MM} mm around it"));
+        said["rule"] = json!(format!(
+            "the whole copper of the electrodes and around it twice its distance to the nearest plane ({} to {} mm)",
+            NODE_MARGIN_MM[0], NODE_MARGIN_MM[1]
+        ));
+        said["margin_mm"] =
+            json!(margins.iter().copied().fold(None, |a: Option<f64>, b| Some(a.map_or(b, |a| a.max(b)))));
+        if matches!(q.stage(), Stage::Es | Stage::Export) && q.eqs_at_hz.is_none() && q.cell_mm.is_none() {
+            let across = if q.accuracy() == Accuracy::Fast { CELLS_ACROSS[2] } else { CELLS_ACROSS[0] };
+            if let Some(cells) = align_raster(board, &mut q, across)? {
+                said["cells_across_narrowest"] = json!(cells);
+                if q.refine_xy.is_none() {
+                    // kept while `coarser` has a next step, instead of a level less
+                    q.refine_xy = Some(q.settings(1.0, false, true).refine);
+                    said["raster"] = json!("chosen");
+                }
+            }
+        }
     } else {
         grow(board, &mut q, &node, &mut said)?;
+    }
+    // the other copper as it is connected on the board, not floating
+    let own_solver = q.electric_solver.is_none_or(|s| s == ElectricBackend::FiniteVolume)
+        && !matches!(format, Some("fastercap" | "fastercap-layered"));
+    if own_solver
+        && q.other_nets.is_none()
+        && !(q.pads.is_empty() && q.reference_pad.is_none())
+        && matches!(q.stage(), Stage::Es | Stage::Eqs | Stage::Export)
+    {
+        q.other_nets = Some(OtherNets::Connected);
     }
     if !cut.is_empty() {
         cut.dedup();
@@ -472,6 +543,95 @@ pub fn resolve(board: &Board, args: &Args) -> Result<Args, String> {
     }
     q.window = Some(said);
     Ok(q)
+}
+
+/// The raster of a capacitance: its lines on the electrodes' longest edges, and a whole number of the finest cells
+/// across their narrowest track or pad. A rounded edge moves the capacitance of a narrow track by several percent,
+/// differently for every window.
+/// Returns the cells across it.
+fn align_raster(board: &Board, q: &mut Args, across: u32) -> Result<Option<u32>, String> {
+    let Some(bounds) = q.bounds else { return Ok(None) };
+    let mut b = <[f64; 4]>::from(bounds);
+    let extent = (b[2] - b[0]).max(b[3] - b[1]);
+    let s = q.settings(extent, false, true);
+    let mut narrowest = f64::INFINITY;
+    // per axis the edge with the most copper along it: (length, position)
+    let mut edge = [(0.0, 0.0); 2];
+    for name in &q.pads {
+        for pad in pads_called(board, name)? {
+            let items = net_items(board, board.pads[pad].net);
+            let piece = pieces(&items);
+            let own = items.iter().position(|x| x.pad == Some(pad)).map(|i| piece[i]);
+            for (_, x) in items.iter().enumerate().filter(|&(i, _)| Some(piece[i]) == own) {
+                let size = [0, 1].map(|k| x.bbox.max[k] - x.bbox.min[k]);
+                let in_window = (0..2).all(|k| x.bbox.min[k] >= b[k] && x.bbox.max[k] <= b[k + 2]);
+                // tracks and pads along the axes (a zone's outline has no one width)
+                let straight = match (&x.outlines[..], x.pad) {
+                    ([o], None) => !o.closed && o.pts.len() == 2 && size[0].min(size[1]) <= 2.0 * o.r + 1e-9,
+                    (_, Some(i)) => board.pads[i].angle.rem_euclid(90.0) == 0.0,
+                    _ => false,
+                };
+                if !in_window || !straight {
+                    continue;
+                }
+                narrowest = narrowest.min(size[0].min(size[1]));
+                for k in 0..2 {
+                    if size[1 - k] > edge[k].0 {
+                        edge[k] = (size[1 - k], x.bbox.min[k]);
+                    }
+                }
+            }
+        }
+    }
+    if !(narrowest.is_finite() && narrowest > 0.0) {
+        return Ok(None);
+    }
+    let steps = f64::from(1u32 << s.refine);
+    let across = (narrowest * steps / s.cell).ceil().max(f64::from(across));
+    let finest = narrowest / across;
+    q.cell_mm = Some(finest * steps);
+    for k in 0..2 {
+        if edge[k].0 > 0.0 {
+            b[k] = edge[k].1 - ((edge[k].1 - b[k]) / finest - 1e-6).ceil() * finest;
+            b[k] = (b[k] * 1e6).round() / 1e6;
+        }
+    }
+    q.bounds = Some(Window::try_from(b)?);
+    Ok(Some(across as u32))
+}
+
+/// The next coarser raster for a capacitance whose electric grid exceeds its voxel limit; after the last the
+/// refinement at copper edges may come down, then the raster is the default one. False: nothing coarser is left.
+pub(crate) fn coarser(board: &Board, q: &mut Args) -> Result<bool, String> {
+    let Some(mut said) = q.window.take() else { return Ok(false) };
+    let reduced = "chosen, with less refinement";
+    let left = said["raster"] == "chosen" || said["raster"] == reduced;
+    if said["raster"] == reduced {
+        q.cell_mm = None;
+        said["raster"] = json!("default");
+        said["cells_across_narrowest"] = json!(null);
+    } else if left {
+        let now = said["cells_across_narrowest"].as_u64().unwrap_or(0);
+        // (a step that the raster's upper cell size makes no coarser is skipped)
+        let mut found = None;
+        for across in CELLS_ACROSS.into_iter().filter(|&a| u64::from(a) < now) {
+            let mut next = Args { cell_mm: None, ..q.clone() };
+            found = align_raster(board, &mut next, across)?.filter(|&a| u64::from(a) < now);
+            if found.is_some() {
+                *q = next;
+                break;
+            }
+        }
+        match found {
+            Some(a) => said["cells_across_narrowest"] = json!(a),
+            None => {
+                q.refine_xy = None;
+                said["raster"] = json!(reduced);
+            }
+        }
+    }
+    q.window = Some(said);
+    Ok(left)
 }
 
 pub(crate) const NEEDS: &str =

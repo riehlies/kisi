@@ -91,7 +91,7 @@ pub const HELP: &str = "kisi <command> <board.kicad_pcb> [options] – JSON on s
                    [--port-contact point|area] [--volume-inductance] [--via-contact centre|annulus]
                    [--mqs-solver dense|compressed|fasterhenry] [--mqs-far-angle RATIO]
                    [--mqs-current-port N] [--mqs-reference FILE] [--electric-solver
-                   finite-volume|fastercap] [--sigma-sm S_PER_M] [--eqs-at HZ] [--workers N]
+                   finite-volume|fastercap] [--other-nets connected|floating] [--sigma-sm S_PER_M] [--eqs-at HZ] [--workers N]
                    [--ram-budget-mib MIB]
   gaps             what the analyses miss, where to find it, how to write it into <board>.kisi.json;
                    per category (impedance, channel, power) whether there is anything to check and

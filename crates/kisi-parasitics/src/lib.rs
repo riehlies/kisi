@@ -52,12 +52,15 @@ const WINDOW_MARGIN_NOTE: &str = "0.5 mm more on each side moved the capacitance
 /// a front end that calls several times for one result does that once and passes the resolved options.
 pub fn run(board: &Board, args: &Args, format: Option<&str>, out: Option<&str>) -> Result<Value, String> {
     args.validate(format, out)?;
-    let mut q = resolve(board, args)?;
+    let mut q = resolve(board, args, format)?;
     if args.resolve_only {
         return Ok(json!({"_resolved": q}));
     }
     let mut v = loop {
         match solve(board, &q, format, out) {
+            Err(e)
+                if (e.contains(electric::COARSER) || e.contains(mesh::TOO_FINE)) && window::coarser(board, &mut q)? => {
+            }
             Err(e) if magnetic::beyond_budget(&e) && window::shrink(&mut q, &e) => {}
             other => break other?,
         }
@@ -319,6 +322,15 @@ fn solve(board: &Board, q: &Args, format: Option<&str>, out: Option<&str>) -> Re
             Some(labels) => labels,
             None => electric::Electrodes::from_terminals(&mesh, &selected)?,
         };
+        let mut labels = labels;
+        let connected = q.other_nets == Some(options::OtherNets::Connected);
+        if connected {
+            labels.connect(&mesh, |net| {
+                let name = board.net_name(net);
+                name.is_empty() || name.starts_with("unconnected-")
+            });
+        }
+        let labels = labels;
         // a preset's refinement level comes down by one until the grid fits (--refine-xy is kept as given)
         let field = loop {
             match electric::Field::new(&mesh, s.air, s.boundary, s.refine) {
@@ -343,7 +355,9 @@ fn solve(board: &Board, q: &Args, format: Option<&str>, out: Option<&str>) -> Re
             "outer_boundary": if fastercap { "infinity" } else if s.boundary == Boundary::Open {
                 "open approximation (graded air and monopole Robin boundary)"
             } else { "zero potential on the bounding box" },
-            "unselected_islands": if fastercap { "included in conductor deck; set their boundary condition externally" } else { "floating, zero net terminal current or charge" }
+            "unselected_islands": if fastercap { "included in conductor deck; set their boundary condition externally" } else if connected {
+                "every other net held at 0 V; copper without a net floats"
+            } else { "floating, zero net terminal current or charge" }
         });
         if external_cap {
             let Some(report) = &q.external_report else {
@@ -401,7 +415,7 @@ fn solve(board: &Board, q: &Args, format: Option<&str>, out: Option<&str>) -> Re
             }
             eqs_model = Some(fit.network);
         } else {
-            let c = field.prepare(&labels).solve(electric::Excitation::Static)?;
+            let (c, quiet) = field.prepare(&labels).solve_all(electric::Excitation::Static)?;
             let matrix: Vec<Vec<f64>> = c.iter().map(|row| row.iter().map(|x| x.re).collect()).collect();
             if q.check_convergence {
                 // the neighbouring refinement level: the coarser one, or the finer one from level 0
@@ -421,7 +435,12 @@ fn solve(board: &Board, q: &Args, format: Option<&str>, out: Option<&str>) -> Re
                 warnings.push(json!("--boundary grounded: the box takes most of the fringing field, so couplings below a tenth of the self capacitance come out far too low (85–90 % on the guard coupon, validation/parasitics.md); use the open boundary"));
             }
             result["c_maxwell_f"] = json!(matrix);
-            result["c_to_environment_f"] = json!(matrix.iter().map(|row| row.iter().sum::<f64>()).collect::<Vec<_>>());
+            // (a quiet net's induced charge is negative)
+            let far = |i: usize| matrix[i].iter().sum::<f64>() + quiet.iter().map(|row| row[i].re).sum::<f64>();
+            result["c_to_environment_f"] = json!((0..matrix.len()).map(far).collect::<Vec<_>>());
+            if connected {
+                result["couplings"] = couplings(board, &region, &labels, &matrix, &quiet, far);
+            }
             capacitance = Some(c);
         }
         electrodes = Some(labels);
@@ -600,6 +619,49 @@ fn solve(board: &Board, q: &Args, format: Option<&str>, out: Option<&str>) -> Re
     result["accuracy"] = accuracy::block(q.accuracy(), electric, !ports.is_empty(), magnetic_sweep, ac_resolved_hz);
     result["warnings"] = json!(warnings);
     Ok(result)
+}
+
+/// Per electrode its capacitance to every net it sees, the strongest first; weaker ones than `LISTED` of its own
+/// capacitance are summed.
+fn couplings(
+    board: &Board,
+    region: &region::Region<'_>,
+    labels: &electric::Electrodes,
+    c: &[Vec<f64>],
+    quiet: &[Vec<Cx>],
+    far: impl Fn(usize) -> f64,
+) -> Value {
+    const LISTED: f64 = 1e-3;
+    let net_of = |i: usize| {
+        let name = &labels.names[i][0];
+        let t = region.terminals.iter().chain(&region.reference_pad).find(|t| t.name == name);
+        let pad = t.and_then(|t| region.pads.iter().find(|p| t.pad_indices.contains(&p.source_index)));
+        pad.map_or("", |p| board.net_name(p.geometry.net))
+    };
+    let share = |x: f64, own: f64| (x / own * 1e4).round() / 1e4;
+    let rows = (0..c.len()).map(|i| {
+        let own = c[i][i];
+        let electrodes = (0..c.len()).filter(|&j| j != i).map(|j| (net_of(j), Some(&labels.names[j]), -c[i][j]));
+        let nets = labels.quiet.iter().zip(quiet).map(|(&n, row)| (board.net_name(n), None, -row[i].re));
+        let mut to: Vec<_> = electrodes.chain(nets).collect();
+        to.sort_by(|a, b| b.2.total_cmp(&a.2));
+        let (listed, rest): (Vec<_>, Vec<_>) = to.into_iter().partition(|x| x.1.is_some() || x.2 >= LISTED * own);
+        let to: Vec<Value> = listed
+            .into_iter()
+            .map(|(net, electrode, x)| {
+                let mut v = json!({"net": net, "c_f": x, "share": share(x, own)});
+                if let Some(e) = electrode {
+                    v["electrode"] = json!(e);
+                }
+                v
+            })
+            .collect();
+        json!({
+            "electrode": labels.names[i], "net": net_of(i), "c_total_f": own, "to": to,
+            "others_f": rest.iter().map(|x| x.2).sum::<f64>(), "environment_f": far(i),
+        })
+    });
+    rows.collect()
 }
 
 /// Whether a Maxwell matrix has a coupling below a tenth of the smaller self capacitance.

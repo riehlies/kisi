@@ -15,22 +15,51 @@ import kicad_window, ref_decks, windows as W
 
 RES = os.path.join(HERE, "results", "auto_windows.json")
 # board, kisi's options, raster of the reference (mm)
+PAIR = os.path.join("validation", "parasitics", "coupons", "pair_2layer.kicad_pcb")
+# a smaller window for FastCap, which needs more than 8 GB for kisi's own (1 mm around the node)
+REFERENCE_BOUNDS = {"ts_buf_in": [119.72, 63.05, 126.95, 68.36]}
 CASES = {
     "ts_u20_loop": ("ts", ["--loop", "C9,U20"], [0.15, 0.1]),
     "ts_u14_loop": ("ts", ["--loop", "U14,C117"], [0.15, 0.1]),
-    "ts_u20_sw": ("ts", ["--net", "Net-(U20-SW)"], [0.07, 0.05]),
+    "ts_u20_sw": ("ts", ["--net", "Net-(U20-SW)"], [0.05, 0.035]),
+    "pair_2layer": (PAIR, ["--net", "NODE"], [0.05, 0.025]),
     "ts_buf_in": ("ts", ["--pad", "U1009_1.2", "--reference-pad", "U1009_1.17", "--stage", "es"], [0.07, 0.05]),
 }
 
 
+def files(board):
+    """The board file and kisi's options for its configuration."""
+    if board in W.BOARDS:
+        pcb, cfg = W.BOARDS[board]
+        return pcb, ["--config", cfg]
+    return board, ["--no-config"]
+
+
+def connected(r, board, nm, C, island):
+    """{net: F} as `couplings` of kisi: the electrode at 1 V, every other net at 0 V, copper without a net floating;
+    the electrode's own net is its total."""
+    import numpy as np
+    name = lambda i: board.nets.get(r.island_net[int(i)], "")
+    floats = lambda n: n == "" or n.startswith("unconnected-")
+    A = ref_decks.reduce_floating(nm, C, [int(i) for i in nm if not floats(name(i))])
+    nets = [name(i) for i in nm if not floats(name(i))]
+    own = name(island)
+    drive = np.array([n == own for n in nets], dtype=float)
+    q = A @ drive
+    out = {}
+    for n, x in zip(nets, q):
+        out[n] = out.get(n, 0.0) + (x if n == own else -x)
+    return out
+
+
 def kisi_run(kisi, board, args):
-    pcb, cfg = W.BOARDS[board]
+    pcb, cfg = files(board)
     t0 = time.time()
-    p = subprocess.run([kisi, "parasitics", pcb, "--config", cfg] + args, capture_output=True, text=True, cwd=W.ROOT)
+    p = subprocess.run([kisi, "parasitics", pcb] + cfg + args, capture_output=True, text=True, cwd=W.ROOT)
     out = json.loads(p.stdout)
     if "error" in out:
         raise SystemExit(f"{args}: {out['error']}")
-    keep = {k: out[k] for k in ("window", "loop", "electrodes", "c_maxwell_f", "r_dc_ohm", "l_dc_h", "warnings") if k in out}
+    keep = {k: out[k] for k in ("window", "loop", "electrodes", "c_maxwell_f", "couplings", "r_dc_ohm", "l_dc_h", "warnings") if k in out}
     keep.update(bounds_mm=out["model"]["bounds_mm"], seconds=round(time.time() - t0, 1))
     return keep
 
@@ -52,7 +81,7 @@ def main():
             W.store(res, RES)
         k = c["kisi"]
         bounds = k["bounds_mm"]
-        b = W.board_of({"board": board})
+        b = W.board_of({"board": board}) if board in W.BOARDS else kicad_window.Board(os.path.join(W.ROOT, board))
         if "loop" in k:
             ports = [p["port"] for p in k["window"]["loop"]["ports"]]
             pp = [tuple(b.find_pad(x) for x in p.split(",")) for p in ports]
@@ -74,18 +103,18 @@ def main():
                 print(name, key, c[key], flush=True)
                 W.store(res, RES)
         else:
-            pads = [e[0] for e in k["electrodes"]]
             for h in hs if a.fastcap else []:
                 key = f"fastcap {h:g}"
                 if key in c:
                     continue
                 t0 = time.time()
-                r = kicad_window.Raster(b, bounds, h)
+                # (on multiples of h: kisi's own bounds follow its raster)
+                r = kicad_window.Raster(b, [round(x / h) * h for x in REFERENCE_BOUNDS.get(name, bounds)], h)
                 with tempfile.TemporaryDirectory(prefix="kisi-win-") as d:
                     names, panels, depth = ref_decks.fastcap_deck(r, b, d)
                     nm, C = ref_decks.fastcap_run(a.fastcap, d, depth=depth)
-                C = ref_decks.reduce_floating(nm, C, [r.pad_island(b.find_pad(p)) for p in pads])
-                c[key] = {"panels": panels, "seconds": round(time.time() - t0), "c_maxwell_f": C.tolist()}
+                own = r.pad_island(b.find_pad(k["electrodes"][0][0]))
+                c[key] = {"panels": panels, "seconds": round(time.time() - t0), "c_f": connected(r, b, nm, C, own)}
                 print(name, key, c[key], flush=True)
                 W.store(res, RES)
     for name, c in res.items():
@@ -94,14 +123,17 @@ def main():
         if "loop" in k:
             print(f"  kisi  R {k['loop']['r_dc_ohm'] * 1e3:.3f} mΩ  L {k['loop']['l_dc_h'] * 1e9:.3f} nH")
         else:
-            print(f"  kisi  C {k['c_maxwell_f'][0][0] * 1e12:.4f} pF")
+            x = k["couplings"][0]
+            ours = {x["net"]: x["c_total_f"], **{t["net"]: t["c_f"] for t in x["to"][:5]}}
+            print("  kisi  " + "  ".join(f"{n} {v * 1e15:.1f} fF" for n, v in ours.items()))
         for key, v in c.items():
             if key.startswith("fasthenry"):
                 print(f"  {key} mm  R {v['r_ohm'] * 1e3:.3f} mΩ ({(k['loop']['r_dc_ohm'] / v['r_ohm'] - 1) * 100:+.1f} %)"
                       f"  L {v['l_h'] * 1e9:.3f} nH ({(k['loop']['l_dc_h'] / v['l_h'] - 1) * 100:+.1f} %)  {v['seconds']} s")
             if key.startswith("fastcap"):
-                x = v["c_maxwell_f"][0][0]
-                print(f"  {key} mm  C {x * 1e12:.4f} pF ({(k['c_maxwell_f'][0][0] / x - 1) * 100:+.1f} %)  {v['seconds']} s")
+                print(f"  {key} mm  " + "  ".join(
+                    f"{n} {v['c_f'].get(n, 0) * 1e15:.1f} fF ({(x / v['c_f'][n] - 1) * 100:+.1f} %)" if v["c_f"].get(n) else f"{n} –"
+                    for n, x in ours.items()) + f"  {v['seconds']} s")
 
 
 if __name__ == "__main__":

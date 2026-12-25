@@ -290,9 +290,49 @@
    "--net",
    "Net-(U20-SW)"
   ],
+  "fastcap 0.05": {
+   "panels": 49377,
+   "seconds": 95,
+   "c_f": {
+    "/FPGA/FPGA Voltage Regs/FPGA_EN": 2.0231000000000003e-16,
+    "GND": 1.5879496300000001e-12,
+    "Net-(U20-FB)": 2.4207e-16,
+    "/FPGA/SYNC_REn": 1.11214e-15,
+    "+VUSB": 4.5576e-14,
+    "/FPGA/FPGA Voltage Regs/PG_1V8": 1.7555000000000003e-17,
+    "/FPGA/TCK": 5.9972e-17,
+    "/FPGA/TDO": -3.1612e-17,
+    "/FPGA/TDI": 6.6696e-17,
+    "/FPGA/TMS": 4.3648000000000007e-17,
+    "+3V3": 5.849e-16,
+    "/FPGA/FPGA Voltage Regs/PG_1V0": 1.0148000000000001e-16,
+    "Net-(U20-SW)": 1.6345000000000002e-12
+   }
+  },
+  "fastcap 0.035": {
+   "panels": 93379,
+   "seconds": 288,
+   "c_f": {
+    "/FPGA/FPGA Voltage Regs/FPGA_EN": 2.0329500000000003e-16,
+    "GND": 1.61237583e-12,
+    "Net-(U20-FB)": 2.3772000000000004e-16,
+    "/FPGA/SYNC_REn": 1.06172e-15,
+    "+VUSB": 5.0185e-14,
+    "/FPGA/FPGA Voltage Regs/PG_1V8": 2.7084000000000002e-17,
+    "/FPGA/TCK": 9.556600000000001e-17,
+    "/FPGA/TDO": -4.225900000000001e-18,
+    "/FPGA/TDI": 8.9485e-17,
+    "/FPGA/TMS": 8.388200000000002e-17,
+    "+3V3": 7.285e-16,
+    "/FPGA/FPGA Voltage Regs/PG_1V0": 9.567600000000001e-17,
+    "Net-(U20-SW)": 1.6748e-12
+   }
+  },
   "kisi": {
    "window": {
     "bounds": "automatic",
+    "cells_across_narrowest": 8,
+    "margin_mm": 1.0,
     "nets": [
      {
       "electrodes": [
@@ -301,12 +341,13 @@
       "net": "Net-(U20-SW)"
      }
     ],
+    "raster": "chosen",
     "reference": {
      "chosen": "the nearest ground pad",
      "net": "GND",
      "pad": "U20.1"
     },
-    "rule": "the whole copper of the electrodes and 1 mm around it"
+    "rule": "the whole copper of the electrodes and around it twice its distance to the nearest plane (1 to 3 mm)"
    },
    "electrodes": [
     [
@@ -318,50 +359,244 @@
    ],
    "c_maxwell_f": [
     [
-     1.677713424021257e-12,
-     -1.6661620854317276e-12
+     1.6360350404795049e-12,
+     -1.583468571784884e-12
     ],
     [
-     -1.6661620854317276e-12,
-     1.9083607674189044e-12
+     -1.583468571784884e-12,
+     1.3077868626539323e-11
     ]
+   ],
+   "couplings": [
+    {
+     "c_total_f": 1.6360350404795049e-12,
+     "electrode": [
+      "L2.1"
+     ],
+     "environment_f": 1.0677361681687292e-14,
+     "net": "Net-(U20-SW)",
+     "others_f": 1.7943303362348423e-15,
+     "to": [
+      {
+       "c_f": 1.583468571784884e-12,
+       "electrode": [
+        "U20.1"
+       ],
+       "net": "GND",
+       "share": 0.9679
+      },
+      {
+       "c_f": 4.0094776676698795e-14,
+       "net": "+VUSB",
+       "share": 0.0245
+      }
+     ]
+    },
+    {
+     "c_total_f": 1.3077868626539323e-11,
+     "electrode": [
+      "U20.1"
+     ],
+     "environment_f": 1.7365272257231753e-13,
+     "net": "GND",
+     "others_f": -0.0,
+     "to": [
+      {
+       "c_f": 7.275921322840832e-12,
+       "net": "+VUSB",
+       "share": 0.5564
+      },
+      {
+       "c_f": 1.583468571784884e-12,
+       "electrode": [
+        "L2.1"
+       ],
+       "net": "Net-(U20-SW)",
+       "share": 0.1211
+      },
+      {
+       "c_f": 1.0464828137498245e-12,
+       "net": "+3V3",
+       "share": 0.08
+      },
+      {
+       "c_f": 7.809887322403525e-13,
+       "net": "/FPGA/SYNC_REn",
+       "share": 0.0597
+      },
+      {
+       "c_f": 4.093667950579609e-13,
+       "net": "/FPGA/FPGA Voltage Regs/PG_1V8",
+       "share": 0.0313
+      },
+      {
+       "c_f": 3.435446445879467e-13,
+       "net": "/FPGA/TMS",
+       "share": 0.0263
+      },
+      {
+       "c_f": 3.2285885375025307e-13,
+       "net": "/FPGA/TDI",
+       "share": 0.0247
+      },
+      {
+       "c_f": 3.1909009838089363e-13,
+       "net": "/FPGA/TDO",
+       "share": 0.0244
+      },
+      {
+       "c_f": 3.029515993133465e-13,
+       "net": "/FPGA/TCK",
+       "share": 0.0232
+      },
+      {
+       "c_f": 2.429827565656385e-13,
+       "net": "/FPGA/FPGA Voltage Regs/FPGA_EN",
+       "share": 0.0186
+      },
+      {
+       "c_f": 2.3568083943815207e-13,
+       "net": "Net-(U20-FB)",
+       "share": 0.018
+      },
+      {
+       "c_f": 4.087887625692249e-14,
+       "net": "/FPGA/FPGA Voltage Regs/PG_1V0",
+       "share": 0.0031
+      }
+     ]
+    }
    ],
    "warnings": [],
    "bounds_mm": [
-    181.4,
-    118.52,
+    181.3661,
+    118.4911,
     187.83,
     121.86
    ],
-   "seconds": 9.2
-  },
-  "fastcap 0.07": {
-   "panels": 68520,
-   "seconds": 146,
-   "c_maxwell_f": [
-    [
-     1.7237063855474606e-12,
-     -1.7127431764240583e-12
-    ],
-    [
-     -1.7127431764240583e-12,
-     1.958415694301243e-12
-    ]
-   ]
-  },
+   "seconds": 25.2
+  }
+ },
+ "pair_2layer": {
+  "options": [
+   "--net",
+   "NODE"
+  ],
   "fastcap 0.05": {
-   "panels": 49946,
-   "seconds": 97,
-   "c_maxwell_f": [
+   "panels": 30986,
+   "seconds": 11,
+   "c_f": {
+    "GND": 1.716e-13,
+    "NODE": 3.0824e-13,
+    "NEAR": 1.3142e-13
+   }
+  },
+  "fastcap 0.025": {
+   "panels": 36702,
+   "seconds": 38,
+   "c_f": {
+    "GND": 1.7507e-13,
+    "NODE": 3.2208e-13,
+    "NEAR": 1.3836e-13
+   }
+  },
+  "kisi": {
+   "window": {
+    "bounds": "automatic",
+    "cells_across_narrowest": 8,
+    "margin_mm": 3.0,
+    "nets": [
+     {
+      "electrodes": [
+       "P1.1"
+      ],
+      "net": "NODE"
+     }
+    ],
+    "raster": "chosen",
+    "reference": {
+     "chosen": "the nearest ground pad",
+     "net": "GND",
+     "pad": "P1.2"
+    },
+    "rule": "the whole copper of the electrodes and around it twice its distance to the nearest plane (1 to 3 mm)"
+   },
+   "electrodes": [
     [
-     1.71979211824337e-12,
-     -1.7102335301004458e-12
+     "P1.1"
     ],
     [
-     -1.7102335301004458e-12,
-     1.956082477713786e-12
+     "P1.2"
     ]
-   ]
+   ],
+   "c_maxwell_f": [
+    [
+     3.1319702718315917e-13,
+     -1.6938753445315806e-13
+    ],
+    [
+     -1.6938753445315806e-13,
+     7.137942921711017e-13
+    ]
+   ],
+   "couplings": [
+    {
+     "c_total_f": 3.1319702718315917e-13,
+     "electrode": [
+      "P1.1"
+     ],
+     "environment_f": 9.107348087564238e-15,
+     "net": "NODE",
+     "others_f": -0.0,
+     "to": [
+      {
+       "c_f": 1.6938753445315806e-13,
+       "electrode": [
+        "P1.2"
+       ],
+       "net": "GND",
+       "share": 0.5408
+      },
+      {
+       "c_f": 1.3470214464243688e-13,
+       "net": "NEAR",
+       "share": 0.4301
+      }
+     ]
+    },
+    {
+     "c_total_f": 7.137942921711017e-13,
+     "electrode": [
+      "P1.2"
+     ],
+     "environment_f": 3.754216009833432e-13,
+     "net": "GND",
+     "others_f": -0.0,
+     "to": [
+      {
+       "c_f": 1.6938753445315806e-13,
+       "electrode": [
+        "P1.1"
+       ],
+       "net": "NODE",
+       "share": 0.2373
+      },
+      {
+       "c_f": 1.689851567346005e-13,
+       "net": "NEAR",
+       "share": 0.2367
+      }
+     ]
+    }
+   ],
+   "warnings": [],
+   "bounds_mm": [
+    -5.5,
+    -3.4125,
+    5.5,
+    3.15
+   ],
+   "seconds": 5.8
   }
  },
  "ts_buf_in": {
@@ -373,10 +608,47 @@
    "--stage",
    "es"
   ],
+  "fastcap 0.07": {
+   "panels": 115932,
+   "seconds": 364,
+   "c_f": {
+    "GND": 7.815708307742907e-13,
+    "-5V": 2.2425872258714362e-15,
+    "/CH1/BUF_R_BIAS": 1.3499801521165687e-16,
+    "+5V": 1.5194081892590573e-14,
+    "/CH1/BUF_OUT": 3.027949629787339e-17,
+    "Net-(U1001_1-S3A)": 6.822536614680426e-17,
+    "/CH1/ATTEN_OUT_R": 9.192525954972264e-15,
+    "/CH1/BUF_IN_AUX": 3.1917356822468155e-15,
+    "/CH1/OPA_OUT": 1.4006070396809435e-16,
+    "/CH1/BUF_IN": 8.396095052295519e-13,
+    "/CH1/BUF_IN_BIAS": 1.3858207291235332e-14
+   }
+  },
+  "fastcap 0.05": {
+   "panels": 82555,
+   "seconds": 230,
+   "c_f": {
+    "GND": 7.838988333200794e-13,
+    "-5V": 2.209908665400591e-15,
+    "/CH1/BUF_R_BIAS": 1.3286470699455364e-16,
+    "+5V": 1.3671787699825613e-14,
+    "/CH1/BUF_OUT": 2.723840247313548e-17,
+    "Net-(U1001_1-S3A)": 6.593635905023373e-17,
+    "/CH1/ATTEN_OUT_R": 9.138226901395593e-15,
+    "/CH1/BUF_IN_AUX": 3.0102468731328445e-15,
+    "/CH1/OPA_OUT": 1.3411086824705578e-16,
+    "/CH1/BUF_IN": 8.312394476648669e-13,
+    "/CH1/BUF_IN_BIAS": 1.3383230138446803e-14
+   }
+  },
   "kisi": {
    "window": {
     "bounds": "automatic",
-    "rule": "the whole copper of the electrodes and 1 mm around it"
+    "cells_across_narrowest": 6,
+    "margin_mm": 2.3457999999999997,
+    "raster": "chosen",
+    "rule": "the whole copper of the electrodes and around it twice its distance to the nearest plane (1 to 3 mm)"
    },
    "electrodes": [
     [
@@ -388,50 +660,147 @@
    ],
    "c_maxwell_f": [
     [
-     7.783331477653504e-13,
-     -7.704387548994564e-13
+     7.783297207287403e-13,
+     -7.325328766463329e-13
     ],
     [
-     -7.704387548994564e-13,
-     1.0758297428376672e-12
+     -7.325328766463329e-13,
+     3.064503662135769e-11
     ]
+   ],
+   "couplings": [
+    {
+     "c_total_f": 7.783297207287403e-13,
+     "electrode": [
+      "U1009_1.2"
+     ],
+     "environment_f": 4.858111666748219e-15,
+     "net": "/CH1/BUF_IN",
+     "others_f": 1.0513834131750347e-15,
+     "to": [
+      {
+       "c_f": 7.325328766463329e-13,
+       "electrode": [
+        "U1009_1.17"
+       ],
+       "net": "GND",
+       "share": 0.9412
+      },
+      {
+       "c_f": 1.3329112571734251e-14,
+       "net": "+5V",
+       "share": 0.0171
+      },
+      {
+       "c_f": 1.3052931219881804e-14,
+       "net": "/CH1/BUF_IN_BIAS",
+       "share": 0.0168
+      },
+      {
+       "c_f": 9.40456461482769e-15,
+       "net": "/CH1/ATTEN_OUT_R",
+       "share": 0.0121
+      },
+      {
+       "c_f": 2.8186453234879333e-15,
+       "net": "/CH1/BUF_IN_AUX",
+       "share": 0.0036
+      },
+      {
+       "c_f": 1.2820952725524866e-15,
+       "net": "-5V",
+       "share": 0.0016
+      }
+     ]
+    },
+    {
+     "c_total_f": 3.064503662135769e-11,
+     "electrode": [
+      "U1009_1.17"
+     ],
+     "environment_f": 2.874091986519317e-13,
+     "net": "GND",
+     "others_f": -0.0,
+     "to": [
+      {
+       "c_f": 1.3059570558829367e-11,
+       "net": "-5V",
+       "share": 0.4262
+      },
+      {
+       "c_f": 1.3031795066351601e-11,
+       "net": "+5V",
+       "share": 0.4252
+      },
+      {
+       "c_f": 7.325328766463329e-13,
+       "electrode": [
+        "U1009_1.2"
+       ],
+       "net": "/CH1/BUF_IN",
+       "share": 0.0239
+      },
+      {
+       "c_f": 7.175931596477848e-13,
+       "net": "Net-(D1001_1-A)",
+       "share": 0.0234
+      },
+      {
+       "c_f": 6.364826616043667e-13,
+       "net": "/CH1/BUF_IN_AUX",
+       "share": 0.0208
+      },
+      {
+       "c_f": 4.588628761645096e-13,
+       "net": "/CH1/BUF_IN_BIAS",
+       "share": 0.015
+      },
+      {
+       "c_f": 3.997730789603468e-13,
+       "net": "/CH1/BUF_R_BIAS",
+       "share": 0.013
+      },
+      {
+       "c_f": 3.738889482193587e-13,
+       "net": "/CH1/OPA_OUT",
+       "share": 0.0122
+      },
+      {
+       "c_f": 3.3892360274745717e-13,
+       "net": "/CH1/ATTEN_OUT_R",
+       "share": 0.0111
+      },
+      {
+       "c_f": 2.800173303290653e-13,
+       "net": "Net-(U1001_1-S3A)",
+       "share": 0.0091
+      },
+      {
+       "c_f": 1.4692689254244937e-13,
+       "net": "/CH1/ATTEN_50X_OUT",
+       "share": 0.0048
+      },
+      {
+       "c_f": 1.39216808072153e-13,
+       "net": "Net-(U1001_1-D1)",
+       "share": 0.0045
+      },
+      {
+       "c_f": 4.2043562590971316e-14,
+       "net": "/CH1/BUF_OUT",
+       "share": 0.0014
+      }
+     ]
+    }
    ],
    "warnings": [],
    "bounds_mm": [
-    119.72,
-    63.05,
+    118.3506,
+    61.6581,
     126.95,
-    68.36
+    69.7
    ],
-   "seconds": 15.4
-  },
-  "fastcap 0.07": {
-   "panels": 114797,
-   "seconds": 361,
-   "c_maxwell_f": [
-    [
-     8.11861223413929e-13,
-     -7.976609228122605e-13
-    ],
-    [
-     -7.976609228122605e-13,
-     1.1046197751221643e-12
-    ]
-   ]
-  },
-  "fastcap 0.05": {
-   "panels": 83305,
-   "seconds": 243,
-   "c_maxwell_f": [
-    [
-     8.194374219230059e-13,
-     -8.107731280865419e-13
-    ],
-    [
-     -8.107731280865419e-13,
-     1.1199088522064808e-12
-    ]
-   ]
+   "seconds": 114.1
   }
  }
 }

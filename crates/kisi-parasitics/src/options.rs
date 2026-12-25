@@ -22,6 +22,8 @@ pub struct Args {
     /// pads of them)
     pub current_loop: Option<String>,
     pub nets: Vec<String>,
+    /// `--other-nets`: copper that is no electrode is held at 0 V, net by net, and its coupling listed, or floats.
+    pub other_nets: Option<OtherNets>,
     pub stage: Option<Stage>,
     pub frequencies: Option<Vec<f64>>,
     pub accuracy: Option<Accuracy>,
@@ -87,6 +89,7 @@ choice!(Stage, "--stage", "lowercase", {
 });
 choice!(Accuracy, "--accuracy", "lowercase", { Fast = "fast", Standard = "standard", Fine = "fine" });
 choice!(Boundary, "--boundary", "lowercase", { Open = "open", Grounded = "grounded" });
+choice!(OtherNets, "--other-nets", "lowercase", { Connected = "connected", Floating = "floating" });
 choice!(PortContact, "--port-contact", "lowercase", { Point = "point", Area = "area" });
 choice!(ViaContact, "--via-contact", "lowercase", { Centre = "centre", Annulus = "annulus" });
 choice!(MqsSolver, "--mqs-solver", "lowercase", { Dense = "dense", Compressed = "compressed", Fasterhenry = "fasterhenry" });
@@ -110,6 +113,7 @@ impl Args {
             "--port" => self.ports.push(value()?),
             "--loop" => self.current_loop = Some(value()?),
             "--net" => self.nets.push(value()?),
+            "--other-nets" => self.other_nets = Some(value()?.parse()?),
             "--stage" => self.stage = Some(value()?.parse()?),
             "--frequencies" => {
                 self.frequencies = Some(value()?.split(',').map(|s| real(s.to_string())).collect::<Result<_, _>>()?)
@@ -345,6 +349,15 @@ impl Args {
             if value.is_some_and(|x| !x.is_finite() || x <= 0.0) {
                 return Err(format!("{name} needs a positive finite number"));
             }
+        }
+        if self.other_nets.is_some() && !matches!(stage, Stage::Es | Stage::Eqs | Stage::Export) {
+            return Err("--other-nets requires --stage es, eqs or export".into());
+        }
+        if self.other_nets == Some(OtherNets::Connected)
+            && (self.electric_solver == Some(ElectricBackend::Fastercap)
+                || matches!(format, Some("fastercap" | "fastercap-layered")))
+        {
+            return Err("--other-nets connected needs kisi's own electric solver".into());
         }
         if self.sigma_sm.is_some_and(|s| !s.is_finite() || s < 0.0) {
             return Err("--sigma-sm needs a nonnegative finite conductivity in S/m".into());

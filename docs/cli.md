@@ -85,7 +85,7 @@ kisi <command> <board.kicad_pcb> [options] – JSON on stdout
                    [--port-contact point|area] [--volume-inductance] [--via-contact centre|annulus]
                    [--mqs-solver dense|compressed|fasterhenry] [--mqs-far-angle RATIO]
                    [--mqs-current-port N] [--mqs-reference FILE] [--electric-solver
-                   finite-volume|fastercap] [--sigma-sm S_PER_M] [--eqs-at HZ] [--workers N]
+                   finite-volume|fastercap] [--other-nets connected|floating] [--sigma-sm S_PER_M] [--eqs-at HZ] [--workers N]
                    [--ram-budget-mib MIB]
   gaps             what the analyses miss, where to find it, how to write it into <board>.kisi.json;
                    per category (impedance, channel, power) whether there is anything to check and
@@ -329,7 +329,7 @@ Quasi-static R, L and C of a small rectangular window of the board, for circuit 
 few parts – a switching loop, a guarded high-impedance node, a filter section (CLI only, not in the viewer). Every
 result is an estimate (`estimated: true`) with an `accuracy` block: typical deviations by quantity and accuracy
 preset from the validation ([Models and limits](models.md#parasitic-extraction)). The window is meant for a few millimetres up to about
-20 mm: the copper raster has at most 96 000 cells over all layers, and the window must be well below a tenth of
+20 mm: the copper raster has at most 400 000 cells over all layers, and the window must be well below a tenth of
 the wavelength at the highest frequency (else a warning). It is not a full-board or full-wave solver.
 
 ```sh
@@ -347,13 +347,16 @@ kisi parasitics board.kicad_pcb --bounds 10,20,16,24 --stage export --pad U1.2 -
 nearest to each other: out over the supply, back over the ground. With three or more parts, neighbours in the list
 (and the last with the first) share one net each. `loop` in the result is the loop's R and L – the current through all
 ports in series, without the parts that close it. `--net NET` makes every piece of the net's copper that has a pad an
-electrode and takes the nearest ground pad as the reference unless `--reference-pad` names one. `window` in the result
+electrode, takes the nearest ground pad as the reference unless `--reference-pad` names one, and lists the capacitance
+to every other net (`couplings`). `window` in the result
 says which pads were taken and which others there were (`other_pads_on_the_net`); choose differently with `--port`
 and `--pad`. Where the choice is not clear, kisi stops and says why.
 
 **The window.** Without `--bounds`, kisi chooses it from the terminals:
-* For capacitance: the electrodes' whole copper, followed through tracks, vias, pads and zones, and 1 mm around it. Of
-  copper too large for a window (24 mm) only the part within 4 mm of the pad is taken, with a warning.
+* For capacitance: the electrodes' whole copper, followed through tracks, vias, pads and zones, and around it twice its
+  distance to the nearest plane, at least 1 and at most 3 mm (3 mm on a two-layer board of usual thickness). The raster
+  follows the copper too: its lines lie on the longest edges, with a whole number of cells across the narrowest track
+  or pad (8 of the finest, fewer where the grid gets too large and at `--accuracy fast`). Of copper too large for a window (24 mm) only the part within 4 mm of the pad is taken, with a warning.
 * For R and L: it starts 1 mm around the ports' pads and doubles that margin until a fast solution at DC changes by
   less than 5 % (for `--loop` the loop's R and L, else every port's own). The smaller of the last two windows is used;
   `window.change_at_twice_the_margin` is its measured error, `window.steps` lists every step. If 24 mm is reached
@@ -371,10 +374,18 @@ wholly inside the window moved by less than 0.5 %. With `--bounds`, draw the win
 path where that matters, or read the result as that of the window.
 
 **Terminals.** `--pad REF.PAD` makes the copper island under a pad an electrode of the capacitance matrix (several
-pads on one island share a row; the other copper in the window floats); `--reference-pad REF.PAD` adds one more,
+pads on one island share a row); `--reference-pad REF.PAD` adds one more,
 named as the circuit's reference. `--port PLUS,MINUS` is a galvanic pair: current enters at the first pad and
 leaves at the second, on one copper island. A loop closed by parts outside the window (a capacitor, a switch) is
 given as several ports along it – the forward and the return path – and the parts close it in the circuit.
+
+**The other nets.** Where kisi chooses the window or the electrodes, every other net in the window counts as connected: it
+is held at 0 V (quiet), pieces of a net that the window separates belong together, and `couplings` lists per electrode
+its whole capacitance (`c_total_f`), the capacitance to each net, the strongest first with its share, and to the
+environment. In a SPICE export these nets are part of the pin `env`; name a net with `--net` to give it a pin of its
+own. Only copper without a net floats. A small neighbour on a high impedance follows the node instead of staying quiet:
+then its coupling loads the node less than listed. With `--bounds` and `--pad` given by hand, other copper floats, as in
+0.3.5; `--other-nets connected|floating` chooses either way.
 
 **Stages** (`--stage`):
 
@@ -405,6 +416,7 @@ that R(f) is too low.
 |---|---|
 | `--loop REF,REF[,…]` | the ports along the current loop through these parts, in the order of the current (instead of `--port`) |
 | `--net NET` | the pieces of a net's copper as electrodes (repeatable; the last part of a hierarchical name is enough) |
+| `--other-nets connected\|floating` | copper that is no electrode: each net held at 0 V and listed, or floating (see above) |
 | `--bounds XMIN,YMIN,XMAX,YMAX` | the window in board coordinates (mm, KiCad's, y down; default: chosen from the terminals) |
 | `--pad REF.PAD` | an electrode (repeatable) |
 | `--reference-pad REF.PAD` | the reference electrode |

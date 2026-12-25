@@ -726,6 +726,43 @@ fn a_net_takes_the_whole_copper_of_its_pieces() {
     assert_eq!(v["window"]["cut_electrodes"], json!(["FAR"]));
 }
 
+/// The window and the raster follow the node, and the neighbours are listed net by net.
+#[test]
+fn couplings_of_a_net_name_every_neighbour() {
+    let pcb = include_str!("../../../validation/parasitics/coupons/pair_2layer.kicad_pcb");
+    let p = project_with_stackup(pcb, None);
+    let v = run(&args(&["--net", "NODE"]).unwrap(), Some(&p), None).unwrap();
+    // 1.5 mm to the plane: twice that around the node
+    assert_eq!(v["window"]["margin_mm"], json!(3.0));
+    let c = &v["couplings"][0];
+    let own = number(&c["c_total_f"]);
+    let to = |net: &str| number(&c["to"].as_array().unwrap().iter().find(|x| x["net"] == net).unwrap()["c_f"]);
+    // FastCap 2.0 (validation/parasitics/results/auto_windows.json): 322, 175 and 138 fF
+    for (x, reference) in [(own, 322.1e-15), (to("GND"), 175.1e-15), (to("NEAR"), 138.4e-15)] {
+        assert!((x / reference - 1.0).abs() < 0.08, "{x} {reference}");
+    }
+    // the charge balance: all couplings and the environment make up the whole
+    let all = to("GND") + to("NEAR") + number(&c["others_f"]) + number(&c["environment_f"]);
+    assert!((all / own - 1.0).abs() < 1e-4, "{all} {own}");
+    // a larger window with the same raster moves none of it by more than 5 %
+    let cell = number(&v["model"]["cell_mm"]);
+    let b: Vec<f64> = v["model"]["bounds_mm"].as_array().unwrap().iter().map(number).collect();
+    let m = 8.0 * cell;
+    let bounds = format!("{},{},{},{}", b[0] - m, b[1] - m, b[2] + m, b[3] + m);
+    let cell = cell.to_string();
+    let wide = ["--bounds", &bounds, "--cell-mm", &cell, "--net", "NODE", "--reference-pad", "P1.2"];
+    let wide = run(&args(&wide).unwrap(), Some(&p), None).unwrap();
+    let far = &wide["couplings"][0];
+    assert!((number(&far["c_total_f"]) / own - 1.0).abs() < 0.01);
+    assert!((number(&far["to"][0]["c_f"]) / to("GND") - 1.0).abs() < 0.05);
+    // floating copper keeps the behaviour of a window given by hand
+    let v = run(&args(&["--net", "NODE", "--other-nets", "floating"]).unwrap(), Some(&p), None).unwrap();
+    assert!(v["couplings"].is_null() && number(&v["c_maxwell_f"][0][0]) < 0.9 * own);
+    assert!(args(&["--net", "NODE", "--other-nets", "connected", "--electric-solver", "fastercap"])
+        .and_then(|o| run(&o, Some(&p), None))
+        .is_err());
+}
+
 #[test]
 fn what_cannot_be_chosen_is_named() {
     let p = project_from(LOOP);

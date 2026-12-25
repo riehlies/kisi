@@ -22,6 +22,8 @@ pub(super) const NONE: usize = usize::MAX;
 const MAX_FINE_CELLS: usize = 4_000_000;
 /// Copper sites (leaves times nets) of the whole raster.
 const MAX_SITES: usize = 400_000;
+/// In the errors of both limits (`run` coarsens a raster it chose itself).
+pub(super) const TOO_FINE: &str = "exceeds the limit of";
 /// The advice in every error that a finer raster can resolve (`run` refines an automatic raster on it).
 pub(super) const FINER: &str = "a finer raster may resolve it (--accuracy fine, or --raster-levels)";
 /// The deepest automatic refinement (halvings of the base cell).
@@ -514,7 +516,7 @@ pub(super) fn build<'a>(
     let (nxf, nyf) = (nx.saturating_mul(base_span), ny.saturating_mul(base_span));
     if nxf.saturating_mul(nyf) > MAX_FINE_CELLS || nx * ny == 0 {
         return Err(format!(
-            "the finest raster ({:.4} mm) of this window exceeds {MAX_FINE_CELLS} cells per layer or is empty; choose a smaller --bounds, a coarser --accuracy or fewer --raster-levels",
+            "the finest raster ({:.4} mm) of this window {TOO_FINE} {MAX_FINE_CELLS} cells per layer or is empty; choose a smaller --bounds, a coarser --accuracy or fewer --raster-levels",
             h / base_span as f64
         ));
     }
@@ -630,7 +632,7 @@ pub(super) fn build<'a>(
             }
             if sites.len() > MAX_SITES {
                 return Err(format!(
-                    "the raster of this window needs more than {MAX_SITES} copper cells; choose a smaller --bounds or a coarser --accuracy"
+                    "the raster of this window {TOO_FINE} {MAX_SITES} copper cells; choose a smaller --bounds or a coarser --accuracy"
                 ));
             }
             leaves.push(l);

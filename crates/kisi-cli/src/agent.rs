@@ -56,7 +56,7 @@ fn run(o: &mut Opts) -> Result<Value, String> {
     };
     // `parasitics` without a window: found once, also for a second call with an external solver's report
     if let ("parasitics", Some(p)) = (o.cmd.as_str(), &p) {
-        o.parasitics = kisi_core::parasitics::resolve(&p.board, &o.parasitics)?;
+        o.parasitics = kisi_core::parasitics::resolve(&p.board, &o.parasitics, o.format.as_deref())?;
     }
     let mut v = commands::run(o, p.as_ref(), tree)?;
     if let Some(job) = v.as_object_mut().and_then(|result| result.remove("_field_solver")) {

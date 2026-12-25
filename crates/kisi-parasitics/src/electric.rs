@@ -37,8 +37,12 @@ struct Slab {
 pub(super) struct Electrodes {
     /// Each selected electrode may have several pad names on the same copper island.
     pub names: Vec<Vec<String>>,
-    /// Electrical node for each island. Selected nodes are numbered first.
+    /// Electrical node for each island. Selected nodes are numbered first, then the nets in `quiet`.
     islands: Vec<usize>,
+    /// Nets held at 0 V whose charge is read (`connect`); empty: unselected copper floats.
+    pub quiet: Vec<u32>,
+    /// Number of electrical nodes.
+    nodes: usize,
 }
 
 impl Electrodes {
@@ -68,7 +72,40 @@ impl Electrodes {
         for (next, n) in (names.len()..).zip(islands.iter_mut().filter(|n| **n == NONE)) {
             *n = next;
         }
-        Ok(Self { names, islands })
+        Ok(Self { names, nodes: islands.len(), islands, quiet: Vec::new() })
+    }
+
+    /// The other copper as the board connects it: pieces of a net with one electrode belong to that electrode
+    /// (they are joined outside the window), every other net is held at 0 V. Copper without a net (`floats`)
+    /// and further pieces of a net with several electrodes keep floating.
+    pub fn connect(&mut self, mesh: &Mesh<'_>, floats: impl Fn(u32) -> bool) {
+        let m = self.names.len();
+        let mut net = vec![0; mesh.islands];
+        for s in &mesh.sites {
+            net[s.island] = s.net;
+        }
+        let mut own: std::collections::BTreeMap<u32, Vec<usize>> = Default::default();
+        for (island, &node) in self.islands.iter().enumerate().filter(|(_, &node)| node < m) {
+            let v = own.entry(net[island]).or_default();
+            if !v.contains(&node) {
+                v.push(node);
+            }
+        }
+        self.quiet = net.iter().copied().filter(|n| !own.contains_key(n) && !floats(*n)).collect();
+        self.quiet.sort_unstable();
+        self.quiet.dedup();
+        let mut next = m + self.quiet.len();
+        for (island, node) in self.islands.iter_mut().enumerate().filter(|(_, node)| **node >= m) {
+            *node = match (own.get(&net[island]).map(Vec::as_slice), self.quiet.binary_search(&net[island])) {
+                (Some(&[one]), _) if !floats(net[island]) => one,
+                (_, Ok(k)) => m + k,
+                _ => {
+                    next += 1;
+                    next - 1
+                }
+            };
+        }
+        self.nodes = next;
     }
 }
 
@@ -540,7 +577,8 @@ impl Field {
     pub fn prepare(&self, electrodes: &Electrodes) -> ElectricSolver {
         let m = electrodes.names.len();
         let env = m;
-        let mut last = electrodes.islands.len() + 1;
+        let mut last = electrodes.nodes + 1;
+        let fixed = m + 1 + electrodes.quiet.len();
         let nodes: Vec<_> = self
             .metal
             .iter()
@@ -614,8 +652,9 @@ impl Field {
             };
             faces.push(Face { a: nodes[a], b: nodes[b], first, second });
         });
-        let unknown: Vec<_> = (0..last).map(|i| if i <= m { NONE } else { i - m - 1 }).collect();
-        ElectricSolver { grid: ElectricGrid { electrodes: m, faces, unknown, materials }, factor: None }
+        let unknown: Vec<_> = (0..last).map(|i| if i < fixed { NONE } else { i - fixed }).collect();
+        let grid = ElectricGrid { electrodes: m, fixed, faces, unknown, materials };
+        ElectricSolver { grid, factor: None }
     }
 
     /// Closed conductor panels in an infinite homogeneous medium (air), in FasterCap units (m).
@@ -758,6 +797,8 @@ pub(super) struct ElectricSolver {
 
 struct ElectricGrid {
     electrodes: usize,
+    /// nodes of fixed voltage: the electrodes, the environment, the quiet nets
+    fixed: usize,
     faces: Vec<Face>,
     unknown: Vec<usize>,
     materials: Vec<Material>,
@@ -765,10 +806,11 @@ struct ElectricGrid {
 
 impl ElectricGrid {
     /// The finite-volume capacitance is a Dirichlet-to-Neumann map, with floating islands as unknowns.
+    /// The rows are the electrodes and then the quiet nets; the columns the driven electrodes.
     fn solve(&self, excitation: Excitation, factor: &mut Option<FactorPattern>) -> Result<Matrix, String> {
-        let m = self.electrodes;
+        let (m, fixed) = (self.electrodes, self.fixed);
         if matches!(excitation, Excitation::Ac { frequency: 0.0, sigma: 0.0 }) {
-            return Ok(vec![vec![Cx::new(0.0, 0.0); m]; m]);
+            return Ok(vec![vec![Cx::new(0.0, 0.0); m]; fixed - 1]);
         }
         let scale = excitation.scale();
         let n = self.unknown.len();
@@ -794,7 +836,7 @@ impl ElectricGrid {
             return Err(format!("a selected electrode has no copper on the electric grid; {}", crate::mesh::FINER));
         }
         if faces.len() == self.faces.len() && touched.iter().all(|&t| t) {
-            return dirichlet(m, n - m - 1, &self.unknown, &faces, scale, factor);
+            return dirichlet((m, fixed), n - fixed, &self.unknown, &faces, scale, factor);
         }
         // At DC air can disconnect parts of the field. A component with zero or one fixed voltage
         // has no terminal current, and its undetermined voltages need no numerical anchoring.
@@ -803,14 +845,14 @@ impl ElectricGrid {
             comp.join(a, b);
         }
         let mut anchors = vec![0; n];
-        for i in 0..=m {
+        for i in 0..fixed {
             anchors[comp.root(i)] += 1;
         }
         faces.retain(|&(a, _, _)| anchors[comp.root(a)] >= 2);
         let mut next = 0;
         let unknown: Vec<_> = (0..n)
             .map(|i| {
-                if i <= m || anchors[comp.root(i)] < 2 {
+                if i < fixed || anchors[comp.root(i)] < 2 {
                     NONE
                 } else {
                     next += 1;
@@ -818,13 +860,20 @@ impl ElectricGrid {
                 }
             })
             .collect();
-        dirichlet(m, next, &unknown, &faces, scale, &mut None)
+        dirichlet((m, fixed), next, &unknown, &faces, scale, &mut None)
     }
 }
 
 impl ElectricSolver {
     pub fn solve(&mut self, excitation: Excitation) -> Result<Matrix, String> {
-        self.grid.solve(excitation, &mut self.factor)
+        Ok(self.solve_all(excitation)?.0)
+    }
+
+    /// The electrodes' matrix, and per quiet net the current (charge) each driven electrode induces in it.
+    pub fn solve_all(&mut self, excitation: Excitation) -> Result<(Matrix, Matrix), String> {
+        let mut rows = self.grid.solve(excitation, &mut self.factor)?;
+        let quiet = rows.split_off(self.grid.electrodes);
+        Ok((rows, quiet))
     }
 
     pub fn sweep(&mut self, frequencies: &[f64], sigma: f64, workers: usize) -> Result<Vec<Matrix>, String> {
@@ -842,7 +891,12 @@ impl ElectricSolver {
         }
         crate::frequency_batches(frequencies, workers, |batch| {
             let mut factor = None;
-            batch.iter().map(|&frequency| self.grid.solve(Excitation::Ac { frequency, sigma }, &mut factor)).collect()
+            let one = |&frequency: &f64| {
+                let mut rows = self.grid.solve(Excitation::Ac { frequency, sigma }, &mut factor)?;
+                rows.truncate(self.grid.electrodes);
+                Ok(rows)
+            };
+            batch.iter().map(one).collect()
         })
     }
 }
@@ -913,7 +967,7 @@ fn grid_factor(
 }
 
 fn dirichlet(
-    m: usize,
+    (m, fixed): (usize, usize),
     next: usize,
     unknown: &[usize],
     faces: &[(usize, usize, Cx)],
@@ -922,7 +976,9 @@ fn dirichlet(
 ) -> Result<Matrix, String> {
     let zero = Cx::new(0.0, 0.0);
     let lu = grid_factor(next, unknown, faces, factor)?;
-    let mut response = vec![vec![zero; m]; m];
+    // a fixed node's row: the electrodes, then (after the environment, node m) the quiet nets
+    let row = |i: usize| (i != m && i < fixed).then_some(if i < m { i } else { i - 1 });
+    let mut response = vec![vec![zero; m]; fixed - 1];
     for driven in 0..m {
         let mut rhs = vec![(0.0, 0.0); next];
         for &(a, b, y) in faces {
@@ -962,12 +1018,12 @@ fn dirichlet(
             }
         };
         for &(a, b, y) in faces {
-            if a < m || b < m {
+            if row(a).is_some() || row(b).is_some() {
                 let flux = ((voltage(a) - voltage(b)) * y).scale(scale);
-                if a < m {
+                if let Some(a) = row(a) {
                     response[a][driven] = response[a][driven] + flux;
                 }
-                if b < m {
+                if let Some(b) = row(b) {
                     response[b][driven] = response[b][driven] - flux;
                 }
             }

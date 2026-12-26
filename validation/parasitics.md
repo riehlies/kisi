@@ -309,6 +309,25 @@ values got worse: the switch node of the tight U20 window (+1.8 → +2.8 %) and 
 couplings on the board windows got worse at the largest: at `standard` up to 19.5 % (17.5 % before), at `fine` 23 %
 (20 %); `data/accuracy.json` gives them as 25 % at `fine` (20 % before).
 
+Where these come from: with the edges at their true place, capacitances rise by about 1–2 % on the whole (the
+rounding to cells had made the copper act smaller). Where kisi was low before – most values – that is a gain; where it
+was already high, it is a loss. Deviation from FastCap at `standard`, before → now:
+
+| Window, quantity | before | now |
+|---|---|---|
+| `ts_bufin`, +5 V – −5 V (U1009 pins 1 and 5, 0.90 fF, reference ±13.9 %) | +16.2 % | +19.5 % |
+| `ts_u20_buck`, switch node U20.2 | +1.8 % | +2.8 % |
+| `vna_rf_via`, IC16.13 | −0.2 % | +1.0 % |
+| `ts_atten`, R1024.2 | −5.1 % | −1.0 % |
+| `ts_atten`, C1024.2 | −7.7 % | −6.1 % |
+| `ts_u20_buck`, U20.2 – C9.2 (small) | −5.8 % | −2.2 % |
+
+The largest small coupling at `standard` and `fine` is that one value, +5 V to −5 V on the buffer; the other small
+couplings stayed or improved. Its reference is uncertain by ±13.9 % (FastCap's two panel refinements). Why kisi was
+already high on it, and on the switch node, was not investigated: the field at the edges of small pads beside large
+planes, or the reference's panels, are candidates. The coupling of 3.3 fF between BUF_IN and +5 V (+226 %) is not
+counted: its reference is uncertain by ±255 %.
+
 The test `capacitance_does_not_depend_on_where_the_raster_falls` (five shifts of the same kind at `standard`) allows ±5.5 %
 around FastCap's value: it was written with ±4 % and failed at one shift (307.9 fF, −4.4 %), so the limit was set to
 what the measurement above shows, not tightened by a model change.

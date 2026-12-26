@@ -38,8 +38,5 @@ codegen-units = 1
 # either way) and with identical results; the solvers in kisi-si, kisi-pi and kisi-sparse stay at opt-level 3.
 [profile.release.package.kisi-core]
 opt-level = "s"
-# kisi-parasitics (`kisi parasitics`, CLIs only) likewise: its time goes into kisi-sparse's factorisations, so
-# optimised for size it runs as fast (guard coupon at --refine-xy 2: 1.98 against 1.85 s; buck loop MQS on 1940
-# filaments 0.74 s either way) and takes 190 kB less of kisi.mjs's engine (kisi_wasm.wasm 6.89 -> 6.70 MB).
-[profile.release.package.kisi-parasitics]
-opt-level = "s"
+# kisi-parasitics is not: its own loops (conjugate gradients, the filament pairs) take most of the time of
+# `kisi parasitics`, 15 to 30 % less at opt-level 3 than at "s", for 0.2 MB of the native kisi.

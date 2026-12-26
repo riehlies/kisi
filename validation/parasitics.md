@@ -298,7 +298,7 @@ the same window with FastHenry and FastCap (`parasitics/results/auto_windows.jso
 | `--loop C9,U20` (ThunderScope buck, input loop) | 10.5 × 10.9 mm | 1.01 mΩ, 0.66 nH at DC | FastHenry 0.1 mm: 0.94 mΩ, 0.67 nH | R +7 %, L −0.5 % |
 | `--loop U14,C117` (ThunderScope LDO, output loop) | 11.8 × 11.4 mm | 1.46 mΩ, 0.85 nH at DC | FastHenry 0.1 mm: 1.56 mΩ, 0.89 nH | R −6 %, L −4 % |
 | `--net Net-(U20-SW)` (switch node) | 6.5 × 3.4 mm | 1.64 pF; to GND 1.58 pF, +VUSB 40 fF | FastCap 0.035 mm: 1.67 pF; 1.61 pF, 50 fF | −2.3 %; −1.8 %, −20 % |
-| `--pad U1009_1.2` (BUF_IN) | 8.6 × 8.0 mm | 778 fF; to GND 732 fF, +5 V 13.3 fF, BUF_IN_BIAS 13.1 fF | FastCap 0.05 mm: 831 fF; 784, 13.7, 13.4 fF | −6.4 %; −6.6 %, −2.5 %, −2.5 % |
+| `--pad U1009_1.2` (BUF_IN) | 8.6 × 8.0 mm | 789 fF; to GND 745 fF, +5 V 12.3 fF, BUF_IN_BIAS 12.5 fF | FastCap 0.05 mm: 831 fF; 784, 13.7, 13.4 fF | −5.1 %; −5.0 %, −10 %, −7 % |
 | `--net NODE` (coupon `pair_2layer`: two 5 × 0.3 mm lines 0.2 mm apart, 1.5 mm above the plane) | 11 × 6.6 mm | 313 fF; to GND 169 fF, to the other line 135 fF | FastCap 0.025 mm: 322 fF; 175, 138 fF | −2.8 %; −3.2 %, −2.6 % |
 
 For capacitance every other net is held at 0 V in both solvers (`couplings`). BUF_IN's reference is solved in a smaller
@@ -319,8 +319,23 @@ window (1 mm around the node), as FastCap needs more than 8 GB for kisi's own.
 * **The references' rasters are coarse here**, as the windows are large. The U20 loop's hardly moves from 0.15 to 0.1 mm
   (R 0.1 %, L 1 %); the U14 loop's still rises (R 1.30 → 1.56 mΩ, L 0.84 → 0.89 nH), so its deviation is known to
   about ±20 % in R and ±6 % in L only. At 0.2 mm both are far too low: the raster does not resolve the clearances.
-* Search and solution take 6–25 s in these cases, BUF_IN about 2 min (2.9 million voxels), the U20 loop with 1 MHz
-  about 70 s (two cores).
+* **Time and memory** (native, two cores): 1–9 s and at most 0.7 GB in these cases, the U20 loop with 0 and 1 MHz 19 s
+  and 0.5 GB; `kisi.mjs` 2–19 s, 25 s and 0.8 GB. Before the changes below BUF_IN took 93 s and 1.3 GB, the U20 loop
+  with 1 MHz 61 s (187 s in `kisi.mjs`).
+
+### What made it faster
+Each step was measured alone on these cases; none moves a stored result (`golden.py parasitics`) by 1e-4.
+
+| Step | Effect |
+|---|---|
+| Electric grid: copper edges far from the electrodes' nets stay coarser (`REFINED_SIDES`) | BUF_IN 2.9 → 1.3 million voxels with 8 instead of 6 cells across the track; whole capacitance within 0.01 %, couplings within 0.1 % at the same cell |
+| Conjugate gradients stop at a residual of 1e-7 instead of 1e-11 | about 40 % fewer steps, capacitances to 1e-5 |
+| Modified instead of plain incomplete Cholesky | a fifth fewer steps |
+| Speed-optimised build of `kisi-parasitics` (was size-optimised) | 15–30 % |
+| Filament pairs: logarithms and square roots instead of `asinh` and `hypot`; two instead of four points for pairs two transverse sizes apart | U20 loop with 1 MHz 51 → 32 s; R and L within 1e-5 |
+| Threads | 1.5–2 times on two cores |
+
+The figures of the section Performance are from before these changes.
 
 ## Robustness
 

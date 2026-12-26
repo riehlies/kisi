@@ -36,7 +36,7 @@ PARASITICS = [
     ("strips", ["--bounds", "0,-0.125,4,3.875", "--stage", "export", "--pad", "P1.1", "--pad", "P1.3", "--port", "P1.1,P1.2",
                 "--accuracy", "fast"]),
     ("pair_2layer", ["--stage", "es", "--net", "NODE"]),
-    # the window chosen from the terminals, once for both workers
+    # the window chosen from the terminals, two frequencies at a time
     ("buck_loop", ["--stage", "mqs", "--port", "P1.1,P1.2", "--port", "P1.4,P1.3", "--frequencies", "1e6,1e7", "--workers", "2"]),
 ]
 # `export`: one lane per board (the ladder on ThunderScope, the compact model with the tolerance corners on
@@ -97,9 +97,12 @@ def main():
     if "parasitics" in cmds:
         for coupon, extra in PARASITICS:
             pcb = os.path.join(ROOT, "validation", "parasitics", "coupons", coupon + ".kicad_pcb")
-            a = run([native, "parasitics", pcb] + extra)
-            b = run(["node", mjs, "parasitics", pcb] + extra)
-            d = first_diff(norm(a), norm(b))
+            a, b = ([run(cmd + ["parasitics", pcb] + extra, threads=n, raw=True) for n in (1, 3)] for cmd in ([native], ["node", mjs]))
+            for who, (one, three) in (("native", a), ("node", b)):
+                if one != three:
+                    print(f"{coupon} parasitics {who}: 3 threads DIFFER from one")
+                    bad += 1
+            d = first_diff(norm(json.loads(a[1])), norm(json.loads(b[1])))
             print(f"{coupon} parasitics {extra[extra.index('--stage') + 1]}: {'identical' if d is None else 'DIFFERENT – ' + d}")
             bad += d is not None
     for key, stem in BOARDS:

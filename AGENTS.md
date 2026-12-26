@@ -7,8 +7,7 @@
 ## Building
 ```
 cargo build --release                                   # CLI (kisi, kisi-validate)
-cargo build --release -p kisi-wasm --features parasitics --target wasm32-unknown-unknown   # kisi.mjs's engine
-mkdir -p target/wasm-cli && cp target/wasm32-unknown-unknown/release/kisi_wasm.wasm target/wasm-cli/
+cargo build --release -p kisi-wasm --features parasitics --target wasm32-wasip1-threads   # kisi.mjs's engine
 cargo build --release -p kisi-wasm -p kisi-sparse --target wasm32-unknown-unknown  # the viewer's, without parasitics
 python3 tools/bundle.py web/index.html \
   target/wasm32-unknown-unknown/release/kisi_wasm.wasm \
@@ -17,7 +16,7 @@ sh tools/fetch_examples.sh examples                     # example boards → dis
 python3 tools/bundle.py web/index.html ... dist/kisi-examples.html \
   ts "ThunderScope Rev5.3" examples/Thunderscope_Rev5.3.kicad_pcb examples/Thunderscope_Rev5.3.kicad_pro \
   vna LibreVNA examples/VNA.kicad_pcb examples/VNA.kicad_pro
-python3 tools/bundle_cli.py target/wasm-cli/kisi_wasm.wasm \
+python3 tools/bundle_cli.py target/wasm32-wasip1-threads/release/kisi_wasm.wasm \
   target/wasm32-unknown-unknown/release/kisi_sparse.wasm dist/kisi.mjs   # Node CLI with field solver and parasitics
 sh tools/fetch_fork.sh target/js2d-fork                 # the js_2d_fields fork, pinned, with web/advanced/fork-patches
 RUSTFLAGS="-C target-feature=+simd128" CARGO_TARGET_DIR=target/fdtd-simd cargo build --release -p kisi-fdtd --lib \
@@ -47,7 +46,7 @@ them at fixed commits and shrinks them; their power trees are `web/samples/{ts,v
 Locally, before pushing a branch, run the quick checks for what you changed:
 * Rust: `cargo fmt --all` (settings in `rustfmt.toml`); `cargo clippy --release --workspace --all-targets -- -D
   warnings` and, for the wasm crates, `cargo clippy --release -p kisi-wasm -p kisi-sparse --target
-  wasm32-unknown-unknown -- -D warnings` (and once more with `--features parasitics`, kisi.mjs's engine) (deliberate exceptions: `[workspace.lints]` in `Cargo.toml`, or an `#[allow]`
+  wasm32-unknown-unknown -- -D warnings` (and `-p kisi-wasm --features parasitics --target wasm32-wasip1-threads`, kisi.mjs's engine) (deliberate exceptions: `[workspace.lints]` in `Cargo.toml`, or an `#[allow]`
   with its reason where it stands); `cargo test --release -p <crate>` for the changed crates and the crates that use
   a changed API; the release builds for the bundles must compile. CI fails on a formatting difference or a clippy
   warning. The Rust version is pinned in `rust-toolchain.toml` (rustup uses it locally and in CI); raising it is a

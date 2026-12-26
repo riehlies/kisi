@@ -170,6 +170,10 @@ fn air_cells(padding: f64, first: f64) -> usize {
 const GROWTH: f64 = 1.5;
 /// The thinnest z cell next to copper, as a fraction of the finest xy cell of the electric grid.
 const Z_ASPECT: f64 = 0.25;
+/// Copper edges are refined to a cell's size within this many of its sides from the electrodes' nets. Farther edges
+/// see little of the field: on the example boards the whole capacitance changes by less than 0.01 %, couplings
+/// by up to 0.1 %, with up to two thirds fewer voxels.
+const REFINED_SIDES: f64 = 10.0;
 
 /// One column of the electric grid: a quadtree leaf over the window and the air around it, in the grid's
 /// finest cells from `Field::origin`.
@@ -214,7 +218,8 @@ pub(super) struct Field {
 }
 
 impl Field {
-    pub fn new(mesh: &Mesh<'_>, air_mm: f64, boundary: Boundary, levels: u8) -> Result<Self, String> {
+    /// `focus`: the nets whose capacitance is wanted; copper edges far from them stay coarser (empty: none do).
+    pub fn new(mesh: &Mesh<'_>, air_mm: f64, boundary: Boundary, levels: u8, focus: &[u32]) -> Result<Self, String> {
         let open = boundary == Boundary::Open;
         let base_span = mesh.base_span;
         let levels = levels.min(base_span.trailing_zeros() as u8);
@@ -256,6 +261,16 @@ impl Field {
             }
             if l.span > base {
                 return true;
+            }
+            if !focus.is_empty() {
+                let reach = (f64::from(l.span) * REFINED_SIDES) as isize;
+                let near = fine_rect(l.i as isize - reach, l.j as isize - reach, l.span as isize + 2 * reach);
+                let near = near.is_some_and(|(ia, ja, ib, jb)| {
+                    groups.iter().flatten().any(|c| focus.contains(&c.net) && c.rect(ia, ja, ib, jb) > 0.0)
+                });
+                if !near {
+                    return false;
+                }
             }
             // copper edges in the leaf or within half its side
             let half = (l.span / 2) as isize;
@@ -978,8 +993,8 @@ fn dirichlet(
     let lu = grid_factor(next, unknown, faces, factor)?;
     // a fixed node's row: the electrodes, then (after the environment, node m) the quiet nets
     let row = |i: usize| (i != m && i < fixed).then_some(if i < m { i } else { i - 1 });
-    let mut response = vec![vec![zero; m]; fixed - 1];
-    for driven in 0..m {
+    let columns = crate::par::map((0..m).collect(), |driven| -> Result<Vec<Cx>, String> {
+        let mut response = vec![zero; fixed - 1];
         let mut rhs = vec![(0.0, 0.0); next];
         for &(a, b, y) in faces {
             let other = if a == driven {
@@ -1021,14 +1036,17 @@ fn dirichlet(
             if row(a).is_some() || row(b).is_some() {
                 let flux = ((voltage(a) - voltage(b)) * y).scale(scale);
                 if let Some(a) = row(a) {
-                    response[a][driven] = response[a][driven] + flux;
+                    response[a] = response[a] + flux;
                 }
                 if let Some(b) = row(b) {
-                    response[b][driven] = response[b][driven] - flux;
+                    response[b] = response[b] - flux;
                 }
             }
         }
-    }
+        Ok(response)
+    });
+    let columns = columns.into_iter().collect::<Result<Vec<_>, _>>()?;
+    let mut response: Matrix = (0..fixed - 1).map(|i| columns.iter().map(|c| c[i]).collect()).collect();
     // Average the two reciprocal readings to suppress roundoff.
     for i in 0..m {
         for j in 0..i {

@@ -1,9 +1,14 @@
 //! Symmetric hierarchical approximation of the parallel-channel inductance operator.
 
 use super::{dot, Filament};
+use crate::par;
 use kisi_board::num::{Cx, MU0};
 
 const LEAF: usize = 16;
+/// Near pairs whose values one block computes, and the blocks an application of the operator is summed in (any
+/// number of threads takes the same).
+const BLOCK: usize = 1 << 16;
+const SUMS: usize = 8;
 const MAX_NEAR_PAIRS: usize = 40_000_000;
 /// The text of the error when the near pairs exceed their budget.
 pub(super) const BUDGET: &str = "near-pair budget";
@@ -70,6 +75,8 @@ pub(super) struct Coupling {
     volume: bool,
     /// near pairs applied at once to these real vectors instead of being stored (`Coupling::product`)
     stream: Option<(Vec<Vec<f64>>, Vec<Vec<f64>>)>,
+    /// the pairs of `stream` still to be computed
+    pending: Vec<(u32, u32)>,
     /// with the volume kernel: the far field starts this many times the longest filament side apart (4; 2 at
     /// the wide far-field ratio of large windows)
     separation: f64,
@@ -118,6 +125,7 @@ impl Coupling {
             scale: f.iter().zip(weights).map(|(c, r)| c.dl.iter().sum::<f64>() / r).collect(),
             volume,
             stream,
+            pending: Vec::new(),
             separation: if angle > 0.3 { 2.0 } else { 4.0 },
         };
         let mut roots = Vec::new();
@@ -136,15 +144,23 @@ impl Coupling {
             result.near.reserve(near);
         }
         for root in roots {
-            result.pairs(f, weights, angle, root, root)?;
+            result.pairs(f, angle, root, root)?;
         }
         for i in (0..f.len()).filter(|&i| oblique[i]) {
             for j in (0..f.len()).filter(|&j| !oblique[j] || j <= i) {
                 if dot(f[i].dl, f[j].dl) != 0.0 {
-                    result.push_near(f, weights, i, j)?;
+                    result.push_near(f, i, j)?;
                 }
             }
         }
+        result.flush(f);
+        let volume = result.volume;
+        par::map(result.near.chunks_mut(BLOCK).collect(), |block: &mut [NearPair]| {
+            for p in block {
+                let (i, j) = (p.a as usize, p.b as usize);
+                p.value = (f[i].partial_l(&f[j], volume) / (weights[i] * weights[j])) as f32;
+            }
+        });
         let mut active = vec![false; result.clusters.len()];
         for p in &result.far {
             active[p.a] = true;
@@ -215,7 +231,7 @@ impl Coupling {
         }
     }
 
-    fn pairs(&mut self, f: &[Filament], weights: &[f64], angle: f64, a: usize, b: usize) -> Result<(), String> {
+    fn pairs(&mut self, f: &[Filament], angle: f64, a: usize, b: usize) -> Result<(), String> {
         let x = &self.clusters[a];
         let y = &self.clusters[b];
         let d = std::array::from_fn(|j| x.centre[j] - y.centre[j]);
@@ -229,48 +245,61 @@ impl Coupling {
             });
             self.far.push(FarPair { a, b, value: k, slope, curvature, soft: -0.5 * k / (dist * dist) });
         } else if let Some([l, r]) = x.split.filter(|_| a == b) {
-            self.pairs(f, weights, angle, l, l)?;
-            self.pairs(f, weights, angle, l, r)?;
-            self.pairs(f, weights, angle, r, r)?;
+            self.pairs(f, angle, l, l)?;
+            self.pairs(f, angle, l, r)?;
+            self.pairs(f, angle, r, r)?;
         } else if let Some([l, r]) = x.split.filter(|_| y.split.is_none() || x.radius >= y.radius) {
-            self.pairs(f, weights, angle, l, b)?;
-            self.pairs(f, weights, angle, r, b)?;
+            self.pairs(f, angle, l, b)?;
+            self.pairs(f, angle, r, b)?;
         } else if let Some([l, r]) = y.split {
-            self.pairs(f, weights, angle, a, l)?;
-            self.pairs(f, weights, angle, a, r)?;
+            self.pairs(f, angle, a, l)?;
+            self.pairs(f, angle, a, r)?;
         } else {
             let (start, end) = (y.start, y.end);
             for ia in x.start..x.end {
                 let i = self.order[ia];
                 let end = if a == b { ia + 1 } else { end };
                 for j in start..end {
-                    self.push_near(f, weights, i, self.order[j])?;
+                    self.push_near(f, i, self.order[j])?;
                 }
             }
         }
         Ok(())
     }
 
-    fn push_near(&mut self, f: &[Filament], weights: &[f64], i: usize, j: usize) -> Result<(), String> {
-        if let Some((inputs, outputs)) = &mut self.stream {
-            let value = f[i].partial_l(&f[j], self.volume);
-            for (input, output) in inputs.iter().zip(outputs.iter_mut()) {
-                output[i] += value * input[j];
-                if i != j {
-                    output[j] += value * input[i];
-                }
+    fn push_near(&mut self, f: &[Filament], i: usize, j: usize) -> Result<(), String> {
+        if self.stream.is_some() {
+            self.pending.push((i as u32, j as u32));
+            if self.pending.len() == 16 * BLOCK {
+                self.flush(f);
             }
             return Ok(());
         }
         if self.near.len() == MAX_NEAR_PAIRS {
             return Err(over_budget());
         }
-        self.near.push(NearPair {
-            a: i as u32,
-            b: j as u32,
-            value: (f[i].partial_l(&f[j], self.volume) / (weights[i] * weights[j])) as f32,
-        });
+        // (`build` computes the values, all at once)
+        self.near.push(NearPair { a: i as u32, b: j as u32, value: 0.0 });
         Ok(())
+    }
+
+    /// Apply the pending pairs of `stream`.
+    fn flush(&mut self, f: &[Filament]) {
+        let Some((inputs, outputs)) = &mut self.stream else { return };
+        let volume = self.volume;
+        let values = par::map(self.pending.chunks(BLOCK).collect(), |block: &[(u32, u32)]| {
+            block.iter().map(|&(i, j)| f[i as usize].partial_l(&f[j as usize], volume)).collect::<Vec<_>>()
+        });
+        for (&(i, j), value) in self.pending.iter().zip(values.into_iter().flatten()) {
+            let (i, j) = (i as usize, j as usize);
+            for (input, output) in inputs.iter().zip(outputs.iter_mut()) {
+                output[i] += value * input[j];
+                if i != j {
+                    output[j] += value * input[i];
+                }
+            }
+        }
+        self.pending.clear();
     }
 
     fn features(&self, f: &Filament, i: usize, c: &Cluster) -> [f64; 11] {
@@ -291,11 +320,21 @@ impl Coupling {
 
     pub fn apply(&self, f: &[Filament], input: &[Cx], output: &mut [Cx]) {
         output.fill(ZERO);
-        for p in &self.near {
-            let (i, j) = (p.a as usize, p.b as usize);
-            output[i] = output[i] + input[j].scale(f64::from(p.value));
-            if i != j {
-                output[j] = output[j] + input[i].scale(f64::from(p.value));
+        let size = self.near.len().div_ceil(SUMS).max(1);
+        let sums = par::map(self.near.chunks(size).collect(), |block: &[NearPair]| {
+            let mut sum = vec![ZERO; output.len()];
+            for p in block {
+                let (i, j) = (p.a as usize, p.b as usize);
+                sum[i] = sum[i] + input[j].scale(f64::from(p.value));
+                if i != j {
+                    sum[j] = sum[j] + input[i].scale(f64::from(p.value));
+                }
+            }
+            sum
+        });
+        for sum in sums {
+            for (o, s) in output.iter_mut().zip(sum) {
+                *o = *o + s;
             }
         }
         let mut moments = vec![[ZERO; 11]; self.clusters.len()];

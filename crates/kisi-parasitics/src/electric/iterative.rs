@@ -1,5 +1,12 @@
 //! Preconditioned conjugate gradients for real electric grids beyond the direct-solve budget.
 
+/// The residual relative to the right-hand side at which a solution is accepted: the capacitances of the example
+/// boards then stand to 1e-5 (against 1e-11), far below the raster's error.
+const RESIDUAL: f64 = 1e-7;
+/// The part of the dropped fill that goes to the diagonals. 1 keeps the row sums (and may break down); from 0
+/// (IC(0)) to 0.95 the example boards need a fifth fewer steps.
+const RELAX: f64 = 0.95;
+
 pub(super) struct RealPcg {
     rows: Vec<usize>,
     cols: Vec<usize>,
@@ -10,7 +17,7 @@ pub(super) struct RealPcg {
 }
 
 impl RealPcg {
-    /// Sum finite-volume stamps and retain the original graph for incomplete Cholesky (IC(0)).
+    /// Sum finite-volume stamps and retain the original graph for modified incomplete Cholesky (MIC(0)).
     pub fn new(n: usize, lower: impl Iterator<Item = (usize, usize, f64)>) -> Result<Self, String> {
         let mut diagonal = vec![0.0; n];
         let mut entries = Vec::new();
@@ -40,32 +47,49 @@ impl RealPcg {
             rows[i + 1] += rows[i];
         }
 
-        let mut factor_diagonal = vec![0.0; n];
-        let mut factor_lower: Vec<f64> = lower.clone();
+        // column by column: the fill outside the graph is not dropped but, times `RELAX`, taken from the
+        // diagonals of its row and column
+        let mut starts = vec![0usize; n + 1];
+        cols.iter().for_each(|&j| starts[j + 1] += 1);
+        for j in 0..n {
+            starts[j + 1] += starts[j];
+        }
+        let mut at = starts.clone();
+        let mut below = vec![(0usize, 0usize); cols.len()];
         for i in 0..n {
             for k in rows[i]..rows[i + 1] {
-                let j = cols[k];
-                let (mut a, mut b) = (rows[i], rows[j]);
-                let mut correction = 0.0;
-                while a < k && b < rows[j + 1] {
-                    match cols[a].cmp(&cols[b]) {
-                        std::cmp::Ordering::Less => a += 1,
-                        std::cmp::Ordering::Greater => b += 1,
-                        std::cmp::Ordering::Equal => {
-                            correction += factor_lower[a] * factor_lower[b];
-                            a += 1;
-                            b += 1;
-                        }
-                    }
-                }
-                factor_lower[k] = (lower[k] - correction) / factor_diagonal[j];
+                below[at[cols[k]]] = (i, k);
+                at[cols[k]] += 1;
             }
-            let squared: f64 = factor_lower[rows[i]..rows[i + 1]].iter().map(|l| l * l).sum();
-            let pivot = diagonal[i] - squared;
+        }
+        let mut factor_diagonal = diagonal.clone();
+        let mut factor_lower: Vec<f64> = lower.clone();
+        for j in 0..n {
+            let pivot = factor_diagonal[j];
             if !pivot.is_finite() || pivot <= 0.0 {
                 return Err("nonpositive pivot in the electric preconditioner; check mesh and material values".into());
             }
-            factor_diagonal[i] = pivot.sqrt();
+            let root = pivot.sqrt();
+            factor_diagonal[j] = root;
+            let column = &below[starts[j]..starts[j + 1]];
+            for &(_, k) in column {
+                factor_lower[k] /= root;
+            }
+            for (q, &(i, k)) in column.iter().enumerate() {
+                let l = factor_lower[k];
+                factor_diagonal[i] -= l * l;
+                for &(i2, k2) in &column[..q] {
+                    let fill = l * factor_lower[k2];
+                    // (rows ascend within a column: i2 < i)
+                    match cols[rows[i]..rows[i + 1]].binary_search(&i2) {
+                        Ok(p) => factor_lower[rows[i] + p] -= fill,
+                        Err(_) => {
+                            factor_diagonal[i] -= RELAX * fill;
+                            factor_diagonal[i2] -= RELAX * fill;
+                        }
+                    }
+                }
+            }
         }
         Ok(Self { rows, cols, diagonal, lower, factor_diagonal, factor_lower })
     }
@@ -104,7 +128,7 @@ impl RealPcg {
         let rhs: Vec<_> = rhs.collect();
         let n = rhs.len();
         let dot = |a: &[f64], b: &[f64]| a.iter().zip(b).map(|(x, y)| x * y).sum::<f64>();
-        let tolerance = 1e-22 * dot(&rhs, &rhs);
+        let tolerance = RESIDUAL * RESIDUAL * dot(&rhs, &rhs);
         let mut x = vec![0.0; n];
         let mut residual = rhs.clone();
         let mut z = vec![0.0; n];

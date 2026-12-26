@@ -46,7 +46,7 @@ jobs:
           lscpu | grep -E "Model name|^CPU\(s\)|Thread|Core|Socket|MHz" || true
           free -m
       - name: Rust toolchain
-        run: TC=$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml) && rustup toolchain install "$TC" --profile minimal --target wasm32-unknown-unknown  # rust-toolchain.toml
+        run: TC=$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml) && rustup toolchain install "$TC" --profile minimal --target wasm32-unknown-unknown,wasm32-wasip1-threads  # rust-toolchain.toml
       - name: Cargo cache
         uses: actions/cache@v5
         with:
@@ -61,10 +61,9 @@ jobs:
       - name: Build kisi and kisi.mjs
         run: |
           cargo build --release -p kisi-cli
-          cargo build --release -p kisi-wasm --features parasitics --target wasm32-unknown-unknown
-          mkdir -p target/wasm-cli && cp target/wasm32-unknown-unknown/release/kisi_wasm.wasm target/wasm-cli/
+          cargo build --release -p kisi-wasm --features parasitics --target wasm32-wasip1-threads
           cargo build --release -p kisi-sparse --target wasm32-unknown-unknown
-          python3 tools/bundle_cli.py target/wasm-cli/kisi_wasm.wasm \
+          python3 tools/bundle_cli.py target/wasm32-wasip1-threads/release/kisi_wasm.wasm \
             target/wasm32-unknown-unknown/release/kisi_sparse.wasm dist/kisi.mjs
       - name: Runner image
         id: image

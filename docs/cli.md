@@ -455,7 +455,7 @@ For validation and studies of one setting; each overrides what `--accuracy` chos
 | `--electric-solver finite-volume\|fastercap` | `es` and the electric part of an export by an installed JKU FasterCap (6.4 or newer, `KISI_FASTERCAP`) on the layered deck instead of kisi's finite volumes |
 | `--sigma-sm S_PER_M` | laminate conductivity for `eqs` and `--eqs-at` (default 0) |
 | `--eqs-at HZ` | `export`: the capacitive part as a passive R–C network fitted to the (experimental) EQS admittance at this frequency (checked at half and twice it) |
-| `--workers N` | `mqs`, `eqs`: frequency batches on N threads (worker threads with an engine each in `kisi.mjs`) |
+| `--workers N` | `mqs`, `eqs`: frequency batches on N threads, each solving on its own (default 1: one frequency after the other, each on all threads) |
 | `--ram-budget-mib MIB` | caps `--workers` by a memory allowance per worker |
 
 External solvers (`--electric-solver fastercap`, `--mqs-solver fasterhenry`) run from `PATH` or from
@@ -600,6 +600,10 @@ always uses formulas and says so in `field_solver_note`.
 `check` (and the check in `report` of the native build) computes its rows on up to 4 threads, fewer on machines
 with fewer cores; `KISI_THREADS=n` sets the number (1: no extra threads). The viewer's check uses Web Workers the
 same way. The result is identical to one thread.
+
+`parasitics` uses the same number of threads within one solution, in the native build and in `kisi.mjs` (Node
+workers on one shared memory): per electrode for capacitance, over the pairs of current filaments for R and L. The
+result does not depend on their number; two threads take 5–15 % more memory than one.
 
 ## Exit codes
 `0` success; `1` an error (unknown command or option, unreadable file, a lane command without a chosen variant),

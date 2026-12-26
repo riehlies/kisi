@@ -248,6 +248,13 @@ fn variant_json(st: &State) -> serde_json::Value {
     serde_json::to_value(&st.variant).unwrap_or(serde_json::Value::Null)
 }
 
+/// Threads for one solution and the CPUs, which a module cannot find out itself (kisi.mjs's build only).
+#[cfg(all(target_os = "wasi", feature = "parasitics"))]
+#[no_mangle]
+pub extern "C" fn kisi_threads(threads: usize, cpus: usize) {
+    kisi_core::parasitics::par::set_host(threads, cpus);
+}
+
 #[no_mangle]
 pub extern "C" fn kisi_alloc(n: usize) -> *mut u8 {
     let mut v = Vec::<u8>::with_capacity(n.max(1));

@@ -148,7 +148,8 @@ well below a tenth of the wavelength).
   their plated annulus (25 µm by default).
 - **Capacitance (ES):** the Maxwell matrix of the selected pads by finite volumes in the layered dielectric – the
   laminate only inside the window, air around it –, by default with an open boundary (graded air and a Robin
-  condition at the outer faces); the grid's columns form a quadtree refined at copper edges, its layers are graded
+  condition at the outer faces); the grid's columns form a quadtree refined at copper edges, coarser with the distance from the electrodes' nets (an edge
+  is refined to a cell's size within ten of its sides), its layers are graded
   towards the copper; copper not selected is held at 0 V net by net and its
   coupling listed, or floats (`--other-nets`).
 - **Resistance and inductance (MS, MQS):** the copper as a network of sheet branches (PEEC-like) with partial

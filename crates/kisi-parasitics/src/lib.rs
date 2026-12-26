@@ -23,6 +23,7 @@ mod external;
 mod magnetic;
 mod mesh;
 mod options;
+pub mod par;
 mod reference;
 mod region;
 mod spice;
@@ -331,9 +332,17 @@ fn solve(board: &Board, q: &Args, format: Option<&str>, out: Option<&str>) -> Re
             });
         }
         let labels = labels;
+        // the electrodes' nets, not the reference's: it is usually the ground all over the window
+        let focus: Vec<u32> = region
+            .terminals
+            .iter()
+            .filter(|t| q.pads.iter().any(|p| *p == t.name))
+            .flat_map(|t| region.pads.iter().filter(|p| t.pad_indices.contains(&p.source_index)))
+            .map(|p| p.geometry.net)
+            .collect();
         // a preset's refinement level comes down by one until the grid fits (--refine-xy is kept as given)
         let field = loop {
-            match electric::Field::new(&mesh, s.air, s.boundary, s.refine) {
+            match electric::Field::new(&mesh, s.air, s.boundary, s.refine, &focus) {
                 Err(e) if q.refine_xy.is_none() && s.refine > 0 && e.contains(electric::COARSER) => {
                     s.refine -= 1;
                     warnings.push(json!(format!(
@@ -420,7 +429,7 @@ fn solve(board: &Board, q: &Args, format: Option<&str>, out: Option<&str>) -> Re
             if q.check_convergence {
                 // the neighbouring refinement level: the coarser one, or the finer one from level 0
                 let other = if s.refine > 0 { s.refine - 1 } else { s.refine + 1 };
-                let field = electric::Field::new(&mesh, s.air, s.boundary, other)?;
+                let field = electric::Field::new(&mesh, s.air, s.boundary, other, &focus)?;
                 let previous = field.prepare(&labels).solve(electric::Excitation::Static)?;
                 let delta: Vec<Vec<_>> = matrix
                     .iter()
@@ -675,16 +684,8 @@ fn frequency_batches<T: Send>(
     workers: usize,
     solve: impl Fn(&[f64]) -> Result<Vec<T>, String> + Sync,
 ) -> Result<Vec<T>, String> {
-    let workers = workers.min(std::thread::available_parallelism().map_or(1, usize::from));
-    if workers <= 1 || frequencies.len() <= 1 || cfg!(target_arch = "wasm32") {
-        return solve(frequencies);
-    }
-    let batches: Vec<_> = frequencies.chunks(frequencies.len().div_ceil(workers)).collect();
-    let solve = &solve;
-    let parts: Vec<_> = std::thread::scope(|scope| {
-        let handles: Vec<_> = batches.iter().map(|batch| scope.spawn(move || solve(batch))).collect();
-        handles.into_iter().map(|h| h.join().unwrap_or_else(|e| std::panic::resume_unwind(e))).collect()
-    });
+    let batches: Vec<_> = frequencies.chunks(frequencies.len().div_ceil(workers.max(1)).max(1)).collect();
+    let parts = par::map_capped(workers, batches, solve);
     let mut result = Vec::with_capacity(frequencies.len());
     for part in parts {
         result.extend(part?);

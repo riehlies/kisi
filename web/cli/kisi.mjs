@@ -9,6 +9,7 @@
 // Built into one file by tools/bundle_cli.py (dist/kisi.mjs):
 //   node kisi.mjs <command> <board.kicad_pcb> [options]      (node kisi.mjs help)
 import fs from "node:fs";
+import { createRequire } from "node:module";
 import { spawnSync } from "node:child_process";
 import os from "node:os";
 import path from "node:path";
@@ -21,14 +22,77 @@ const FIELD_TOL = 0.01; // as in the viewer, so cached results are the same
 // engine, field solver's sparse module and solver script: gzip + base64 (tools/bundle_cli.py)
 const gunzip = (b64) => zlib.gunzipSync(Buffer.from(b64, "base64"));
 const WASM_GZ = "__WASM_GZ__";
+const MEMORY_PAGES = "__MEMORY_PAGES__";
 const SPARSE_GZ = "__SPARSE_GZ__";
 const SOLVER_GZ = "__SOLVER_GZ__";
 
+// ---- threads: as many as the native CLI takes
+const THREADS = 4;
+const cpus = () => os.availableParallelism ? os.availableParallelism() : os.cpus().length;
+const threads = () => {
+  const n = Math.floor(Number(process.env.KISI_THREADS));
+  return n >= 1 ? n : Math.min(THREADS, cpus());
+};
+
 // ---- engine (WASM, C ABI as in the viewer)
+// Built for wasm32-wasip1-threads: its threads (`parasitics`) are Node workers on one shared memory. The few system
+// calls it makes are served here: no files, no environment. As text, because the workers need it too.
+const INSTANCE = `
+const { Worker } = require("node:worker_threads");
+const NOSYS = 52;
+function instance(module, memory, ids) {
+  const view = () => new DataView(memory.buffer);
+  const wasi = {
+    random_get: (p, n) => { new Uint8Array(memory.buffer, p, n).set(require("node:crypto").randomBytes(n)); return 0; },
+    environ_get: () => 0,
+    environ_sizes_get: (count, size) => { view().setUint32(count, 0, true); view().setUint32(size, 0, true); return 0; },
+    sched_yield: () => 0,
+    clock_time_get: (id, precision, p) => { view().setBigUint64(p, process.hrtime.bigint(), true); return 0; },
+    proc_exit: (code) => { throw new Error("engine stopped (" + code + ")"); },
+    fd_write: (fd, iovs, n, written) => { // a panic's message
+      let total = 0;
+      for (let i = 0; i < n; i++) {
+        const p = view().getUint32(iovs + 8 * i, true), len = view().getUint32(iovs + 8 * i + 4, true);
+        require("node:fs").writeSync(2, Buffer.from(new Uint8Array(memory.buffer, p, len)));
+        total += len;
+      }
+      view().setUint32(written, total, true);
+      return 0;
+    },
+  };
+  // a thread that starts gets the module, the memory and its id; it ends with the process
+  const spawn = (arg) => {
+    const id = Atomics.add(ids, 0, 1) + 1;
+    new Worker(THREAD, { eval: true, workerData: { THREAD, module, memory, ids, id, arg } }).unref();
+    return id;
+  };
+  const imports = {};
+  for (const i of WebAssembly.Module.imports(module)) {
+    const f = i.kind === "memory" ? memory : i.name === "thread-spawn" ? spawn : wasi[i.name] || (() => NOSYS);
+    (imports[i.module] ||= {})[i.name] = f;
+  }
+  return new WebAssembly.Instance(module, imports).exports;
+}`;
+const THREAD = `const { workerData } = require("node:worker_threads"); const { THREAD } = workerData;` + INSTANCE + `
+try { instance(workerData.module, workerData.memory, workerData.ids).wasi_thread_start(workerData.id, workerData.arg); }
+catch (e) { // the engine waits for this thread for ever
+  require("node:fs").writeSync(2, "kisi: " + (e && e.message || e) + "\\n");
+  process.kill(process.pid);
+}`;
+const START = `const THREAD = ${JSON.stringify(THREAD)};` + INSTANCE + `
+function start(module) {
+  // (the limits the module declares; 4 GB is the most a module can address)
+  const k = instance(module, new WebAssembly.Memory({ initial: MEMORY_PAGES, maximum: 65536, shared: true }), new Int32Array(new SharedArrayBuffer(4)));
+  k._initialize();
+  return k;
+}`;
+const startEngine = new Function("require", START.replace("MEMORY_PAGES", MEMORY_PAGES) + "\nreturn start;")(createRequire(import.meta.url));
+
 class Engine {
   constructor() {
     this.mod = new WebAssembly.Module(gunzip(WASM_GZ)); // compiled once, posted to check workers
-    this.k = new WebAssembly.Instance(this.mod, {}).exports;
+    this.k = startEngine(this.mod);
+    this.k.kisi_threads(threads(), cpus());
   }
   out() { return Buffer.from(new Uint8Array(this.k.memory.buffer, this.k.kisi_out_ptr(), this.k.kisi_out_len())).toString("utf8"); }
   call(name, value) {
@@ -130,14 +194,11 @@ async function solveField(plan, budgetS, quiet) {
 // main thread (as the native CLI's threads), fewer on machines with fewer CPUs; KISI_THREADS
 // sets the number (1: no workers). A worker sets the project up itself (about as long as the
 // main thread did), in parallel to the main thread.
-const CHECK_THREADS = 4;
-const checkThreads = () => {
-  const n = Math.floor(Number(process.env.KISI_THREADS));
-  return n >= 1 ? n : Math.min(CHECK_THREADS, os.availableParallelism ? os.availableParallelism() : os.cpus().length);
-};
 const ENGINE_WORKER = `
 const { parentPort, workerData } = require("node:worker_threads");
-const k = new WebAssembly.Instance(workerData.module, {}).exports;
+${START.replace("MEMORY_PAGES", MEMORY_PAGES)}
+const k = start(workerData.module);
+k.kisi_threads(1, 1);
 function call(name, value) {
   const b = Buffer.from(JSON.stringify(value), "utf8");
   const p = k.kisi_alloc(b.length);
@@ -159,7 +220,7 @@ parentPort.on("message", (m) => {
   parentPort.postMessage(r);
 });`;
 function startCheckWorkers(eng, inputs) {
-  const n = checkThreads() - 1;
+  const n = threads() - 1;
   return Array.from({ length: Math.max(0, n) }, () => new Worker(CHECK_WORKER, { eval: true, workerData: { module: eng.mod, inputs } }));
 }
 const CHUNK = 2; // rows per request; a worker has two requests at a time, so it never waits for the main thread
@@ -197,54 +258,6 @@ async function checkRows(eng, workers, o) {
     }
     await Promise.all(jobs);
     if (!queue.length) return rows;
-  }
-}
-
-const SWEEP_WORKER = ENGINE_WORKER + `
-try {
-  call("kisi_cli_project", workerData.inputs);
-  parentPort.postMessage({ text: call("kisi_cli_run", { opts: workerData.inputs.opts }) });
-} catch (e) {
-  parentPort.postMessage({ error: String(e && e.message || e) });
-}`;
-
-// With zero conductivity the electric sweep is a single solve followed by frequency scaling.
-async function parasiticsSweep(eng, inputs, opts) {
-  const q = opts.parasitics;
-  const frequencies = q.frequencies;
-  const cpus = os.availableParallelism ? os.availableParallelism() : os.cpus().length;
-  const n = Math.min(q.workers || 1, frequencies.length, cpus);
-  if (n <= 1 || (q.stage === "eqs" && !q.sigma_sm)) return null;
-  const size = Math.ceil(frequencies.length / n);
-  const workers = [];
-  const jobs = [];
-  try {
-    for (let i = 0; i < frequencies.length; i += size) {
-      // every batch grades its filaments from the sweep's highest frequency
-      const batch = { ...q, workers: 1, frequencies: frequencies.slice(i, i + size), skin_at_hz: frequencies[frequencies.length - 1] };
-      const data = { ...inputs, opts: { ...opts, parasitics: batch } };
-      const worker = new Worker(SWEEP_WORKER, { eval: true, workerData: { module: eng.mod, inputs: data } });
-      workers.push(worker);
-      jobs.push(new Promise((resolve, reject) => {
-        worker.once("message", (m) => m.error ? reject(new Error(m.error)) : resolve(m.text));
-        worker.once("error", reject);
-        worker.once("exit", (code) => reject(new Error(`parasitics worker exited before sending a result (${code})`)));
-      }));
-    }
-    const parts = (await Promise.all(jobs)).map((part) => JSON.parse(part));
-    const key = q.stage === "mqs" ? "z_rl_ohm" : "y_e_s";
-    const result = parts[0];
-    result[key] = parts.flatMap((part) => part[key]);
-    if (result.mqs_currents) {
-      result.mqs_currents.currents_a = parts.flatMap((part) => part.mqs_currents.currents_a);
-    }
-    result.frequencies_hz = frequencies;
-    if (result.loop) for (const k of ["r_ohm", "l_h"]) result.loop[k] = parts.flatMap((part) => part.loop[k]);
-    result.warnings = Array.from(new Set(parts.flatMap((part) => part.warnings)));
-    if (result.model.worker_plan) result.model.worker_plan.worker_limit = workers.length;
-    return result;
-  } finally {
-    await Promise.allSettled([...jobs, ...workers.map((worker) => worker.terminate())]);
   }
 }
 
@@ -320,16 +333,11 @@ async function main(argv) {
         }
       }
       const inputs = { opts: o, pcb_path: pcbPath, pcb, pro, config, stackup, field: {}, files };
-      // `parasitics` without a window, with --loop or --net: found once, also for the workers and a second call with
-      // an external solver's report
+      // `parasitics` without a window, with --loop or --net: found once, also for a second call with an external
+      // solver's report
       if (o.cmd === "parasitics" && (!o.parasitics.bounds || o.parasitics.current_loop || (o.parasitics.nets || []).length)) {
         eng.json("kisi_cli_project", inputs);
         o.parasitics = eng.json("kisi_cli_run", { opts: { ...o, parasitics: { ...o.parasitics, resolve_only: true } } })._resolved;
-      }
-      // `parasitics --workers N`: frequency batches in worker threads, each with its own engine
-      if (o.cmd === "parasitics" && o.parasitics.workers > 1 && o.parasitics.mqs_solver !== "fasterhenry" && ["eqs", "mqs"].includes(o.parasitics.stage)) {
-        const result = await parasiticsSweep(eng, inputs, o);
-        if (result) { console.log(JSON.stringify(result, null, 2)); return 0; }
       }
       // check workers set the project up while the main thread does
       if (o.cmd === "check") var checkWorkers = startCheckWorkers(eng, inputs);

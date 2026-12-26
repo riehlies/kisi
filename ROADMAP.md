@@ -240,8 +240,6 @@ validation, and every result says which level it used and how uncertain it is.
   IR-drop solver and the via ladder (C within 8 %, DC R within 10 %, L within 5 % at `standard`), a warning where
   the window cuts a terminal's copper, the corpus smoke run, run time against FastCap and FastHenry at equal accuracy
   (`validation/parasitics.md`); after 0.3.5 the window chosen from the terminals, `--loop` and `--net`. Next:
-  - a larger MQS budget: at high frequency the U20 loop's window stops at 2 mm of margin (5 % off at DC) where DC
-    settles at 4 mm;
   - `eqs` out of its experimental state: a reference with laminate loss, a board window, a grid beyond 32 000
     unknowns;
   - the DC resistance of a return through drilled pads (+19 % on the buck coupon: where kisi's port current and

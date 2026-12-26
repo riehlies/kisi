@@ -208,7 +208,7 @@ of planes that exceeds the MQS budget much lower); **small couplings with a grou
 Capacitance tends to come out low on the coupons (up to 9 %; the finite volumes under-resolve the charge at copper
 edges), within ±8 % on the board windows. The DC resistance of a loop returning through plated pads is about 10 %
 high (the coupon's buck loop: its return through two drilled pads +19 %). The solvers' sizes (electric grid
-3 000 000 voxels, 200 000 DC branches, 400 000 filaments with 40 million near pairs) suit windows of a few to
+3 000 000 voxels, 200 000 DC branches, 400 000 filaments with 100 million near pairs) suit windows of a few to
 about 10 mm; above them the command says which limit and what to reduce.
 
 ## Lanes and the channel check

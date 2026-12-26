@@ -314,14 +314,16 @@ window (1 mm around the node), as FastCap needs more than 8 GB for kisi's own.
 * **The raster on the copper's edges.** A raster that followed only the window's size moved the same line by up to 8 %
   from one window to the next, as its edges were rounded. Lines on the longest edges and 8 cells across the narrowest
   track remove that; with 4 cells the pair of lines is 8 % low, with 6 cells 4 %, with 8 cells 2–3 %.
-* **At high frequency** the chosen window can exceed the MQS budget. The U20 loop at 1 MHz is solved with 2 mm of margin
-  instead of 4 (1.40 mΩ, 0.49 nH; R and L at DC there are within 5 % of the largest window's), and the result says so.
+* **At high frequency** the same windows solve within the near-pair budget (100 million; 63 and 72 million here): at
+  1 MHz the U20 loop has 1.38 mΩ and 0.47 nH, the U14 loop 1.98 mΩ and 0.57 nH. With the former 40 million both had to
+  do with 2 mm of margin instead of 4 (1.40 mΩ and 0.49 nH, 2.01 mΩ and 0.59 nH). A window beyond the budget still
+  shrinks, and the result says so.
 * **The references' rasters are coarse here**, as the windows are large. The U20 loop's hardly moves from 0.15 to 0.1 mm
   (R 0.1 %, L 1 %); the U14 loop's still rises (R 1.30 → 1.56 mΩ, L 0.84 → 0.89 nH), so its deviation is known to
   about ±20 % in R and ±6 % in L only. At 0.2 mm both are far too low: the raster does not resolve the clearances.
-* **Time and memory** (native, two cores): 1–9 s and at most 0.7 GB in these cases, the U20 loop with 0 and 1 MHz 19 s
-  and 0.5 GB; `kisi.mjs` 2–19 s, 25 s and 0.8 GB. Before the changes below BUF_IN took 93 s and 1.3 GB, the U20 loop
-  with 1 MHz 61 s (187 s in `kisi.mjs`).
+* **Time and memory** (native, two cores): 1–9 s and at most 0.7 GB in these cases, the loops with 0 and 1 MHz
+  31–36 s and 0.9–1.0 GB; `kisi.mjs` 2–19 s and 0.8 GB, the U20 loop with 1 MHz 39 s and 1.1 GB. Before the changes below BUF_IN took 93 s and 1.3 GB, the U20 loop
+  with 1 MHz 61 s (187 s in `kisi.mjs`) in its smaller window, now 18 s (25 s).
 
 ### What made it faster
 Each step was measured alone on these cases. All together move the coupons' results by at most 2e-4 (R at 100 MHz).

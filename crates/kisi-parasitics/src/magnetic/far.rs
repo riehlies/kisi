@@ -9,7 +9,8 @@ const LEAF: usize = 16;
 /// number of threads takes the same).
 const BLOCK: usize = 1 << 16;
 const SUMS: usize = 8;
-const MAX_NEAR_PAIRS: usize = 40_000_000;
+/// Near pairs of 12 bytes: 1.2 GB, well within the 4 GB of kisi.mjs's engine.
+const MAX_NEAR_PAIRS: usize = 100_000_000;
 /// The text of the error when the near pairs exceed their budget.
 pub(super) const BUDGET: &str = "near-pair budget";
 fn over_budget() -> String {

@@ -448,7 +448,7 @@ For validation and studies of one setting; each overrides what `--accuracy` chos
 | `--port-contact point\|area` | port current into the pad's centre cell or spread over the pad's copper (default `area`; drilled pads always at the centre) |
 | `--via-contact centre\|annulus` | a via barrel joins the copper sheet at its centre cell or over its plated annulus (default `annulus`) |
 | `--volume-inductance` | partial inductances of nearby parallel branches integrated over their cross-sections instead of the regularised line kernel (default at `standard` and `fine`; the line kernel hides most of the skin and proximity effect) |
-| `--mqs-solver dense\|compressed\|fasterhenry` | the MQS operator: dense (up to 650 filaments), compressed far field with GMRES (up to 400 000 filaments and 40 million near pairs), or an installed fasterhenry; default dense, compressed above 650 filaments |
+| `--mqs-solver dense\|compressed\|fasterhenry` | the MQS operator: dense (up to 650 filaments), compressed far field with GMRES (up to 400 000 filaments and 100 million near pairs, 1.2 GB), or an installed fasterhenry; default dense, compressed above 650 filaments |
 | `--mqs-far-angle RATIO` | the compressed operator's far-field ratio (0–0.7, default 0.25, widened to 0.7 where the near pairs exceed their budget; 0: every pair exact) |
 | `--mqs-current-port N` | `mqs`: the branch currents for 1 A into port N (`mqs_currents`) |
 | `--mqs-reference FILE` | `--format mqs-spice`: compare the MQS solution with an external impedance sweep (JSON: `source`, `ports`, `relative_tolerance`, `frequencies_hz`, `z_rl_ohm`) in `model.mqs_reference` |

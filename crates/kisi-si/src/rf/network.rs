@@ -1,5 +1,4 @@
-//! Linear networks of N-port elements (milestone M2 of the channel-simulation concept,
-//! `docs/research/channel-simulation-ibis.md`): a lane or a net as nodes joined by chains of
+//! Linear networks of N-port elements: a lane or a net as nodes joined by chains of
 //! 2-ports (ABCD) or of coupled line pairs (4×4 cascade matrices, `rf::mixed`), admittances
 //! and S-parameter blocks (Touchstone files), solved by modified nodal analysis at every
 //! frequency. It gives the S-parameters at any set of ports and the voltage at every node for

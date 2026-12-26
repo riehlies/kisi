@@ -27,7 +27,6 @@ import { CustomGeometrySolver } from "../../third_party/js_2d_fields/src/custom_
 
 export const BACKEND = { id: "forsten-fem-fw", name: "js_2d_fields (Forstén), triangular FEM, full-wave" };
 const F0 = 1e9;
-const C0 = 299792458;
 
 // opts: tol (energy and parameter tolerance of the adaptive mesh), maxNodes (triangle budget maxNodes/4,
 // capped by upstream's eigensolve memory guard at about 24k triangles), maxIters, sigma (S/m), rq (m),
@@ -148,11 +147,3 @@ export const solveSweep = quiet(async (text, freqs, o = {}) => {
     return { ok: false, error: String((e && e.message) || e), ms: Math.round(performance.now() - t0) };
   }
 });
-
-// εeff of a line from its RLGC (phase): for checks against the eigenmode value
-export const phaseEeff = (r, l, g, c, f) => {
-  const w = 2 * Math.PI * f;
-  const a = r * g - w * w * l * c, b = w * (l * g + r * c);  // (R+jωL)(G+jωC)
-  const mag = Math.hypot(a, b), beta = Math.sqrt((mag - a) / 2);
-  return (beta / (w / C0)) ** 2;
-};

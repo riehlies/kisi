@@ -3,7 +3,8 @@
 Status: research note (23 October 2026). Option A (export) is implemented as `kisi export` with linear ends –
 see `channel-export.md`; KIBIS ends are still open. Question: instead of building IBIS simulation into
 kisi's viewer (branch `feat/ibis-parser`, on hold), can kisi use what KiCad already has – hand its channel models
-to KiCad's simulator, or configure the IBIS models in KiCad? Builds on `channel-simulation-ibis.md` (stages M0–M6).
+to KiCad's simulator, or configure the IBIS models in KiCad? Builds on an earlier concept for IBIS ends in
+kisi (stages M0–M6; not pursued since October 2026: `git show v0.3.5:docs/research/channel-simulation-ibis.md`).
 KiCad facts come mainly from the KiCad source (GitHub mirror of the GitLab repository, branches 7.0–10.0 and
 master at the commits in [K0]); they are **code reading, not tried in a running KiCad** (no KiCad binary and no
 builds in this session). Claims that could not be checked are marked *(not verified)*. Sources at the end.
@@ -256,7 +257,7 @@ writes into the KiCad files" (README). Writing a **new, separate** simulation pr
 | IBISCHK | free binaries ([S9] in the concept) | golden IBIS parser | check vendor files before KIBIS/kisi |
 
 ## 6. Integration options for kisi
-Effort in focused days; M-stages as in `channel-simulation-ibis.md` 7.5.
+Effort in focused days; M-stages as in the earlier concept, section 7.5.
 
 ### A. Export a lane as a ready KiCad simulation (kisi → KiCad)
 **What.** `kisi export-sim <board> --lane NAME [--out DIR]` (and one "Simulate in KiCad…" download in the
@@ -451,7 +452,7 @@ Other tools:
   https://scikit-rf-official.readthedocs.io/en/latest/api/generated/skrf.vectorFitting.VectorFitting.write_spice_subcircuit_s.html
 - [T2] snp2le on PyPI – https://pypi.org/project/snp2le/
 - [T3] PyBERT documentation – https://pybert.readthedocs.io/en/latest/intro.html ; licence, IBIS-AMI and Touchstone
-  details as in [S11]–[S13] of `channel-simulation-ibis.md`
+  details as in [S11]–[S13] of the earlier concept
 - [T4] Qucs-S discussion #450 (Xyce YLIN, Jan 2024) – https://github.com/ra3xdh/qucs_s/discussions/450
 
 **Not read or blocked in this session:** the KiCad documentation repository on gitlab.com and the ngspice git and

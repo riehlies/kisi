@@ -28,6 +28,8 @@ python3 tools/advanced_bundle.py … dist/kisi-advanced.html --fw target/forsten
 python3 validation/fdtd/make_viewer.py validation/via_ref dist/kisi-references-3d.html  # 3D reference cases page
 python3 validation/cst_xs/make_viewer.py validation/cst_xs dist/kisi-references-2d.html  # 2D cross-section cases page
 python3 tools/docs_pdf.py dist/kisi-docs.pdf             # docs/ as one PDF (pip: markdown playwright pypdf)
+python3 tools/screenshots.py dist/kisi-examples.html     # docs/img/ for the README and the landing page (before a release)
+python3 tools/parasitics_picture.py target/release/kisi examples/Thunderscope_Rev5.3.kicad_pcb  # its parasitics.png (pip: numpy matplotlib)
 python3 tools/build_kicad_pcm.py dist/kisi.html dist/kisi.mjs --advanced dist/kisi-advanced.html  # KiCad plugin → dist/kisi-kicad-<version>.zip + PCM entry (pip: jsonschema)
 ```
 Releases: a tag `v*` runs `.github/workflows/release.yml`; it attaches `kisi.html`, `kisi-examples.html`,
@@ -111,7 +113,10 @@ over for review only with a green CI run of its last commit; `main` changes only
 * Never change Forstén's solver in `third_party/js_2d_fields`; only adapt `web/solver/backend_forsten.js`.
 * Mark estimated values as estimates in the UI and in CLI output.
 * User documentation lives in `docs/`, one fact in one place; a new command, option, `PI_*` field, kisi.json key
-  or gap goes into `docs/cli.md`, `docs/reference.md` or `docs/preparing-a-board.md` in the same change.
+  or gap goes into `docs/cli.md` (`parasitics`: `docs/parasitics.md`), `docs/reference.md` or
+  `docs/preparing-a-board.md` in the same change. `kisi help` and the README give every feature the space its use
+  deserves: a command with many options names the main ones there and the rest in `kisi help COMMAND`.
+* `ROADMAP.md` lists open work only: what is done leaves it in the same change (the release notes and `docs/` have it).
 * Model changes need a comparison against the references (`validation/README.md`, `validation/vias.md`,
   `validation/cross-sections.md`).
 

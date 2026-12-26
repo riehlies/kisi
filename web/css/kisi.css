@@ -211,9 +211,7 @@ tr.t-near td { color: var(--z-high1); }
 .btn.small { padding: 2px 8px; font-size: 12.5px; }
 .btn.small.primary { color: var(--panel); }
 .btn:disabled { opacity: 0.5; cursor: default; }
-.fs-run { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px; align-items: center; }
-.fs-l { font-size: 12.5px; }
-.fs-run select, .rail-edit select, .rail-edit input { border: 1px solid var(--line); border-radius: 4px; background: var(--panel-2); padding: 3px 5px; font-size: 12.5px; min-width: 0; width: 100%; }
+.rail-edit select, .rail-edit input { border: 1px solid var(--line); border-radius: 4px; background: var(--panel-2); padding: 3px 5px; font-size: 12.5px; min-width: 0; width: 100%; }
 .rails { display: flex; flex-direction: column; margin: 0 -6px; max-height: 300px; overflow-y: auto; }
 .rail { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; padding: 6px; border: 0; background: none; text-align: left; border-radius: 4px; cursor: pointer; width: 100%; }
 .rail:hover { background: var(--panel-2); }
@@ -455,7 +453,6 @@ ul.src li { margin: 2px 0; }
 /* couplings (step 4) and the Crosstalk tab */
 .xs-table .sw { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
 .xs-table th.num, .xs-table td.num { text-align: right; }
-.xt-res { display: flex; flex-direction: column; gap: 6px; }
 .xt-list td:first-child, .xt-list td:last-child { max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
 .xt-list tr[aria-current="true"] td { background: var(--panel-2); }
 /* power flow: rails and parts jump to the board */
@@ -509,7 +506,7 @@ ul.src li { margin: 2px 0; }
 .prep-gap > header p { grid-column: 2 / -1; margin: 0; font-size: 12.5px; color: var(--muted); }
 .prep-gap .body { border-top: 1px solid var(--line); padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 10px; }
 .prep-gap[aria-expanded="false"] .body { display: none; }
-.prep-gap.later, .prep-gap.isdis { opacity: .7; }
+.prep-gap.later { opacity: .7; }
 .prep-gap .prio { font: 600 10.5px var(--font-mono); text-transform: uppercase; border-radius: 4px; padding: 1px 6px; color: #fff; background: var(--z-high2); }
 .prep-gap .prio.medium { background: var(--z-high1); } .prep-gap .prio.low { background: var(--muted); }
 .prep-gap .state { font-size: 11.5px; white-space: nowrap; color: var(--muted); }
@@ -593,17 +590,12 @@ table.prep-ed tr.board code { font-size: 11.5px; overflow-wrap: anywhere; }
 .stk-editor { margin: 10px 0; padding: 8px 10px; background: var(--panel-2); border-radius: 4px; display: grid; gap: 6px; }
 .stk-ed input, .stk-cu input { width: 72px; }
 .stk-cu { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; font-size: 12px; }
-.prep-fab { display: grid; gap: 4px; background: var(--panel-2); border-radius: 4px; padding: 6px 8px; margin-bottom: 8px; font-size: 12px; }
-.prep-fab select { max-width: 100%; }
-.prep-fab .sub { color: var(--muted); font-size: 11.5px; }
 .prep-cu { margin: 4px 0 8px; }
 .prep-src { display: grid; grid-template-columns: 150px minmax(0, 1fr) minmax(0, 1fr); gap: 6px; align-items: center; background: var(--panel-2); border-radius: 4px; padding: 6px 8px; font-size: 12px; }
 .prep-src b { grid-column: 1 / -1; font-weight: 600; font-size: 11.5px; color: var(--muted); }
 .prep-src input, .prep-src select { background: var(--panel) !important; }
 .prep-sugg { border: 1px dashed var(--line); background: none; border-radius: 4px; padding: 2px 8px; font: 11.5px var(--font-mono); cursor: pointer; color: var(--fg); }
 .prep-sugg:hover { border-color: var(--accent); color: var(--accent); }
-.prep-agentbox { border: 1px solid var(--z-lane); border-radius: 4px; padding: 8px 10px; font-size: 12.5px; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
-.prep-agentbox p { margin: 0; flex: 1 1 260px; }
 .prep-chk { display: inline-flex; gap: 4px; align-items: center; font-size: 12px; }
 .prep-dismiss { display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--z-high1); border-radius: 4px; padding: 8px 10px; font-size: 12.5px; }
 .prep-dismiss b { font-weight: 600; font-size: 12px; color: var(--muted); }

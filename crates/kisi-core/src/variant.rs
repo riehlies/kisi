@@ -12,7 +12,7 @@
 //! or in the viewer; precedence board file < kisi.json < command line / viewer. "default" is the
 //! board file as it is. When a board has variants – or forks where all alternative parts are
 //! fitted (`topology::forks`) – and none is chosen, the commands that compute lanes stop and ask
-//! for one (maintainer's decision, `docs/research/channel-simulation-ibis.md` section 8).
+//! for one (maintainer's decision).
 
 use crate::board::{wildcard_match, Board};
 use crate::config::{BoardConfig, VariantEntry};

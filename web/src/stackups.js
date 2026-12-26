@@ -103,14 +103,6 @@ function vcSave() {
     if (S.therm && !S.therm.error) vcPut("therm", vcThermKey(), { therm: S.therm, thermLayer: S.thermLayer });
   } catch (e) { console.warn(e); }
 }
-// the bytes the kept results hold (typed arrays of the DC maps, losses and temperature planes)
-function vcBytes() {
-  const c = S.viewCache; let n = 0;
-  if (!c) return 0;
-  for (const e of c.dc.values()) { for (const r of e.piRes.values()) n += (r.v ? r.v.byteLength : 0) + (r.j ? r.j.byteLength : 0); if (e.loss && e.loss.buf) n += e.loss.buf.byteLength + (e.loss.layerBuf ? e.loss.layerBuf.byteLength + e.loss.layerIdx.byteLength : 0); }
-  for (const e of c.therm.values()) if (e.therm.t) n += e.therm.t.byteLength;
-  return n;
-}
 // the stackup of all views changed: the impedance at once (cached per stackup), then what the other
 // views had computed – the channel check, the IR drop, the PDN impedance, the temperature – from the
 // cache where it still applies, else again

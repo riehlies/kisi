@@ -132,85 +132,10 @@ the via's cage. Known limit: a via whose inner-layer exit has one plane close an
 `--via-cavity` (finite plane pairs) and `--via-returns` (return groups per plane pair) are experimental options.
 
 ## Parasitic extraction
-`kisi parasitics` (CLI only) computes R, L and C of a small rectangular window of the board – the copper around a
-few parts, a few millimetres to about 20 mm – for circuit simulation ([CLI](cli.md#parasitics)). It is local and
-quasi-static: no full-board extraction, no radiation or resonances of the board (a warning when the window is not
-well below a tenth of the wavelength).
-- **Window:** given (`--bounds`), or chosen from the terminals: the electrodes' whole copper and twice its
-  distance to the nearest plane (1–3 mm) for capacitance; for R
-  and L the margin around the ports' pads is doubled until a DC solution changes by less than 5 %. In a plane the
-  current spreads out like that of a dipole, so what lies outside counts less with every step.
-- **Copper:** the window's tracks, zones (clipped to it), pads and vias on an adaptive square raster per copper
-  layer: base cells of about a sixteenth of the window, split as a quadtree where the copper needs it – where two
-  nets share a cell, along the edges of the copper that carries port current, around its barrels – with
-  neighbouring cells one level apart at most. Every cell holds the copper fraction and centroid of each net in it
-  (nets closer than the finest cell stay apart); planes and large fills keep their base cells. Via barrels with
-  their plated annulus (25 µm by default).
-- **Capacitance (ES):** the Maxwell matrix of the selected pads by finite volumes in the layered dielectric – the
-  laminate only inside the window, air around it –, by default with an open boundary (graded air and a Robin
-  condition at the outer faces); the grid's columns form a quadtree refined at copper edges, coarser with the distance from the electrodes' nets (an edge
-  is refined to a cell's size within ten of its sides), its layers are graded towards the copper; where copper covers
-  part of a column, its edge has its true place in the path to the next column and its true area above and below;
-  `--adaptive` refines by the field instead; copper not selected is held at 0 V net by net and its
-  coupling listed, or floats (`--other-nets`).
-- **Resistance and inductance (MS, MQS):** the copper as a network of sheet branches (PEEC-like) with partial
-  inductances (integrated over the filaments' cross-sections where they are near, at `standard` and `fine`), each
-  branch at its copper's centroid; at DC and per frequency with filaments graded from the skin depth at the highest
-  frequency – through the thickness towards both faces, across a branch towards an exposed copper edge – on the
-  copper that carries port current (one per branch on copper that only carries induced currents); port current
-  spread over SMD pads. Where a cell meets two of half its size, the branches meet at a
-  node in the middle of that side, so that the raster stays exact for a uniform current in either direction. With
-  laminate loss: the admittance (EQS, experimental).
-- **Export:** a SPICE subcircuit (capacitance matrix and R–L network; the frequency-dependent R–L as a reduced
-  passive network checked against the full solution), or the geometry as a FasterCap deck.
-
-Every result is an estimate with an `accuracy` block from `data/accuracy.json`. On the coupons and six windows of
-the example boards ([validation/parasitics.md](../validation/parasitics.md): FastCap 2.0, FastHenry 3.0.1 and
-kisi's DC IR-drop solver on decks built by a separate reader of the board, analytic values) the typical deviations
-are:
-
-| Quantity | fast | standard (default) | fine |
-|---|---|---|---|
-| capacitance, self and large couplings | 8 % | 8 % | 6 % |
-| small couplings (below a tenth of the self capacitance), where they are resolved | 20 % | 20 % | 20 % |
-| DC resistance | 12 % | 10 % | 12 % |
-| inductance (DC; at `standard` also 1 MHz) | 12 % | 5 % | 5 % |
-| AC resistance, up to `accuracy.r_ac.resolved_to_hz` | 15 % | 10 % | 15 % |
-
-**EQS is experimental.** `accuracy` covers ES, MS and MQS. For the admittance with laminate loss only kisi's own
-checks exist: without loss it equals ES on the same grid, and a conducting laminate adds its leakage at DC. A
-comparison with an independent solver and with board windows is missing. Its solve is direct and limited to 32 000
-unknowns, so it runs without the refinement at copper edges and refuses larger windows. The result carries a warning.
-
-**What is outside the model:** wave propagation and radiation (the window must stay small against the wavelength;
-above a tenth of it the result warns), magnetic materials such as ferrite cores, and bodies that are not on the board
-(shield cans, connectors). For a via or a cross-section at high frequency use the
-[field views](reference.md#field-views).
-
-**Run time:** seconds to a few minutes per window; the comparison with FastCap and FastHenry at equal accuracy is in
-[validation/parasitics.md](../validation/parasitics.md#performance).
-
-What these numbers assume:
-- **The window is the problem.** Copper outside `--bounds` does not exist for the solve. A node or a current path
-  that the window cuts gives the window's value, not the board's (a warning names the nets): on the board windows,
-  0.5 mm more on each side moved the capacitance of a cut node by 8–89 % and the DC resistance of a cut ground
-  return by 13–38 %, while nodes and paths wholly inside moved by less than 1 %.
-- **R and L hold for kisi's port contact:** the current spread over an SMD pad by area (`--port-contact area`). On
-  the short paths of a hot loop, where the current enters a pad matters as much as the copper: on the board
-  windows, a soldered (equipotential) terminal gives 12–33 % less R and 14–50 % less L, a point contact at the pad's
-  centre 27–123 % more R and 1–29 % more L (FastHenry on the same copper).
-
-Not usable as they come: **small couplings of a few fF and less next to large nodes** (neither kisi nor the
-reference resolves them: FastCap's own two rasters differ by 18–255 % there); **AC resistance above** the frequency
-the result reports (the filaments no longer resolve the skin depth; R comes out far too low, with a warning – on the
-coupons that frequency is about 0.7 MHz at `fast`, 60–110 MHz at `standard`, about 100 MHz at `fine`; on a window
-of planes that exceeds the MQS budget much lower); **small couplings with a grounded box** (`--boundary grounded`:
-85 % low on the guard coupon, with a warning; on the board windows it moves self capacitances by −4 … −18 %).
-Capacitance tends to come out low on the coupons (up to 6 %; the finite volumes under-resolve the charge at copper
-edges), within ±8 % on the board windows. The DC resistance of a loop returning through plated pads is about 10 %
-high (the coupon's buck loop: its return through two drilled pads +19 %). The solvers' sizes (electric grid
-3 000 000 voxels, 200 000 DC branches, 400 000 filaments with 100 million near pairs) suit windows of a few to
-about 10 mm; above them the command says which limit and what to reduce.
+`kisi parasitics` (CLI only) computes R, L and C of a small rectangular window of the board, quasi-static: the
+capacitance by finite volumes in the layered dielectric, resistance and inductance with a PEEC-like network of the
+copper. Typically within 8 % (C), 10 % (DC R) and 5 % (L) of FastCap and FastHenry at the default accuracy. The model,
+its accuracy and its limits: [Parasitics of a board window](parasitics.md#how-it-computes).
 
 ## Lanes and the channel check
 - **Lanes:** `kisi_si::topology` follows nets through series resistors and AC-coupling capacitors from device to

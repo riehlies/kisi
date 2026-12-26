@@ -21,7 +21,7 @@ import base64, html, os, re, subprocess, sys, tempfile, urllib.parse
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 DOCS = os.path.join(ROOT, "docs")
 REPO_URL = "https://github.com/riehlies/kisi"
-ORDER = ["getting-started.md", "preparing-a-board.md", "reference.md", "models.md", "cli.md", "agents.md"]
+ORDER = ["getting-started.md", "preparing-a-board.md", "reference.md", "models.md", "cli.md", "parasitics.md", "agents.md"]
 SKIP = {"README.md"}  # the index of docs/ on GitHub; the PDF has its own table of contents
 TOC_END = "Links in this PDF lead to the pages and headings; links to other files open them on GitHub."
 

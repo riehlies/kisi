@@ -1834,7 +1834,8 @@ pub extern "C" fn kisi_cli_parse(p: *const u8, n: usize) -> i32 {
     reply((|| {
         let args: Vec<String> = serde_json::from_str(&txt).map_err(|e| e.to_string())?;
         let o = kisi_core::commands::parse_args(&args)?;
-        Ok(serde_json::json!({"opts": o, "needs_board": kisi_core::commands::wants_board(&o), "uses_field": kisi_core::commands::uses_field(&o.cmd), "help": kisi_core::commands::HELP}).to_string())
+        let help = kisi_core::commands::help(o.pos.first().filter(|_| o.cmd == "help").map(String::as_str))?;
+        Ok(serde_json::json!({"opts": o, "needs_board": kisi_core::commands::wants_board(&o), "uses_field": kisi_core::commands::uses_field(&o.cmd), "help": help}).to_string())
     })())
 }
 

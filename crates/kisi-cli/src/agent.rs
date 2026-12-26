@@ -115,7 +115,7 @@ pub fn main(args: &[String]) -> i32 {
         }
     };
     if o.cmd == "help" {
-        println!("{HELP}");
+        println!("{}", commands::help(o.pos.first().map(String::as_str)).unwrap_or_default());
         return 0;
     }
     match run(&mut o) {

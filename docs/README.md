@@ -7,6 +7,7 @@
 | [Field and kisi.json reference](reference.md) | net class names, `PI_*` fields, every kisi.json key, other input files |
 | [Models and limits](models.md) | how kisi computes, accuracy, validation, what is an estimate |
 | [CLI reference](cli.md) | every command and option of `kisi.mjs` and the native `kisi` |
+| [Parasitics of a board window](parasitics.md) | `kisi parasitics`: R, L and C of a few parts' copper for circuit simulation |
 | [Using kisi with agents](agents.md) | the skills kisi-prepare and kisi-si-pi-review, setup |
 
 The same pages as one PDF, `kisi-docs.pdf`, are attached to every
@@ -29,9 +30,9 @@ Research and concepts (`research/`):
 - [vector-fitting.md](research/vector-fitting.md) – compact, causal, delay-preserving models for the SPICE export:
   vector fitting, delayed and characteristic line models, passivity, what the SPICE engines implement; why the
   export uses lossless-line cells.
+- [component-models.md](research/component-models.md) – component models for the power part (capacitors, inductors, beads,
+  regulators): what is built, what is proposed.
 - [kicad-simulation.md](research/kicad-simulation.md) – what KiCad's simulator (ngspice, KIBIS) can take from kisi.
-- [channel-simulation-ibis.md](research/channel-simulation-ibis.md) – channel simulation with IBIS models: the
-  staged concept behind assembly variants and the N-port channel (IBIS itself is out of scope since 0.3.0).
 - [board-via-3d.md](research/board-via-3d.md) – board vias in 3D: what the exporter (`kisi-validate via-case`)
   approximates, what a 3D run of a board via costs, and what a 3D check in the viewer needs.
 - [kicad-plugin.md](research/kicad-plugin.md) – the KiCad plugin: how KiCad installs and runs IPC plugins (with

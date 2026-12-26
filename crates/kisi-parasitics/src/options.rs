@@ -2,7 +2,7 @@
 //! flags it does not know itself), checked against each other, and the accuracy presets.
 //!
 //! The everyday options are the window, the terminals, the stage, the frequencies, `--accuracy` and
-//! `--boundary`. The others are expert options (docs/cli.md, "Expert options"): they override what a
+//! `--boundary`. The others are expert options (docs/parasitics.md, "Expert options"): they override what a
 //! preset chose and are kept for the validation and for studies of one setting.
 
 use crate::region::Window;

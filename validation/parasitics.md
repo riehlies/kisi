@@ -1,7 +1,7 @@
 # Parasitic extraction: coupons, board windows, robustness
 
-`kisi parasitics` (crate `kisi-parasitics`; the model: [docs/models.md](../docs/models.md#parasitic-extraction), the
-command: [docs/cli.md](../docs/cli.md#parasitics)) is checked in three layers: coupons with independent references,
+`kisi parasitics` (crate `kisi-parasitics`; the model: [docs/parasitics.md](../docs/parasitics.md#how-it-computes), the
+command: [docs/parasitics.md](../docs/parasitics.md)) is checked in three layers: coupons with independent references,
 windows of the example boards, and a smoke run on the corpus. The accuracy every result carries
 (`data/accuracy.json`, section `parasitics`) comes from these numbers.
 
@@ -12,7 +12,7 @@ windows of the example boards, and a smoke run on the corpus. The accuracy every
 | Robustness | `--stage geometry` and `ms` on 95 windows of the 32 corpus boards | below |
 
 **Not covered:** the admittance with laminate loss (`--stage eqs`) is compared with no independent solver; it is
-experimental ([docs/models.md](../docs/models.md#parasitic-extraction)). R(f) and L(f) of a board window are compared
+experimental ([docs/parasitics.md](../docs/parasitics.md#how-it-computes)). R(f) and L(f) of a board window are compared
 at one frequency on one window only (`ts_u20_buck`, 1 MHz).
 
 ## Coupons
@@ -324,7 +324,7 @@ passes, not the distance from the truth: the pair settles at 0.3 % and is 1 % be
 ## Windows kisi chooses itself
 
 Without `--bounds` kisi chooses the window (`--loop`, `--net`, or from `--port` and `--pad`;
-[docs/cli.md](../docs/cli.md#parasitics)). `parasitics/auto_windows.py` runs five such cases at `standard` and solves
+[docs/parasitics.md](../docs/parasitics.md)). `parasitics/auto_windows.py` runs five such cases at `standard` and solves
 the same window with FastHenry and FastCap (`parasitics/results/auto_windows.json`):
 
 | Case | Window | kisi | Reference | Deviation |

@@ -194,6 +194,8 @@ CALL = re.compile(r"(?:^|[\s`(])(?:node\s+\S*kisi\.mjs|kisi)\s+([a-z][a-z-]*)([^
 def cli_docs(kisi):
     help_text = subprocess.run([kisi, "help"], capture_output=True, text=True, check=True).stdout
     commands = set(re.findall(r"^  ([a-z][a-z-]*)", help_text, re.M)) | {"help"}
+    # the general help names only the main options of `parasitics`
+    help_text += subprocess.run([kisi, "help", "parasitics"], capture_output=True, text=True, check=True).stdout
     options = set(re.findall(r"--[a-z][a-z-]*", help_text)) | {"--version", "--help"}
     # research notes describe planned commands and options
     files = [f for f in tracked_md() if not f.startswith(("docs/research/", "validation/"))]

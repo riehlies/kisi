@@ -73,27 +73,6 @@ pub const HELP: &str = "kisi <command> <board.kicad_pcb> [options] – JSON on s
                    [--corners (also the tolerance corners: the lane at low and high impedance,
                    every fab tolerance at its limit, in folders zlo/ and zhi/; turns the option
                    fab stackups & tolerances on)] [--class CLASS=PROFILE]
-  parasitics       quasi-static R, L, C of a small board window (estimates; not in the viewer)
-                   --loop REF,REF[,REF…] (R and L of the current loop through these parts) |
-                   --net NET… (capacitance of a net's copper) | [--pad REF.PAD]… [--port PLUS,MINUS]…
-                   [--reference-pad REF.PAD] [--bounds XMIN,YMIN,XMAX,YMAX (mm; default: chosen from
-                   the terminals)] [--stage geometry|es|ms|mqs|eqs|export (default: ms with --loop,
-                   mqs with --frequencies too, es with --net, else geometry:
-                   the window's copper; es: capacitance matrix of the pads; ms: R and L at DC between
-                   the ports; mqs: R(f), L(f); eqs (experimental): admittance with laminate loss;
-                   export: a SPICE subcircuit or a FasterCap deck)] [--frequencies HZ,… (mqs, eqs, mqs-spice)]
-                   [--accuracy fast|standard|fine (default standard)] [--boundary open|grounded
-                   (default open)] [--format spice|mqs-spice|fastercap|fastercap-layered] [--out PATH]
-                   expert (docs/cli.md): [--cell-mm MM] [--raster-levels 0-6] [--air-mm MM]
-                   [--refine-xy 0-4] [--check-convergence] [--adaptive PERCENT]
-                   [--plating-um UM] [--filaments N]
-                   [--width-filaments N] [--surface-filaments] [--separate-filaments]
-                   [--filament-axis x|y] [--length-filaments N] [--edge-filaments] [--via-filaments N]
-                   [--port-contact point|area] [--volume-inductance] [--via-contact centre|annulus]
-                   [--mqs-solver dense|compressed|fasterhenry] [--mqs-far-angle RATIO]
-                   [--mqs-current-port N] [--mqs-reference FILE] [--electric-solver
-                   finite-volume|fastercap] [--other-nets connected|floating] [--sigma-sm S_PER_M] [--eqs-at HZ] [--workers N]
-                   [--ram-budget-mib MIB]
   gaps             what the analyses miss, where to find it, how to write it into <board>.kisi.json;
                    per category (impedance, channel, power) whether there is anything to check and
                    whether it is ready                           [--for impedance|channel|power]
@@ -104,6 +83,11 @@ pub const HELP: &str = "kisi <command> <board.kicad_pcb> [options] – JSON on s
                    layers, thickness) and the impedance per net class and layer under the board's
                    stackup and each fitting template, side by side
                    [--preset ID,… (these only, with their kisi.json stackup entry)] [--tolerance]
+  parasitics       R, L and C of a small board window for circuit simulation, e.g. a switching loop or a
+                   high-impedance node (quasi-static estimates; not in the viewer)
+                   --loop REF,REF… | --net NET | --pad REF.PAD… | --port PLUS,MINUS…
+                   [--frequencies HZ,…] [--accuracy fast|standard|fine]; all options: kisi help parasitics
+  help [COMMAND]   this text, or one command's part of it
 
 common options: --pro FILE (default: board.kicad_pro), --config FILE (default: board.kisi.json
 next to the board), --no-config, --stackup FILE (stackup changes, as in the viewer),
@@ -134,6 +118,57 @@ net: always all of the net's)
 kisi – a side project by David Riehl, started as a visualisation tool for the course Advanced PCB Design
 at TU Darmstadt. GPL-3.0-only, https://github.com/riehlies/kisi
 A quick design check: results are estimates, without any warranty of correctness.";
+
+/// `kisi help parasitics`: every option of the command (the general help names the main ones).
+pub const HELP_PARASITICS: &str = "kisi parasitics <board.kicad_pcb> [options] – JSON on stdout
+
+quasi-static R, L and C of a small board window (estimates; not in the viewer)
+
+terminals
+  --loop REF,REF[,REF…]         R and L of the current loop through these parts
+  --net NET                     capacitance of a net's copper (repeatable)
+  --pad REF.PAD                 an electrode (repeatable); --reference-pad REF.PAD: the reference
+  --port PLUS,MINUS             a pair of pads the current runs between (repeatable)
+  --other-nets connected|floating
+window and accuracy
+  --bounds XMIN,YMIN,XMAX,YMAX  mm; default: chosen from the terminals
+  --accuracy fast|standard|fine default standard
+  --boundary open|grounded      default open
+result
+  --stage geometry|es|ms|mqs|eqs|export
+                                geometry: the window's copper; es: capacitance matrix; ms: R and L at DC;
+                                mqs: R(f), L(f); eqs (experimental): admittance with laminate loss;
+                                export: a SPICE subcircuit or a FasterCap deck. Default: ms with --loop,
+                                mqs with --frequencies too, es with --net, else geometry
+  --frequencies HZ,…            for mqs, eqs and mqs-spice
+  --format spice|mqs-spice|fastercap|fastercap-layered   --out PATH
+expert options (docs/parasitics.md)
+  [--cell-mm MM] [--raster-levels 0-6] [--air-mm MM] [--refine-xy 0-4] [--check-convergence]
+  [--adaptive PERCENT] [--plating-um UM] [--filaments N] [--width-filaments N] [--surface-filaments]
+  [--separate-filaments] [--filament-axis x|y] [--length-filaments N] [--edge-filaments]
+  [--via-filaments N] [--port-contact point|area] [--volume-inductance] [--via-contact centre|annulus]
+  [--mqs-solver dense|compressed|fasterhenry] [--mqs-far-angle RATIO] [--mqs-current-port N]
+  [--mqs-reference FILE] [--electric-solver finite-volume|fastercap] [--sigma-sm S_PER_M] [--eqs-at HZ]
+  [--workers N] [--ram-budget-mib MIB]
+
+common options (--pro, --config, --stackup, --stackup-preset, --variant …): kisi help";
+
+/// The text of `kisi help [COMMAND]`: everything, or one command's part.
+pub fn help(command: Option<&str>) -> Result<String, String> {
+    let Some(c) = command else { return Ok(HELP.into()) };
+    if !COMMANDS.contains(&c) {
+        return Err(format!("unknown command '{c}' (see `kisi help`)"));
+    }
+    if c == "parasitics" {
+        return Ok(HELP_PARASITICS.into());
+    }
+    // the command's line and the indented ones under it
+    let head = format!("  {c} ");
+    let lines = HELP.lines().skip_while(|l| !l.starts_with(&head));
+    let part: Vec<&str> =
+        lines.enumerate().take_while(|(i, l)| *i == 0 || l.starts_with("     ")).map(|(_, l)| l).collect();
+    Ok(format!("{}\n\ncommon options: kisi help", part.join("\n")))
+}
 
 /// The export's formats with the KiCad sheet's style.
 fn formats(o: &Opts) -> Result<crate::export::files::Formats, String> {
@@ -336,6 +371,9 @@ pub fn parse_args(args: &[String]) -> Result<Opts, String> {
     }
     if needs_board(&o.cmd) && o.pos.is_empty() {
         return Err(format!("board file missing (kisi {} <board.kicad_pcb>)", o.cmd));
+    }
+    if o.cmd == "help" {
+        help(o.pos.first().map(String::as_str))?;
     }
     if o.cmd == "export" {
         if o.lane.is_some() == o.bus.is_some() {
@@ -571,7 +609,7 @@ pub fn run_with(
         }
     }
     match o.cmd.as_str() {
-        "help" => Ok(json!({"help": HELP})),
+        "help" => Ok(json!({"help": help(o.pos.first().map(String::as_str))?})),
         "profiles" => {
             if let Some(id) = o.pos.first() {
                 let pr = profiles.get(id).ok_or(format!("unknown profile '{id}'"))?;
@@ -1007,6 +1045,11 @@ mod tests {
         assert!(parse_args(&a("bogus x")).is_err());
         assert_eq!(parse_args(&a("profiles")).unwrap().cmd, "profiles");
         assert_eq!(parse_args(&a("--help")).unwrap().cmd, "help");
+        assert!(parse_args(&a("help bogus")).is_err());
+        for c in COMMANDS {
+            let t = help(Some(c)).unwrap();
+            assert!(t.contains(c) && t.lines().count() > 2 && t.len() < HELP.len() / 2, "{c}: {t}");
+        }
         assert_eq!(parse_args(&a("check b.kicad_pcb --variant TS-PCIe")).unwrap().variant.as_deref(), Some("TS-PCIe"));
         assert!(parse_args(&a("check b.kicad_pcb --variant")).is_err());
         let t = parse_args(&a("thermal b.kicad_pcb --ambient 40 --airflow 1.5 --vertical")).unwrap();

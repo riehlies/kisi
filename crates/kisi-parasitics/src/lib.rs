@@ -312,7 +312,7 @@ fn solve(board: &Board, q: &Args, format: Option<&str>, out: Option<&str>) -> Re
         }
     }
     if stage == Stage::Eqs || q.eqs_at_hz.is_some() {
-        warnings.push(json!("eqs is experimental: its loss part is not checked against an independent solver, and it runs on a coarser electric grid than es (docs/models.md)"));
+        warnings.push(json!("eqs is experimental: its loss part is not checked against an independent solver, and it runs on a coarser electric grid than es (docs/parasitics.md)"));
     }
     let mut capacitance = None;
     let mut eqs_model = None;

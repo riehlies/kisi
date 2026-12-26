@@ -211,14 +211,14 @@ transport tests on each OS. These are not tests of a running KiCad GUI or of ant
 ## Documentation
 * User documentation in `docs/` (Markdown, rendered by GitHub, linked from the README and the landing page):
   `getting-started.md`, `preparing-a-board.md`, `reference.md` (fields, kisi.json), `models.md` (models, accuracy,
-  validation, estimates), `cli.md`, `agents.md`; `docs/README.md` is the index. One fact in one place: the README
+  validation, estimates), `cli.md`, `parasitics.md` (everything on `kisi parasitics`), `agents.md`; `docs/README.md` is the index. One fact in one place: the README
   is a short entry page, the contributor files (`ARCHITECTURE.md`, `AGENTS.md`, `CONTRIBUTING.md`, `ROADMAP.md`,
   `UPSTREAM.md`) stay at the top level. The skills in `claude-plugin/skills/` repeat what an agent needs, because
   they are read without the repository.
 * `docs/research/` – background research and concepts; `docs/examples/` – prepared board configurations.
 * Kept in step with the program by `crates/kisi-core/tests/docs.rs` (part of `cargo test`): `docs/cli.md` carries
   `kisi help` verbatim (`KISI_BLESS_DOCS=1 cargo test -p kisi-core --test docs` rewrites it) and names every command
-  and option; `docs/preparing-a-board.md` names every gap id of `kisi gaps`.
+  and option (those of `parasitics` with `kisi help parasitics` in `docs/parasitics.md`); `docs/preparing-a-board.md` names every gap id of `kisi gaps`.
 * `tools/docs_pdf.py` renders the pages (its `ORDER`) into `kisi-docs.pdf` with a table of contents – python-markdown
   and the headless Chromium of Playwright – and fails on links to missing files or headings.
 

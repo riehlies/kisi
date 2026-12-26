@@ -123,8 +123,9 @@ coupons that frequency is about 0.7 MHz at `fast`, 60–110 MHz at `standard`, a
 of planes that exceeds the MQS budget much lower); **small couplings with a grounded box** (`--boundary grounded`:
 85 % low on the guard coupon, with a warning; on the board windows it moves self capacitances by −4 … −18 %).
 Capacitance tends to come out low on the coupons (up to 6 %; the finite volumes under-resolve the charge at copper
-edges), within ±8 % on the board windows. Where the raster falls on the copper moves it by up to about ±4 % at
-`standard` and −11 … +1 % at `fast` ([validation](../validation/parasitics.md#copper-edges-and-adaptive-refinement)). The DC resistance of a loop returning through plated pads is about 10 %
+edges), within ±8 % on the board windows. Where the raster falls on the copper moves it by −4.8 … +4.4 % at
+`standard` (with where an edge lies inside the finest cell it jumps between about −0.5 and −4.6 %), −2.7 … +0.3 % at
+`fine` and −11 … +1 % at `fast` ([validation](../validation/parasitics.md#copper-edges-and-adaptive-refinement)). The DC resistance of a loop returning through plated pads is about 10 %
 high (the coupon's buck loop: its return through two drilled pads +19 %). The solvers' sizes (copper raster
 400 000 cells over all layers, electric grid 3 000 000 voxels, 200 000 DC branches, 400 000 filaments with 100 million near pairs) set the largest window. On the
 ThunderScope (six layers, at `standard`, two cores) capacitance and the DC values solve up to 25 mm (7 and 9 s), R and L at

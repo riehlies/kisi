@@ -27,7 +27,9 @@ These errors were in 0.3.5:
   finds pads, ports and window. It lists the capacitance to every other net, takes several threads, and is more accurate at
   the edges of the copper ([documentation]({kisi_tree}/docs/parasitics.md)). Two numbers got worse: small couplings on the
   board windows deviate by up to 23 % at `--accuracy fine` (20 % before; the stated accuracy is now 25 %), and where the
-  raster falls on the copper still moves a capacitance by up to about ±4 % at the default accuracy.
+  raster falls on the copper moves a capacitance by −4.8 … +4.4 % at the default accuracy: it jumps between about
+  −0.5 and −4.6 % with where an edge lies inside a cell. Before it stayed near −3.7 % at most places and reached +9 % at
+  a few.
 
 The documentation and the roadmap are tidied up: everything on `kisi parasitics` has a page of its own, and the roadmap
 lists open work only.

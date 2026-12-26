@@ -301,7 +301,23 @@ so that the raster falls differently on the lines each time (mean ± standard de
 | `fast` | 293 ± 34 (258–326) | 307 ± 14 (288–325) |
 | `standard` | 314 ± 12 (309–349) | 318 ± 9 (308–336) |
 
-What is left (at `standard` −4.4 … +4.3 %, at `fast` −11 … +1 %) is the field at the edges, and the gap of two cells
+*Sweep inside the cell:* the same coupon with the window's corner moved in y in 41 steps of 3.1 µm over 0.125 mm, two
+of the finest cells at `standard` (same layout of the table; median deviation, and the share of positions within 1 % of
+the median):
+
+| Preset | Edges rounded to cells | Edges at their true place |
+|---|---|---|
+| `standard` | 312 ± 9 (310–352), median −3.7 %, 95 % | 316 ± 8 (307–336), median −0.5 %, 41 % |
+| `fine` | 318 ± 6 (308–326), median −1.4 %, 51 % | 320 ± 2 (313–323), median −0.6 %, 85 % |
+
+At `standard` the old raster stays near −3.7 % at most positions and jumps to +9.2 % at a few; the new one is nearer
+FastCap on the mean, by its spread and at the worst position, but alternates between about −0.5 % and −4.6 % with
+where the edges fall inside the finest cell; the value changes in steps of a quarter of that cell (15.6 µm).
+Which term of the edge treatment makes the two states was not found: changing the metal column's covered share above
+and below, or its distance to the open neighbour, moves both states alike (by +0.4 … +1.2 %). At `fine` the new
+raster is better on every measure.
+
+What is left (at `standard` −4.8 … +4.4 %, at `fast` −11 … +1 %) is the field at the edges, and the gap of two cells
 between the lines at `fast`. The windows kisi chooses itself put the raster's lines on the longest edges, which
 avoids the worst cases. On the large capacitances of the board windows the median deviation at `standard` fell from 1.8 to
 1.3 %, the largest from 7.7 to 6.1 %; at `fast` 3.2 → 1.9 % and 8.0 → 7.4 %. Single
@@ -330,7 +346,8 @@ counted: its reference is uncertain by ±255 %.
 
 The test `capacitance_does_not_depend_on_where_the_raster_falls` (five shifts of the same kind at `standard`) allows ±5.5 %
 around FastCap's value: it was written with ±4 % and failed at one shift (307.9 fF, −4.4 %), so the limit was set to
-what the measurement above shows, not tightened by a model change.
+what the measurement above shows, not tightened by a model change. The old raster would have failed ±4 % as well,
+at the few positions of the sweep where it reaches +9.2 %; the five shifts missed them.
 
 **`--adaptive PERCENT`** starts from a coarse grid and splits the columns with the largest jump of the field (those
 that hold 60 % of the sum), until no capacitance moves by more than the given part twice in a row. Against the plain

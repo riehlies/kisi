@@ -3305,12 +3305,22 @@ mod grid_tests {
         assert!(s.kind == "pass" && s.r == 0.2 && s.source == "PI_REG pass" && r.domain.len() == 2, "{s:?}");
         let cap = |n: &str| r.caps.iter().find(|c| c.refdes == n).unwrap();
         let y = |c: &CapResult, w: f64| Cx::new(c.esr, w * (c.esl + c.l_gnd) - 1.0 / (w * c.c_eff)).inv();
-        for (i, &f) in r.freq.iter().enumerate().filter(|(_, f)| **f < 1e6) {
+        // The ladder with the copper of the pours. The regulator's loop (100 nH ∥ C10, 120 kHz, 13 mΩ of its own)
+        // gets the spreading resistance between U2 and C10 by hand: two 0.5 mm contacts 8 mm apart in two sheets of
+        // 35 µm, 2·ρ/(π t)·ln(8/0.5) = 0.87 mΩ; without it the grid's peak is 4.4 % lower than the ladder's. The rest
+        // of the copper, between C10 and U1, is what the grid has more than the ladder at 1 kHz.
+        let ladder = |f: f64, r_reg: f64, r_rest: f64| {
             let w = 2.0 * PI * f;
-            let up = (Cx::new(0.01, w * 100e-9).inv() + y(cap("C10"), w)).inv();
-            let z = ((up + Cx::new(0.2, w * s.l)).inv() + y(cap("C1"), w) + y(cap("C2"), w)).inv().abs();
-            // at the filter's resonance the copper's resistance counts
-            assert!((r.ports[0].z[i] / z - 1.0).abs() < 0.06, "{f:.0} Hz: {} against {z}", r.ports[0].z[i]);
+            let up = (Cx::new(0.01 + r_reg, w * 100e-9).inv() + y(cap("C10"), w)).inv();
+            ((up + Cx::new(0.2 + r_rest, w * s.l)).inv() + y(cap("C1"), w) + y(cap("C2"), w)).inv().abs()
+        };
+        let r_reg = 2.0 * 1.72e-8 / (PI * 35e-6) * (8.0f64 / 0.5).ln();
+        let r_rest = r.ports[0].z[0] - ladder(r.freq[0], 0.0, 0.0) - r_reg;
+        // the copper between C10 and U1 by sheet resistance: 0.49 mΩ per square, some squares there and back
+        assert!(r.freq[0] <= 1e3 && (1e-3..8e-3).contains(&r_rest), "{r_rest}");
+        for (i, &f) in r.freq.iter().enumerate().filter(|(_, f)| **f < 1e6) {
+            let z = ladder(f, r_reg, r_rest);
+            assert!((r.ports[0].z[i] / z - 1.0).abs() < 0.02, "{f:.0} Hz: {} against {z}", r.ports[0].z[i]);
         }
         // off: no way to the regulator
         filt.sources = vec![SourceSpec { refdes: "C1".into(), ..Default::default() }];

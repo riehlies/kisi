@@ -264,12 +264,13 @@ pub const DEFAULT_EFF: f64 = 0.85;
 pub const BEAD_BIAS_NOTE: f64 = 0.2;
 
 /// Efficiency of a switching converter at the output current `i` (A), and a note when `i` lies outside its
-/// curve. Linear in log I between the points, the end values held outside.
+/// curve. Linear in log I between the points, the end values held outside. The values are those given, in
+/// (0, 1] by the parser: a low efficiency is not raised, its losses count in full.
 pub fn eff_at(e: &ElemSpec, i: f64) -> (f64, Option<String>) {
     let mut c: Vec<(f64, f64)> = e.eff_curve.iter().copied().filter(|p| p.0 > 0.0 && p.1.is_finite()).collect();
     c.sort_by(|a, b| a.0.total_cmp(&b.0));
     let (Some(&lo), Some(&hi)) = (c.first(), c.last()) else {
-        return (e.eff.unwrap_or(DEFAULT_EFF).clamp(0.05, 1.0), None);
+        return (e.eff.unwrap_or(DEFAULT_EFF), None);
     };
     let held = |p: (f64, f64), side: &str| {
         let t = format!(
@@ -291,7 +292,7 @@ pub fn eff_at(e: &ElemSpec, i: f64) -> (f64, Option<String>) {
         let t = if b.0 > a.0 { (i / a.0).ln() / (b.0 / a.0).ln() } else { 0.0 };
         (a.1 + t * (b.1 - a.1), None)
     };
-    (eta.clamp(0.05, 1.0), note)
+    (eta, note)
 }
 
 /// The part of a buck or boost that carries the inductor's current (`out=` of a buck, `in=` of a boost).
@@ -1373,6 +1374,15 @@ mod tests {
         assert!((at((0.02f64 * 0.5).sqrt()).0 - 0.845).abs() < 1e-12 && (at(1.0).0 - 0.895).abs() < 1e-12);
         assert!(at(0.001).0 == 0.78 && at(0.001).1.unwrap().contains("below"));
         assert!(at(3.0).0 == 0.88 && at(3.0).1.unwrap().contains("above") && at(0.0).0 == 0.78);
+        // a low efficiency stays as given: 2 % from 12 V for 1 V at 1 A takes 50 W, 49 W of it lost
+        let low = parse_reg_entry("U5", "", "+12V > +1V buck eff=2%@1mA,10%@1A 3A").unwrap().0;
+        assert!((eff_at(&low, 1e-4).0 - 0.02).abs() < 1e-15 && (eff_at(&low, 1e-3f64.sqrt()).0 - 0.06).abs() < 1e-12);
+        let mut t = spec();
+        t.elements[2].eff = Some(0.02);
+        let r = solve_tree(&t, None).unwrap();
+        let u1 = r.elements.iter().find(|e| e.id == "U1").unwrap();
+        assert!((u1.eff.unwrap() - 0.02).abs() < 1e-15 && (u1.p_in - u1.p_out / 0.02).abs() < 1e-9, "{u1:?}");
+        assert!((r.p_input - r.p_loads - r.p_losses).abs() < 1e-9);
         // two converters with curves, each behind a pass element
         let mut s = spec();
         s.elements[1].r = 0.5;

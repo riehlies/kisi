@@ -25,7 +25,9 @@ These errors were in 0.3.5:
 * **`kisi help COMMAND`** shows one command. The general help is shorter.
 * **`kisi parasitics`** is simpler to call: name the parts of a current loop (`--loop C9,U20`) or a net (`--net SW`), and kisi
   finds pads, ports and window. It lists the capacitance to every other net, takes several threads, and is more accurate at
-  the edges of the copper ([documentation]({kisi_tree}/docs/parasitics.md)).
+  the edges of the copper ([documentation]({kisi_tree}/docs/parasitics.md)). Two numbers got worse: small couplings on the
+  board windows deviate by up to 23 % at `--accuracy fine` (20 % before; the stated accuracy is now 25 %), and where the
+  raster falls on the copper still moves a capacitance by up to about ±4 % at the default accuracy.
 
 The documentation and the roadmap are tidied up: everything on `kisi parasitics` has a page of its own, and the roadmap
 lists open work only.

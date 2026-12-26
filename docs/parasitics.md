@@ -58,7 +58,8 @@ Without `--bounds`, kisi chooses it from the terminals:
   less than 5 % (for `--loop` the loop's R and L, else every port's own). The smaller of the last two windows is used;
   `window.change_at_twice_the_margin` is its measured error, `window.steps` lists every step. If 24 mm is reached
   first, or a larger window is beyond the budget of the high-frequency solution, `window.settled` is false and a warning
-  names the error.
+  names the error. In a plane the current spreads out like that of a dipole, so what lies outside counts less with every
+  step.
 
 The search takes a few seconds to half a minute; to repeat a run, pass `model.bounds_mm` as `--bounds`.
 
@@ -122,9 +123,10 @@ coupons that frequency is about 0.7 MHz at `fast`, 60–110 MHz at `standard`, a
 of planes that exceeds the MQS budget much lower); **small couplings with a grounded box** (`--boundary grounded`:
 85 % low on the guard coupon, with a warning; on the board windows it moves self capacitances by −4 … −18 %).
 Capacitance tends to come out low on the coupons (up to 6 %; the finite volumes under-resolve the charge at copper
-edges), within ±8 % on the board windows. The DC resistance of a loop returning through plated pads is about 10 %
-high (the coupon's buck loop: its return through two drilled pads +19 %). The solvers' sizes (electric grid
-3 000 000 voxels, 200 000 DC branches, 400 000 filaments with 100 million near pairs) set the largest window. On the
+edges), within ±8 % on the board windows. Where the raster falls on the copper moves it by up to about ±4 % at
+`standard` and −11 … +1 % at `fast` ([validation](../validation/parasitics.md#copper-edges-and-adaptive-refinement)). The DC resistance of a loop returning through plated pads is about 10 %
+high (the coupon's buck loop: its return through two drilled pads +19 %). The solvers' sizes (copper raster
+400 000 cells over all layers, electric grid 3 000 000 voxels, 200 000 DC branches, 400 000 filaments with 100 million near pairs) set the largest window. On the
 ThunderScope (six layers, at `standard`, two cores) capacitance and the DC values solve up to 25 mm (7 and 9 s), R and L at
 1 MHz up to 15 mm (55 s, 1.5 GB); above that the command says which limit and what to reduce.
 

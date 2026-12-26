@@ -115,6 +115,9 @@ over for review only with a green CI run of its last commit; `main` changes only
   or gap goes into `docs/cli.md` (`parasitics`: `docs/parasitics.md`), `docs/reference.md` or
   `docs/preparing-a-board.md` in the same change. `kisi help` and the README give every feature the space its use
   deserves: a command with many options names the main ones there and the rest in `kisi help COMMAND`.
+* Say what changed that nobody asked for: the commit message and the report to the maintainer name every tolerance
+  a test or check loosens, every reference or data value that changes or goes, every file removed and every new rule in
+  these notes, each with its reason. A failing check is not made to pass by widening its limit without saying so.
 * `ROADMAP.md` lists open work only: what is done leaves it in the same change (the release notes and `docs/` have it).
 * Model changes need a comparison against the references (`validation/README.md`, `validation/vias.md`,
   `validation/cross-sections.md`).

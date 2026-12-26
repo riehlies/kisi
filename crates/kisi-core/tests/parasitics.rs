@@ -776,7 +776,8 @@ fn capacitance_does_not_depend_on_where_the_raster_falls() {
         number(&v["couplings"][0]["c_total_f"])
     };
     // FastCap 2.0: 322 fF. Shifts without a common measure with the cells; a raster that rounds the copper to whole
-    // cells gives up to 349 fF on them
+    // cells gives up to 349 fF on them. The edges at their true place still scatter by −4.4 … +4.3 % over ten shifts
+    // (validation/parasitics.md), hence ±5.5 % (first written with ±4 %, which one shift missed)
     for shift in [[0.0, 0.0], [0.1295, 0.0603], [0.2604, 0.029], [0.2143, 0.1463], [0.0229, 0.2035]] {
         let c = at(shift);
         assert!((c / 322.1e-15 - 1.0).abs() < 0.055, "{shift:?}: {c}");

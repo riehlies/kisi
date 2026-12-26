@@ -79,6 +79,8 @@ def convert(name, text):
             fail(f"{name}:{n}: an indented code fence (inside a list item) does not render in the PDF – put the block after the list")
     text = blank_before_lists(text)
     body = markdown.markdown(text, extensions=["tables", "fenced_code", "sane_lists"], output_format="html")
+    # a pipe inside code in a table is written \\| (GitHub shows |, python-markdown keeps the backslash)
+    body = re.sub(r"<td>.*?</td>", lambda m: m[0].replace("\\|", "|"), body, flags=re.S)
     pid = doc_id(name)
     heads, seen = [], {}
 

@@ -1,7 +1,7 @@
 //! Neumann integration for parallel rectangular current channels in the near field.
 
 /// Channels this many times their transverse size apart are averaged with two points per interval instead of four:
-/// R and L of the buck coupon at `fine` move by less than 1e-5.
+/// R and L of the coupons move by at most 2e-5 up to 1 MHz and 2e-4 (R) at 100 MHz.
 const TWO_POINT_SIZES: f64 = 2.0;
 
 /// The transverse difference of two uniform intervals has a piecewise-linear density.

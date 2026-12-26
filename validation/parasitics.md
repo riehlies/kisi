@@ -324,7 +324,7 @@ window (1 mm around the node), as FastCap needs more than 8 GB for kisi's own.
   with 1 MHz 61 s (187 s in `kisi.mjs`).
 
 ### What made it faster
-Each step was measured alone on these cases; none moves a stored result (`golden.py parasitics`) by 1e-4.
+Each step was measured alone on these cases. All together move the coupons' results by at most 2e-4 (R at 100 MHz).
 
 | Step | Effect |
 |---|---|
@@ -332,7 +332,7 @@ Each step was measured alone on these cases; none moves a stored result (`golden
 | Conjugate gradients stop at a residual of 1e-7 instead of 1e-11 | about 40 % fewer steps, capacitances to 1e-5 |
 | Modified instead of plain incomplete Cholesky | a fifth fewer steps |
 | Speed-optimised build of `kisi-parasitics` (was size-optimised) | 15–30 % |
-| Filament pairs: logarithms and square roots instead of `asinh` and `hypot`; two instead of four points for pairs two transverse sizes apart | U20 loop with 1 MHz 51 → 32 s; R and L within 1e-5 |
+| Filament pairs: logarithms and square roots instead of `asinh` and `hypot`; two instead of four points for pairs two transverse sizes apart | U20 loop with 1 MHz 51 → 32 s; R and L within 2e-5 up to 1 MHz, 2e-4 at 100 MHz |
 | Threads | 1.5–2 times on two cores |
 
 The figures of the section Performance are from before these changes.

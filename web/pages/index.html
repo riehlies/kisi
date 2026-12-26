@@ -181,20 +181,6 @@ footer p { margin: 0; max-width: 90ch }
     </div>
   </section>
 
-  <section id="parasitics">
-    <div class="wrap">
-      <h2>Parasitics of a layout detail</h2>
-      <p class="lead">R, L and C of a few parts' copper for circuit simulation, such as the input loop of a switching
-        regulator or a high-impedance node. Name the parts or the net; kisi chooses the window and can write a SPICE
-        subcircuit.</p>
-      <figure class="shot"><img src="img/parasitics.png" width="1600" height="760" loading="lazy" alt="Current density in the input loop of a buck regulator on the ThunderScope board, on the top layer and in the ground plane below, with the loop's resistance and inductance"></figure>
-      <pre>node kisi.mjs parasitics Thunderscope_Rev5.3.kicad_pcb --loop C9,U20
-node kisi.mjs parasitics Thunderscope_Rev5.3.kicad_pcb --loop C9,U20 --frequencies 1e6</pre>
-      <p class="note">Command line only; a quasi-static estimate for windows up to about 20&nbsp;mm
-        (<a href="https://github.com/riehlies/kisi/blob/main/docs/parasitics.md">documentation</a>).</p>
-    </div>
-  </section>
-
   <section id="validation">
     <div class="wrap">
       <h2>Validation</h2>
@@ -218,7 +204,6 @@ node kisi.mjs parasitics Thunderscope_Rev5.3.kicad_pcb --loop C9,U20 --frequenci
             <tr><td>Line loss</td><td>full-wave FEM</td><td>kisi's R about 2&nbsp;% low, α 1&nbsp;%</td></tr>
             <tr><td>DC IR drop</td><td>analytic cases; a refined raster on 18 rails of 7 boards</td><td>analytic within 1.5&nbsp;%; largest drop median 0.9&nbsp;%, max 12&nbsp;%</td></tr>
             <tr><td>Channel export</td><td>ngspice on the exported circuits</td><td>within 0.03–0.34&nbsp;dB up to 1.5 × Nyquist</td></tr>
-            <tr><td>Parasitics</td><td>FastCap 2.0 and FastHenry 3.0.1, coupons and six board windows</td><td>typically within 8&nbsp;% (C), 10&nbsp;% (DC R), 5&nbsp;% (L); 20&nbsp;% for small couplings</td></tr>
           </tbody>
         </table>
       </div>

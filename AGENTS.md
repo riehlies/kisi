@@ -29,7 +29,6 @@ python3 validation/fdtd/make_viewer.py validation/via_ref dist/kisi-references-3
 python3 validation/cst_xs/make_viewer.py validation/cst_xs dist/kisi-references-2d.html  # 2D cross-section cases page
 python3 tools/docs_pdf.py dist/kisi-docs.pdf             # docs/ as one PDF (pip: markdown playwright pypdf)
 python3 tools/screenshots.py dist/kisi-examples.html     # docs/img/ for the README and the landing page (before a release)
-python3 tools/parasitics_picture.py target/release/kisi examples/Thunderscope_Rev5.3.kicad_pcb  # its parasitics.png (pip: numpy matplotlib)
 python3 tools/build_kicad_pcm.py dist/kisi.html dist/kisi.mjs --advanced dist/kisi-advanced.html  # KiCad plugin → dist/kisi-kicad-<version>.zip + PCM entry (pip: jsonschema)
 ```
 Releases: a tag `v*` runs `.github/workflows/release.yml`; it attaches `kisi.html`, `kisi-examples.html`,

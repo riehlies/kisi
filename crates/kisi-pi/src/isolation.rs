@@ -158,8 +158,6 @@ pub struct Isolation {
     pub reciprocity: f64,
 }
 
-/// Highest number of ICs taken as port 1 for one IC, the largest currents first.
-const MAX_AGGRESSORS: usize = 12;
 /// V(IC)/V(port 1) from here on is a gain (0.5 dB: rounding and the grid aside).
 const GAIN: f64 = 1.06;
 
@@ -211,7 +209,7 @@ pub(crate) struct Domain<'a> {
     pub freq: &'a [f64],
     pub mats: &'a [std::rc::Rc<Mats>],
     pub floor: &'a Floor,
-    /// a part that counts as port 1 also beyond `MAX_AGGRESSORS`
+    /// a part listed first as port 1
     pub from: Option<&'a str>,
 }
 
@@ -233,7 +231,6 @@ pub(crate) fn isolations(
             let first = |p: &Place| d.from == Some(p.refdes.as_str());
             first(b.0).cmp(&first(a.0)).then(b.0.current.total_cmp(&a.0.current))
         });
-        agg.truncate(MAX_AGGRESSORS);
         for (from, way, kind) in
             reg.into_iter().map(|(r, w)| (r, w, "regulator")).chain(agg.into_iter().map(|(p, w)| (p, w, "ic")))
         {
@@ -374,4 +371,57 @@ pub(crate) fn hz(f: f64) -> String {
         format!("{v:.2}")
     };
     format!("{} {u}", if s.contains('.') { s.trim_end_matches('0').trim_end_matches('.') } else { &s })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::rc::Rc;
+
+    /// Every IC on the other side of the filter is a port 1, however many there are (once only the twelve with the
+    /// largest currents were, without a word).
+    #[test]
+    fn every_other_ic_is_a_source() {
+        let n_ics = 20;
+        let place = |k: usize, ni: usize| Place {
+            label: format!("U{k}"),
+            refdes: format!("U{k}"),
+            net: format!("N{ni}"),
+            ni,
+            probe: k,
+            current: k as f64 * 0.01,
+            fsw: None,
+        };
+        // U0 behind the filter on net 1, the others before it on net 0
+        let ics: Vec<Place> = (0..n_ics).map(|k| place(k, usize::from(k == 0))).collect();
+        let m = n_ics;
+        let mut z = vec![Cx::new(0.0, 0.0); m * m];
+        for i in 0..m {
+            for j in 0..m {
+                z[i * m + j] = Cx::new(if i == j { 1.0 } else { 0.1 }, 0.0);
+            }
+        }
+        let freq = [1e3, 1e4, 1e5];
+        let mats: Vec<Rc<Mats>> = freq.iter().map(|_| Rc::new(Mats { m, used: z.clone(), other: None })).collect();
+        let floor = Floor { r_ohm: 1e-6, l_h: 1e-12, f_max_hz: 1e8 };
+        let d = Domain {
+            ics: &ics,
+            regulators: &[],
+            links: &[(0, 1)],
+            names: &["FB1".to_string()],
+            nets: 2,
+            freq: &freq,
+            mats: &mats,
+            floor: &floor,
+            from: None,
+        };
+        let same = mats[0].clone();
+        let out = isolations(&d, &mut |_| Ok(same.clone())).unwrap();
+        let to_u0: Vec<&Isolation> = out.iter().filter(|x| x.to == "U0").collect();
+        assert_eq!(to_u0.len(), n_ics - 1);
+        // the largest current first
+        assert_eq!(to_u0[0].from, format!("U{}", n_ics - 1));
+        // and each IC before the filter has U0 as its source
+        assert!((1..n_ics).all(|k| out.iter().filter(|x| x.to == format!("U{k}")).count() == 1));
+    }
 }

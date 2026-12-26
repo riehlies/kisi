@@ -301,8 +301,9 @@ connector.
     to the others). 0 dB is no isolation, 40 dB a hundredth. Below 0 dB the filter amplifies: its resonance with the
     capacitors is not damped enough, which is a note. The regulator's `fsw=` is marked.
 
-  Port 1 is the output of the nearest regulator or, chosen, the supply pins of another IC; port 2 the supply pins of the
-  IC; each against ground at its own place. The network is the one of the PDN per IC with everything connected, the
+  Port 1 is the output of the nearest regulator or, chosen, the supply pins of another IC (every IC with a series part
+  between it and this one; the viewer lists them by current); port 2 the supply pins of the IC; each against ground at
+  its own place. The network is the one of the PDN per IC with everything connected, the
   regulators with their output impedance too. The isolation does not depend on what makes the noise voltage, nor on the
   impedance of the side it stands on: it is the divider of the series part and everything on the far side. The transfer
   impedance Z21 = Z12 (noise voltage per ampere into the other side) is in the JSON output only: it is also low for a rail

@@ -4,7 +4,8 @@
 around a few parts: a switching loop, a guarded high-impedance node, a filter section. It is a command of `kisi.mjs`
 and the native `kisi`, not part of the viewer. Every result is an estimate (`estimated: true`) with an `accuracy` block.
 
-It is local and quasi-static, for windows of a few millimetres up to about 20 mm: no full-board extraction, no wave
+It is local and quasi-static, for windows of a few millimetres up to about 20 mm (R and L at high
+frequency: up to about 15 mm on a dense board): no full-board extraction, no wave
 propagation (a warning when the window is not well below a tenth of the wavelength).
 
 The examples write `kisi` for either command line (`node kisi.mjs`).
@@ -123,8 +124,9 @@ of planes that exceeds the MQS budget much lower); **small couplings with a grou
 Capacitance tends to come out low on the coupons (up to 6 %; the finite volumes under-resolve the charge at copper
 edges), within ±8 % on the board windows. The DC resistance of a loop returning through plated pads is about 10 %
 high (the coupon's buck loop: its return through two drilled pads +19 %). The solvers' sizes (electric grid
-3 000 000 voxels, 200 000 DC branches, 400 000 filaments with 100 million near pairs) suit windows of a few to
-about 10 mm; above them the command says which limit and what to reduce.
+3 000 000 voxels, 200 000 DC branches, 400 000 filaments with 100 million near pairs) set the largest window. On the
+ThunderScope (six layers, at `standard`, two cores) capacitance and the DC values solve up to 25 mm (7 and 9 s), R and L at
+1 MHz up to 15 mm (55 s, 1.5 GB); above that the command says which limit and what to reduce.
 
 **EQS is experimental.** `accuracy` covers ES, MS and MQS. For the admittance with laminate loss only kisi's own
 checks exist: without loss it equals ES on the same grid, and a conducting laminate adds its leakage at DC. A

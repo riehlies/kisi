@@ -149,8 +149,9 @@ well below a tenth of the wavelength).
 - **Capacitance (ES):** the Maxwell matrix of the selected pads by finite volumes in the layered dielectric – the
   laminate only inside the window, air around it –, by default with an open boundary (graded air and a Robin
   condition at the outer faces); the grid's columns form a quadtree refined at copper edges, coarser with the distance from the electrodes' nets (an edge
-  is refined to a cell's size within ten of its sides), its layers are graded
-  towards the copper; copper not selected is held at 0 V net by net and its
+  is refined to a cell's size within ten of its sides), its layers are graded towards the copper; where copper covers
+  part of a column, its edge has its true place in the path to the next column and its true area above and below;
+  `--adaptive` refines by the field instead; copper not selected is held at 0 V net by net and its
   coupling listed, or floats (`--other-nets`).
 - **Resistance and inductance (MS, MQS):** the copper as a network of sheet branches (PEEC-like) with partial
   inductances (integrated over the filaments' cross-sections where they are near, at `standard` and `fine`), each
@@ -192,8 +193,8 @@ above a tenth of it the result warns), magnetic materials such as ferrite cores,
 What these numbers assume:
 - **The window is the problem.** Copper outside `--bounds` does not exist for the solve. A node or a current path
   that the window cuts gives the window's value, not the board's (a warning names the nets): on the board windows,
-  0.5 mm more on each side moved the capacitance of a cut node by 8–85 % and the DC resistance of a cut ground
-  return by 13–38 %, while nodes and paths wholly inside moved by less than 0.5 %.
+  0.5 mm more on each side moved the capacitance of a cut node by 8–89 % and the DC resistance of a cut ground
+  return by 13–38 %, while nodes and paths wholly inside moved by less than 1 %.
 - **R and L hold for kisi's port contact:** the current spread over an SMD pad by area (`--port-contact area`). On
   the short paths of a hot loop, where the current enters a pad matters as much as the copper: on the board
   windows, a soldered (equipotential) terminal gives 12–33 % less R and 14–50 % less L, a point contact at the pad's
@@ -204,8 +205,8 @@ reference resolves them: FastCap's own two rasters differ by 18–255 % there); 
 the result reports (the filaments no longer resolve the skin depth; R comes out far too low, with a warning – on the
 coupons that frequency is about 0.7 MHz at `fast`, 60–110 MHz at `standard`, about 100 MHz at `fine`; on a window
 of planes that exceeds the MQS budget much lower); **small couplings with a grounded box** (`--boundary grounded`:
-85 % low on the guard coupon, with a warning; on the board windows it moves self capacitances by −5 … −31 %).
-Capacitance tends to come out low on the coupons (up to 9 %; the finite volumes under-resolve the charge at copper
+85 % low on the guard coupon, with a warning; on the board windows it moves self capacitances by −4 … −18 %).
+Capacitance tends to come out low on the coupons (up to 6 %; the finite volumes under-resolve the charge at copper
 edges), within ±8 % on the board windows. The DC resistance of a loop returning through plated pads is about 10 %
 high (the coupon's buck loop: its return through two drilled pads +19 %). The solvers' sizes (electric grid
 3 000 000 voxels, 200 000 DC branches, 400 000 filaments with 100 million near pairs) suit windows of a few to

@@ -36,6 +36,7 @@ PARASITICS = [
     ("strips", ["--bounds", "0,-0.125,4,3.875", "--stage", "export", "--pad", "P1.1", "--pad", "P1.3", "--port", "P1.1,P1.2",
                 "--accuracy", "fast"]),
     ("pair_2layer", ["--stage", "es", "--net", "NODE"]),
+    ("pair_2layer", ["--stage", "es", "--net", "NODE", "--accuracy", "fast", "--adaptive", "3"]),
     # the window chosen from the terminals, two frequencies at a time
     ("buck_loop", ["--stage", "mqs", "--port", "P1.1,P1.2", "--port", "P1.4,P1.3", "--frequencies", "1e6,1e7", "--workers", "2"]),
 ]

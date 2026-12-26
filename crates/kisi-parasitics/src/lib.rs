@@ -41,9 +41,9 @@ use options::port_pair;
 use serde_json::{json, Value};
 
 /// What one window cut showed on the board windows (validation/parasitics.md), for the warning of a cut net.
-const WINDOW_MARGIN_NOTE: &str = "0.5 mm more on each side moved the capacitance of a cut node by 8–85 % (40-fold \
+const WINDOW_MARGIN_NOTE: &str = "0.5 mm more on each side moved the capacitance of a cut node by 8–89 % (40-fold \
      where its plane came in) and the DC resistance of a cut ground return by 13–38 %, nodes and paths wholly \
-     inside by less than 0.5 %";
+     inside by less than 1 %";
 
 /// Run `kisi parasitics` on a board: the window's geometry, or the stage's matrices. `format` and `out`
 /// are the shared options of the CLI. A result with `_field_solver` asks the front end to run an external
@@ -340,9 +340,35 @@ fn solve(board: &Board, q: &Args, format: Option<&str>, out: Option<&str>) -> Re
             .flat_map(|t| region.pads.iter().filter(|p| t.pad_indices.contains(&p.source_index)))
             .map(|p| p.geometry.net)
             .collect();
+        let adapted = match q.adaptive {
+            Some(percent) => {
+                // (the reference is the last electrode)
+                let driven = (labels.names.len() - usize::from(q.reference_pad.is_some())).max(1);
+                Some(electric::adaptive(&mesh, s.air, s.refine + 1, &focus, &labels, driven, 0.01 * percent)?)
+            }
+            None => None,
+        };
+        let adaptive = adapted.as_ref().map(|a| {
+            let change = a.passes.last().and_then(|p| p.change);
+            if !a.settled {
+                warnings.push(json!(format!(
+                    "--adaptive: the capacitances have not settled within {} %: {}, and the grid cannot be refined further within its limits",
+                    q.adaptive.unwrap_or(0.0),
+                    change.map_or("there was one pass only".into(), |c| format!("the last pass changed them by {:.1} %", 100.0 * c))
+                )));
+            }
+            let passes = a.passes.iter().map(|p| json!({"voxels": p.voxels, "c_total_f": p.own, "change": p.change}));
+            json!({
+                "tolerance_percent": q.adaptive, "settled": a.settled, "last_change": change,
+                "passes": passes.collect::<Vec<_>>(),
+            })
+        });
         // a preset's refinement level comes down by one until the grid fits (--refine-xy is kept as given)
-        let field = loop {
-            match electric::Field::new(&mesh, s.air, s.boundary, s.refine, &focus) {
+        let (field, solved) = loop {
+            if let Some(a) = adapted {
+                break (a.field, Some((a.c, a.quiet)));
+            }
+            match electric::Field::new(&mesh, s.air, s.boundary, s.refine, s.refine, &focus, None) {
                 Err(e) if q.refine_xy.is_none() && s.refine > 0 && e.contains(electric::COARSER) => {
                     s.refine -= 1;
                     warnings.push(json!(format!(
@@ -350,7 +376,7 @@ fn solve(board: &Board, q: &Args, format: Option<&str>, out: Option<&str>) -> Re
                         s.refine
                     )));
                 }
-                other => break other?,
+                other => break (other?, None),
             }
         };
         result["electrodes"] = json!(labels.names);
@@ -368,6 +394,9 @@ fn solve(board: &Board, q: &Args, format: Option<&str>, out: Option<&str>) -> Re
                 "every other net held at 0 V; copper without a net floats"
             } else { "floating, zero net terminal current or charge" }
         });
+        if let Some(said) = adaptive {
+            result["model"]["electric"]["adaptive"] = said;
+        }
         if external_cap {
             let Some(report) = &q.external_report else {
                 let deck = field.fastercap_layered(&labels, 1.0)?;
@@ -424,12 +453,15 @@ fn solve(board: &Board, q: &Args, format: Option<&str>, out: Option<&str>) -> Re
             }
             eqs_model = Some(fit.network);
         } else {
-            let (c, quiet) = field.prepare(&labels).solve_all(electric::Excitation::Static)?;
+            let (c, quiet) = match solved {
+                Some(s) => s,
+                None => field.prepare(&labels).solve_all(electric::Excitation::Static)?,
+            };
             let matrix: Vec<Vec<f64>> = c.iter().map(|row| row.iter().map(|x| x.re).collect()).collect();
             if q.check_convergence {
                 // the neighbouring refinement level: the coarser one, or the finer one from level 0
                 let other = if s.refine > 0 { s.refine - 1 } else { s.refine + 1 };
-                let field = electric::Field::new(&mesh, s.air, s.boundary, other, &focus)?;
+                let field = electric::Field::new(&mesh, s.air, s.boundary, other, other, &focus, None)?;
                 let previous = field.prepare(&labels).solve(electric::Excitation::Static)?;
                 let delta: Vec<Vec<_>> = matrix
                     .iter()

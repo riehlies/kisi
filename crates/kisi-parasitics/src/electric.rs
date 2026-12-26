@@ -175,6 +175,9 @@ const Z_ASPECT: f64 = 0.25;
 /// by up to 0.1 %, with up to two thirds fewer voxels.
 const REFINED_SIDES: f64 = 10.0;
 
+/// Quadtree nodes (`i`, `j`, `span`) that are split, for a grid refined by its field.
+pub(super) type Splits = std::collections::HashSet<(u32, u32, u32)>;
+
 /// One column of the electric grid: a quadtree leaf over the window and the air around it, in the grid's
 /// finest cells from `Field::origin`.
 #[derive(Clone, Copy)]
@@ -215,11 +218,28 @@ pub(super) struct Field {
     metal: Vec<usize>,
     /// halvings of the base cell at copper edges
     pub levels: u8,
+    /// the largest columns' side, in finest cells
+    root: u32,
+    /// per copper layer and column the two islands with the most copper in it and the share they cover
+    cover: Vec<[(usize, f64); 2]>,
+    /// per copper layer and metal column, for each side the share of its island's column there (0: none)
+    behind: Vec<[f64; 4]>,
+    /// per copper layer and open column the part of its width along x and y under copper that reaches in
+    cut: Vec<[f64; 2]>,
 }
 
 impl Field {
-    /// `focus`: the nets whose capacitance is wanted; copper edges far from them stay coarser (empty: none do).
-    pub fn new(mesh: &Mesh<'_>, air_mm: f64, boundary: Boundary, levels: u8, focus: &[u32]) -> Result<Self, String> {
+    /// `levels`: halvings of the base cell to the finest one; `start`: those at copper edges; `splits`: the columns to
+    /// split instead of the copper edges. `focus`: the nets whose capacitance is wanted; copper edges far from them stay coarser (empty: none do).
+    pub fn new(
+        mesh: &Mesh<'_>,
+        air_mm: f64,
+        boundary: Boundary,
+        levels: u8,
+        start: u8,
+        focus: &[u32],
+        splits: Option<&Splits>,
+    ) -> Result<Self, String> {
         let open = boundary == Boundary::Open;
         let base_span = mesh.base_span;
         let levels = levels.min(base_span.trailing_zeros() as u8);
@@ -255,7 +275,11 @@ impl Field {
         let plating = mesh.barrels.first().map_or(0.0, |b| b.thickness);
         let barrels: Vec<(P, f64)> =
             mesh.barrels.iter().zip(&mesh.barrel_centres).map(|(b, &at)| (at, 0.5 * b.width + plating)).collect();
+        let coarsest = base >> start.min(levels);
         let split = |l: Leaf| {
+            if let Some(splits) = splits {
+                return splits.contains(&(l.i, l.j, l.span));
+            }
             if !inside(l) {
                 return false;
             }
@@ -274,9 +298,8 @@ impl Field {
             }
             // copper edges in the leaf or within half its side
             let half = (l.span / 2) as isize;
-            if let Some((ia, ja, ib, jb)) =
-                fine_rect(l.i as isize - half, l.j as isize - half, l.span as isize + 2 * half)
-            {
+            let around = fine_rect(l.i as isize - half, l.j as isize - half, l.span as isize + 2 * half);
+            if let Some((ia, ja, ib, jb)) = around.filter(|_| l.span > coarsest) {
                 let area = ((ib - ia) * (jb - ja)) as f64;
                 for layer in &groups {
                     let mut present = 0;
@@ -416,6 +439,7 @@ impl Field {
 
         // copper: the net with the most copper in a column, where it covers half of it, on its island
         let mut metal = vec![NONE; ncol * slabs.len()];
+        let mut cover = vec![[(NONE, 0.0); 2]; ncol * stack.n()];
         let mut copper_slabs = vec![0; stack.n()];
         for (k, slab) in slabs.iter().enumerate() {
             if let Some(l) = slab.copper {
@@ -429,6 +453,14 @@ impl Field {
             };
             let area = ((ib - ia) * (jb - ja)) as f64;
             for (layer, groups) in groups.iter().enumerate() {
+                let mut shares: Vec<(f64, u32)> =
+                    groups.iter().map(|g| (g.rect(ia, ja, ib, jb) / area, g.net)).filter(|x| x.0 > 1e-6).collect();
+                shares.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
+                for (slot, &(share, net)) in cover[layer * ncol + c].iter_mut().zip(&shares) {
+                    if let Some(island) = island_in(mesh, layer, net, (ia, ja, ib, jb)) {
+                        *slot = (island, share.min(1.0));
+                    }
+                }
                 let best = groups
                     .iter()
                     .map(|g| (g.rect(ia, ja, ib, jb), g.net))
@@ -475,11 +507,140 @@ impl Field {
                 }
             }
         }
+        // the copper beyond a metal column's side: how far the opposite side's copper is covered across the edge
+        let mut behind = vec![[0.0f64; 4]; ncol * stack.n()];
+        for layer in 0..stack.n() {
+            for adj in &adjacent {
+                let (a, b) = (adj.a as usize, adj.b as usize);
+                let (ma, mb) = (metal[copper_slabs[layer] * ncol + a], metal[copper_slabs[layer] * ncol + b]);
+                if ma != NONE && ma == mb {
+                    let k = 2 * adj.axis as usize;
+                    let share = |c: usize| cover[layer * ncol + c].iter().find(|x| x.0 == ma).map_or(1.0, |x| x.1);
+                    let (sa, sb) = (share(a), share(b));
+                    behind[layer * ncol + a][k + 1] = f64::max(behind[layer * ncol + a][k + 1], sb);
+                    behind[layer * ncol + b][k] = f64::max(behind[layer * ncol + b][k], sa);
+                }
+            }
+        }
+        // the part of an open column's width that copper from its sides covers, per axis
+        let mut cut = vec![[0.0f64; 2]; ncol * stack.n()];
+        for layer in 0..stack.n() {
+            for adj in &adjacent {
+                for (m, d) in [(adj.a as usize, adj.b as usize), (adj.b as usize, adj.a as usize)] {
+                    let island = metal[copper_slabs[layer] * ncol + m];
+                    if island == NONE || metal[copper_slabs[layer] * ncol + d] != NONE {
+                        continue;
+                    }
+                    let share = |c: usize| cover[layer * ncol + c].iter().find(|x| x.0 == island).map_or(0.0, |x| x.1);
+                    // (copper that reaches the open column covers the metal one along the axis: its share is the
+                    // cover across it)
+                    let along = (share(d) / share(m).max(0.5)).min(1.0);
+                    // each side's copper once, however many columns share the side
+                    let part = f64::from(adj.hi - adj.lo) / f64::from(columns[d].span);
+                    cut[layer * ncol + d][adj.axis as usize] += along * part;
+                }
+            }
+        }
         let [x1, y1] = [origin[0] + nx as f64 * h, origin[1] + ny as f64 * h];
         let last = slabs.last().unwrap();
         let centre =
             [0.5 * (origin[0] + x1), 0.5 * (origin[1] + y1), 0.5 * (slabs[0].start + last.start + last.height)];
-        Ok(Self { slabs, columns, adjacent, compensation, exterior, centre, origin, h, boundary, metal, levels })
+        Ok(Self {
+            slabs,
+            columns,
+            adjacent,
+            compensation,
+            exterior,
+            centre,
+            origin,
+            h,
+            boundary,
+            metal,
+            levels,
+            root,
+            cover,
+            behind,
+            cut,
+        })
+    }
+
+    /// The nodes split in this grid, and `marked` columns too.
+    pub fn splits(&self, marked: impl IntoIterator<Item = usize>) -> Splits {
+        let root = self.columns.iter().map(|c| c.span).max().unwrap_or(1).max(self.root);
+        let mut out: Splits =
+            marked.into_iter().map(|k| &self.columns[k]).filter(|c| c.span > 1).map(|c| (c.i, c.j, c.span)).collect();
+        for c in &self.columns {
+            let mut span = c.span * 2;
+            // (roots start at multiples of their span)
+            while span <= root && out.insert((c.i / span * span, c.j / span * span, span)) {
+                span *= 2;
+            }
+        }
+        out
+    }
+
+    /// Per column the field's share of the discretisation error of the electrodes' capacitances: the energy of the
+    /// jumps of the field between and across its voxels (`potentials`: per driven electrode, by node).
+    pub fn indicator(&self, solver: &ElectricSolver, potentials: &[Vec<f64>], weights: &[f64]) -> Vec<f64> {
+        let nc = self.columns.len();
+        let er: Vec<f64> = (0..self.metal.len())
+            .map(|v| if self.columns[v % nc].stack { self.slabs[v / nc].material.er } else { 1.0 })
+            .collect();
+        let mut out = vec![0.0; nc];
+        for (u, &weight) in potentials.iter().zip(weights) {
+            // per voxel and axis the normal field on its low and high side, area-weighted
+            let mut e = vec![[[0.0f64; 2]; 3]; self.metal.len()];
+            let mut area = vec![[[0.0f64; 2]; 3]; self.metal.len()];
+            self.faces(|f| {
+                let Some(b) = f.b else { return };
+                let (ma, mb) = (self.metal[f.a] != NONE, self.metal[b] != NONE);
+                let half = |v: usize, w: f64, metal: bool| if metal { 0.0 } else { 0.5 * w / er[v] };
+                let path = half(f.a, f.widths[0], ma) + half(b, f.widths[1], mb);
+                if path == 0.0 {
+                    return;
+                }
+                let d = (u[solver.nodes[f.a]] - u[solver.nodes[b]]) / path;
+                let (p, q) = ((f.axis + 1) % 3, (f.axis + 2) % 3);
+                let s = (f.hi[p] - f.lo[p]) * (f.hi[q] - f.lo[q]);
+                for (v, side) in [(f.a, 1), (b, 0)] {
+                    e[v][f.axis][side] += d / er[v] * s;
+                    area[v][f.axis][side] += s;
+                }
+            });
+            for (e, a) in e.iter_mut().zip(&area) {
+                for k in 0..3 {
+                    for s in 0..2 {
+                        if a[k][s] > 0.0 {
+                            e[k][s] /= a[k][s];
+                        }
+                    }
+                    if a[k][0] == 0.0 {
+                        e[k][0] = e[k][1];
+                    }
+                    if a[k][1] == 0.0 {
+                        e[k][1] = e[k][0];
+                    }
+                }
+            }
+            for (v, e) in e.iter().enumerate().filter(|&(v, _)| self.metal[v] == NONE) {
+                let side = f64::from(self.columns[v % nc].span) * self.h;
+                let volume = side * side * self.slabs[v / nc].height;
+                let jump: f64 = (0..2).map(|k| (e[k][1] - e[k][0]).powi(2)).sum();
+                out[v % nc] += weight * er[v] * volume * jump;
+            }
+            self.faces(|f| {
+                let Some(b) = f.b.filter(|&b| f.axis < 2 && self.metal[f.a] == NONE && self.metal[b] == NONE) else {
+                    return;
+                };
+                let mean = |v: usize, k: usize| 0.5 * (e[v][k][0] + e[v][k][1]);
+                let jump: f64 = (0..3).filter(|&k| k != f.axis).map(|k| (mean(f.a, k) - mean(b, k)).powi(2)).sum();
+                let s = (f.hi[2] - f.lo[2]) * (f.hi[1 - f.axis] - f.lo[1 - f.axis]);
+                for (v, w) in [(f.a, f.widths[0]), (b, f.widths[1])] {
+                    out[v % nc] += weight * er[v] * 0.5 * s * w * jump;
+                }
+            });
+        }
+        out
     }
 
     /// Columns, z slabs and voxels.
@@ -648,11 +809,86 @@ impl Field {
             let mb = self.voxel_material(b, &material_ids);
             let db = 0.5 * face.widths[1];
             let second = HalfFace { material: mb, metric: area / db };
+            let nc = self.columns.len();
+            // copper that covers part of a column: the true place of its edge, and its true area
+            let copper = self.slabs[a / nc].copper;
+            let free = |v: usize| match self.slabs[v / nc].copper {
+                Some(layer) if axis < 2 && self.metal[v] == NONE => {
+                    (1.0 - self.cut[layer * nc + v % nc][axis]).max(0.1)
+                }
+                _ => 1.0,
+            };
+            if let (Some(layer), true) = (copper, axis < 2 && (self.metal[a] != NONE) != (self.metal[b] != NONE)) {
+                let (m, d, wm, wd, md, to_high) = if self.metal[a] != NONE {
+                    (a, b, face.widths[0], face.widths[1], mb, true)
+                } else {
+                    (b, a, face.widths[1], face.widths[0], ma, false)
+                };
+                let island = self.metal[m];
+                let share =
+                    |v: usize| self.cover[layer * nc + v % nc].iter().find(|x| x.0 == island).map_or(0.0, |x| x.1);
+                let back = self.behind[layer * nc + m % nc][2 * axis + usize::from(!to_high)];
+                let missing = if back > 0.0 {
+                    1.0 - (share(m) / back.max(0.5)).min(1.0)
+                } else {
+                    0.5 * (1.0 - share(m)).max(0.0)
+                };
+                // (the open column's node stands in the middle of its free part)
+                let distance = missing * wm + 0.5 * wd * free(d);
+                let first = HalfFace { material: md, metric: area / distance };
+                faces.push(Face { a: nodes[a], b: nodes[b], first, second: None });
+                return;
+            }
+            let on = [a, b].map(|v| self.slabs[v / nc].copper);
+            if let (true, Some(layer)) = (axis == 2, on[0].or(on[1])) {
+                // `c` in the copper layer, `o` above or below it
+                let (c, o, half_o, mo) = if on[0].is_some() { (a, b, second, mb) } else { (b, a, first, ma) };
+                if (on[0].is_none() || on[1].is_none()) && self.metal[o] == NONE {
+                    let shares = &self.cover[layer * nc + c % nc];
+                    let mut open = 1.0;
+                    // copper that ends before the middle of the column lies beside the node above it, not under it
+                    let up = 0.5 * face.widths[usize::from(on[0].is_some())];
+                    let side = (face.hi[0] - face.lo[0]).min(face.hi[1] - face.lo[1]);
+                    let metal = self.metal[c] != NONE;
+                    let reach = |share: f64| {
+                        if metal {
+                            1.0
+                        } else {
+                            up / (up * up + ((0.5 - share).max(0.0) * side).powi(2)).sqrt()
+                        }
+                    };
+                    for &(island, share) in shares.iter().filter(|x| x.0 != NONE) {
+                        if self.metal[c] != NONE && self.metal[c] != island {
+                            continue;
+                        }
+                        open -= share;
+                        let node = electrode_node(electrodes, island);
+                        if nodes[o] != node {
+                            faces.push(Face {
+                                a: nodes[o],
+                                b: node,
+                                first: HalfFace { material: mo, metric: half_o.metric * share * reach(share) },
+                                second: None,
+                            });
+                        }
+                    }
+                    if self.metal[c] != NONE || open <= 1e-6 {
+                        return;
+                    }
+                    let scaled = |h: HalfFace| HalfFace { material: h.material, metric: h.metric * open };
+                    faces.push(Face { a: nodes[a], b: nodes[b], first: scaled(first), second: Some(scaled(second)) });
+                    return;
+                }
+            }
+            // between two open columns of a copper layer
+            let (fa, fb) = (free(a), free(b));
+            let first = HalfFace { material: ma, metric: first.metric / fa };
+            let second = HalfFace { material: mb, metric: second.metric / fb };
             let (first, second) = match (self.metal[a] != NONE, self.metal[b] != NONE) {
                 (true, false) => (second, None),
                 (false, true) => (first, None),
                 _ if ma == mb => {
-                    let mut metric = area / (distance + db);
+                    let mut metric = area / (distance * fa + db * fb);
                     let height = face.hi[2] - face.lo[2];
                     let nc = self.columns.len();
                     for &(big, g) in face.adjacency.map_or(&[][..], |k| &self.compensation[k][..]) {
@@ -669,7 +905,7 @@ impl Field {
         });
         let unknown: Vec<_> = (0..last).map(|i| if i < fixed { NONE } else { i - fixed }).collect();
         let grid = ElectricGrid { electrodes: m, fixed, faces, unknown, materials };
-        ElectricSolver { grid, factor: None }
+        ElectricSolver { grid, factor: None, nodes }
     }
 
     /// Closed conductor panels in an infinite homogeneous medium (air), in FasterCap units (m).
@@ -696,6 +932,88 @@ impl Field {
             None => Ok(deck),
         }
     }
+}
+
+/// A solution on a grid refined by its field (`adaptive`).
+pub(super) struct Adapted {
+    pub field: Field,
+    pub c: Matrix,
+    pub quiet: Matrix,
+    pub passes: Vec<Pass>,
+    /// the change stayed within the tolerance twice in a row
+    pub settled: bool,
+}
+
+pub(super) struct Pass {
+    pub voxels: usize,
+    /// the driven electrodes' whole capacitances (F)
+    pub own: Vec<f64>,
+    /// the largest change of a capacitance to the pass before, relative to its electrode's whole one
+    pub change: Option<f64>,
+}
+
+/// The part of the estimated error whose columns are split in one pass.
+const SPLIT_SHARE: f64 = 0.6;
+const PASSES: usize = 16;
+
+/// Solve, estimate where the error is, split those columns and solve again, until no capacitance of the driven
+/// electrodes (`driven`, the first ones) changes by more than `tolerance` of the electrode's whole one, twice in a
+/// row: a single small change happens by chance.
+pub(super) fn adaptive(
+    mesh: &Mesh<'_>,
+    air_mm: f64,
+    levels: u8,
+    focus: &[u32],
+    electrodes: &Electrodes,
+    driven: usize,
+    tolerance: f64,
+) -> Result<Adapted, String> {
+    let mut field = Field::new(mesh, air_mm, Boundary::Open, levels, 1, focus, None)?;
+    let mut passes: Vec<Pass> = Vec::new();
+    let mut last: Option<Vec<Vec<f64>>> = None;
+    loop {
+        let mut solver = field.prepare(electrodes);
+        let (c, quiet, potentials) = solver.solve_static()?;
+        // per driven electrode its capacitance to everything
+        let own: Vec<f64> = (0..driven).map(|i| c[i][i].re).collect();
+        let now: Vec<Vec<f64>> = (0..driven).map(|i| c.iter().chain(&quiet).map(|row| row[i].re).collect()).collect();
+        let change = last.as_ref().map(|old| {
+            let of = |i: usize| now[i].iter().zip(&old[i]).map(move |(a, b)| (a - b).abs()).fold(0.0, f64::max);
+            (0..driven).map(|i| of(i) / own[i]).fold(0.0, f64::max)
+        });
+        let settled = change.is_some_and(|x| x <= tolerance)
+            && passes.last().and_then(|p| p.change).is_some_and(|x| x <= tolerance);
+        passes.push(Pass { voxels: field.size()[2], own: own.clone(), change });
+        if settled || passes.len() == PASSES {
+            return Ok(Adapted { field, c, quiet, passes, settled });
+        }
+        let weights: Vec<f64> = own.iter().map(|x| 1.0 / x).collect();
+        let error = field.indicator(&solver, &potentials[..driven], &weights);
+        drop(solver);
+        let mut order: Vec<usize> = (0..error.len()).filter(|&k| field.columns[k].span > 1).collect();
+        order.sort_by(|&a, &b| error[b].total_cmp(&error[a]).then(a.cmp(&b)));
+        let total: f64 = order.iter().map(|&k| error[k]).sum();
+        let mut sum = 0.0;
+        let marked = order.into_iter().take_while(|&k| {
+            let go = sum < SPLIT_SHARE * total;
+            sum += error[k];
+            go
+        });
+        let splits = field.splits(marked);
+        field = match Field::new(mesh, air_mm, Boundary::Open, levels, 1, focus, Some(&splits)) {
+            Ok(next) if next.columns.len() > field.columns.len() => next,
+            // the voxel limit, or no column left to split
+            Err(e) if !e.contains(COARSER) => return Err(e),
+            _ => return Ok(Adapted { field, c, quiet, passes, settled: false }),
+        };
+        last = Some(now);
+    }
+}
+
+/// The electrical node of a copper island (the environment has the number after the electrodes).
+fn electrode_node(electrodes: &Electrodes, island: usize) -> usize {
+    let i = electrodes.islands[island];
+    i + usize::from(i >= electrodes.names.len())
 }
 
 /// One face of the electric grid (`Field::faces`).
@@ -808,6 +1126,8 @@ pub(super) type Matrix = Vec<Vec<Cx>>;
 pub(super) struct ElectricSolver {
     grid: ElectricGrid,
     factor: Option<FactorPattern>,
+    /// electrical node of each voxel
+    nodes: Vec<usize>,
 }
 
 struct ElectricGrid {
@@ -822,7 +1142,12 @@ struct ElectricGrid {
 impl ElectricGrid {
     /// The finite-volume capacitance is a Dirichlet-to-Neumann map, with floating islands as unknowns.
     /// The rows are the electrodes and then the quiet nets; the columns the driven electrodes.
-    fn solve(&self, excitation: Excitation, factor: &mut Option<FactorPattern>) -> Result<Matrix, String> {
+    fn solve(
+        &self,
+        excitation: Excitation,
+        factor: &mut Option<FactorPattern>,
+        potentials: Option<&mut Vec<Vec<f64>>>,
+    ) -> Result<Matrix, String> {
         let (m, fixed) = (self.electrodes, self.fixed);
         if matches!(excitation, Excitation::Ac { frequency: 0.0, sigma: 0.0 }) {
             return Ok(vec![vec![Cx::new(0.0, 0.0); m]; fixed - 1]);
@@ -851,7 +1176,7 @@ impl ElectricGrid {
             return Err(format!("a selected electrode has no copper on the electric grid; {}", crate::mesh::FINER));
         }
         if faces.len() == self.faces.len() && touched.iter().all(|&t| t) {
-            return dirichlet((m, fixed), n - fixed, &self.unknown, &faces, scale, factor);
+            return dirichlet((m, fixed), n - fixed, &self.unknown, &faces, scale, factor, potentials);
         }
         // At DC air can disconnect parts of the field. A component with zero or one fixed voltage
         // has no terminal current, and its undetermined voltages need no numerical anchoring.
@@ -875,18 +1200,26 @@ impl ElectricGrid {
                 }
             })
             .collect();
-        dirichlet((m, fixed), next, &unknown, &faces, scale, &mut None)
+        dirichlet((m, fixed), next, &unknown, &faces, scale, &mut None, potentials)
     }
 }
 
 impl ElectricSolver {
+    /// `solve_all` at DC with the node potentials of each driven electrode.
+    pub fn solve_static(&mut self) -> Result<(Matrix, Matrix, Vec<Vec<f64>>), String> {
+        let mut potentials = Vec::new();
+        let mut rows = self.grid.solve(Excitation::Static, &mut self.factor, Some(&mut potentials))?;
+        let quiet = rows.split_off(self.grid.electrodes);
+        Ok((rows, quiet, potentials))
+    }
+
     pub fn solve(&mut self, excitation: Excitation) -> Result<Matrix, String> {
         Ok(self.solve_all(excitation)?.0)
     }
 
     /// The electrodes' matrix, and per quiet net the current (charge) each driven electrode induces in it.
     pub fn solve_all(&mut self, excitation: Excitation) -> Result<(Matrix, Matrix), String> {
-        let mut rows = self.grid.solve(excitation, &mut self.factor)?;
+        let mut rows = self.grid.solve(excitation, &mut self.factor, None)?;
         let quiet = rows.split_off(self.grid.electrodes);
         Ok((rows, quiet))
     }
@@ -907,7 +1240,7 @@ impl ElectricSolver {
         crate::frequency_batches(frequencies, workers, |batch| {
             let mut factor = None;
             let one = |&frequency: &f64| {
-                let mut rows = self.grid.solve(Excitation::Ac { frequency, sigma }, &mut factor)?;
+                let mut rows = self.grid.solve(Excitation::Ac { frequency, sigma }, &mut factor, None)?;
                 rows.truncate(self.grid.electrodes);
                 Ok(rows)
             };
@@ -988,12 +1321,14 @@ fn dirichlet(
     faces: &[(usize, usize, Cx)],
     scale: f64,
     factor: &mut Option<FactorPattern>,
+    potentials: Option<&mut Vec<Vec<f64>>>,
 ) -> Result<Matrix, String> {
+    let keep = potentials.is_some();
     let zero = Cx::new(0.0, 0.0);
     let lu = grid_factor(next, unknown, faces, factor)?;
     // a fixed node's row: the electrodes, then (after the environment, node m) the quiet nets
     let row = |i: usize| (i != m && i < fixed).then_some(if i < m { i } else { i - 1 });
-    let columns = crate::par::map((0..m).collect(), |driven| -> Result<Vec<Cx>, String> {
+    let columns = crate::par::map((0..m).collect(), |driven| -> Result<(Vec<Cx>, Vec<f64>), String> {
         let mut response = vec![zero; fixed - 1];
         let mut rhs = vec![(0.0, 0.0); next];
         for &(a, b, y) in faces {
@@ -1043,9 +1378,13 @@ fn dirichlet(
                 }
             }
         }
-        Ok(response)
+        let kept = if keep { (0..unknown.len()).map(|i| voltage(i).re).collect() } else { Vec::new() };
+        Ok((response, kept))
     });
-    let columns = columns.into_iter().collect::<Result<Vec<_>, _>>()?;
+    let (columns, kept): (Vec<_>, Vec<_>) = columns.into_iter().collect::<Result<Vec<_>, _>>()?.into_iter().unzip();
+    if let Some(p) = potentials {
+        *p = kept;
+    }
     let mut response: Matrix = (0..fixed - 1).map(|i| columns.iter().map(|c| c[i]).collect()).collect();
     // Average the two reciprocal readings to suppress roundoff.
     for i in 0..m {

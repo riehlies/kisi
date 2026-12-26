@@ -47,12 +47,12 @@ up to which kisi's filaments resolve the skin depth, which the result flags):
 
 | Coupon | Quantity | fast | standard | fine |
 |---|---|---|---|---|
-| air_plates | C11 / C12 | −4.7 / −4.8 | +0.3 / +0.5 | −0.6 / −0.5 |
-| fr4_plates | C11 / C12 | −5.6 / −5.6 | −0.4 / −0.2 | −1.2 / −1.1 |
-| air_guard | C11 | −3.7 | −4.4 | −2.4 |
-| air_guard | C13 guard grounded / floating | −3.8 / −5.3 | −5.3 / −6.3 | −2.8 / −3.2 |
-| fr4_guard | C11 | −7.2 | −7.8 | −5.7 |
-| fr4_guard | C13 guard grounded / floating | −6.0 / −8.5 | −7.3 / −9.0 | −5.1 / −6.0 |
+| air_plates | C11 / C12 | −1.1 / −1.0 | −0.4 / −0.2 | −0.6 / −0.5 |
+| fr4_plates | C11 / C12 | −1.5 / −1.4 | −0.8 / −0.7 | −1.2 / −1.1 |
+| air_guard | C11 | −2.0 | −2.4 | −2.4 |
+| air_guard | C13 guard grounded / floating | −2.2 / −2.0 | −2.8 / −2.8 | −2.8 / −3.2 |
+| fr4_guard | C11 | −5.0 | −5.4 | −5.7 |
+| fr4_guard | C13 guard grounded / floating | −4.5 / −4.4 | −5.0 / −5.2 | −5.1 / −6.0 |
 | plated_via | R barrel | 0.0 | 0.0 | 0.0 |
 | strips | R11 DC | 0.0 | 0.0 | −3.7 |
 | strips | L11 / L12 at 1 MHz | −3.6 / +0.4 | 0.0 / 0.0 | −1.7 / +1.4 |
@@ -79,18 +79,17 @@ details of that raster matter for the numbers above:
   keeps its position: the buck loop on uniform rasters of 0.125–0.3 mm is −9.9 … +1.7 % (−17 … +3 % before).
 
 What the coupons show:
-* **Capacitance comes out low**, by up to 9 %, and converges from below: on raster-aligned plates the finite volumes
-  give −4.2 / −2.4 / −1.1 % (C12) at cells of 0.25 / 0.125 / 0.0625 mm, a rate of about h^0.6, the charge at the copper's
-  edges that the grid does not resolve. Three causes were found and removed: the open boundary's air above and
-  below the board grew by a factor of about 3 per cell (now 1.5: +1.5–2 % on the strips), the electric grid
-  over-conducted at 2:1 faces (above), and the cell of the copper edges was set by the window (now down to an
-  eighth (`standard`) or a sixteenth (`fine`) of the base cell). Left are the edge charge and the rasterised copper
-  edge (a cell is copper when it is half filled: ±½ finest cell per edge). The outer boundary is not a cause: the
-  air around the window from 6 to 48 mm moves the guard coupon's C by less than 1 %. The FR4 guard comes out 2–3 %
-  below the air guard, within its reference's uncertainty (1.5–2 %).
+* **Capacitance comes out low**, by up to 6 %: the grid does not resolve the charge at the copper's edges. Before the
+  edges had their true place it was up to 9 %. Causes found and removed: the open boundary's air above and below the
+  board grew by a factor of about 3 per cell (now 1.5: +1.5–2 % on the strips), the electric grid over-conducted at
+  2:1 faces (above), the cell of the copper edges was set by the window (now down to an eighth (`standard`) or a
+  sixteenth (`fine`) of the base cell), and a cell was copper when it was half filled (±½ finest cell per edge; now
+  [the edges' true place](#copper-edges-and-adaptive-refinement)). The outer boundary is not a cause: the air around
+  the window from 6 to 48 mm moves the guard coupon's C by less than 1 %. The FR4 guard comes out 2–3 % below the air
+  guard, within its reference's uncertainty (1.5–2 %).
 * **The outer boundary matters most for small couplings:** a grounded box (`--boundary grounded`, ¼ of the window
-  around it) gives the drive–sense coupling 84–85 % too low with the guard grounded and 57–67 % with it floating,
-  the self capacitances 25–31 % high; the open boundary is the default.
+  around it) gives the drive–sense coupling 85–87 % too low with the guard grounded and 71–81 % with it floating,
+  the self capacitances 3–5 % high (`standard`); the open boundary is the default.
 * **DC resistance** is exact where the current path is the raster's (strips, barrel). The buck loop's +9 … +11 %
   is not FastHenry's bar vias: a deck of the coupon's own raster with ring vias (eight plated segments around the
   drill, joined by a ring and spokes to pad and strip at every layer, `parasitics/ref_decks.py`) and kisi's
@@ -171,11 +170,11 @@ ThunderScope U20 (TPS62A02 buck, +VUSB to +1V0): the input loop C9 – U20 VIN/P
 
 | quantity | reference | fast | standard | fine | cell ×0.7 / ×1.4 |
 |---|---|---|---|---|---|
-| C U20.2 | 236 fF ±0.6 % | -2.8 % | +1.8 % | +2.5 % | +1.2 % / +4.9 % |
-| C C9.2 | 4394 fF ±0.3 % | -3.1 % | -1.2 % | -1.3 % | +0.2 % / +1.1 % |
-| C U20.2–C9.2 | 26.49 fF ±14.0 % | -6.7 % | -5.8 % | -7.4 % | +2.2 % / +5.8 % |
-| C U20.2–U20.1 | 205 fF ±1.4 % | -1.9 % | +3.0 % | +4.1 % | +1.1 % / +5.0 % |
-| C C9.2–U20.1 | 4329 fF ±0.3 % | -3.2 % | -1.3 % | -1.4 % | +0.2 % / +1.1 % |
+| C U20.2 | 236 fF ±0.6 % | +3.3 % | +2.8 % | +3.7 % | +1.0 % / +1.6 % |
+| C C9.2 | 4394 fF ±0.3 % | -1.1 % | -0.9 % | -0.8 % | +0.5 % / +1.0 % |
+| C U20.2–C9.2 | 26.49 fF ±14.0 % | -7.4 % | -2.2 % | -5.5 % | -2.7 % / +2.2 % |
+| C U20.2–U20.1 | 205 fF ±1.4 % | +5.0 % | +3.8 % | +5.2 % | +1.5 % / +1.6 % |
+| C C9.2–U20.1 | 4329 fF ±0.3 % | -1.3 % | -1.1 % | -0.9 % | +0.5 % / +1.0 % |
 | R C9.2,U20.3 (DC) | 0.4362 mΩ (pad 0.3139, centre 0.7488); IR drop 0.4246 | -1.1 % | -0.5 % | -1.1 % | -0.3 % / +5.3 % |
 | L C9.2,U20.3 (DC) | 0.4046 nH (pad 0.2075, centre 0.4359) | -10.9 % | -5.0 % | -3.4 % | +1.3 % / +0.2 % |
 | R U20.1,C9.1 (DC) | 1.212 mΩ (pad 1.061, centre 1.536); IR drop 1.056 | +2.1 % | +2.9 % | -0.5 % | -2.9 % / -0.1 % |
@@ -205,15 +204,15 @@ ThunderScope CH1 50× compensated attenuator (R1024, C1024, C1021, R1026, C1023)
 
 | quantity | reference | fast | standard | fine | cell ×0.7 / ×1.4 |
 |---|---|---|---|---|---|
-| C R1024_1.1 | 539.4 fF ±1.6 % | -5.6 % | -0.1 % | +1.8 % | +0.9 % / -1.5 % |
-| C R1024_1.2 | 816.6 fF ±1.3 % | +1.1 % | -5.1 % | -2.4 % | +4.2 % / -1.7 % |
-| C C1024_1.2 | 636 fF ±2.4 % | -5.5 % | -7.7 % | -5.2 % | +1.1 % / -0.2 % |
-| C R1024_1.1–R1024_1.2 (small) | 7.447 fF ±3.6 % | -2.2 % | +3.5 % | +1.2 % | +0.9 % / -9.0 % |
-| C R1024_1.1–C1024_1.2 (small) | 11.9 fF ±11.4 % | -16.2 % | -17.5 % | -20.4 % | +0.4 % / +3.9 % |
-| C R1024_1.1–R1026_1.1 | 513.8 fF ±2.1 % | -5.6 % | +0.0 % | +2.1 % | +0.9 % / -1.5 % |
-| C R1024_1.2–C1024_1.2 (small) | 11.17 fF ±4.2 % | -6.7 % | -9.8 % | -6.9 % | -2.7 % / +1.6 % |
-| C R1024_1.2–R1026_1.1 | 796.9 fF ±1.3 % | +0.2 % | -6.0 % | -3.4 % | +4.3 % / -1.7 % |
-| C C1024_1.2–R1026_1.1 | 605.4 fF ±2.1 % | -5.0 % | -7.2 % | -4.6 % | +1.2 % / -0.3 % |
+| C R1024_1.1 | 539.4 fF ±1.6 % | -1.7 % | +0.9 % | +1.4 % | +1.0 % / -0.5 % |
+| C R1024_1.2 | 816.6 fF ±1.3 % | -1.9 % | -1.0 % | -1.2 % | +0.2 % / -0.7 % |
+| C C1024_1.2 | 636 fF ±2.4 % | -6.4 % | -6.1 % | -5.2 % | +1.2 % / -0.1 % |
+| C R1024_1.1–R1024_1.2 (small) | 7.447 fF ±3.6 % | -2.5 % | +1.8 % | +1.5 % | +1.6 % / -4.0 % |
+| C R1024_1.1–C1024_1.2 (small) | 11.9 fF ±11.4 % | -14.2 % | -16.3 % | -17.4 % | -1.6 % / -2.0 % |
+| C R1024_1.1–R1026_1.1 | 513.8 fF ±2.1 % | -1.6 % | +1.1 % | +1.6 % | +1.1 % / -0.4 % |
+| C R1024_1.2–C1024_1.2 (small) | 11.17 fF ±4.2 % | -11.7 % | -9.1 % | -7.6 % | +2.6 % / +1.5 % |
+| C R1024_1.2–R1026_1.1 | 796.9 fF ±1.3 % | -2.7 % | -1.9 % | -2.1 % | +0.2 % / -0.7 % |
+| C C1024_1.2–R1026_1.1 | 605.4 fF ±2.1 % | -5.9 % | -5.5 % | -4.6 % | +1.2 % / -0.1 % |
 
 ### `ts_bufin`
 
@@ -221,20 +220,20 @@ ThunderScope CH1 buffer U1009: BUF_IN (C1030, R1038, U1009 pin 2) and its small 
 
 | quantity | reference | fast | standard | fine | cell ×0.7 / ×1.4 |
 |---|---|---|---|---|---|
-| C U1009_1.2 | 791.1 fF ±5.1 % | -3.4 % | -1.4 % | -0.9 % | +0.7 % / -0.6 % |
-| C U1009_1.11 | 105.2 fF ±9.5 % | +8.0 % | +5.9 % | +4.3 % | +2.8 % / -3.6 % |
-| C U1009_1.1 | 371.6 fF ±8.3 % | -0.3 % | +4.3 % | +4.5 % | +0.8 % / -2.0 % |
-| C U1009_1.5 | 1.274e+04 fF ±1.9 % | -1.8 % | -0.3 % | +1.1 % | +1.5 % / -0.6 % |
-| C U1009_1.2–U1009_1.11 (small) | 0.04196 fF ±22.9 % | +12.3 % | +11.9 % | +10.4 % | +1.7 % / -2.3 % |
-| C U1009_1.2–U1009_1.1 (small) | 3.257 fF ±255.3 % | +253.3 % | +237.9 % | +227.6 % | +0.2 % / -4.0 % |
-| C U1009_1.2–U1009_1.5 (small) | 1.682 fF ±9.3 % | -4.7 % | -1.1 % | +0.1 % | +4.0 % / +3.6 % |
-| C U1009_1.2–U1009_1.17 | 798.9 fF ±1.5 % | -7.1 % | -5.1 % | -4.5 % | +0.7 % / -0.5 % |
-| C U1009_1.11–U1009_1.1 (small) | 0.03241 fF ±18.1 % | +7.5 % | +13.2 % | +12.1 % | +2.3 % / -4.6 % |
-| C U1009_1.11–U1009_1.5 (small) | 0.9196 fF ±2.8 % | -13.6 % | -12.4 % | -12.1 % | +7.3 % / -0.2 % |
-| C U1009_1.11–U1009_1.17 | 104.7 fF ±7.7 % | +6.3 % | +4.2 % | +2.5 % | +2.8 % / -3.7 % |
-| C U1009_1.1–U1009_1.5 (small) | 0.8965 fF ±13.9 % | +3.3 % | +16.2 % | +18.9 % | +1.9 % / -0.7 % |
-| C U1009_1.1–U1009_1.17 | 367.8 fF ±4.9 % | -3.5 % | +1.2 % | +1.5 % | +0.8 % / -1.9 % |
-| C U1009_1.5–U1009_1.17 | 1.271e+04 fF ±1.7 % | -2.0 % | -0.5 % | +0.9 % | +1.5 % / -0.6 % |
+| C U1009_1.2 | 791.1 fF ±5.1 % | -1.2 % | -0.5 % | -0.4 % | +0.4 % / +0.0 % |
+| C U1009_1.11 | 105.2 fF ±9.5 % | +5.4 % | +4.5 % | +6.4 % | +2.6 % / +0.2 % |
+| C U1009_1.1 | 371.6 fF ±8.3 % | +1.9 % | +3.8 % | +5.2 % | +1.2 % / +0.8 % |
+| C U1009_1.5 | 1.274e+04 fF ±1.9 % | +0.8 % | +1.3 % | +1.6 % | +0.7 % / -0.7 % |
+| C U1009_1.2–U1009_1.11 (small) | 0.04196 fF ±22.9 % | +13.9 % | +11.3 % | +12.6 % | +0.8 % / +0.3 % |
+| C U1009_1.2–U1009_1.1 (small) | 3.257 fF ±255.3 % | +223.6 % | +226.0 % | +233.1 % | +1.8 % / +2.2 % |
+| C U1009_1.2–U1009_1.5 (small) | 1.682 fF ±9.3 % | +3.0 % | +2.1 % | +1.0 % | +1.6 % / -0.9 % |
+| C U1009_1.2–U1009_1.17 | 798.9 fF ±1.5 % | -4.9 % | -4.2 % | -4.1 % | +0.3 % / -0.0 % |
+| C U1009_1.11–U1009_1.1 (small) | 0.03241 fF ±18.1 % | +11.5 % | +11.9 % | +15.4 % | +2.6 % / +1.5 % |
+| C U1009_1.11–U1009_1.5 (small) | 0.9196 fF ±2.8 % | -11.0 % | -12.9 % | -12.1 % | +8.3 % / +0.4 % |
+| C U1009_1.11–U1009_1.17 | 104.7 fF ±7.7 % | +3.6 % | +2.8 % | +4.7 % | +2.6 % / +0.2 % |
+| C U1009_1.1–U1009_1.5 (small) | 0.8965 fF ±13.9 % | +16.5 % | +19.5 % | +23.2 % | +3.4 % / +0.3 % |
+| C U1009_1.1–U1009_1.17 | 367.8 fF ±4.9 % | -1.1 % | +0.7 % | +2.0 % | +1.1 % / +0.8 % |
+| C U1009_1.5–U1009_1.17 | 1.271e+04 fF ±1.7 % | +0.6 % | +1.1 % | +1.4 % | +0.7 % / -0.7 % |
 
 ### `vna_lo1`
 
@@ -253,39 +252,74 @@ LibreVNA RF_HBLB_PORT1: IC16 pin 13, the F.Cu trace, the via to In2.Cu with its 
 
 | quantity | reference | fast | standard | fine | cell ×0.7 / ×1.4 |
 |---|---|---|---|---|---|
-| C IC16.13 | 943.2 fF ±1.9 % | -2.1 % | -0.2 % | +0.4 % | +0.5 % / +0.4 % |
-| C IC16.13–IC16.12 | 938.5 fF ±1.9 % | -2.2 % | -0.2 % | +0.3 % | +0.5 % / +0.4 % |
+| C IC16.13 | 943.2 fF ±1.9 % | +0.4 % | +1.0 % | +1.1 % | -0.2 % / -0.0 % |
+| C IC16.13–IC16.12 | 938.5 fF ±1.9 % | +0.3 % | +1.0 % | +1.1 % | -0.2 % / -0.0 % |
 
 **Verdicts.**
-* `ts_u20_buck`: capacitances within 3 % at `standard` (the switch node 236 fF, +1.8 %), the SW–VIN coupling −6 %
+* `ts_u20_buck`: capacitances within 4 % at `standard` (the switch node 236 fF, +2.8 %), the SW–VIN coupling −2 %
   against a reference of ±14 %. R within 3 %, L within 5 % at `standard` and `fine` (the loop within 2 %); `fast`
   5–11 % low in L. L at 1 MHz (MQS; the planes' eddy currents take a quarter off the DC value) within 5.1 %. The IR-drop solver agrees
   with kisi on the VIN side (+2 %) and is 15 % lower on the ground return, as its contacts are nearer `pad` there.
   The contact is the largest uncertainty of this loop: `pad` and `centre` span 0.31–0.75 mΩ on the VIN side.
 * `ts_u14_ldo`: R within 6 %, L within 4 % at `standard` (loop +5.7 % / +2.6 %); `fast` up to 12 % off. The IR-drop
   solver confirms the output side (1.18 against 1.17 mΩ).
-* `ts_atten`: self capacitances −0.1 … −7.7 % at `standard`, −5.2 … +1.8 % at `fine`; the couplings between the three
-  nodes (7–12 fF) within 10 %, except input–middle node (11.9 fF, −17 %, reference ±11 %).
-* `ts_bufin`: BUF_IN 791 fF within 1.4 %, its couplings to −5 V (1.7 fF) within 2 %; BUF_OUT and +5 V within 6 %.
+* `ts_atten`: self capacitances −6.1 … +0.9 % at `standard`, −5.2 … +1.4 % at `fine`; the couplings between the three
+  nodes (7–12 fF) within 10 %, except input–middle node (11.9 fF, −16 %, reference ±11 %).
+* `ts_bufin`: BUF_IN 791 fF within 0.5 %, its couplings to −5 V (1.7 fF) within 3 %; BUF_OUT and +5 V within 5 %.
   The couplings of BUF_IN to BUF_OUT (0.04 fF) and +5 V (3 fF) are resolved by neither solver: FastCap's two
   rasters differ by 23 % and 255 %. Not usable.
 * `vna_lo1`: L within 2.5 % at `standard`. Its R (+8 % from C82 to L28, +1 % back) is **no verdict**: a finer
   FastHenry mesh moves the reference itself by up to 22 % ([Performance](#performance)).
-* `vna_rf_via`: 943 fF; kisi −0.2 % at `standard`, the ladder with the line model −2.2 %. Its L needs a terminal at
+* `vna_rf_via`: 943 fF; kisi +1.0 % at `standard`, the ladder with the line model −2.2 %. Its L needs a terminal at
   the via or a track end, which `--port` (pads only) does not have.
 
 **What the windows show.**
 * **Reference resistances carry a few percent of their own:** a finer FastHenry mesh (0.035 mm) moved R by up to
   4.5 % (`ts_u20_buck`) and 6.3 % (`ts_u14_ldo`), L by at most 3.3 %.
 * **The window is the problem.** The window 0.5 mm larger moved what it cuts and left the rest: the capacitance of
-  cut nodes by 8–85 % (the +5 V node in the buffer window 40-fold, where its plane came in), the DC resistance of
+  cut nodes by 8–89 % (the +5 V node in the buffer window 40-fold, where its plane came in), the DC resistance of
   cut ground returns by 13–38 % and their L by 5–24 %; nodes and paths wholly inside (the attenuator's middle node,
-  BUF_IN, the LO1 supply path) by less than 0.5 %. kisi now warns where the window cuts a terminal's copper.
+  BUF_IN, the LO1 supply path) by less than 1 %. kisi now warns where the window cuts a terminal's copper.
 * **The contact decides short paths.** Between kisi's area contact and a soldered terminal R differs by 12–33 %, L
   by 14–50 %; a point contact adds 27–123 % to R. kisi's numbers are for the current spread over the pads.
-* **Discretisation** is not the limit: ×0.7 / ×1.4 of the cell moves capacitances by up to 5 % (a 0.9 fF coupling
-  by 7 %), R by up to 5 %, L by up to 1.3 %; doubling the air changes nothing (below 0.5 %).
-* **The grounded box** (`--boundary grounded`) takes 5–31 % off self capacitances on the board windows.
+* **Discretisation** is not the limit: ×0.7 / ×1.4 of the cell moves capacitances by up to 4 % (a 0.9 fF coupling
+  by 8 %), R by up to 5 %, L by up to 1.3 %; doubling the air changes nothing (below 0.5 %).
+* **The grounded box** (`--boundary grounded`) takes 4–18 % off self capacitances on the board windows.
+
+## Copper edges and adaptive refinement
+
+The electric grid's columns are square cells; copper covers those at its edge in part. Up to v0.3.5 a column counted as
+copper when its centre lay in copper. Now each partly covered column passes on what is there: the path to the next
+column starts at the edge, not at the column's side, and the faces above and below carry the covered share as copper.
+Copper that ends before the middle of a column acts on the node above it over the slanted distance.
+
+*Test:* the coupon `pair_2layer` (FastCap 322 fF) with the window's corner moved by ten irregular shifts of 0–0.4 mm,
+so that the raster falls differently on the lines each time (mean ± standard deviation, range, in fF):
+
+| Preset | Edges rounded to cells | Edges at their true place |
+|---|---|---|
+| `fast` | 293 ± 34 (258–326) | 307 ± 14 (288–325) |
+| `standard` | 314 ± 12 (309–349) | 318 ± 9 (308–336) |
+
+What is left (at `standard` −4 … +4 %, at `fast` −11 … +1 %) is the field at the edges, and the gap of two cells
+between the lines at `fast`. The windows kisi chooses itself put the raster's lines on the longest edges, which
+avoids the worst cases. On the large capacitances of the board windows the median deviation at `standard` fell from 1.8 to
+1.3 %, the largest from 7.7 to 6.1 %; at `fast` 3.2 → 1.9 % and 8.0 → 7.4 %. Single
+values got worse: the switch node of the tight U20 window (+1.8 → +2.8 %) and the RF via (−0.2 → +1.0 %).
+
+**`--adaptive PERCENT`** starts from a coarse grid and splits the columns with the largest jump of the field (those
+that hold 60 % of the sum), until no capacitance moves by more than the given part twice in a row. Against the plain
+run at `standard` (native, two cores):
+
+| Case | Plain | `--adaptive 2` | `--adaptive 1` | FastCap |
+|---|---|---|---|---|
+| `pair_2layer` | 313.5 fF, 0.9 s | 317.9 fF, 5.5 s | 318.8 fF, 8.2 s | 322 fF |
+| Switch node | 1648 fF, 5.8 s | 1664 fF, 1.4 s | 1655 fF, 6.2 s | 1675 fF |
+| BUF_IN | 800 fF, 12 s | 801 fF, 16 s | 801 fF, 16 s | 831 fF |
+
+It confirms the plain run rather than correcting it: the two agree within 2 %, so the grid is not what separates BUF_IN
+from its reference. That is why it is an option for checking one result and not the default. The change it reports is that between
+passes, not the distance from the truth: the pair settles at 0.3 % and is 1 % below FastCap.
 
 ## Windows kisi chooses itself
 
@@ -297,9 +331,9 @@ the same window with FastHenry and FastCap (`parasitics/results/auto_windows.jso
 |---|---|---|---|---|
 | `--loop C9,U20` (ThunderScope buck, input loop) | 10.5 × 10.9 mm | 1.01 mΩ, 0.66 nH at DC | FastHenry 0.1 mm: 0.94 mΩ, 0.67 nH | R +7 %, L −0.5 % |
 | `--loop U14,C117` (ThunderScope LDO, output loop) | 11.8 × 11.4 mm | 1.46 mΩ, 0.85 nH at DC | FastHenry 0.1 mm: 1.56 mΩ, 0.89 nH | R −6 %, L −4 % |
-| `--net Net-(U20-SW)` (switch node) | 6.5 × 3.4 mm | 1.64 pF; to GND 1.58 pF, +VUSB 40 fF | FastCap 0.035 mm: 1.67 pF; 1.61 pF, 50 fF | −2.3 %; −1.8 %, −20 % |
-| `--pad U1009_1.2` (BUF_IN) | 8.6 × 8.0 mm | 789 fF; to GND 745 fF, +5 V 12.3 fF, BUF_IN_BIAS 12.5 fF | FastCap 0.05 mm: 831 fF; 784, 13.7, 13.4 fF | −5.1 %; −5.0 %, −10 %, −7 % |
-| `--net NODE` (coupon `pair_2layer`: two 5 × 0.3 mm lines 0.2 mm apart, 1.5 mm above the plane) | 11 × 6.6 mm | 313 fF; to GND 169 fF, to the other line 135 fF | FastCap 0.025 mm: 322 fF; 175, 138 fF | −2.8 %; −3.2 %, −2.6 % |
+| `--net Net-(U20-SW)` (switch node) | 6.5 × 3.4 mm | 1.65 pF; to GND 1.59 pF, +VUSB 44 fF | FastCap 0.035 mm: 1.67 pF; 1.61 pF, 50 fF | −1.6 %; −1.3 %, −13 % |
+| `--pad U1009_1.2` (BUF_IN) | 8.6 × 8.0 mm | 795 fF; to GND 751 fF, +5 V 12.2 fF, BUF_IN_BIAS 12.3 fF | FastCap 0.05 mm: 831 fF; 784, 13.7, 13.4 fF | −4.4 %; −4.2 %, −11 %, −8 % |
+| `--net NODE` (coupon `pair_2layer`: two 5 × 0.3 mm lines 0.2 mm apart, 1.5 mm above the plane) | 11 × 6.6 mm | 313 fF; to GND 170 fF, to the other line 135 fF | FastCap 0.025 mm: 322 fF; 175, 138 fF | −2.7 %; −3.1 %, −2.6 % |
 
 For capacitance every other net is held at 0 V in both solvers (`couplings`). BUF_IN's reference is solved in a smaller
 window (1 mm around the node), as FastCap needs more than 8 GB for kisi's own.

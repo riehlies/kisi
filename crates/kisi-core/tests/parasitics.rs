@@ -763,6 +763,48 @@ fn couplings_of_a_net_name_every_neighbour() {
         .is_err());
 }
 
+/// Copper edges between the raster's lines keep their place: moving the window under the copper hardly matters.
+#[test]
+fn capacitance_does_not_depend_on_where_the_raster_falls() {
+    let pcb = include_str!("../../../validation/parasitics/coupons/pair_2layer.kicad_pcb");
+    let p = project_with_stackup(pcb, None);
+    let at = |[x, y]: [f64; 2]| {
+        let bounds = format!("{},{},5.5,3.15", -5.5 - x, -3.45 - y);
+        let flags = ["--stage", "es", "--pad", "P1.1", "--reference-pad", "P1.2", "--other-nets", "connected"];
+        let flags = [&flags[..], &["--bounds", &bounds]].concat();
+        let v = run(&args(&flags).unwrap(), Some(&p), None).unwrap();
+        number(&v["couplings"][0]["c_total_f"])
+    };
+    // FastCap 2.0: 322 fF. Shifts without a common measure with the cells; a raster that rounds the copper to whole
+    // cells gives up to 349 fF on them
+    for shift in [[0.0, 0.0], [0.1295, 0.0603], [0.2604, 0.029], [0.2143, 0.1463], [0.0229, 0.2035]] {
+        let c = at(shift);
+        assert!((c / 322.1e-15 - 1.0).abs() < 0.055, "{shift:?}: {c}");
+    }
+}
+
+#[test]
+fn adaptive_refinement_settles_near_the_reference() {
+    let pcb = include_str!("../../../validation/parasitics/coupons/pair_2layer.kicad_pcb");
+    let p = project_with_stackup(pcb, None);
+    let v = run(&args(&["--net", "NODE", "--accuracy", "fast", "--adaptive", "3"]).unwrap(), Some(&p), None).unwrap();
+    let a = &v["model"]["electric"]["adaptive"];
+    assert_eq!(a["settled"], json!(true), "{a}");
+    assert!(number(&a["last_change"]) <= 0.03);
+    let voxels: Vec<f64> = a["passes"].as_array().unwrap().iter().map(|p| number(&p["voxels"])).collect();
+    assert!(voxels.len() >= 3 && voxels.windows(2).all(|w| w[1] > w[0]), "{voxels:?}");
+    let c = number(&v["couplings"][0]["c_total_f"]);
+    assert!((c / 322.1e-15 - 1.0).abs() < 0.04, "{c}");
+    for (flags, text) in [
+        (&["--net", "NODE", "--adaptive", "0"][..], "from 0.1 to 20"),
+        (&["--net", "NODE", "--adaptive", "1", "--check-convergence"], "--adaptive requires"),
+        (&["--port", "P1.1,P1.2", "--stage", "ms", "--adaptive", "1"], "--adaptive requires"),
+    ] {
+        let e = args(flags).and_then(|o| run(&o, Some(&p), None)).unwrap_err();
+        assert!(e.contains(text), "{e}");
+    }
+}
+
 #[test]
 fn what_cannot_be_chosen_is_named() {
     let p = project_from(LOOP);

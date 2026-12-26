@@ -79,7 +79,8 @@ kisi <command> <board.kicad_pcb> [options] – JSON on stdout
                    [--accuracy fast|standard|fine (default standard)] [--boundary open|grounded
                    (default open)] [--format spice|mqs-spice|fastercap|fastercap-layered] [--out PATH]
                    expert (docs/cli.md): [--cell-mm MM] [--raster-levels 0-6] [--air-mm MM]
-                   [--refine-xy 0-4] [--check-convergence] [--plating-um UM] [--filaments N]
+                   [--refine-xy 0-4] [--check-convergence] [--adaptive PERCENT]
+                   [--plating-um UM] [--filaments N]
                    [--width-filaments N] [--surface-filaments] [--separate-filaments]
                    [--filament-axis x|y] [--length-filaments N] [--edge-filaments] [--via-filaments N]
                    [--port-contact point|area] [--volume-inductance] [--via-contact centre|annulus]
@@ -368,9 +369,9 @@ The search takes a few seconds to half a minute; to repeat a run, pass `model.bo
 **What a window cuts is missing.** Copper outside the window does not exist for the solve: where the window cuts a
 plane, a pour or a track of an electrode's net or of a net that carries port current, the result is that of the
 copper inside it, and a larger window gives another one (the result warns and names the nets). On the board
-windows of the validation, 0.5 mm more on each side moved the capacitance of a cut node by 8–85 % (40-fold where
+windows of the validation, 0.5 mm more on each side moved the capacitance of a cut node by 8–89 % (40-fold where
 the node's plane came into the window) and the DC resistance of a cut ground return by 13–38 %; nodes and paths
-wholly inside the window moved by less than 0.5 %. With `--bounds`, draw the window around the whole node or current
+wholly inside the window moved by less than 1 %. With `--bounds`, draw the window around the whole node or current
 path where that matters, or read the result as that of the window.
 
 **Terminals.** `--pad REF.PAD` makes the copper island under a pad an electrode of the capacitance matrix (several
@@ -435,6 +436,7 @@ For validation and studies of one setting; each overrides what `--accuracy` chos
 | `--raster-levels N` | 0–6 halvings of the base cell where the magnetic raster refines – where two nets share a cell, along the edges of the nets that carry port current and around their barrels (default `fast` 1, `standard` and `fine` 2; 0: the uniform raster, which `--separate-filaments` needs). Not given, it grows by one level, with a warning, until every pad and barrel has copper cells of its own |
 | `--air-mm MM` | air around the window (default: open 2 × the longer side, grounded ¼ of it) |
 | `--refine-xy N` | 0–4 halvings of the base cell in the open electric grid at copper edges (default `fast` 2, `standard` 3, `fine` 4; one level less – with a warning – where the grid would exceed 3 000 000 voxels; 0 for the lossy EQS solve, which is direct and complex and limited to 32 000 unknowns) |
+| `--adaptive PERCENT` | `es`: refine the electric grid where its field shows the largest error and solve again, until no capacitance changes by more than this part of its electrode's whole one, twice in a row (0.1–20; `model.electric.adaptive` lists the passes). Takes 2–12 times as long as a plain run; its result tells what the grid still costs, not the errors of the stackup's data |
 | `--check-convergence` | `es`: also solve the neighbouring refinement level and report the change of every entry, `model.electric.convergence.c_delta_f` |
 | `--plating-um UM` | via plating (default 25 µm, as the DC IR drop) |
 | `--filaments N` | filaments through the copper thickness (1–12; default: graded towards both faces from the skin depth at the highest frequency, 3 up to `fast` 3, `standard` 6, `fine` 8) |

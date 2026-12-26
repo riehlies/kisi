@@ -34,6 +34,8 @@ pub struct Args {
     pub refine_xy: Option<u8>,
     pub raster_levels: Option<u32>,
     pub check_convergence: bool,
+    /// `--adaptive`: refine the electric grid by its field until the capacitances change by less (percent).
+    pub adaptive: Option<f64>,
     pub plating_um: Option<f64>,
     pub filaments: Option<usize>,
     pub width_filaments: Option<usize>,
@@ -125,6 +127,7 @@ impl Args {
             "--refine-xy" => self.refine_xy = Some(number(flag, &value()?, "an integer from 0 through 4")?),
             "--raster-levels" => self.raster_levels = Some(number(flag, &value()?, "an integer from 0 through 6")?),
             "--check-convergence" => self.check_convergence = true,
+            "--adaptive" => self.adaptive = Some(real(value()?)?),
             "--plating-um" => self.plating_um = Some(real(value()?)?),
             "--filaments" => self.filaments = Some(int(value()?)?),
             "--width-filaments" => self.width_filaments = Some(int(value()?)?),
@@ -247,6 +250,19 @@ impl Args {
         }
         if self.check_convergence && stage != Stage::Es {
             return Err("--check-convergence requires --stage es".into());
+        }
+        if let Some(p) = self.adaptive {
+            if !(0.1..=20.0).contains(&p) {
+                return Err("--adaptive needs a percentage from 0.1 to 20".into());
+            }
+            if stage != Stage::Es || grounded || self.check_convergence {
+                return Err("--adaptive requires --stage es with the open boundary, without --check-convergence".into());
+            }
+            if self.electric_solver == Some(ElectricBackend::Fastercap)
+                || matches!(format, Some("fastercap" | "fastercap-layered"))
+            {
+                return Err("--adaptive needs kisi's own electric solver".into());
+            }
         }
         if self.check_convergence && grounded {
             return Err("--check-convergence compares refinement levels of the open boundary".into());
@@ -447,7 +463,11 @@ impl Args {
         };
         // --separate-filaments works on the uniform raster
         let magnetic = self.raster_levels.unwrap_or(if self.separate_filaments { 0 } else { p.raster_levels });
-        let electric_levels = if electric { u32::from(refine) + u32::from(self.check_convergence) } else { 0 };
+        let electric_levels = if electric {
+            u32::from(refine) + u32::from(self.check_convergence) + u32::from(self.adaptive.is_some())
+        } else {
+            0
+        };
         Settings {
             cell,
             levels: magnetic.max(electric_levels),

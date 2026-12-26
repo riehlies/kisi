@@ -1,337 +1,5 @@
 {
  "ts_u20_buck": {
-  "es fast": {
-   "c_maxwell_f": [
-    [
-     2.2953680040799974e-13,
-     -2.4714425319704614e-14,
-     -2.010309369729477e-13
-    ],
-    [
-     -2.4714425319704614e-14,
-     4.258707525003642e-12,
-     -4.188350832619756e-12
-    ],
-    [
-     -2.010309369729477e-13,
-     -4.188350832619756e-12,
-     4.524684327906183e-12
-    ]
-   ],
-   "electrodes": [
-    [
-     "U20.2"
-    ],
-    [
-     "C9.2"
-    ],
-    [
-     "U20.1"
-    ]
-   ],
-   "warnings": [],
-   "model": {
-    "cell_mm": 0.21249999999999947,
-    "finest_cell_mm": 0.05312499999999987,
-    "copper_cells": 1707,
-    "islands": 21,
-    "raster_levels": 1,
-    "voxels": 247577
-   },
-   "accuracy": null,
-   "seconds": 3.4
-  },
-  "es standard": {
-   "c_maxwell_f": [
-    [
-     2.4018621428532823e-13,
-     -2.495288261419447e-14,
-     -2.1123645629191024e-13
-    ],
-    [
-     -2.495288261419447e-14,
-     4.343168833083538e-12,
-     -4.272707033512076e-12
-    ],
-    [
-     -2.1123645629191024e-13,
-     -4.272707033512076e-12,
-     4.619737239925313e-12
-    ]
-   ],
-   "electrodes": [
-    [
-     "U20.2"
-    ],
-    [
-     "C9.2"
-    ],
-    [
-     "U20.1"
-    ]
-   ],
-   "warnings": [],
-   "model": {
-    "cell_mm": 0.21249999999999947,
-    "finest_cell_mm": 0.026562499999999933,
-    "copper_cells": 1911,
-    "islands": 20,
-    "raster_levels": 2,
-    "voxels": 928605
-   },
-   "accuracy": null,
-   "seconds": 26.5
-  },
-  "es fine": {
-   "c_maxwell_f": [
-    [
-     2.420353970633725e-13,
-     -2.452733665943714e-14,
-     -2.1347299804561315e-13
-    ],
-    [
-     -2.452733665943714e-14,
-     4.337599374131099e-12,
-     -4.2677824484865725e-12
-    ],
-    [
-     -2.1347299804561315e-13,
-     -4.2677824484865725e-12,
-     4.617509832654112e-12
-    ]
-   ],
-   "electrodes": [
-    [
-     "U20.2"
-    ],
-    [
-     "C9.2"
-    ],
-    [
-     "U20.1"
-    ]
-   ],
-   "warnings": [
-    "the electric grid was refined at copper edges to level 3 only (larger grids exceed its voxel limit); the accuracy is nearer that of a coarser preset"
-   ],
-   "model": {
-    "cell_mm": 0.1416666666666663,
-    "finest_cell_mm": 0.008854166666666644,
-    "copper_cells": 3370,
-    "islands": 20,
-    "raster_levels": 2,
-    "voxels": 1817028
-   },
-   "accuracy": null,
-   "seconds": 73.5
-  },
-  "es standard cell ×0.7": {
-   "c_maxwell_f": [
-    [
-     2.4301835089080437e-13,
-     -2.551421882854976e-14,
-     -2.1350939699681676e-13
-    ],
-    [
-     -2.551421882854976e-14,
-     4.353447004142194e-12,
-     -4.282470461755214e-12
-    ],
-    [
-     -2.1350939699681676e-13,
-     -4.282470461755214e-12,
-     4.632421568844842e-12
-    ]
-   ],
-   "electrodes": [
-    [
-     "U20.2"
-    ],
-    [
-     "C9.2"
-    ],
-    [
-     "U20.1"
-    ]
-   ],
-   "warnings": [],
-   "model": {
-    "cell_mm": 0.1487,
-    "finest_cell_mm": 0.0185875,
-    "copper_cells": 3093,
-    "islands": 20,
-    "raster_levels": 2,
-    "voxels": 1746342
-   },
-   "accuracy": null,
-   "seconds": 70.1
-  },
-  "es standard cell ×1.4": {
-   "c_maxwell_f": [
-    [
-     2.520420663830446e-13,
-     -2.6406793195059794e-14,
-     -2.216861409415286e-13
-    ],
-    [
-     -2.6406793195059794e-14,
-     4.390379494442512e-12,
-     -4.317940369992483e-12
-    ],
-    [
-     -2.216861409415286e-13,
-     -4.317940369992483e-12,
-     4.677596327548578e-12
-    ]
-   ],
-   "electrodes": [
-    [
-     "U20.2"
-    ],
-    [
-     "C9.2"
-    ],
-    [
-     "U20.1"
-    ]
-   ],
-   "warnings": [],
-   "model": {
-    "cell_mm": 0.2975,
-    "finest_cell_mm": 0.0371875,
-    "copper_cells": 1551,
-    "islands": 20,
-    "raster_levels": 2,
-    "voxels": 534188
-   },
-   "accuracy": null,
-   "seconds": 14.1
-  },
-  "es standard margin +0.5 mm": {
-   "c_maxwell_f": [
-    [
-     4.451273525410983e-13,
-     -4.1213200249723916e-14,
-     -3.9839590741394315e-13
-    ],
-    [
-     -4.1213200249723916e-14,
-     7.582682907226013e-12,
-     -7.48260689889304e-12
-    ],
-    [
-     -3.9839590741394315e-13,
-     -7.48260689889304e-12,
-     8.04511745777926e-12
-    ]
-   ],
-   "electrodes": [
-    [
-     "U20.2"
-    ],
-    [
-     "C9.2"
-    ],
-    [
-     "U20.1"
-    ]
-   ],
-   "warnings": [],
-   "model": {
-    "cell_mm": 0.27499999999999947,
-    "finest_cell_mm": 0.03437499999999993,
-    "copper_cells": 2671,
-    "islands": 11,
-    "raster_levels": 2,
-    "voxels": 976735
-   },
-   "accuracy": null,
-   "seconds": 29.7
-  },
-  "es standard boundary grounded": {
-   "c_maxwell_f": [
-    [
-     1.6620436169905774e-13,
-     -1.0956192576348864e-14,
-     -1.4579674140093228e-13
-    ],
-    [
-     -1.0956192576348864e-14,
-     4.136847892685548e-12,
-     -3.995322814675104e-12
-    ],
-    [
-     -1.4579674140093228e-13,
-     -3.995322814675104e-12,
-     4.5359985998108835e-12
-    ]
-   ],
-   "electrodes": [
-    [
-     "U20.2"
-    ],
-    [
-     "C9.2"
-    ],
-    [
-     "U20.1"
-    ]
-   ],
-   "warnings": [
-    "--boundary grounded: the box takes most of the fringing field, so couplings below a tenth of the self capacitance come out far too low (85–90 % on the guard coupon, validation/parasitics.md); use the open boundary"
-   ],
-   "model": {
-    "cell_mm": 0.21249999999999947,
-    "finest_cell_mm": 0.05312499999999987,
-    "copper_cells": 1707,
-    "islands": 21,
-    "raster_levels": 2,
-    "voxels": 13800
-   },
-   "accuracy": null,
-   "seconds": 0.5
-  },
-  "es standard air ×2": {
-   "c_maxwell_f": [
-    [
-     2.40193503415376e-13,
-     -2.4953094518192633e-14,
-     -2.112508392263317e-13
-    ],
-    [
-     -2.4953094518192633e-14,
-     4.3432123025964385e-12,
-     -4.27282275420543e-12
-    ],
-    [
-     -2.112508392263317e-13,
-     -4.27282275420543e-12,
-     4.6196708089830125e-12
-    ]
-   ],
-   "electrodes": [
-    [
-     "U20.2"
-    ],
-    [
-     "C9.2"
-    ],
-    [
-     "U20.1"
-    ]
-   ],
-   "warnings": [],
-   "model": {
-    "cell_mm": 0.21249999999999947,
-    "finest_cell_mm": 0.026562499999999933,
-    "copper_cells": 1911,
-    "islands": 20,
-    "raster_levels": 2,
-    "voxels": 997645
-   },
-   "accuracy": null,
-   "seconds": 36.0
-  },
   "ms fast": {
    "r_dc_ohm": [
     [
@@ -589,6 +257,352 @@
     "resolved_to_hz": 1124688.3790061933
    },
    "seconds": 35.1
+  },
+  "es fast": {
+   "c_maxwell_f": [
+    [
+     2.437490664515062e-13,
+     -2.4524595056895228e-14,
+     -2.152379137620594e-13
+    ],
+    [
+     -2.4524595056895228e-14,
+     4.344338427982582e-12,
+     -4.274186140557223e-12
+    ],
+    [
+     -2.152379137620594e-13,
+     -4.274186140557223e-12,
+     4.6248818666132374e-12
+    ]
+   ],
+   "electrodes": [
+    [
+     "U20.2"
+    ],
+    [
+     "C9.2"
+    ],
+    [
+     "U20.1"
+    ]
+   ],
+   "warnings": [
+    "the window cuts the copper of Net-(U20-SW), +VUSB: the result is that of the copper inside it, and a larger window gives another one (on the board windows of validation/parasitics.md, 0.5 mm more on each side moved the capacitance of a cut node by 8–85 % (40-fold where its plane came in) and the DC resistance of a cut ground return by 13–38 %, nodes and paths wholly inside by less than 0.5 %); draw the window around the whole node or current path where that matters, or leave --bounds out"
+   ],
+   "model": {
+    "cell_mm": 0.21249999999999947,
+    "finest_cell_mm": 0.05312499999999987,
+    "copper_cells": 1707,
+    "islands": 21,
+    "raster_levels": 1,
+    "voxels": 247577
+   },
+   "accuracy": null,
+   "seconds": 1.7
+  },
+  "es standard": {
+   "c_maxwell_f": [
+    [
+     2.426430523749198e-13,
+     -2.5914004301059543e-14,
+     -2.1273339035884096e-13
+    ],
+    [
+     -2.5914004301059543e-14,
+     4.355255654913199e-12,
+     -4.283771564894959e-12
+    ],
+    [
+     -2.1273339035884096e-13,
+     -4.283771564894959e-12,
+     4.632242380982082e-12
+    ]
+   ],
+   "electrodes": [
+    [
+     "U20.2"
+    ],
+    [
+     "C9.2"
+    ],
+    [
+     "U20.1"
+    ]
+   ],
+   "warnings": [
+    "the window cuts the copper of Net-(U20-SW), +VUSB: the result is that of the copper inside it, and a larger window gives another one (on the board windows of validation/parasitics.md, 0.5 mm more on each side moved the capacitance of a cut node by 8–85 % (40-fold where its plane came in) and the DC resistance of a cut ground return by 13–38 %, nodes and paths wholly inside by less than 0.5 %); draw the window around the whole node or current path where that matters, or leave --bounds out"
+   ],
+   "model": {
+    "cell_mm": 0.21249999999999947,
+    "finest_cell_mm": 0.026562499999999933,
+    "copper_cells": 1911,
+    "islands": 20,
+    "raster_levels": 2,
+    "voxels": 928605
+   },
+   "accuracy": null,
+   "seconds": 10.4
+  },
+  "es fine": {
+   "c_maxwell_f": [
+    [
+     2.4475412418523194e-13,
+     -2.504385575729987e-14,
+     -2.1563363164182308e-13
+    ],
+    [
+     -2.504385575729987e-14,
+     4.360507096570641e-12,
+     -4.290143680509813e-12
+    ],
+    [
+     -2.1563363164182308e-13,
+     -4.290143680509813e-12,
+     4.642058122156724e-12
+    ]
+   ],
+   "electrodes": [
+    [
+     "U20.2"
+    ],
+    [
+     "C9.2"
+    ],
+    [
+     "U20.1"
+    ]
+   ],
+   "warnings": [
+    "the window cuts the copper of Net-(U20-SW), +VUSB: the result is that of the copper inside it, and a larger window gives another one (on the board windows of validation/parasitics.md, 0.5 mm more on each side moved the capacitance of a cut node by 8–85 % (40-fold where its plane came in) and the DC resistance of a cut ground return by 13–38 %, nodes and paths wholly inside by less than 0.5 %); draw the window around the whole node or current path where that matters, or leave --bounds out",
+    "the electric grid was refined at copper edges to level 3 only (larger grids exceed its voxel limit); the accuracy is nearer that of a coarser preset"
+   ],
+   "model": {
+    "cell_mm": 0.1416666666666663,
+    "finest_cell_mm": 0.008854166666666644,
+    "copper_cells": 3370,
+    "islands": 20,
+    "raster_levels": 2,
+    "voxels": 1817028
+   },
+   "accuracy": null,
+   "seconds": 25.4
+  },
+  "es standard cell ×0.7": {
+   "c_maxwell_f": [
+    [
+     2.451736734521715e-13,
+     -2.5207940637438107e-14,
+     -2.1589677310079952e-13
+    ],
+    [
+     -2.5207940637438107e-14,
+     4.374815128119084e-12,
+     -4.304173540423857e-12
+    ],
+    [
+     -2.1589677310079952e-13,
+     -4.304173540423857e-12,
+     4.656557857823169e-12
+    ]
+   ],
+   "electrodes": [
+    [
+     "U20.2"
+    ],
+    [
+     "C9.2"
+    ],
+    [
+     "U20.1"
+    ]
+   ],
+   "warnings": [
+    "the window cuts the copper of Net-(U20-SW), +VUSB: the result is that of the copper inside it, and a larger window gives another one (on the board windows of validation/parasitics.md, 0.5 mm more on each side moved the capacitance of a cut node by 8–85 % (40-fold where its plane came in) and the DC resistance of a cut ground return by 13–38 %, nodes and paths wholly inside by less than 0.5 %); draw the window around the whole node or current path where that matters, or leave --bounds out"
+   ],
+   "model": {
+    "cell_mm": 0.1487,
+    "finest_cell_mm": 0.0185875,
+    "copper_cells": 3093,
+    "islands": 20,
+    "raster_levels": 2,
+    "voxels": 1746342
+   },
+   "accuracy": null,
+   "seconds": 24.2
+  },
+  "es standard cell ×1.4": {
+   "c_maxwell_f": [
+    [
+     2.464610206677085e-13,
+     -2.648921768782868e-14,
+     -2.1607815771600946e-13
+    ],
+    [
+     -2.648921768782868e-14,
+     4.398319076940572e-12,
+     -4.325683192943285e-12
+    ],
+    [
+     -2.1607815771600946e-13,
+     -4.325683192943285e-12,
+     4.679557464277586e-12
+    ]
+   ],
+   "electrodes": [
+    [
+     "U20.2"
+    ],
+    [
+     "C9.2"
+    ],
+    [
+     "U20.1"
+    ]
+   ],
+   "warnings": [
+    "the window cuts the copper of Net-(U20-SW), +VUSB: the result is that of the copper inside it, and a larger window gives another one (on the board windows of validation/parasitics.md, 0.5 mm more on each side moved the capacitance of a cut node by 8–85 % (40-fold where its plane came in) and the DC resistance of a cut ground return by 13–38 %, nodes and paths wholly inside by less than 0.5 %); draw the window around the whole node or current path where that matters, or leave --bounds out"
+   ],
+   "model": {
+    "cell_mm": 0.2975,
+    "finest_cell_mm": 0.0371875,
+    "copper_cells": 1551,
+    "islands": 20,
+    "raster_levels": 2,
+    "voxels": 534188
+   },
+   "accuracy": null,
+   "seconds": 4.3
+  },
+  "es standard margin +0.5 mm": {
+   "c_maxwell_f": [
+    [
+     4.574921408099538e-13,
+     -4.0158551186145316e-14,
+     -4.1170915768966796e-13
+    ],
+    [
+     -4.0158551186145316e-14,
+     7.643606423826084e-12,
+     -7.544795303774748e-12
+    ],
+    [
+     -4.1170915768966796e-13,
+     -7.544795303774748e-12,
+     8.12089912028961e-12
+    ]
+   ],
+   "electrodes": [
+    [
+     "U20.2"
+    ],
+    [
+     "C9.2"
+    ],
+    [
+     "U20.1"
+    ]
+   ],
+   "warnings": [
+    "the window cuts the copper of Net-(U20-SW), +VUSB: the result is that of the copper inside it, and a larger window gives another one (on the board windows of validation/parasitics.md, 0.5 mm more on each side moved the capacitance of a cut node by 8–85 % (40-fold where its plane came in) and the DC resistance of a cut ground return by 13–38 %, nodes and paths wholly inside by less than 0.5 %); draw the window around the whole node or current path where that matters, or leave --bounds out"
+   ],
+   "model": {
+    "cell_mm": 0.27499999999999947,
+    "finest_cell_mm": 0.03437499999999993,
+    "copper_cells": 2671,
+    "islands": 11,
+    "raster_levels": 2,
+    "voxels": 976735
+   },
+   "accuracy": null,
+   "seconds": 10.4
+  },
+  "es standard boundary grounded": {
+   "c_maxwell_f": [
+    [
+     2.1580172900881796e-13,
+     -1.8024277329271648e-14,
+     -1.8647204624844964e-13
+    ],
+    [
+     -1.8024277329271648e-14,
+     4.179454423657621e-12,
+     -4.0312740763360946e-12
+    ],
+    [
+     -1.8647204624844964e-13,
+     -4.0312740763360946e-12,
+     4.617471993247993e-12
+    ]
+   ],
+   "electrodes": [
+    [
+     "U20.2"
+    ],
+    [
+     "C9.2"
+    ],
+    [
+     "U20.1"
+    ]
+   ],
+   "warnings": [
+    "the window cuts the copper of Net-(U20-SW), +VUSB: the result is that of the copper inside it, and a larger window gives another one (on the board windows of validation/parasitics.md, 0.5 mm more on each side moved the capacitance of a cut node by 8–85 % (40-fold where its plane came in) and the DC resistance of a cut ground return by 13–38 %, nodes and paths wholly inside by less than 0.5 %); draw the window around the whole node or current path where that matters, or leave --bounds out",
+    "--boundary grounded: the box takes most of the fringing field, so couplings below a tenth of the self capacitance come out far too low (85–90 % on the guard coupon, validation/parasitics.md); use the open boundary"
+   ],
+   "model": {
+    "cell_mm": 0.21249999999999947,
+    "finest_cell_mm": 0.05312499999999987,
+    "copper_cells": 1707,
+    "islands": 21,
+    "raster_levels": 2,
+    "voxels": 13800
+   },
+   "accuracy": null,
+   "seconds": 0.4
+  },
+  "es standard air ×2": {
+   "c_maxwell_f": [
+    [
+     2.4265042446724876e-13,
+     -2.5914294944764966e-14,
+     -2.127478835187822e-13
+    ],
+    [
+     -2.5914294944764966e-14,
+     4.3552992755259526e-12,
+     -4.283886778777078e-12
+    ],
+    [
+     -2.127478835187822e-13,
+     -4.283886778777078e-12,
+     4.63217632333249e-12
+    ]
+   ],
+   "electrodes": [
+    [
+     "U20.2"
+    ],
+    [
+     "C9.2"
+    ],
+    [
+     "U20.1"
+    ]
+   ],
+   "warnings": [
+    "the window cuts the copper of Net-(U20-SW), +VUSB: the result is that of the copper inside it, and a larger window gives another one (on the board windows of validation/parasitics.md, 0.5 mm more on each side moved the capacitance of a cut node by 8–85 % (40-fold where its plane came in) and the DC resistance of a cut ground return by 13–38 %, nodes and paths wholly inside by less than 0.5 %); draw the window around the whole node or current path where that matters, or leave --bounds out"
+   ],
+   "model": {
+    "cell_mm": 0.21249999999999947,
+    "finest_cell_mm": 0.026562499999999933,
+    "copper_cells": 1911,
+    "islands": 20,
+    "raster_levels": 2,
+    "voxels": 997645
+   },
+   "accuracy": null,
+   "seconds": 12.8
   }
  },
  "ts_u14_ldo": {
@@ -855,28 +869,28 @@
   "es fast": {
    "c_maxwell_f": [
     [
-     5.094086818229301e-13,
-     -7.282976173200985e-15,
-     -9.97545218621534e-15,
-     -4.851329006754609e-13
+     5.304595721871956e-13,
+     -7.264755835661247e-15,
+     -1.020848217055902e-14,
+     -5.05889179535813e-13
     ],
     [
-     -7.282976173200985e-15,
-     8.256064051428715e-13,
-     -1.0422120594467786e-14,
-     -7.9888676007147e-13
+     -7.264755835661247e-15,
+     8.013725573474043e-13,
+     -9.858698765509197e-15,
+     -7.754337932454036e-13
     ],
     [
-     -9.97545218621534e-15,
-     -1.0422120594467786e-14,
-     6.007410584970305e-13,
-     -5.750093135999578e-13
+     -1.020848217055902e-14,
+     -9.858698765509197e-15,
+     5.95140690849249e-13,
+     -5.697000933226579e-13
     ],
     [
-     -4.851329006754609e-13,
-     -7.9888676007147e-13,
-     -5.750093135999578e-13,
-     2.1311835308451165e-12
+     -5.05889179535813e-13,
+     -7.754337932454036e-13,
+     -5.697000933226579e-13,
+     2.123207357664599e-12
     ]
    ],
    "electrodes": [
@@ -893,7 +907,9 @@
      "R1026_1.1"
     ]
    ],
-   "warnings": [],
+   "warnings": [
+    "the window cuts the copper of /CH1/ATTEN_50X_OUT, /CH1/ATTEN_50X_IN: the result is that of the copper inside it, and a larger window gives another one (on the board windows of validation/parasitics.md, 0.5 mm more on each side moved the capacitance of a cut node by 8–85 % (40-fold where its plane came in) and the DC resistance of a cut ground return by 13–38 %, nodes and paths wholly inside by less than 0.5 %); draw the window around the whole node or current path where that matters, or leave --bounds out"
+   ],
    "model": {
     "cell_mm": 0.375,
     "finest_cell_mm": 0.09375,
@@ -903,86 +919,33 @@
     "voxels": 222194
    },
    "accuracy": null,
-   "seconds": 3.8
+   "seconds": 1.3
   },
   "es standard": {
    "c_maxwell_f": [
     [
-     5.386526486748904e-13,
-     -7.708076123681221e-15,
-     -9.817005406593605e-15,
-     -5.139279472217772e-13
+     5.445012318363943e-13,
+     -7.579122321605683e-15,
+     -9.96419661675658e-15,
+     -5.197136823244671e-13
     ],
     [
-     -7.708076123681221e-15,
-     7.749909435977345e-13,
-     -1.0078300623820093e-14,
-     -7.486563947138699e-13
+     -7.579122321605683e-15,
+     8.083605226647352e-13,
+     -1.0149600706851671e-14,
+     -7.818814746583856e-13
     ],
     [
-     -9.817005406593605e-15,
-     -1.0078300623820093e-14,
-     5.872536795525718e-13,
-     -5.620305546084296e-13
+     -9.96419661675658e-15,
+     -1.0149600706851671e-14,
+     5.97279639523607e-13,
+     -5.718285775116606e-13
     ],
     [
-     -5.139279472217772e-13,
-     -7.486563947138699e-13,
-     -5.620305546084296e-13,
-     2.0973547749548775e-12
-    ]
-   ],
-   "electrodes": [
-    [
-     "R1024_1.1"
-    ],
-    [
-     "R1024_1.2"
-    ],
-    [
-     "C1024_1.2"
-    ],
-    [
-     "R1026_1.1"
-    ]
-   ],
-   "warnings": [],
-   "model": {
-    "cell_mm": 0.375,
-    "finest_cell_mm": 0.046875,
-    "copper_cells": 1514,
-    "islands": 9,
-    "raster_levels": 2,
-    "voxels": 817725
-   },
-   "accuracy": null,
-   "seconds": 31.1
-  },
-  "es fine": {
-   "c_maxwell_f": [
-    [
-     5.491737627697983e-13,
-     -7.535797586272648e-15,
-     -9.475679458078565e-15,
-     -5.247893671610558e-13
-    ],
-    [
-     -7.535797586272648e-15,
-     7.969774482331446e-13,
-     -1.0400942486946278e-14,
-     -7.700567996762205e-13
-    ],
-    [
-     -9.475679458078565e-15,
-     -1.0400942486946278e-14,
-     6.029789987744101e-13,
-     -5.777032233763502e-13
-    ],
-    [
-     -5.247893671610558e-13,
-     -7.700567996762205e-13,
-     -5.777032233763502e-13,
-     2.144080681473112e-12
+     -5.197136823244671e-13,
+     -7.818814746583856e-13,
+     -5.718285775116606e-13,
+     2.1459564258271453e-12
     ]
    ],
    "electrodes": [
@@ -1000,6 +963,62 @@
     ]
    ],
    "warnings": [
+    "the window cuts the copper of /CH1/ATTEN_50X_OUT, /CH1/ATTEN_50X_IN: the result is that of the copper inside it, and a larger window gives another one (on the board windows of validation/parasitics.md, 0.5 mm more on each side moved the capacitance of a cut node by 8–85 % (40-fold where its plane came in) and the DC resistance of a cut ground return by 13–38 %, nodes and paths wholly inside by less than 0.5 %); draw the window around the whole node or current path where that matters, or leave --bounds out"
+   ],
+   "model": {
+    "cell_mm": 0.375,
+    "finest_cell_mm": 0.046875,
+    "copper_cells": 1514,
+    "islands": 9,
+    "raster_levels": 2,
+    "voxels": 774975
+   },
+   "accuracy": null,
+   "seconds": 8.2
+  },
+  "es fine": {
+   "c_maxwell_f": [
+    [
+     5.469608065764713e-13,
+     -7.562284000914623e-15,
+     -9.835851170310773e-15,
+     -5.222528280510873e-13
+    ],
+    [
+     -7.562284000914623e-15,
+     8.068095507540741e-13,
+     -1.0322429000022636e-14,
+     -7.799164529072387e-13
+    ],
+    [
+     -9.835851170310773e-15,
+     -1.0322429000022636e-14,
+     6.030890742156893e-13,
+     -5.775251040949907e-13
+    ],
+    [
+     -5.222528280510873e-13,
+     -7.799164529072387e-13,
+     -5.775251040949907e-13,
+     2.1510150971323282e-12
+    ]
+   ],
+   "electrodes": [
+    [
+     "R1024_1.1"
+    ],
+    [
+     "R1024_1.2"
+    ],
+    [
+     "C1024_1.2"
+    ],
+    [
+     "R1026_1.1"
+    ]
+   ],
+   "warnings": [
+    "the window cuts the copper of /CH1/ATTEN_50X_OUT, /CH1/ATTEN_50X_IN: the result is that of the copper inside it, and a larger window gives another one (on the board windows of validation/parasitics.md, 0.5 mm more on each side moved the capacitance of a cut node by 8–85 % (40-fold where its plane came in) and the DC resistance of a cut ground return by 13–38 %, nodes and paths wholly inside by less than 0.5 %); draw the window around the whole node or current path where that matters, or leave --bounds out",
     "the electric grid was refined at copper edges to level 3 only (larger grids exceed its voxel limit); the accuracy is nearer that of a coarser preset"
    ],
    "model": {
@@ -1008,195 +1027,36 @@
     "copper_cells": 3021,
     "islands": 12,
     "raster_levels": 2,
-    "voxels": 1606716
+    "voxels": 1435239
    },
    "accuracy": null,
-   "seconds": 87.8
+   "seconds": 19.5
   },
   "es standard cell ×0.7": {
    "c_maxwell_f": [
     [
-     5.436455372653468e-13,
-     -7.774031463686612e-15,
-     -9.854816920792074e-15,
-     -5.188096134577054e-13
+     5.501173267819134e-13,
+     -7.703772723831e-15,
+     -9.808179908343002e-15,
+     -5.253520166051988e-13
     ],
     [
-     -7.774031463686612e-15,
-     8.072704158327007e-13,
-     -9.802217996083738e-15,
-     -7.807685220115442e-13
+     -7.703772723831e-15,
+     8.10389315919365e-13,
+     -1.0410037102176598e-14,
+     -7.833207609293491e-13
     ],
     [
-     -9.854816920792074e-15,
-     -9.802217996083738e-15,
-     5.939638894539754e-13,
-     -5.689884268990856e-13
+     -9.808179908343002e-15,
+     -1.0410037102176598e-14,
+     6.043065443524714e-13,
+     -5.787006529732984e-13
     ],
     [
-     -5.188096134577054e-13,
-     -7.807685220115442e-13,
-     -5.689884268990856e-13,
-     2.1419621993216105e-12
-    ]
-   ],
-   "electrodes": [
-    [
-     "R1024_1.1"
-    ],
-    [
-     "R1024_1.2"
-    ],
-    [
-     "C1024_1.2"
-    ],
-    [
-     "R1026_1.1"
-    ]
-   ],
-   "warnings": [],
-   "model": {
-    "cell_mm": 0.2625,
-    "finest_cell_mm": 0.0328125,
-    "copper_cells": 2724,
-    "islands": 11,
-    "raster_levels": 2,
-    "voxels": 1593666
-   },
-   "accuracy": null,
-   "seconds": 92.1
-  },
-  "es standard cell ×1.4": {
-   "c_maxwell_f": [
-    [
-     5.305011894984627e-13,
-     -7.012972951518076e-15,
-     -1.0201106265292515e-14,
-     -5.061693174639511e-13
-    ],
-    [
-     -7.012972951518076e-15,
-     7.615955059703086e-13,
-     -1.0239977272408773e-14,
-     -7.358137004579262e-13
-    ],
-    [
-     -1.0201106265292515e-14,
-     -1.0239977272408773e-14,
-     5.860894321882009e-13,
-     -5.603801567422774e-13
-    ],
-    [
-     -5.061693174639511e-13,
-     -7.358137004579262e-13,
-     -5.603801567422774e-13,
-     2.0724432889790958e-12
-    ]
-   ],
-   "electrodes": [
-    [
-     "R1024_1.1"
-    ],
-    [
-     "R1024_1.2"
-    ],
-    [
-     "C1024_1.2"
-    ],
-    [
-     "R1026_1.1"
-    ]
-   ],
-   "warnings": [],
-   "model": {
-    "cell_mm": 0.5,
-    "finest_cell_mm": 0.0625,
-    "copper_cells": 1074,
-    "islands": 8,
-    "raster_levels": 2,
-    "voxels": 486137
-   },
-   "accuracy": null,
-   "seconds": 13.2
-  },
-  "es standard margin +0.5 mm": {
-   "c_maxwell_f": [
-    [
-     6.589464623003818e-13,
-     -8.120379892018459e-15,
-     -9.352693612350607e-15,
-     -6.330456954997581e-13
-    ],
-    [
-     -8.120379892018459e-15,
-     9.458162765227532e-13,
-     -1.0647483668164628e-14,
-     -9.172122899374935e-13
-    ],
-    [
-     -9.352693612350607e-15,
-     -1.0647483668164628e-14,
-     5.893881893027282e-13,
-     -5.6488538643912e-13
-    ],
-    [
-     -6.330456954997581e-13,
-     -9.172122899374935e-13,
-     -5.6488538643912e-13,
-     2.426972328482302e-12
-    ]
-   ],
-   "electrodes": [
-    [
-     "R1024_1.1"
-    ],
-    [
-     "R1024_1.2"
-    ],
-    [
-     "C1024_1.2"
-    ],
-    [
-     "R1026_1.1"
-    ]
-   ],
-   "warnings": [],
-   "model": {
-    "cell_mm": 0.4375,
-    "finest_cell_mm": 0.0546875,
-    "copper_cells": 1682,
-    "islands": 10,
-    "raster_levels": 2,
-    "voxels": 829425
-   },
-   "accuracy": null,
-   "seconds": 29.6
-  },
-  "es standard boundary grounded": {
-   "c_maxwell_f": [
-    [
-     3.9203311448107447e-13,
-     -4.63347295799536e-15,
-     -8.515801471179303e-15,
-     -3.610466528512812e-13
-    ],
-    [
-     -4.63347295799536e-15,
-     6.034525436945458e-13,
-     -4.000300900890299e-15,
-     -5.723001724659935e-13
-    ],
-    [
-     -8.515801471179303e-15,
-     -4.000300900890299e-15,
-     4.755658107104582e-13,
-     -4.4746145531168873e-13
-    ],
-    [
-     -3.610466528512812e-13,
-     -5.723001724659935e-13,
-     -4.4746145531168873e-13,
-     2.142620640176204e-12
+     -5.253520166051988e-13,
+     -7.833207609293491e-13,
+     -5.787006529732984e-13,
+     2.16016604055838e-12
     ]
    ],
    "electrodes": [
@@ -1214,6 +1074,172 @@
     ]
    ],
    "warnings": [
+    "the window cuts the copper of /CH1/ATTEN_50X_OUT, /CH1/ATTEN_50X_IN: the result is that of the copper inside it, and a larger window gives another one (on the board windows of validation/parasitics.md, 0.5 mm more on each side moved the capacitance of a cut node by 8–85 % (40-fold where its plane came in) and the DC resistance of a cut ground return by 13–38 %, nodes and paths wholly inside by less than 0.5 %); draw the window around the whole node or current path where that matters, or leave --bounds out"
+   ],
+   "model": {
+    "cell_mm": 0.2625,
+    "finest_cell_mm": 0.0328125,
+    "copper_cells": 2724,
+    "islands": 11,
+    "raster_levels": 2,
+    "voxels": 1405224
+   },
+   "accuracy": null,
+   "seconds": 18.1
+  },
+  "es standard cell ×1.4": {
+   "c_maxwell_f": [
+    [
+     5.417544565820108e-13,
+     -7.27864417145397e-15,
+     -9.7689333121336e-15,
+     -5.17486741721406e-13
+    ],
+    [
+     -7.27864417145397e-15,
+     8.029866967346244e-13,
+     -1.0300606140500834e-14,
+     -7.765385670805429e-13
+    ],
+    [
+     -9.7689333121336e-15,
+     -1.0300606140500834e-14,
+     5.968797486912398e-13,
+     -5.714446151189831e-13
+    ],
+    [
+     -5.17486741721406e-13,
+     -7.765385670805429e-13,
+     -5.714446151189831e-13,
+     2.1349918114825034e-12
+    ]
+   ],
+   "electrodes": [
+    [
+     "R1024_1.1"
+    ],
+    [
+     "R1024_1.2"
+    ],
+    [
+     "C1024_1.2"
+    ],
+    [
+     "R1026_1.1"
+    ]
+   ],
+   "warnings": [
+    "the window cuts the copper of /CH1/ATTEN_50X_OUT, /CH1/ATTEN_50X_IN: the result is that of the copper inside it, and a larger window gives another one (on the board windows of validation/parasitics.md, 0.5 mm more on each side moved the capacitance of a cut node by 8–85 % (40-fold where its plane came in) and the DC resistance of a cut ground return by 13–38 %, nodes and paths wholly inside by less than 0.5 %); draw the window around the whole node or current path where that matters, or leave --bounds out"
+   ],
+   "model": {
+    "cell_mm": 0.5,
+    "finest_cell_mm": 0.0625,
+    "copper_cells": 1074,
+    "islands": 8,
+    "raster_levels": 2,
+    "voxels": 476765
+   },
+   "accuracy": null,
+   "seconds": 5.1
+  },
+  "es standard margin +0.5 mm": {
+   "c_maxwell_f": [
+    [
+     6.672261313438299e-13,
+     -7.855310170325548e-15,
+     -9.998650074158865e-15,
+     -6.407806211366424e-13
+    ],
+    [
+     -7.855310170325548e-15,
+     9.626430285768675e-13,
+     -1.0526369470636394e-14,
+     -9.342236949437036e-13
+    ],
+    [
+     -9.998650074158865e-15,
+     -1.0526369470636394e-14,
+     6.010021353862242e-13,
+     -5.759225265295689e-13
+    ],
+    [
+     -6.407806211366424e-13,
+     -9.342236949437036e-13,
+     -5.759225265295689e-13,
+     2.4621925827280422e-12
+    ]
+   ],
+   "electrodes": [
+    [
+     "R1024_1.1"
+    ],
+    [
+     "R1024_1.2"
+    ],
+    [
+     "C1024_1.2"
+    ],
+    [
+     "R1026_1.1"
+    ]
+   ],
+   "warnings": [
+    "the window cuts the copper of /CH1/ATTEN_50X_OUT, /CH1/ATTEN_50X_IN: the result is that of the copper inside it, and a larger window gives another one (on the board windows of validation/parasitics.md, 0.5 mm more on each side moved the capacitance of a cut node by 8–85 % (40-fold where its plane came in) and the DC resistance of a cut ground return by 13–38 %, nodes and paths wholly inside by less than 0.5 %); draw the window around the whole node or current path where that matters, or leave --bounds out"
+   ],
+   "model": {
+    "cell_mm": 0.4375,
+    "finest_cell_mm": 0.0546875,
+    "copper_cells": 1682,
+    "islands": 10,
+    "raster_levels": 2,
+    "voxels": 760350
+   },
+   "accuracy": null,
+   "seconds": 8.7
+  },
+  "es standard boundary grounded": {
+   "c_maxwell_f": [
+    [
+     4.745447454853023e-13,
+     -5.219218520301033e-15,
+     -1.1323961957350111e-14,
+     -4.368260637738664e-13
+    ],
+    [
+     -5.219218520301033e-15,
+     7.127940225350868e-13,
+     -7.791491975128002e-15,
+     -6.723764536070943e-13
+    ],
+    [
+     -1.1323961957350111e-14,
+     -7.791491975128002e-15,
+     5.35533949323927e-13,
+     -4.970408339375796e-13
+    ],
+    [
+     -4.368260637738664e-13,
+     -6.723764536070943e-13,
+     -4.970408339375796e-13,
+     2.354603025120923e-12
+    ]
+   ],
+   "electrodes": [
+    [
+     "R1024_1.1"
+    ],
+    [
+     "R1024_1.2"
+    ],
+    [
+     "C1024_1.2"
+    ],
+    [
+     "R1026_1.1"
+    ]
+   ],
+   "warnings": [
+    "the window cuts the copper of /CH1/ATTEN_50X_OUT, /CH1/ATTEN_50X_IN: the result is that of the copper inside it, and a larger window gives another one (on the board windows of validation/parasitics.md, 0.5 mm more on each side moved the capacitance of a cut node by 8–85 % (40-fold where its plane came in) and the DC resistance of a cut ground return by 13–38 %, nodes and paths wholly inside by less than 0.5 %); draw the window around the whole node or current path where that matters, or leave --bounds out",
     "--boundary grounded: the box takes most of the fringing field, so couplings below a tenth of the self capacitance come out far too low (85–90 % on the guard coupon, validation/parasitics.md); use the open boundary"
    ],
    "model": {
@@ -1230,28 +1256,28 @@
   "es standard air ×2": {
    "c_maxwell_f": [
     [
-     5.386691124297218e-13,
-     -7.70844573863519e-15,
-     -9.817355347337841e-15,
-     -5.139534144898618e-13
+     5.445178797365251e-13,
+     -7.579388316219176e-15,
+     -9.964599443879756e-15,
+     -5.197387857785138e-13
     ],
     [
-     -7.70844573863519e-15,
-     7.750135919453217e-13,
-     -1.0078818708026836e-14,
-     -7.486927593661052e-13
+     -7.579388316219176e-15,
+     8.083838303072132e-13,
+     -1.0150122122962504e-14,
+     -7.819180619950132e-13
     ],
     [
-     -9.817355347337841e-15,
-     -1.0078818708026836e-14,
-     5.872712461881923e-13,
-     -5.620559652971589e-13
+     -9.964599443879756e-15,
+     -1.0150122122962504e-14,
+     5.972973513645519e-13,
+     -5.718537530745999e-13
     ],
     [
-     -5.139534144898618e-13,
-     -7.486927593661052e-13,
-     -5.620559652971589e-13,
-     2.097055295899314e-12
+     -5.197387857785138e-13,
+     -7.819180619950132e-13,
+     -5.718537530745999e-13,
+     2.1456584201864174e-12
     ]
    ],
    "electrodes": [
@@ -1268,56 +1294,58 @@
      "R1026_1.1"
     ]
    ],
-   "warnings": [],
+   "warnings": [
+    "the window cuts the copper of /CH1/ATTEN_50X_OUT, /CH1/ATTEN_50X_IN: the result is that of the copper inside it, and a larger window gives another one (on the board windows of validation/parasitics.md, 0.5 mm more on each side moved the capacitance of a cut node by 8–85 % (40-fold where its plane came in) and the DC resistance of a cut ground return by 13–38 %, nodes and paths wholly inside by less than 0.5 %); draw the window around the whole node or current path where that matters, or leave --bounds out"
+   ],
    "model": {
     "cell_mm": 0.375,
     "finest_cell_mm": 0.046875,
     "copper_cells": 1514,
     "islands": 9,
     "raster_levels": 2,
-    "voxels": 879033
+    "voxels": 834003
    },
    "accuracy": null,
-   "seconds": 45.8
+   "seconds": 12.8
   }
  },
  "ts_bufin": {
   "es fast": {
    "c_maxwell_f": [
     [
-     7.645644304538234e-13,
-     -4.713696219017767e-17,
-     -1.1509027519567537e-14,
-     -1.6022702506580033e-15,
-     -7.424340552167656e-13
+     7.815045770336829e-13,
+     -4.7809623638766706e-17,
+     -1.0539874909943404e-14,
+     -1.7316842430428753e-15,
+     -7.600111087363302e-13
     ],
     [
-     -4.713696219017767e-17,
-     1.1358946731392451e-13,
-     -3.4851437824031176e-17,
-     -7.942170767387203e-16,
-     -1.1129399392063617e-13
+     -4.7809623638766706e-17,
+     1.1084554409585013e-13,
+     -3.613235335444095e-17,
+     -8.184632365330377e-16,
+     -1.0851825121958525e-13
     ],
     [
-     -1.1509027519567537e-14,
-     -3.4851437824031176e-17,
-     3.703526258760375e-13,
-     -9.26273574126388e-16,
-     -3.5473816088277533e-13
+     -1.0539874909943404e-14,
+     -3.613235335444095e-17,
+     3.7866558585394175e-13,
+     -1.0446601287659816e-15,
+     -3.6369668008118754e-13
     ],
     [
-     -1.6022702506580033e-15,
-     -7.942170767387203e-16,
-     -9.26273574126388e-16,
-     1.250417133846113e-11,
-     -1.2457291752939488e-11
+     -1.7316842430428753e-15,
+     -8.184632365330377e-16,
+     -1.0446601287659816e-15,
+     1.2833385690066398e-11,
+     -1.2785420404163788e-11
     ],
     [
-     -7.424340552167656e-13,
-     -1.1129399392063617e-13,
-     -3.5473816088277533e-13,
-     -1.2457291752939488e-11,
-     1.3943197852646212e-11
+     -7.600111087363302e-13,
+     -1.0851825121958525e-13,
+     -3.6369668008118754e-13,
+     -1.2785420404163788e-11,
+     1.4293762362591688e-11
     ]
    ],
    "electrodes": [
@@ -1337,7 +1365,9 @@
      "U1009_1.17"
     ]
    ],
-   "warnings": [],
+   "warnings": [
+    "the window cuts the copper of -5V, +5V, /CH1/BUF_OUT: the result is that of the copper inside it, and a larger window gives another one (on the board windows of validation/parasitics.md, 0.5 mm more on each side moved the capacitance of a cut node by 8–85 % (40-fold where its plane came in) and the DC resistance of a cut ground return by 13–38 %, nodes and paths wholly inside by less than 0.5 %); draw the window around the whole node or current path where that matters, or leave --bounds out"
+   ],
    "model": {
     "cell_mm": 0.4375,
     "finest_cell_mm": 0.109375,
@@ -1347,111 +1377,44 @@
     "voxels": 237239
    },
    "accuracy": null,
-   "seconds": 4.9
+   "seconds": 2.5
   },
   "es standard": {
    "c_maxwell_f": [
     [
-     7.796551437811304e-13,
-     -4.697738028979246e-17,
-     -1.1007223624552658e-14,
-     -1.6627074389817685e-15,
-     -7.577964334297102e-13
+     7.870003907052618e-13,
+     -4.671524139554462e-17,
+     -1.0617443358739475e-14,
+     -1.7179536458452905e-15,
+     -7.654745743790147e-13
     ],
     [
-     -4.697738028979246e-17,
-     1.1139876247992838e-13,
-     -3.6683123675469997e-17,
-     -8.052720329887798e-16,
-     -1.0908369243622283e-13
+     -4.671524139554462e-17,
+     1.099192292352083e-13,
+     -3.627593686723916e-17,
+     -8.011230198273096e-16,
+     -1.0762029855064176e-13
     ],
     [
-     -1.1007223624552658e-14,
-     -3.6683123675469997e-17,
-     3.8752374156313084e-13,
-     -1.041846504594742e-15,
-     -3.7204518959376595e-13
+     -1.0617443358739475e-14,
+     -3.627593686723916e-17,
+     3.8566799065287636e-13,
+     -1.0709485636000293e-15,
+     -3.7051345053212975e-13
     ],
     [
-     -1.6627074389817685e-15,
-     -8.052720329887798e-16,
-     -1.041846504594742e-15,
-     1.2695493592884287e-11,
-     -1.2648352423423824e-11
+     -1.7179536458452905e-15,
+     -8.011230198273096e-16,
+     -1.0709485636000293e-15,
+     1.2897756018599872e-11,
+     -1.2850166277074026e-11
     ],
     [
-     -7.577964334297102e-13,
-     -1.0908369243622283e-13,
-     -3.7204518959376595e-13,
-     -1.2648352423423824e-11,
-     1.4164663470226198e-11
-    ]
-   ],
-   "electrodes": [
-    [
-     "U1009_1.2"
-    ],
-    [
-     "U1009_1.11"
-    ],
-    [
-     "U1009_1.1"
-    ],
-    [
-     "U1009_1.5"
-    ],
-    [
-     "U1009_1.17"
-    ]
-   ],
-   "warnings": [],
-   "model": {
-    "cell_mm": 0.4375,
-    "finest_cell_mm": 0.0546875,
-    "copper_cells": 3489,
-    "islands": 30,
-    "raster_levels": 2,
-    "voxels": 946425
-   },
-   "accuracy": null,
-   "seconds": 49.0
-  },
-  "es fine": {
-   "c_maxwell_f": [
-    [
-     7.841750818138308e-13,
-     -4.632494961382281e-17,
-     -1.0671028140907302e-14,
-     -1.6841038076619299e-15,
-     -7.627048981886348e-13
-    ],
-    [
-     -4.632494961382281e-17,
-     1.0969477313615009e-13,
-     -3.6335297663014345e-17,
-     -8.079739949200646e-16,
-     -1.0738400847077572e-13
-    ],
-    [
-     -1.0671028140907302e-14,
-     -3.6335297663014345e-17,
-     3.884970447207176e-13,
-     -1.0655106277589264e-15,
-     -3.7327314744845324e-13
-    ],
-    [
-     -1.6841038076619299e-15,
-     -8.079739949200646e-16,
-     -1.0655106277589264e-15,
-     1.2878808682799323e-11,
-     -1.2830776300458093e-11
-    ],
-    [
-     -7.627048981886348e-13,
-     -1.0738400847077572e-13,
-     -3.7327314744845324e-13,
-     -1.2830776300458093e-11,
-     1.43539817122331e-11
+     -7.654745743790147e-13,
+     -1.0762029855064176e-13,
+     -3.7051345053212975e-13,
+     -1.2850166277074026e-11,
+     1.4370655067217733e-11
     ]
    ],
    "electrodes": [
@@ -1472,6 +1435,76 @@
     ]
    ],
    "warnings": [
+    "the window cuts the copper of -5V, +5V, /CH1/BUF_OUT: the result is that of the copper inside it, and a larger window gives another one (on the board windows of validation/parasitics.md, 0.5 mm more on each side moved the capacitance of a cut node by 8–85 % (40-fold where its plane came in) and the DC resistance of a cut ground return by 13–38 %, nodes and paths wholly inside by less than 0.5 %); draw the window around the whole node or current path where that matters, or leave --bounds out"
+   ],
+   "model": {
+    "cell_mm": 0.4375,
+    "finest_cell_mm": 0.0546875,
+    "copper_cells": 3489,
+    "islands": 30,
+    "raster_levels": 2,
+    "voxels": 937425
+   },
+   "accuracy": null,
+   "seconds": 15.6
+  },
+  "es fine": {
+   "c_maxwell_f": [
+    [
+     7.880362210268345e-13,
+     -4.724543938945204e-17,
+     -1.08487821632662e-14,
+     -1.6981063024106774e-15,
+     -7.663822572942751e-13
+    ],
+    [
+     -4.724543938945204e-17,
+     1.1197123643768055e-13,
+     -3.73937555114099e-17,
+     -8.079020942897944e-16,
+     -1.0964163853772972e-13
+    ],
+    [
+     -1.08487821632662e-14,
+     -3.73937555114099e-17,
+     3.907285599388336e-13,
+     -1.104580418557136e-15,
+     -3.752379363595366e-13
+    ],
+    [
+     -1.6981063024106774e-15,
+     -8.079020942897944e-16,
+     -1.104580418557136e-15,
+     1.2939241781813731e-11,
+     -1.289109310449047e-11
+    ],
+    [
+     -7.663822572942751e-13,
+     -1.0964163853772972e-13,
+     -3.752379363595366e-13,
+     -1.289109310449047e-11,
+     1.4422204452179724e-11
+    ]
+   ],
+   "electrodes": [
+    [
+     "U1009_1.2"
+    ],
+    [
+     "U1009_1.11"
+    ],
+    [
+     "U1009_1.1"
+    ],
+    [
+     "U1009_1.5"
+    ],
+    [
+     "U1009_1.17"
+    ]
+   ],
+   "warnings": [
+    "the window cuts the copper of -5V, +5V, /CH1/BUF_OUT: the result is that of the copper inside it, and a larger window gives another one (on the board windows of validation/parasitics.md, 0.5 mm more on each side moved the capacitance of a cut node by 8–85 % (40-fold where its plane came in) and the DC resistance of a cut ground return by 13–38 %, nodes and paths wholly inside by less than 0.5 %); draw the window around the whole node or current path where that matters, or leave --bounds out",
     "the electric grid was refined at copper edges to level 3 only (larger grids exceed its voxel limit); the accuracy is nearer that of a coarser preset"
    ],
    "model": {
@@ -1480,47 +1513,47 @@
     "copper_cells": 5078,
     "islands": 34,
     "raster_levels": 2,
-    "voxels": 2078604
+    "voxels": 2029797
    },
    "accuracy": null,
-   "seconds": 154.5
+   "seconds": 46.6
   },
   "es standard cell ×0.7": {
    "c_maxwell_f": [
     [
-     7.849889304401297e-13,
-     -4.7764205034323356e-17,
-     -1.1031329450862878e-14,
-     -1.7293582676564426e-15,
-     -7.631678343651309e-13
+     7.898610921755669e-13,
+     -4.711374633295944e-17,
+     -1.0805051183037078e-14,
+     -1.7463751617155617e-15,
+     -7.681739482496256e-13
     ],
     [
-     -4.7764205034323356e-17,
-     1.145447575856775e-13,
-     -3.7536298995727623e-17,
-     -8.642954568311855e-16,
-     -1.1214630725572924e-13
+     -4.711374633295944e-17,
+     1.1280655538922654e-13,
+     -3.720960321968525e-17,
+     -8.673229398140244e-16,
+     -1.1042319348313944e-13
     ],
     [
-     -1.1031329450862878e-14,
-     -3.7536298995727623e-17,
-     3.9077996170228533e-13,
-     -1.0617800159646237e-15,
-     -3.7520226040674196e-13
+     -1.0805051183037078e-14,
+     -3.720960321968525e-17,
+     3.902107083235346e-13,
+     -1.1077265182841039e-15,
+     -3.7477376265893533e-13
     ],
     [
-     -1.7293582676564426e-15,
-     -8.642954568311855e-16,
-     -1.0617800159646237e-15,
-     1.2889683391216489e-11,
-     -1.284134975225993e-11
+     -1.7463751617155617e-15,
+     -8.673229398140244e-16,
+     -1.1077265182841039e-15,
+     1.2989906357969856e-11,
+     -1.2941368103828952e-11
     ],
     [
-     -7.631678343651309e-13,
-     -1.1214630725572924e-13,
-     -3.7520226040674196e-13,
-     -1.284134975225993e-11,
-     1.4372760868230122e-11
+     -7.681739482496256e-13,
+     -1.1042319348313944e-13,
+     -3.7477376265893533e-13,
+     -1.2941368103828952e-11,
+     1.4475241897896754e-11
     ]
    ],
    "electrodes": [
@@ -1540,54 +1573,56 @@
      "U1009_1.17"
     ]
    ],
-   "warnings": [],
+   "warnings": [
+    "the window cuts the copper of -5V, +5V, /CH1/BUF_OUT: the result is that of the copper inside it, and a larger window gives another one (on the board windows of validation/parasitics.md, 0.5 mm more on each side moved the capacitance of a cut node by 8–85 % (40-fold where its plane came in) and the DC resistance of a cut ground return by 13–38 %, nodes and paths wholly inside by less than 0.5 %); draw the window around the whole node or current path where that matters, or leave --bounds out"
+   ],
    "model": {
     "cell_mm": 0.3062,
     "finest_cell_mm": 0.038275,
     "copper_cells": 4514,
     "islands": 33,
     "raster_levels": 2,
-    "voxels": 1904850
+    "voxels": 1866345
    },
    "accuracy": null,
-   "seconds": 132.8
+   "seconds": 43.7
   },
   "es standard cell ×1.4": {
    "c_maxwell_f": [
     [
-     7.752528420310138e-13,
-     -4.587712424258931e-17,
-     -1.0569084139422694e-14,
-     -1.7220904910430108e-15,
-     -7.53901257401848e-13
+     7.871460097758384e-13,
+     -4.686671329694541e-17,
+     -1.0849203882091545e-14,
+     -1.7032167397176786e-15,
+     -7.65431186667638e-13
     ],
     [
-     -4.587712424258931e-17,
-     1.0735617146389329e-13,
-     -3.498180032735439e-17,
-     -8.032602250766963e-16,
-     -1.0505744504236338e-13
+     -4.686671329694541e-17,
+     1.1011505616440766e-13,
+     -3.682717919556888e-17,
+     -8.044765353187935e-16,
+     -1.0780102430681565e-13
     ],
     [
-     -1.0569084139422694e-14,
-     -3.498180032735439e-17,
-     3.7983693765364665e-13,
-     -1.034303930992718e-15,
-     -3.6485616353668024e-13
+     -1.0849203882091545e-14,
+     -3.682717919556888e-17,
+     3.8879981351933856e-13,
+     -1.0739080863092311e-15,
+     -3.7340047513522765e-13
     ],
     [
-     -1.7220904910430108e-15,
-     -8.032602250766963e-16,
-     -1.034303930992718e-15,
-     1.2625578913860485e-11,
-     -1.2578163810534665e-11
+     -1.7032167397176786e-15,
+     -8.044765353187935e-16,
+     -1.0739080863092311e-15,
+     1.2803787924792095e-11,
+     -1.2756048335979712e-11
     ],
     [
-     -7.53901257401848e-13,
-     -1.0505744504236338e-13,
-     -3.6485616353668024e-13,
-     -1.2578163810534665e-11,
-     1.4078456481957647e-11
+     -7.65431186667638e-13,
+     -1.0780102430681565e-13,
+     -3.7340047513522765e-13,
+     -1.2756048335979712e-11,
+     1.4278449775325729e-11
     ]
    ],
    "electrodes": [
@@ -1607,54 +1642,56 @@
      "U1009_1.17"
     ]
    ],
-   "warnings": [],
+   "warnings": [
+    "the window cuts the copper of -5V, +5V, /CH1/BUF_OUT: the result is that of the copper inside it, and a larger window gives another one (on the board windows of validation/parasitics.md, 0.5 mm more on each side moved the capacitance of a cut node by 8–85 % (40-fold where its plane came in) and the DC resistance of a cut ground return by 13–38 %, nodes and paths wholly inside by less than 0.5 %); draw the window around the whole node or current path where that matters, or leave --bounds out"
+   ],
    "model": {
     "cell_mm": 0.5,
     "finest_cell_mm": 0.0625,
     "copper_cells": 2924,
     "islands": 31,
     "raster_levels": 2,
-    "voxels": 737884
+    "voxels": 732190
    },
    "accuracy": null,
-   "seconds": 27.0
+   "seconds": 11.5
   },
   "es standard margin +0.5 mm": {
    "c_maxwell_f": [
     [
-     7.776352323780636e-13,
-     -4.8714769480872404e-17,
-     -1.2048596783210932e-14,
-     -1.47390732703942e-15,
-     -7.576079248183551e-13
+     7.897979964561925e-13,
+     -4.901306780956864e-17,
+     -1.2292938040815207e-14,
+     -1.4533165760782064e-15,
+     -7.695065608188903e-13
     ],
     [
-     -4.8714769480872404e-17,
-     1.761423100165905e-13,
-     -1.1591273955322855e-14,
-     -1.5294406707892486e-14,
-     -1.4749832156781067e-13
+     -4.901306780956864e-17,
+     1.768915785649546e-13,
+     -1.1536990733914471e-14,
+     -1.5602110653513626e-14,
+     -1.479997494253635e-13
     ],
     [
-     -1.2048596783210932e-14,
-     -1.1591273955322855e-14,
-     1.6033950226047796e-11,
-     -1.4305984510723228e-12,
-     -1.4528728859869467e-11
+     -1.2292938040815207e-14,
+     -1.1536990733914471e-14,
+     1.6221969120096986e-11,
+     -1.4568879537734034e-12,
+     -1.4689998723231192e-11
     ],
     [
-     -1.47390732703942e-15,
-     -1.5294406707892486e-14,
-     -1.4305984510723228e-12,
-     1.626059902460988e-11,
-     -1.4768767678106785e-11
+     -1.4533165760782064e-15,
+     -1.5602110653513626e-14,
+     -1.4568879537734034e-12,
+     1.6486845279192334e-11,
+     -1.4968345606967626e-11
     ],
     [
-     -7.576079248183551e-13,
-     -1.4749832156781067e-13,
-     -1.4528728859869467e-11,
-     -1.4768767678106785e-11,
-     3.04758145484426e-11
+     -7.695065608188903e-13,
+     -1.479997494253635e-13,
+     -1.4689998723231192e-11,
+     -1.4968345606967626e-11,
+     3.084843322991814e-11
     ]
    ],
    "electrodes": [
@@ -1674,58 +1711,56 @@
      "U1009_1.17"
     ]
    ],
-   "warnings": [],
+   "warnings": [
+    "the window cuts the copper of -5V, +5V, /CH1/BUF_OUT: the result is that of the copper inside it, and a larger window gives another one (on the board windows of validation/parasitics.md, 0.5 mm more on each side moved the capacitance of a cut node by 8–85 % (40-fold where its plane came in) and the DC resistance of a cut ground return by 13–38 %, nodes and paths wholly inside by less than 0.5 %); draw the window around the whole node or current path where that matters, or leave --bounds out"
+   ],
    "model": {
     "cell_mm": 0.5,
     "finest_cell_mm": 0.0625,
     "copper_cells": 3883,
     "islands": 28,
     "raster_levels": 2,
-    "voxels": 949876
+    "voxels": 930385
    },
    "accuracy": null,
-   "seconds": 42.3
+   "seconds": 15.9
   },
   "es standard boundary grounded": {
-   "error": "a selected electrode has no copper on the electric grid; a finer raster may resolve it (--accuracy fine, or --raster-levels)",
-   "seconds": 0.4
-  },
-  "es standard air ×2": {
    "c_maxwell_f": [
     [
-     7.79677823112812e-13,
-     -4.7184929282178105e-17,
-     -1.1008325317410651e-14,
-     -1.6705923700736928e-15,
-     -7.578232923598698e-13
+     7.575543143102377e-13,
+     -3.360587126332094e-18,
+     -1.1187606350011556e-14,
+     -6.645536839857441e-16,
+     -7.155531903965288e-13
     ],
     [
-     -4.7184929282178105e-17,
-     1.1140194490735681e-13,
-     -3.66372057465458e-17,
-     -8.048966783879096e-16,
-     -1.0908878988105233e-13
+     -3.360587126332094e-18,
+     9.014413887199208e-14,
+     -4.241912743178462e-18,
+     -2.9064632909234105e-16,
+     -8.674685496964039e-14
     ],
     [
-     -1.1008325317410651e-14,
-     -3.66372057465458e-17,
-     3.875328619240863e-13,
-     -1.044017685032524e-15,
-     -3.7205523708983475e-13
+     -1.1187606350011556e-14,
+     -4.241912743178462e-18,
+     3.442855829361618e-13,
+     -3.276074056669399e-16,
+     -3.230460490231747e-13
     ],
     [
-     -1.6705923700736928e-15,
-     -8.048966783879096e-16,
-     -1.044017685032524e-15,
-     1.269554797194909e-11,
-     -1.2648462263315998e-11
+     -6.645536839857441e-16,
+     -2.9064632909234105e-16,
+     -3.276074056669399e-16,
+     1.2168449280050554e-11,
+     -1.2041500358882133e-11
     ],
     [
-     -7.578232923598698e-13,
-     -1.0908878988105233e-13,
-     -3.7205523708983475e-13,
-     -1.2648462263315998e-11,
-     1.4164425391852831e-11
+     -7.155531903965288e-13,
+     -8.674685496964039e-14,
+     -3.230460490231747e-13,
+     -1.2041500358882133e-11,
+     1.3912570963845346e-11
     ]
    ],
    "electrodes": [
@@ -1745,91 +1780,101 @@
      "U1009_1.17"
     ]
    ],
-   "warnings": [],
+   "warnings": [
+    "the window cuts the copper of -5V, +5V, /CH1/BUF_OUT: the result is that of the copper inside it, and a larger window gives another one (on the board windows of validation/parasitics.md, 0.5 mm more on each side moved the capacitance of a cut node by 8–85 % (40-fold where its plane came in) and the DC resistance of a cut ground return by 13–38 %, nodes and paths wholly inside by less than 0.5 %); draw the window around the whole node or current path where that matters, or leave --bounds out",
+    "--boundary grounded: the box takes most of the fringing field, so couplings below a tenth of the self capacitance come out far too low (85–90 % on the guard coupon, validation/parasitics.md); use the open boundary"
+   ],
+   "model": {
+    "cell_mm": 0.4375,
+    "finest_cell_mm": 0.109375,
+    "copper_cells": 3175,
+    "islands": 31,
+    "raster_levels": 2,
+    "voxels": 12696
+   },
+   "accuracy": null,
+   "seconds": 0.6
+  },
+  "es standard air ×2": {
+   "c_maxwell_f": [
+    [
+     7.870232408962899e-13,
+     -4.6916249150236965e-17,
+     -1.0618581522130694e-14,
+     -1.7258585445519795e-15,
+     -7.655016287953886e-13
+    ],
+    [
+     -4.6916249150236965e-17,
+     1.0992242606465688e-13,
+     -3.622741047507126e-17,
+     -8.007256935652469e-16,
+     -1.0762531146553414e-13
+    ],
+    [
+     -1.0618581522130694e-14,
+     -3.622741047507126e-17,
+     3.8567716114316374e-13,
+     -1.0731503364664096e-15,
+     -3.7052341502661366e-13
+    ],
+    [
+     -1.7258585445519795e-15,
+     -8.007256935652469e-16,
+     -1.0731503364664096e-15,
+     1.289781119037994e-11,
+     -1.2850277229322239e-11
+    ],
+    [
+     -7.655016287953886e-13,
+     -1.0762531146553414e-13,
+     -3.7052341502661366e-13,
+     -1.2850277229322239e-11,
+     1.4370419275790895e-11
+    ]
+   ],
+   "electrodes": [
+    [
+     "U1009_1.2"
+    ],
+    [
+     "U1009_1.11"
+    ],
+    [
+     "U1009_1.1"
+    ],
+    [
+     "U1009_1.5"
+    ],
+    [
+     "U1009_1.17"
+    ]
+   ],
+   "warnings": [
+    "the window cuts the copper of -5V, +5V, /CH1/BUF_OUT: the result is that of the copper inside it, and a larger window gives another one (on the board windows of validation/parasitics.md, 0.5 mm more on each side moved the capacitance of a cut node by 8–85 % (40-fold where its plane came in) and the DC resistance of a cut ground return by 13–38 %, nodes and paths wholly inside by less than 0.5 %); draw the window around the whole node or current path where that matters, or leave --bounds out"
+   ],
    "model": {
     "cell_mm": 0.4375,
     "finest_cell_mm": 0.0546875,
     "copper_cells": 3489,
     "islands": 30,
     "raster_levels": 2,
-    "voxels": 1014597
+    "voxels": 1005117
    },
    "accuracy": null,
-   "seconds": 67.4
+   "seconds": 24.1
   }
  },
  "vna_rf_via": {
   "es fast": {
    "c_maxwell_f": [
     [
-     9.229252231206392e-13,
-     -9.18102842757861e-13
+     9.466602999252346e-13,
+     -9.418155220689444e-13
     ],
     [
-     -9.18102842757861e-13,
-     1.115823632822779e-12
-    ]
-   ],
-   "electrodes": [
-    [
-     "IC16.13"
-    ],
-    [
-     "IC16.12"
-    ]
-   ],
-   "warnings": [],
-   "model": {
-    "cell_mm": 0.25,
-    "finest_cell_mm": 0.0625,
-    "copper_cells": 1393,
-    "islands": 10,
-    "raster_levels": 1,
-    "voxels": 185925
-   },
-   "accuracy": null,
-   "seconds": 1.4
-  },
-  "es standard": {
-   "c_maxwell_f": [
-    [
-     9.41440944297916e-13,
-     -9.36611317516516e-13
-    ],
-    [
-     -9.36611317516516e-13,
-     1.1349396861119766e-12
-    ]
-   ],
-   "electrodes": [
-    [
-     "IC16.13"
-    ],
-    [
-     "IC16.12"
-    ]
-   ],
-   "warnings": [],
-   "model": {
-    "cell_mm": 0.25,
-    "finest_cell_mm": 0.03125,
-    "copper_cells": 1421,
-    "islands": 10,
-    "raster_levels": 2,
-    "voxels": 663577
-   },
-   "accuracy": null,
-   "seconds": 10.5
-  },
-  "es fine": {
-   "c_maxwell_f": [
-    [
-     9.465747725600329e-13,
-     -9.417734045561545e-13
-    ],
-    [
-     -9.417734045561545e-13,
-     1.1425677255788038e-12
+     -9.418155220689444e-13,
+     1.1394532165390627e-12
     ]
    ],
    "electrodes": [
@@ -1841,7 +1886,73 @@
     ]
    ],
    "warnings": [
-    "the electric grid was refined at copper edges to level 3 only (larger grids exceed its voxel limit); the accuracy is nearer that of a coarser preset"
+    "the window cuts the copper of /Attenuator Amp Switches/RF_HBLB_PORT1: the result is that of the copper inside it, and a larger window gives another one (on the board windows of validation/parasitics.md, 0.5 mm more on each side moved the capacitance of a cut node by 8–85 % (40-fold where its plane came in) and the DC resistance of a cut ground return by 13–38 %, nodes and paths wholly inside by less than 0.5 %); draw the window around the whole node or current path where that matters, or leave --bounds out"
+   ],
+   "model": {
+    "cell_mm": 0.25,
+    "finest_cell_mm": 0.0625,
+    "copper_cells": 1393,
+    "islands": 10,
+    "raster_levels": 1,
+    "voxels": 178050
+   },
+   "accuracy": null,
+   "seconds": 0.5
+  },
+  "es standard": {
+   "c_maxwell_f": [
+    [
+     9.528550206630828e-13,
+     -9.480044667695874e-13
+    ],
+    [
+     -9.480044667695874e-13,
+     1.1459157466629062e-12
+    ]
+   ],
+   "electrodes": [
+    [
+     "IC16.13"
+    ],
+    [
+     "IC16.12"
+    ]
+   ],
+   "warnings": [
+    "the window cuts the copper of /Attenuator Amp Switches/RF_HBLB_PORT1: the result is that of the copper inside it, and a larger window gives another one (on the board windows of validation/parasitics.md, 0.5 mm more on each side moved the capacitance of a cut node by 8–85 % (40-fold where its plane came in) and the DC resistance of a cut ground return by 13–38 %, nodes and paths wholly inside by less than 0.5 %); draw the window around the whole node or current path where that matters, or leave --bounds out"
+   ],
+   "model": {
+    "cell_mm": 0.25,
+    "finest_cell_mm": 0.03125,
+    "copper_cells": 1421,
+    "islands": 10,
+    "raster_levels": 2,
+    "voxels": 513712
+   },
+   "accuracy": null,
+   "seconds": 2.3
+  },
+  "es fine": {
+   "c_maxwell_f": [
+    [
+     9.536952430610815e-13,
+     -9.48870937521263e-13
+    ],
+    [
+     -9.48870937521263e-13,
+     1.1495083719890697e-12
+    ]
+   ],
+   "electrodes": [
+    [
+     "IC16.13"
+    ],
+    [
+     "IC16.12"
+    ]
+   ],
+   "warnings": [
+    "the window cuts the copper of /Attenuator Amp Switches/RF_HBLB_PORT1: the result is that of the copper inside it, and a larger window gives another one (on the board windows of validation/parasitics.md, 0.5 mm more on each side moved the capacitance of a cut node by 8–85 % (40-fold where its plane came in) and the DC resistance of a cut ground return by 13–38 %, nodes and paths wholly inside by less than 0.5 %); draw the window around the whole node or current path where that matters, or leave --bounds out"
    ],
    "model": {
     "cell_mm": 0.16666666666666666,
@@ -1849,20 +1960,20 @@
     "copper_cells": 2976,
     "islands": 10,
     "raster_levels": 2,
-    "voxels": 1282167
+    "voxels": 2232963
    },
    "accuracy": null,
-   "seconds": 29.7
+   "seconds": 21.7
   },
   "es standard cell ×0.7": {
    "c_maxwell_f": [
     [
-     9.456783265330723e-13,
-     -9.409121925727238e-13
+     9.510947495606668e-13,
+     -9.46322162631163e-13
     ],
     [
-     -9.409121925727238e-13,
-     1.142130150175685e-12
+     -9.46322162631163e-13,
+     1.1472507724371053e-12
     ]
    ],
    "electrodes": [
@@ -1873,27 +1984,29 @@
      "IC16.12"
     ]
    ],
-   "warnings": [],
+   "warnings": [
+    "the window cuts the copper of /Attenuator Amp Switches/RF_HBLB_PORT1: the result is that of the copper inside it, and a larger window gives another one (on the board windows of validation/parasitics.md, 0.5 mm more on each side moved the capacitance of a cut node by 8–85 % (40-fold where its plane came in) and the DC resistance of a cut ground return by 13–38 %, nodes and paths wholly inside by less than 0.5 %); draw the window around the whole node or current path where that matters, or leave --bounds out"
+   ],
    "model": {
     "cell_mm": 0.175,
     "finest_cell_mm": 0.021875,
     "copper_cells": 2652,
     "islands": 10,
     "raster_levels": 2,
-    "voxels": 1238022
+    "voxels": 880938
    },
    "accuracy": null,
-   "seconds": 26.4
+   "seconds": 5.7
   },
   "es standard cell ×1.4": {
    "c_maxwell_f": [
     [
-     9.448214169444352e-13,
-     -9.401857307771217e-13
+     9.524593982512717e-13,
+     -9.478918550378746e-13
     ],
     [
-     -9.401857307771217e-13,
-     1.1440056852062484e-12
+     -9.478918550378746e-13,
+     1.1520176462515935e-12
     ]
    ],
    "electrodes": [
@@ -1904,27 +2017,29 @@
      "IC16.12"
     ]
    ],
-   "warnings": [],
+   "warnings": [
+    "the window cuts the copper of /Attenuator Amp Switches/RF_HBLB_PORT1: the result is that of the copper inside it, and a larger window gives another one (on the board windows of validation/parasitics.md, 0.5 mm more on each side moved the capacitance of a cut node by 8–85 % (40-fold where its plane came in) and the DC resistance of a cut ground return by 13–38 %, nodes and paths wholly inside by less than 0.5 %); draw the window around the whole node or current path where that matters, or leave --bounds out"
+   ],
    "model": {
     "cell_mm": 0.35,
     "finest_cell_mm": 0.04375,
     "copper_cells": 1154,
     "islands": 10,
     "raster_levels": 2,
-    "voxels": 415860
+    "voxels": 352698
    },
    "accuracy": null,
-   "seconds": 4.5
+   "seconds": 1.6
   },
   "es standard margin +0.5 mm": {
    "c_maxwell_f": [
     [
-     1.017918066773276e-12,
-     -1.0145429503342942e-12
+     1.0311943106476765e-12,
+     -1.0277882623297371e-12
     ],
     [
-     -1.0145429503342942e-12,
-     1.259661856721102e-12
+     -1.0277882623297371e-12,
+     1.271759528767605e-12
     ]
    ],
    "electrodes": [
@@ -1935,27 +2050,29 @@
      "IC16.12"
     ]
    ],
-   "warnings": [],
+   "warnings": [
+    "the window cuts the copper of /Attenuator Amp Switches/RF_HBLB_PORT1: the result is that of the copper inside it, and a larger window gives another one (on the board windows of validation/parasitics.md, 0.5 mm more on each side moved the capacitance of a cut node by 8–85 % (40-fold where its plane came in) and the DC resistance of a cut ground return by 13–38 %, nodes and paths wholly inside by less than 0.5 %); draw the window around the whole node or current path where that matters, or leave --bounds out"
+   ],
    "model": {
     "cell_mm": 0.3125,
     "finest_cell_mm": 0.0390625,
     "copper_cells": 1783,
     "islands": 5,
     "raster_levels": 2,
-    "voxels": 631277
+    "voxels": 459863
    },
    "accuracy": null,
-   "seconds": 9.4
+   "seconds": 2.4
   },
   "es standard boundary grounded": {
    "c_maxwell_f": [
     [
-     6.842372934884907e-13,
-     -6.692007312404897e-13
+     7.908139699630592e-13,
+     -7.737836900710182e-13
     ],
     [
-     -6.692007312404897e-13,
-     1.2295578295937574e-12
+     -7.737836900710182e-13,
+     1.3331455687730608e-12
     ]
    ],
    "electrodes": [
@@ -1966,7 +2083,9 @@
      "IC16.12"
     ]
    ],
-   "warnings": [],
+   "warnings": [
+    "the window cuts the copper of /Attenuator Amp Switches/RF_HBLB_PORT1: the result is that of the copper inside it, and a larger window gives another one (on the board windows of validation/parasitics.md, 0.5 mm more on each side moved the capacitance of a cut node by 8–85 % (40-fold where its plane came in) and the DC resistance of a cut ground return by 13–38 %, nodes and paths wholly inside by less than 0.5 %); draw the window around the whole node or current path where that matters, or leave --bounds out"
+   ],
    "model": {
     "cell_mm": 0.25,
     "finest_cell_mm": 0.0625,
@@ -1981,12 +2100,12 @@
   "es standard air ×2": {
    "c_maxwell_f": [
     [
-     9.414528982005181e-13,
-     -9.366306685634686e-13
+     9.52867069470804e-13,
+     -9.480250592986967e-13
     ],
     [
-     -9.366306685634686e-13,
-     1.1346920381325794e-12
+     -9.480250592986967e-13,
+     1.1456693446685351e-12
     ]
    ],
    "electrodes": [
@@ -1997,17 +2116,19 @@
      "IC16.12"
     ]
    ],
-   "warnings": [],
+   "warnings": [
+    "the window cuts the copper of /Attenuator Amp Switches/RF_HBLB_PORT1: the result is that of the copper inside it, and a larger window gives another one (on the board windows of validation/parasitics.md, 0.5 mm more on each side moved the capacitance of a cut node by 8–85 % (40-fold where its plane came in) and the DC resistance of a cut ground return by 13–38 %, nodes and paths wholly inside by less than 0.5 %); draw the window around the whole node or current path where that matters, or leave --bounds out"
+   ],
    "model": {
     "cell_mm": 0.25,
     "finest_cell_mm": 0.03125,
     "copper_cells": 1421,
     "islands": 10,
     "raster_levels": 2,
-    "voxels": 713565
+    "voxels": 557520
    },
    "accuracy": null,
-   "seconds": 14.5
+   "seconds": 3.6
   }
  },
  "vna_lo1": {

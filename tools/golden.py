@@ -261,6 +261,8 @@ def parasitics(kisi, ex, update, only):
             new[f"{name}.{stage}"] = norm(keep)
             rows.append(f"| {name}.{stage} | {secs:.1f} s |")
     summary(["### kisi parasitics on the board windows", "", "| window | time |", "|---|---|"] + rows)
+    global ABS
+    ABS = 1e-19  # farad and henry: the default would hide every change of a capacitance below 1 pF
     stored = load(PARASITICS)
     if only and stored:
         stored = {k: v for k, v in stored.items() if k in new}

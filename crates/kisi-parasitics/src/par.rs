@@ -173,10 +173,14 @@ mod tests {
         for n in [1, 2, 7] {
             let r = map_on(n, (0..100).collect(), |i: usize| {
                 let id = std::thread::current().id();
-                map_on(4, vec![i, i + 1], |k| (k * k, std::thread::current().id() == id))
+                let inner = map_on(4, vec![i, i + 1], |k| (k * k, std::thread::current().id() == id));
+                (inner.iter().map(|x| x.0).collect::<Vec<_>>(), inner.iter().all(|x| x.1))
             });
-            let want: Vec<_> = (0..100).map(|i| vec![(i * i, true), ((i + 1) * (i + 1), true)]).collect();
-            assert_eq!(r, want);
+            for (i, (squares, own_thread)) in r.into_iter().enumerate() {
+                assert_eq!(squares, [i * i, (i + 1) * (i + 1)]);
+                // (with one thread outside, the work inside may have the others)
+                assert!(own_thread || n == 1);
+            }
         }
     }
 

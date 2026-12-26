@@ -1,71 +1,43 @@
 ## What's new in {tag}
 
+### Corrections
+These errors were in 0.3.5:
+
+* **Eye width** was measured only within one unit interval around the cursor and came out too small. On the ThunderScope
+  the QSPI lanes now show 99–100 % instead of 66–84 %.
+* **PDN per IC:** capacitors connected through a narrow piece of copper were missing from the grid. That could show an
+  impedance peak that is not there.
+* **SPICE export for PCIe and USB 3:** the transmitter's swing in the test benches was twice too large.
+
 ### Power integrity
-* **Pass elements drop voltage** (#4): ferrites, shunts, fuses and load switches lower the rail behind them by I·R,
-  through chains of them. Every load shows the voltage at its pins, split into copper and parts.
-* **Component data:** ratings of beads, inductors and resistors, LDO dropout, current limits, efficiency curves over
-  load, the regulators' output resistance and inductance for the PDN, and the peak current of a buck's or boost's
-  inductor (`fsw=`, `isw=`). All fields are in [the reference]({kisi_tree}/docs/reference.md).
-* **Rails with several sources:** parallel links share by resistance, equal regulators by rated current (an estimate).
-  Between different sources, such as USB and a battery, you switch: the card "Supply" in the Power view, `supply` in
-  the kisi.json or `--supply RAIL=PART`.
-* **PDN per IC:** load switches and fuses are series parts, both PDN models use the same capacitor data, resonance
-  peaks are resolved, capacitors with more than two pads count.
-* **Prepare PCB** asks for load currents per IC and rail, shows fields that the board already has, and lets you change
-  the supply choice.
-* Two independent reviews of the power part led to many corrections; the numbers are checked against hand calculations
-  and independent models.
+* **Ferrite beads under DC current:** a bead that carries current filters less. kisi estimates its impedance from the
+  rail's current; with values from the datasheet (`z100@0.5A=`) it uses those. The PDN shows both curves.
+* **Isolation of supply filters:** a tab in the Power view shows in dB how well a filter keeps noise from the regulator
+  away from the IC, and the other way round. The range in which the layout decides is tinted.
 
-### Parasitic extraction (new, command line)
-`kisi parasitics` calculates R, L and C of a small window of the board, for circuit simulation: the hot loop of a
-switching regulator, a guarded high-impedance node, a filter section. It reads the copper, vias, zones and the stackup
-from the KiCad file; you give the window and the pads.
+### Channels
+* **Eye measurement** is drawn as width and height in the eye. An **eye mask** can be switched on; it is off by default and
+  does not change the verdict.
+* **Export to PyBERT**, the open link simulator with equalisers: `kisi export --format pybert` or a tick in the Export dialog
+  writes the channel and a ready configuration ([how to]({kisi_tree}/docs/cli.md#export)).
 
-* **Capacitance** between pads, to a reference and to the surroundings, as a matrix (`--stage es`).
-* **Resistance and inductance** of current paths, at DC (`ms`) or over frequency with skin and proximity effect (`mqs`).
-  Several ports along a loop give the full coupling matrix.
-* **SPICE export:** a subcircuit with the capacitances and the R–L network, or one that follows R and L over frequency.
-  The geometry can also be written as a FasterCap deck.
+### Command line
+* **`kisi help COMMAND`** shows one command. The general help is shorter.
+* **`kisi parasitics`** is simpler to call: name the parts of a current loop (`--loop C9,U20`) or a net (`--net SW`), and kisi
+  finds pads, ports and window. It lists the capacitance to every other net, takes several threads, and is more accurate at
+  the edges of the copper ([documentation]({kisi_tree}/docs/parasitics.md)).
 
-Example, the input loop of a buck on the ThunderScope board, from its input capacitor to the regulator and back:
-
-```sh
-node kisi.mjs parasitics Thunderscope_Rev5.3.kicad_pcb --bounds 180.5,117.7,183.5,121.1 \
-  --stage mqs --port C9.2,U20.3 --port U20.1,C9.1 --frequencies 0,1e6
-```
-
-The copper of this loop has 1.7 mΩ and 1.0 nH at DC, 2.3 mΩ and 0.75 nH at 1 MHz (the sum over both ports; without the
-capacitor and the regulator themselves).
-
-**Accuracy:** checked on seven test structures and six windows of real boards against FastCap 2.0 and FastHenry 3.0.1.
-Typical deviations at the default setting are 8 % for capacitances (20 % for small couplings), 10 % for the DC
-resistance and 5 % for the inductance.
-
-**Speed:** at equal accuracy on the board windows the native `kisi` was 11 to 330 times faster than FastHenry for DC
-resistance and inductance, and 1.4 to 50 times faster than FastCap for capacitances. At 1 MHz it ranges from 32 times
-faster to 1.6 times slower. `kisi.mjs` takes about 2 to 5 times as long as the native program.
-
-**Limits:** it is quasi-static and meant for windows of a few millimetres up to about 20 mm. Copper outside the window
-does not exist for the calculation; kisi warns where the window cuts a plane or track that matters. Terminals are pads,
-not vias or track ends. It is not a tool for 2 % accuracy. The mode `eqs` (with laminate loss) is experimental.
-
-More in the [documentation]({kisi_tree}/docs/cli.md#parasitics) and the
-[validation]({kisi_tree}/validation/parasitics.md).
+The documentation and the roadmap are tidied up: everything on `kisi parasitics` has a page of its own, and the roadmap
+lists open work only.
 
 ## Please check when you update
-* **Results can change** on boards with parts that are not fitted, several sources on one rail, pass elements, resistors
-  marked "1M" (read as 1 mΩ before) or parts with only a θJA (their temperature was too low).
-* **`config-check` is stricter:** net names that fit several nets, and unknown nets or parts, are errors now. A
-  kisi.json that passed before can fail; the message says what to change. The SI commands also refuse a short net name
-  that fits several nets.
-* In "Prepare PCB" a plain number in a field marked mA is now mA; before, it was read as ampere. Check load currents
-  that you entered there without a unit.
+Results can change without a change of your board:
 
-## Known limits of the power part
-* Efficiencies of the example boards' converters are estimates. Control loop and output ripple are not modelled.
-* Links between rails count as blocking: a current that flows back through a plain link is not calculated. Regulators
-  in parallel keep the split by their ratings.
-* Capacitor arrays are left out of the PDN, with a warning.
+* Rails behind ferrite beads show a different impedance over frequency, because the beads carry current.
+* Rails with narrow copper to a capacitor can show a lower impedance peak.
+* Eye widths are larger.
+* Amplitudes of the SPICE test benches for PCIe and USB 3 are half of what they were.
+* `kisi parasitics`: capacitances move by a few percent.
 
 ## Field views
 Unchanged in this release. For "Fields…" put `kisi-advanced.html` in the same folder as `kisi.html`; its limits are in the

@@ -23,21 +23,21 @@ and a way to see – down to the fields of a single segment or via – why a boa
   skew of pairs and crosstalk from the neighbouring tracks.
 - **Channels:** buses and lanes from IC to IC or to a connector through series resistors and AC-coupling capacitors,
   judged against interface profiles (PCIe, USB, DDR3/4/5, LVDS, Ethernet, SGMII, RGMII, HDMI, MIPI, …) on loss, return
-  loss, skew and a linear eye; pairs as 4-ports, multi-drop lines at every receiver, assembly variants.
+  loss, skew and a linear eye, with an eye mask as an option; pairs as 4-ports, multi-drop lines at every receiver,
+  assembly variants.
 - **Vias** as physics-based ladder models (planes, return vias, antipads, stubs, back-drill), checked in 3D.
 - **Field views:** "Fields…" on a segment or a via opens the field page – the cross-section's potential, fields,
   current density, power flow and losses (2D, full-wave), or the via cut out of the board and run in 3D FDTD in the
   browser, with its S-parameters and TDR next to kisi's via model ([Field views](docs/reference.md#field-views)).
 - **Power:** the regulator chain and power flow from fields on the parts (`PI_REG`, `PI_LOAD`), DC voltage drop per
   rail and layer and in the ground return, via currents against their capacity (an estimate), the PDN impedance seen
-  from every IC with its decoupling capacitors ranked by loop inductance, and a temperature estimate of the board and
-  its parts.
+  from every IC with its decoupling capacitors ranked by loop inductance, ferrite beads under their DC current and the
+  isolation of the supply filters in dB, and a temperature estimate of the board and its parts.
 - **Preparation and export:** "Prepare PCB" lists what the board file lacks and writes `<board>.kisi.json`; a lane or
   a bus exports as SPICE subcircuits with test benches (ngspice, Xyce, LTspice), Touchstone and a KiCad project,
   or with a ready configuration for the link simulator PyBERT.
-- **Parasitics** of a small board window (command line only): R, L and C between pads – a buck's
-  hot loop, a high-impedance node; the window is chosen from the parts and nets – at DC and over frequency, as matrices or a SPICE subcircuit
-  ([`kisi parasitics`](docs/cli.md#parasitics)).
+- **Parasitics** (command line): R, L and C of a few parts' copper, such as a buck's hot loop, for circuit simulation
+  ([`kisi parasitics`](docs/parasitics.md)).
 
 <table>
 <tr><td width="50%" valign="top"><img src="docs/img/net.png" width="440" alt="Net detail with the TDR of a differential pair"><br><b>Net detail:</b> impedance along the path, loss, TDR with the vias as physics-based models, skew and crosstalk</td><td width="50%" valign="top"><img src="docs/img/channel.png" width="440" alt="Channel view: interfaces and lanes with their verdicts"><br><b>Channel check:</b> every lane against its interface profile on loss, return loss, skew and a linear eye</td></tr>
@@ -59,6 +59,7 @@ and a way to see – down to the fields of a single segment or via – why a boa
   curl -fsSLO https://github.com/riehlies/kisi/releases/latest/download/kisi.mjs
   node kisi.mjs gaps   board.kicad_pcb     # what the analyses miss
   node kisi.mjs check  board.kicad_pcb     # channel check of all interfaces
+  node kisi.mjs power  board.kicad_pcb     # power tree, voltage drop, losses
   ```
   A native `kisi` builds from this repository with `cargo build --release`.
 - **Claude and other assistants:** in Claude Code `/plugin marketplace add riehlies/kisi`, then
@@ -95,13 +96,12 @@ Sources: [cross-sections.md](validation/cross-sections.md), [vias.md](validation
 - [Field and kisi.json reference](docs/reference.md) – net class names, `PI_*` fields, every kisi.json key, field views
 - [Models and limits](docs/models.md) – how kisi computes, accuracy, validation, estimates
 - [CLI reference](docs/cli.md) – every command and option
+- [Parasitics of a board window](docs/parasitics.md) – `kisi parasitics`
 - [Using kisi with agents](docs/agents.md) – skills, agent guide, setup
 
 All of it as one PDF: `kisi-docs.pdf` on every [release](https://github.com/riehlies/kisi/releases/latest).
 
 ## Limits
-- `kisi parasitics` is a quasi-static estimate of a window of a few to about 20 mm: no wave propagation, no magnetic
-  materials, no shields or connectors; its `eqs` stage is experimental.
 - A linear checker: transmitter and receiver are linear models from the interface profile; IBIS, IBIS-AMI,
   equalisers, jitter and noise are out of scope – for sign-off, export the channel to PyBERT or a circuit simulator
   ([Scope](docs/models.md#scope-what-kisi-computes-and-what-it-leaves-to-other-tools)).

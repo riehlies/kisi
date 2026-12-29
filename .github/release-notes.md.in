@@ -1,69 +1,60 @@
-## What's new in {tag}
-
 ### Corrections
 These errors were in 0.3.5:
-
-* **Eye width** was measured only within one unit interval around the cursor and came out too small. On the ThunderScope
-  the QSPI lanes now show 99–100 % instead of 66–84 %.
-* **PDN per IC:** capacitors connected through a narrow piece of copper were missing from the grid. That could show an
-  impedance peak that is not there.
-* **SPICE export for PCIe and USB 3:** the transmitter's swing in the test benches was twice too large.
+- **Eye width** was measured only within one unit interval around the cursor and came out too small. On the ThunderScope the QSPI lanes now show 99–100 % instead of 66–84 %.
+- **PDN per IC:** capacitors connected through a narrow piece of copper were missing from the grid. That could show an impedance peak that is not there.
+- **SPICE export for PCIe and USB 3:** the transmitter's swing in the test benches was twice too large.
 
 ### Power integrity
-* **Ferrite beads under DC current:** a bead that carries current filters less. kisi estimates its impedance from the
-  rail's current; with values from the datasheet (`z100@0.5A=`) it uses those. The PDN shows both curves.
-* **Isolation of supply filters:** a tab in the Power view shows in dB how well a filter keeps noise from the regulator
-  away from the IC, and the other way round. The range in which the layout decides is tinted.
+- **Ferrite beads under DC current:** a bead that carries current filters less. kisi estimates its impedance from the rail's current; with values from the datasheet (`z100@0.5A=`) it uses those. The PDN shows both curves.
+- **Isolation of supply filters:** a new tab in the Power view shows in dB how well a filter keeps noise from the regulator away from the IC, and the other way round. The range in which the layout decides is tinted.
 
 ### Channels
-* **Eye measurement** is drawn as width and height in the eye. An **eye mask** can be switched on; it is off by default and
-  does not change the verdict.
-* **Export to PyBERT**, the open link simulator with equalisers: `kisi export --format pybert` or a tick in the Export dialog
-  writes the channel and a ready configuration ([how to]({kisi_tree}/docs/cli.md#export)).
+- **Eye measurement** is drawn as width and height in the eye. An **eye mask** can be switched on; it is off by default and does not change the verdict.
+- **Export to PyBERT**, the open link simulator with equalisers: `kisi export --format pybert` or a tick in the Export dialog writes the channel and a ready configuration ([how to]({kisi_tree}/docs/cli.md#export)).
 
 ### Command line
-* **`kisi help COMMAND`** shows one command. The general help is shorter.
-* **`kisi parasitics`** is simpler to call: name the parts of a current loop (`--loop C9,U20`) or a net (`--net SW`), and kisi
-  finds pads, ports and window. It lists the capacitance to every other net, takes several threads, and is more accurate at
-  the edges of the copper ([documentation]({kisi_tree}/docs/parasitics.md)). Two numbers got worse: small couplings on the
-  board windows deviate by up to 23 % at `--accuracy fine` (20 % before; the stated accuracy is now 25 %), and where the
-  raster falls on the copper moves a capacitance by −4.8 … +4.4 % at the default accuracy: it jumps between about
-  −0.5 and −4.6 % with where an edge lies inside a cell. Before it stayed near −3.7 % at most places and reached +9 % at
-  a few.
+- **`kisi help COMMAND`** shows one command. The general help is shorter.
+- **`kisi parasitics` is simpler to call:** name the parts of a current loop (`--loop C9,U20`) or a net (`--net SW`), and kisi finds pads, ports and window. It lists the capacitance to every other net, uses several threads and is more accurate at the edges of the copper ([documentation]({kisi_tree}/docs/parasitics.md)).
+- **Two numbers of `kisi parasitics` got worse:** small couplings on the board windows deviate by up to 23 % at `--accuracy fine` (20 % before; the stated accuracy is now 25 %). Where the raster falls on the copper moves a capacitance by −4.8 … +4.4 % at the default accuracy: it jumps between about −0.5 and −4.6 % with where an edge lies inside a cell. Before it stayed near −3.7 % at most places and reached +9 % at a few.
 
-The documentation and the roadmap are tidied up: everything on `kisi parasitics` has a page of its own, and the roadmap
-lists open work only.
+### Documentation
+- Everything on `kisi parasitics` has a page of its own; the roadmap lists open work only.
 
 ## Please check when you update
 Results can change without a change of your board:
+- Rails behind ferrite beads show a different impedance over frequency, because the beads carry current.
+- Rails with narrow copper to a capacitor can show a lower impedance peak.
+- Eye widths are larger.
+- Amplitudes of the SPICE test benches for PCIe and USB 3 are half of what they were.
+- `kisi parasitics`: capacitances move by a few percent.
 
-* Rails behind ferrite beads show a different impedance over frequency, because the beads carry current.
-* Rails with narrow copper to a capacitor can show a lower impedance peak.
-* Eye widths are larger.
-* Amplitudes of the SPICE test benches for PCIe and USB 3 are half of what they were.
-* `kisi parasitics`: capacitances move by a few percent.
+## Downloads
+- `kisi.html` – the viewer (about 4.2 MB). Put `kisi-advanced.html` (about 9.5 MB) in the same folder to use "Fields…".
+- `kisi-examples.html` – the viewer with the ThunderScope and LibreVNA example boards.
+- `kisi.mjs` – the CLI for Node.js, with `kisi parasitics`; `kisi-docs.pdf` – the documentation.
+- `kisi-kicad-0.3.6.zip` – the KiCad plugin (KiCad → Plugin and Content Manager → Install from File…).
+- `kisi-references-3d.html` – the 3D validation cases.
 
-## Field views
-Unchanged in this release. For "Fields…" put `kisi-advanced.html` in the same folder as `kisi.html`; its limits are in the
-[reference]({kisi_tree}/docs/reference.md#field-views).
+<details>
+<summary><b>Corresponding source of the field page</b> (GPL-3.0)</summary>
 
-## Corresponding source of the field page
+`kisi-advanced.html` (the 2D cross-section views, full-wave, and the 3D view of a via) is built by the release workflow
+from:
 
-`kisi-advanced.html` (the 2D cross-section views, full-wave, and the 3D view of a via) is GPL-3.0 and built by the
-release workflow from:
-
-* the fork [{fork_repo_name}]({fork_repo}) of js_2d_fields (original by Henrik Forstén) at commit
+- the fork [{fork_repo_name}]({fork_repo}) of js_2d_fields (original by Henrik Forstén) at commit
   [`{fork_commit_short}`]({fork_repo}/tree/{fork_commit}), with kisi's patches {patches} from
   [`web/advanced/fork-patches/`]({kisi_tree}/web/advanced/fork-patches) of this tag;
-* kisi's scripts at this tag: [`tools/fetch_fork.sh`]({kisi_tree}/tools/fetch_fork.sh),
+- kisi's scripts at this tag: [`tools/fetch_fork.sh`]({kisi_tree}/tools/fetch_fork.sh),
   [`tools/advanced_bundle.py`]({kisi_tree}/tools/advanced_bundle.py), [`web/advanced/`]({kisi_tree}/web/advanced) (the 3D
   view in `web/advanced/fdtd/`) and kisi-sparse ([`crates/kisi-sparse`]({kisi_tree}/crates/kisi-sparse)) in place of the
   original's Eigen solver;
-* the 3D solver kisi-fdtd ([`crates/kisi-fdtd`]({kisi_tree}/crates/kisi-fdtd)) of this tag as WebAssembly (feature
-  `field-view`, SHA-256 {fdtd_sha});
-* the full-wave WebAssembly modules, built by
+- the 3D solver kisi-fdtd ([`crates/kisi-fdtd`]({kisi_tree}/crates/kisi-fdtd)) as WebAssembly (feature `field-view`,
+  SHA-256 `{fdtd_sha}`);
+- the full-wave WebAssembly modules, built by
   [`tools/build_forsten_fullwave.sh`]({kisi_tree}/tools/build_forsten_fullwave.sh) from js_2d_fields
   [`{upstream_rev_short}`](https://github.com/Ttl/js_2d_fields/tree/{upstream_rev}) with its submodules {submodules},
   OpenCASCADE {occt} and the Emscripten SDK {emsdk} – licences in the page's third-party notices (About tab).
 
 SHA-256: {page_hashes}. Versions, commits and the modules' SHA-256: `kisi-advanced.build-info.json`.
+
+</details>

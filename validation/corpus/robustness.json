@@ -24,7 +24,7 @@
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "power": {
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
@@ -54,7 +54,7 @@
       }
      },
      "rc": 0,
-     "s": 0.25
+     "s": 0.18
     },
     "gaps": {
      "key": {
@@ -69,7 +69,7 @@
       }
      },
      "rc": 0,
-     "s": 0.28
+     "s": 0.13
     },
     "interfaces": {
      "key": {
@@ -77,7 +77,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.4
+     "s": 0.12
     },
     "overview": {
      "key": {
@@ -88,7 +88,7 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 0.29
+     "s": 0.12
     },
     "power": {
      "key": {
@@ -96,7 +96,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.25
+     "s": 0.11
     },
     "thermal": {
      "key": {
@@ -106,10 +106,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 1.23
+     "s": 0.54
     }
    },
-   "total_s": 2.7
+   "kicad": "9",
+   "total_s": 1.2
   },
   "a13-test-project": {
    "commands": {
@@ -122,7 +123,7 @@
       }
      },
      "rc": 0,
-     "s": 0.11
+     "s": 0.05
     },
     "gaps": {
      "key": {
@@ -141,7 +142,7 @@
       }
      },
      "rc": 0,
-     "s": 0.11
+     "s": 0.05
     },
     "interfaces": {
      "key": {
@@ -149,7 +150,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.11
+     "s": 0.05
     },
     "overview": {
      "key": {
@@ -160,7 +161,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.13
+     "s": 0.05
     },
     "power": {
      "key": {
@@ -168,7 +169,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.14
+     "s": 0.05
     },
     "thermal": {
      "key": {
@@ -178,10 +179,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 2.07
+     "s": 0.95
     }
    },
-   "total_s": 2.7
+   "kicad": "6",
+   "total_s": 1.2
   },
   "acorn-robot-electronics": {
    "commands": {
@@ -194,7 +196,7 @@
       }
      },
      "rc": 0,
-     "s": 0.25
+     "s": 0.11
     },
     "gaps": {
      "key": {
@@ -213,7 +215,7 @@
       }
      },
      "rc": 0,
-     "s": 0.25
+     "s": 0.12
     },
     "interfaces": {
      "key": {
@@ -221,7 +223,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.31
+     "s": 0.11
     },
     "overview": {
      "key": {
@@ -232,7 +234,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.27
+     "s": 0.11
     },
     "power": {
      "key": {
@@ -240,7 +242,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.25
+     "s": 0.11
     },
     "thermal": {
      "key": {
@@ -250,10 +252,11 @@
       "warnings": 2
      },
      "rc": 0,
-     "s": 1.69
+     "s": 0.74
     }
    },
-   "total_s": 3.0
+   "kicad": "8",
+   "total_s": 1.3
   },
   "advent-calendar-of-circuits-2020": {
    "commands": {
@@ -261,19 +264,19 @@
      "error": "This board file is from KiCad 5 or older (version 20210126). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "gaps": {
      "error": "This board file is from KiCad 5 or older (version 20210126). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "interfaces": {
      "error": "This board file is from KiCad 5 or older (version 20210126). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "overview": {
      "error": "This board file is from KiCad 5 or older (version 20210126). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
@@ -395,7 +398,7 @@
       }
      },
      "rc": 0,
-     "s": 1.22
+     "s": 0.54
     },
     "gaps": {
      "key": {
@@ -417,7 +420,7 @@
       }
      },
      "rc": 0,
-     "s": 1.21
+     "s": 0.57
     },
     "interfaces": {
      "key": {
@@ -425,7 +428,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 1.26
+     "s": 0.53
     },
     "overview": {
      "key": {
@@ -436,7 +439,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 1.22
+     "s": 0.55
     },
     "power": {
      "key": {
@@ -444,7 +447,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 1.14
+     "s": 0.54
     },
     "thermal": {
      "key": {
@@ -454,10 +457,11 @@
       "warnings": 2
      },
      "rc": 0,
-     "s": 5.38
+     "s": 2.43
     }
    },
-   "total_s": 11.4
+   "kicad": "8",
+   "total_s": 5.2
   },
   "anotterwatchhw": {
    "commands": {
@@ -471,7 +475,7 @@
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "interfaces": {
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
@@ -551,25 +555,25 @@
      "error": "This board file is from KiCad 5 or older (version 20210424). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.02
+     "s": 0.01
     },
     "gaps": {
      "error": "This board file is from KiCad 5 or older (version 20210424). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "interfaces": {
      "error": "This board file is from KiCad 5 or older (version 20210424). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.02
+     "s": 0.01
     },
     "overview": {
      "error": "This board file is from KiCad 5 or older (version 20210424). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.03
+     "s": 0.01
     },
     "power": {
      "error": "This board file is from KiCad 5 or older (version 20210424). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
@@ -599,7 +603,7 @@
       }
      },
      "rc": 0,
-     "s": 0.01
+     "s": 0.0
     },
     "gaps": {
      "key": {
@@ -615,7 +619,7 @@
       }
      },
      "rc": 0,
-     "s": 0.01
+     "s": 0.0
     },
     "interfaces": {
      "key": {
@@ -623,7 +627,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.01
+     "s": 0.0
     },
     "overview": {
      "key": {
@@ -634,7 +638,7 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 0.02
+     "s": 0.01
     },
     "power": {
      "key": {
@@ -642,7 +646,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.01
+     "s": 0.0
     },
     "thermal": {
      "key": {
@@ -652,10 +656,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 0.89
+     "s": 0.38
     }
    },
-   "total_s": 1.0
+   "kicad": "10",
+   "total_s": 0.4
   },
   "avb-ethernet-switch-with-can-bus": {
    "commands": {
@@ -669,7 +674,7 @@
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "interfaces": {
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
@@ -693,7 +698,7 @@
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     }
    },
    "kicad": "5",
@@ -711,7 +716,7 @@
       }
      },
      "rc": 0,
-     "s": 0.09
+     "s": 0.03
     },
     "gaps": {
      "key": {
@@ -732,7 +737,7 @@
       }
      },
      "rc": 0,
-     "s": 0.09
+     "s": 0.04
     },
     "interfaces": {
      "key": {
@@ -740,7 +745,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.09
+     "s": 0.03
     },
     "overview": {
      "key": {
@@ -751,7 +756,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.08
+     "s": 0.04
     },
     "power": {
      "key": {
@@ -759,7 +764,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.08
+     "s": 0.03
     },
     "thermal": {
      "key": {
@@ -769,10 +774,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 2.25
+     "s": 0.91
     }
    },
-   "total_s": 2.7
+   "kicad": "7",
+   "total_s": 1.1
   },
   "baredrones-fc-v1": {
    "commands": {
@@ -785,7 +791,7 @@
       }
      },
      "rc": 0,
-     "s": 0.08
+     "s": 0.04
     },
     "gaps": {
      "key": {
@@ -805,7 +811,7 @@
       }
      },
      "rc": 0,
-     "s": 0.11
+     "s": 0.05
     },
     "interfaces": {
      "key": {
@@ -813,7 +819,7 @@
       "lanes": 1
      },
      "rc": 0,
-     "s": 0.09
+     "s": 0.04
     },
     "overview": {
      "key": {
@@ -830,7 +836,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.08
+     "s": 0.05
     },
     "power": {
      "key": {
@@ -838,7 +844,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.1
+     "s": 0.04
     },
     "thermal": {
      "key": {
@@ -848,10 +854,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 1.86
+     "s": 0.8
     }
    },
-   "total_s": 2.3
+   "kicad": "8",
+   "total_s": 1.0
   },
   "beehive-monitoring": {
    "commands": {
@@ -864,7 +871,7 @@
       }
      },
      "rc": 0,
-     "s": 0.06
+     "s": 0.02
     },
     "gaps": {
      "key": {
@@ -883,7 +890,7 @@
       }
      },
      "rc": 0,
-     "s": 0.06
+     "s": 0.02
     },
     "interfaces": {
      "key": {
@@ -891,7 +898,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.06
+     "s": 0.02
     },
     "overview": {
      "key": {
@@ -902,7 +909,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.06
+     "s": 0.03
     },
     "power": {
      "key": {
@@ -910,7 +917,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.07
+     "s": 0.02
     },
     "thermal": {
      "key": {
@@ -920,10 +927,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 1.63
+     "s": 0.66
     }
    },
-   "total_s": 1.9
+   "kicad": "8",
+   "total_s": 0.8
   },
   "bewaesserung-sensor": {
    "commands": {
@@ -936,7 +944,7 @@
       }
      },
      "rc": 0,
-     "s": 0.03
+     "s": 0.02
     },
     "gaps": {
      "key": {
@@ -955,7 +963,7 @@
       }
      },
      "rc": 0,
-     "s": 0.04
+     "s": 0.02
     },
     "interfaces": {
      "key": {
@@ -963,7 +971,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.03
+     "s": 0.02
     },
     "overview": {
      "key": {
@@ -974,7 +982,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.04
+     "s": 0.02
     },
     "power": {
      "key": {
@@ -982,7 +990,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.03
+     "s": 0.02
     },
     "thermal": {
      "key": {
@@ -992,10 +1000,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 0.66
+     "s": 0.28
     }
    },
-   "total_s": 0.8
+   "kicad": "10",
+   "total_s": 0.4
   },
   "bit-preserve": {
    "commands": {
@@ -1003,19 +1012,19 @@
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "gaps": {
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "interfaces": {
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "overview": {
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
@@ -1027,18 +1036,18 @@
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "thermal": {
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     }
    },
    "kicad": "5",
    "refused": "pre-kicad6",
-   "total_s": 0.1
+   "total_s": 0.0
   },
   "bitaxebonanza": {
    "commands": {
@@ -1051,7 +1060,7 @@
       }
      },
      "rc": 0,
-     "s": 0.16
+     "s": 0.08
     },
     "gaps": {
      "key": {
@@ -1071,7 +1080,7 @@
       }
      },
      "rc": 0,
-     "s": 0.19
+     "s": 0.08
     },
     "interfaces": {
      "key": {
@@ -1079,7 +1088,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.16
+     "s": 0.08
     },
     "overview": {
      "key": {
@@ -1090,7 +1099,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.17
+     "s": 0.08
     },
     "power": {
      "key": {
@@ -1098,7 +1107,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.17
+     "s": 0.07
     },
     "thermal": {
      "key": {
@@ -1108,10 +1117,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 2.53
+     "s": 1.01
     }
    },
-   "total_s": 3.4
+   "kicad": "9",
+   "total_s": 1.4
   },
   "bitaxegt": {
    "commands": {
@@ -1124,7 +1134,7 @@
       }
      },
      "rc": 0,
-     "s": 0.11
+     "s": 0.04
     },
     "gaps": {
      "key": {
@@ -1144,7 +1154,7 @@
       }
      },
      "rc": 0,
-     "s": 0.1
+     "s": 0.05
     },
     "interfaces": {
      "key": {
@@ -1152,7 +1162,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.13
+     "s": 0.05
     },
     "overview": {
      "key": {
@@ -1163,7 +1173,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.11
+     "s": 0.05
     },
     "power": {
      "key": {
@@ -1171,7 +1181,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.1
+     "s": 0.04
     },
     "thermal": {
      "key": {
@@ -1181,10 +1191,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 2.63
+     "s": 1.18
     }
    },
-   "total_s": 3.2
+   "kicad": "9",
+   "total_s": 1.4
   },
   "board-rza1l": {
    "commands": {
@@ -1192,7 +1203,7 @@
      "error": "This board file is from KiCad 5 or older (version 4). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "gaps": {
      "error": "This board file is from KiCad 5 or older (version 4). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
@@ -1240,7 +1251,7 @@
       }
      },
      "rc": 0,
-     "s": 0.22
+     "s": 0.14
     },
     "gaps": {
      "key": {
@@ -1261,7 +1272,7 @@
       }
      },
      "rc": 0,
-     "s": 0.22
+     "s": 0.14
     },
     "interfaces": {
      "key": {
@@ -1269,7 +1280,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.22
+     "s": 0.13
     },
     "overview": {
      "key": {
@@ -1280,7 +1291,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.22
+     "s": 0.14
     },
     "power": {
      "key": {
@@ -1288,7 +1299,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.19
+     "s": 0.14
     },
     "thermal": {
      "key": {
@@ -1298,10 +1309,10 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 1.4
+     "s": 0.93
     }
    },
-   "total_s": 2.5
+   "total_s": 1.6
   },
   "cbm-ultipet": {
    "commands": {
@@ -1314,7 +1325,7 @@
       }
      },
      "rc": 0,
-     "s": 1.94
+     "s": 0.84
     },
     "gaps": {
      "key": {
@@ -1334,7 +1345,7 @@
       }
      },
      "rc": 0,
-     "s": 2.08
+     "s": 0.86
     },
     "interfaces": {
      "key": {
@@ -1342,7 +1353,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 2.0
+     "s": 0.85
     },
     "overview": {
      "key": {
@@ -1353,7 +1364,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 1.88
+     "s": 0.85
     },
     "power": {
      "key": {
@@ -1361,7 +1372,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 1.95
+     "s": 0.85
     },
     "thermal": {
      "key": {
@@ -1371,10 +1382,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 3.89
+     "s": 1.63
     }
    },
-   "total_s": 13.7
+   "kicad": "9",
+   "total_s": 5.9
   },
   "ccsom": {
    "commands": {
@@ -1387,7 +1399,7 @@
       }
      },
      "rc": 0,
-     "s": 0.35
+     "s": 0.16
     },
     "gaps": {
      "key": {
@@ -1406,159 +1418,15 @@
       }
      },
      "rc": 0,
-     "s": 0.37
-    },
-    "interfaces": {
-     "key": {
-      "buses": 0,
-      "lanes": 0
-     },
-     "rc": 0,
-     "s": 0.34
-    },
-    "overview": {
-     "key": {
-      "classes_with_target": 0,
-      "layers": 6,
-      "stackup_from_file": true,
-      "targets": [],
-      "warnings": 0
-     },
-     "rc": 0,
-     "s": 0.35
-    },
-    "power": {
-     "key": {
-      "rails": 0,
-      "warnings": 0
-     },
-     "rc": 0,
-     "s": 0.31
-    },
-    "thermal": {
-     "key": {
-      "area_mm2": 3350.0,
-      "nodes": 125604,
-      "t_board_max_c": 25.0,
-      "warnings": 1
-     },
-     "rc": 0,
-     "s": 1.89
-    }
-   },
-   "total_s": 3.6
-  },
-  "chunky2040-rev2": {
-   "commands": {
-    "check": {
-     "key": {
-      "rows": {
-       "green": 0,
-       "red": 0,
-       "yellow": 0
-      }
-     },
-     "rc": 0,
-     "s": 0.88
-    },
-    "gaps": {
-     "key": {
-      "gaps": {
-       "cap-ratings": 143,
-       "ic-loads": 46,
-       "power-tree": 0,
-       "rails-without-source": 16,
-       "rails-without-voltage": 18,
-       "stackup-defaults": 3
-      },
-      "views": {
-       "channel": "nothing to check",
-       "impedance": "nothing to check",
-       "power": "open"
-      }
-     },
-     "rc": 0,
-     "s": 0.92
-    },
-    "interfaces": {
-     "key": {
-      "buses": 0,
-      "lanes": 0
-     },
-     "rc": 0,
-     "s": 0.88
-    },
-    "overview": {
-     "key": {
-      "classes_with_target": 0,
-      "layers": 4,
-      "stackup_from_file": true,
-      "targets": [],
-      "warnings": 0
-     },
-     "rc": 0,
-     "s": 0.91
-    },
-    "power": {
-     "key": {
-      "rails": 0,
-      "warnings": 0
-     },
-     "rc": 0,
-     "s": 0.94
-    },
-    "thermal": {
-     "key": {
-      "area_mm2": 155948.0,
-      "nodes": 157248,
-      "t_board_max_c": 25.0,
-      "warnings": 2
-     },
-     "rc": 0,
-     "s": 2.73
-    }
-   },
-   "total_s": 7.3
-  },
-  "circuit-design": {
-   "commands": {
-    "check": {
-     "key": {
-      "rows": {
-       "green": 0,
-       "red": 0,
-       "yellow": 0
-      }
-     },
-     "rc": 0,
-     "s": 0.12
-    },
-    "gaps": {
-     "key": {
-      "gaps": {
-       "ic-loads": 8,
-       "nets-without-target": 14,
-       "power-tree": 0,
-       "rails-without-source": 4,
-       "rails-without-voltage": 3,
-       "stackup-defaults": 5
-      },
-      "views": {
-       "channel": "nothing to check",
-       "impedance": "nothing to check",
-       "power": "open"
-      }
-     },
-     "rc": 0,
-     "s": 0.19
-    },
-    "interfaces": {
-     "key": {
-      "buses": 0,
-      "lanes": 0
-     },
-     "rc": 0,
      "s": 0.16
+    },
+    "interfaces": {
+     "key": {
+      "buses": 0,
+      "lanes": 0
+     },
+     "rc": 0,
+     "s": 0.23
     },
     "overview": {
      "key": {
@@ -1577,7 +1445,153 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.18
+     "s": 0.17
+    },
+    "thermal": {
+     "key": {
+      "area_mm2": 3350.0,
+      "nodes": 125604,
+      "t_board_max_c": 25.0,
+      "warnings": 1
+     },
+     "rc": 0,
+     "s": 0.87
+    }
+   },
+   "kicad": "9",
+   "total_s": 1.8
+  },
+  "chunky2040-rev2": {
+   "commands": {
+    "check": {
+     "key": {
+      "rows": {
+       "green": 0,
+       "red": 0,
+       "yellow": 0
+      }
+     },
+     "rc": 0,
+     "s": 0.41
+    },
+    "gaps": {
+     "key": {
+      "gaps": {
+       "cap-ratings": 143,
+       "ic-loads": 46,
+       "power-tree": 0,
+       "rails-without-source": 16,
+       "rails-without-voltage": 18,
+       "stackup-defaults": 3
+      },
+      "views": {
+       "channel": "nothing to check",
+       "impedance": "nothing to check",
+       "power": "open"
+      }
+     },
+     "rc": 0,
+     "s": 0.43
+    },
+    "interfaces": {
+     "key": {
+      "buses": 0,
+      "lanes": 0
+     },
+     "rc": 0,
+     "s": 0.41
+    },
+    "overview": {
+     "key": {
+      "classes_with_target": 0,
+      "layers": 4,
+      "stackup_from_file": true,
+      "targets": [],
+      "warnings": 0
+     },
+     "rc": 0,
+     "s": 0.43
+    },
+    "power": {
+     "key": {
+      "rails": 0,
+      "warnings": 0
+     },
+     "rc": 0,
+     "s": 0.42
+    },
+    "thermal": {
+     "key": {
+      "area_mm2": 155948.0,
+      "nodes": 157248,
+      "t_board_max_c": 25.0,
+      "warnings": 2
+     },
+     "rc": 0,
+     "s": 1.19
+    }
+   },
+   "kicad": "7",
+   "total_s": 3.3
+  },
+  "circuit-design": {
+   "commands": {
+    "check": {
+     "key": {
+      "rows": {
+       "green": 0,
+       "red": 0,
+       "yellow": 0
+      }
+     },
+     "rc": 0,
+     "s": 0.08
+    },
+    "gaps": {
+     "key": {
+      "gaps": {
+       "ic-loads": 8,
+       "nets-without-target": 14,
+       "power-tree": 0,
+       "rails-without-source": 4,
+       "rails-without-voltage": 3,
+       "stackup-defaults": 5
+      },
+      "views": {
+       "channel": "nothing to check",
+       "impedance": "nothing to check",
+       "power": "open"
+      }
+     },
+     "rc": 0,
+     "s": 0.08
+    },
+    "interfaces": {
+     "key": {
+      "buses": 0,
+      "lanes": 0
+     },
+     "rc": 0,
+     "s": 0.08
+    },
+    "overview": {
+     "key": {
+      "classes_with_target": 0,
+      "layers": 6,
+      "stackup_from_file": true,
+      "targets": [],
+      "warnings": 0
+     },
+     "rc": 0,
+     "s": 0.09
+    },
+    "power": {
+     "key": {
+      "rails": 0,
+      "warnings": 0
+     },
+     "rc": 0,
+     "s": 0.08
     },
     "thermal": {
      "key": {
@@ -1587,10 +1601,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 1.68
+     "s": 0.77
     }
    },
-   "total_s": 2.5
+   "kicad": "6",
+   "total_s": 1.2
   },
   "cnhardware": {
    "commands": {
@@ -1603,7 +1618,7 @@
       }
      },
      "rc": 0,
-     "s": 0.02
+     "s": 0.01
     },
     "gaps": {
      "key": {
@@ -1621,7 +1636,7 @@
       }
      },
      "rc": 0,
-     "s": 0.02
+     "s": 0.01
     },
     "interfaces": {
      "key": {
@@ -1629,7 +1644,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.02
+     "s": 0.01
     },
     "overview": {
      "key": {
@@ -1640,7 +1655,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.03
+     "s": 0.01
     },
     "power": {
      "key": {
@@ -1648,7 +1663,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.02
+     "s": 0.01
     },
     "thermal": {
      "key": {
@@ -1658,10 +1673,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 0.19
+     "s": 0.09
     }
    },
-   "total_s": 0.3
+   "kicad": "6",
+   "total_s": 0.1
   },
   "commodore-pet-clone": {
    "commands": {
@@ -1674,7 +1690,7 @@
       }
      },
      "rc": 0,
-     "s": 0.74
+     "s": 0.32
     },
     "gaps": {
      "key": {
@@ -1695,7 +1711,7 @@
       }
      },
      "rc": 0,
-     "s": 0.81
+     "s": 0.33
     },
     "interfaces": {
      "key": {
@@ -1703,7 +1719,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.69
+     "s": 0.32
     },
     "overview": {
      "key": {
@@ -1714,7 +1730,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.69
+     "s": 0.32
     },
     "power": {
      "key": {
@@ -1722,7 +1738,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.68
+     "s": 0.32
     },
     "thermal": {
      "key": {
@@ -1732,10 +1748,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 1.71
+     "s": 0.82
     }
    },
-   "total_s": 5.3
+   "kicad": "6",
+   "total_s": 2.4
   },
   "core-v-mcu-devkit": {
    "commands": {
@@ -1748,7 +1765,7 @@
       }
      },
      "rc": 0,
-     "s": 0.13
+     "s": 0.09
     },
     "gaps": {
      "key": {
@@ -1768,7 +1785,7 @@
       }
      },
      "rc": 0,
-     "s": 0.21
+     "s": 0.09
     },
     "interfaces": {
      "key": {
@@ -1776,7 +1793,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.11
+     "s": 0.09
     },
     "overview": {
      "key": {
@@ -1787,7 +1804,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.11
+     "s": 0.1
     },
     "power": {
      "key": {
@@ -1795,7 +1812,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.23
+     "s": 0.09
     },
     "thermal": {
      "key": {
@@ -1805,10 +1822,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 2.32
+     "s": 0.98
     }
    },
-   "total_s": 3.1
+   "kicad": "7",
+   "total_s": 1.4
   },
   "coverui": {
    "commands": {
@@ -1821,7 +1839,7 @@
       }
      },
      "rc": 0,
-     "s": 0.14
+     "s": 0.06
     },
     "gaps": {
      "key": {
@@ -1839,7 +1857,7 @@
       }
      },
      "rc": 0,
-     "s": 0.13
+     "s": 0.06
     },
     "interfaces": {
      "key": {
@@ -1847,7 +1865,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.15
+     "s": 0.06
     },
     "overview": {
      "key": {
@@ -1858,7 +1876,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.12
+     "s": 0.06
     },
     "power": {
      "key": {
@@ -1866,7 +1884,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.13
+     "s": 0.06
     },
     "thermal": {
      "key": {
@@ -1876,10 +1894,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 0.99
+     "s": 0.43
     }
    },
-   "total_s": 1.7
+   "kicad": "6",
+   "total_s": 0.7
   },
   "cp70-preamp": {
    "commands": {
@@ -1892,7 +1911,7 @@
       }
      },
      "rc": 0,
-     "s": 0.08
+     "s": 0.04
     },
     "gaps": {
      "key": {
@@ -1910,7 +1929,7 @@
       }
      },
      "rc": 0,
-     "s": 0.08
+     "s": 0.04
     },
     "interfaces": {
      "key": {
@@ -1918,7 +1937,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.08
+     "s": 0.04
     },
     "overview": {
      "key": {
@@ -1929,7 +1948,7 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 0.08
+     "s": 0.04
     },
     "power": {
      "key": {
@@ -1937,7 +1956,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.08
+     "s": 0.04
     },
     "thermal": {
      "key": {
@@ -1947,10 +1966,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 1.47
+     "s": 0.62
     }
    },
-   "total_s": 1.9
+   "kicad": "9",
+   "total_s": 0.8
   },
   "cparti-fpga-development-board": {
    "commands": {
@@ -1963,7 +1983,7 @@
       }
      },
      "rc": 0,
-     "s": 3.65
+     "s": 1.08
     },
     "gaps": {
      "key": {
@@ -1983,7 +2003,7 @@
       }
      },
      "rc": 0,
-     "s": 0.59
+     "s": 0.28
     },
     "interfaces": {
      "key": {
@@ -1991,7 +2011,7 @@
       "lanes": 65
      },
      "rc": 0,
-     "s": 0.62
+     "s": 0.27
     },
     "overview": {
      "key": {
@@ -2018,7 +2038,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.57
+     "s": 0.34
     },
     "power": {
      "key": {
@@ -2026,7 +2046,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.5
+     "s": 0.27
     },
     "thermal": {
      "key": {
@@ -2036,10 +2056,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 2.31
+     "s": 0.99
     }
    },
-   "total_s": 8.2
+   "kicad": "8",
+   "total_s": 3.2
   },
   "cubesat-boards": {
    "commands": {
@@ -2052,7 +2073,7 @@
       }
      },
      "rc": 0,
-     "s": 0.17
+     "s": 0.11
     },
     "gaps": {
      "key": {
@@ -2072,7 +2093,7 @@
       }
      },
      "rc": 0,
-     "s": 0.17
+     "s": 0.11
     },
     "interfaces": {
      "key": {
@@ -2080,7 +2101,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.14
+     "s": 0.11
     },
     "overview": {
      "key": {
@@ -2091,7 +2112,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.14
+     "s": 0.11
     },
     "power": {
      "key": {
@@ -2099,7 +2120,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.14
+     "s": 0.1
     },
     "thermal": {
      "key": {
@@ -2109,10 +2130,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 1.7
+     "s": 1.0
     }
    },
-   "total_s": 2.5
+   "kicad": "6",
+   "total_s": 1.5
   },
   "cutiepie": {
    "commands": {
@@ -2125,7 +2147,7 @@
       }
      },
      "rc": 0,
-     "s": 0.16
+     "s": 0.05
     },
     "gaps": {
      "key": {
@@ -2142,7 +2164,7 @@
       }
      },
      "rc": 0,
-     "s": 0.17
+     "s": 0.05
     },
     "interfaces": {
      "key": {
@@ -2150,7 +2172,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.16
+     "s": 0.05
     },
     "overview": {
      "key": {
@@ -2161,7 +2183,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.15
+     "s": 0.05
     },
     "power": {
      "key": {
@@ -2169,7 +2191,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.07
+     "s": 0.05
     },
     "thermal": {
      "key": {
@@ -2179,10 +2201,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 1.58
+     "s": 0.67
     }
    },
-   "total_s": 2.3
+   "kicad": "7",
+   "total_s": 0.9
   },
   "data-sampling": {
    "commands": {
@@ -2195,7 +2218,7 @@
       }
      },
      "rc": 0,
-     "s": 0.34
+     "s": 0.17
     },
     "gaps": {
      "key": {
@@ -2216,7 +2239,7 @@
       }
      },
      "rc": 0,
-     "s": 0.39
+     "s": 0.19
     },
     "interfaces": {
      "key": {
@@ -2224,7 +2247,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.71
+     "s": 0.34
     },
     "overview": {
      "key": {
@@ -2235,7 +2258,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.38
+     "s": 0.17
     },
     "power": {
      "key": {
@@ -2243,7 +2266,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.32
+     "s": 0.17
     },
     "thermal": {
      "key": {
@@ -2253,10 +2276,11 @@
       "warnings": 2
      },
      "rc": 0,
-     "s": 1.99
+     "s": 0.89
     }
    },
-   "total_s": 4.1,
+   "kicad": "9",
+   "total_s": 1.9,
    "variant_stop": true
   },
   "daveecu2": {
@@ -2271,7 +2295,7 @@
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "interfaces": {
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
@@ -2295,7 +2319,7 @@
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     }
    },
    "kicad": "5",
@@ -2313,7 +2337,7 @@
       }
      },
      "rc": 0,
-     "s": 0.31
+     "s": 0.12
     },
     "gaps": {
      "key": {
@@ -2331,7 +2355,7 @@
       }
      },
      "rc": 0,
-     "s": 0.33
+     "s": 0.12
     },
     "interfaces": {
      "key": {
@@ -2339,7 +2363,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.26
+     "s": 0.12
     },
     "overview": {
      "key": {
@@ -2350,7 +2374,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.26
+     "s": 0.12
     },
     "power": {
      "key": {
@@ -2358,7 +2382,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.3
+     "s": 0.13
     },
     "thermal": {
      "key": {
@@ -2368,10 +2392,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 2.12
+     "s": 0.91
     }
    },
-   "total_s": 3.6
+   "kicad": "6",
+   "total_s": 1.5
   },
   "diy-laptop": {
    "commands": {
@@ -2379,25 +2404,25 @@
      "error": "This board file is from KiCad 5 or older (version 20171114). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "gaps": {
      "error": "This board file is from KiCad 5 or older (version 20171114). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "interfaces": {
      "error": "This board file is from KiCad 5 or older (version 20171114). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "overview": {
      "error": "This board file is from KiCad 5 or older (version 20171114). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "power": {
      "error": "This board file is from KiCad 5 or older (version 20171114). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
@@ -2427,7 +2452,7 @@
       }
      },
      "rc": 0,
-     "s": 0.04
+     "s": 0.01
     },
     "gaps": {
      "key": {
@@ -2446,7 +2471,7 @@
       }
      },
      "rc": 0,
-     "s": 0.03
+     "s": 0.01
     },
     "interfaces": {
      "key": {
@@ -2454,7 +2479,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.03
+     "s": 0.01
     },
     "overview": {
      "key": {
@@ -2465,7 +2490,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.04
+     "s": 0.02
     },
     "power": {
      "key": {
@@ -2473,7 +2498,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.02
+     "s": 0.01
     },
     "thermal": {
      "key": {
@@ -2483,10 +2508,11 @@
       "warnings": 3
      },
      "rc": 0,
-     "s": 1.57
+     "s": 0.92
     }
    },
-   "total_s": 1.7
+   "kicad": "6",
+   "total_s": 1.0
   },
   "dts-board": {
    "commands": {
@@ -2499,7 +2525,7 @@
       }
      },
      "rc": 0,
-     "s": 0.42
+     "s": 0.19
     },
     "gaps": {
      "key": {
@@ -2517,7 +2543,7 @@
       }
      },
      "rc": 0,
-     "s": 0.16
+     "s": 0.07
     },
     "interfaces": {
      "key": {
@@ -2525,7 +2551,7 @@
       "lanes": 2
      },
      "rc": 0,
-     "s": 0.14
+     "s": 0.07
     },
     "overview": {
      "key": {
@@ -2542,7 +2568,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.14
+     "s": 0.07
     },
     "power": {
      "key": {
@@ -2550,7 +2576,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.16
+     "s": 0.07
     },
     "thermal": {
      "key": {
@@ -2560,10 +2586,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 1.69
+     "s": 0.72
     }
    },
-   "total_s": 2.7
+   "kicad": "8",
+   "total_s": 1.2
   },
   "duet-2-hardware": {
    "commands": {
@@ -2576,7 +2603,7 @@
       }
      },
      "rc": 0,
-     "s": 0.45
+     "s": 0.2
     },
     "gaps": {
      "key": {
@@ -2596,7 +2623,7 @@
       }
      },
      "rc": 0,
-     "s": 0.45
+     "s": 0.21
     },
     "interfaces": {
      "key": {
@@ -2604,7 +2631,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.44
+     "s": 0.21
     },
     "overview": {
      "key": {
@@ -2615,7 +2642,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.43
+     "s": 0.3
     },
     "power": {
      "key": {
@@ -2623,7 +2650,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.42
+     "s": 0.21
     },
     "thermal": {
      "key": {
@@ -2633,10 +2660,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 2.41
+     "s": 1.13
     }
    },
-   "total_s": 4.6
+   "kicad": "6",
+   "total_s": 2.3
   },
   "e-tkt": {
    "commands": {
@@ -2649,7 +2677,7 @@
       }
      },
      "rc": 0,
-     "s": 0.08
+     "s": 0.06
     },
     "gaps": {
      "key": {
@@ -2666,7 +2694,7 @@
       }
      },
      "rc": 0,
-     "s": 0.09
+     "s": 0.06
     },
     "interfaces": {
      "key": {
@@ -2674,7 +2702,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.08
+     "s": 0.05
     },
     "overview": {
      "key": {
@@ -2685,7 +2713,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.08
+     "s": 0.05
     },
     "power": {
      "key": {
@@ -2693,7 +2721,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.08
+     "s": 0.05
     },
     "thermal": {
      "key": {
@@ -2703,10 +2731,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 1.62
+     "s": 1.02
     }
    },
-   "total_s": 2.0
+   "kicad": "6",
+   "total_s": 1.3
   },
   "echoplayer": {
    "commands": {
@@ -2719,7 +2748,7 @@
       }
      },
      "rc": 0,
-     "s": 0.29
+     "s": 0.13
     },
     "gaps": {
      "key": {
@@ -2739,7 +2768,7 @@
       }
      },
      "rc": 0,
-     "s": 0.16
+     "s": 0.06
     },
     "interfaces": {
      "key": {
@@ -2747,7 +2776,7 @@
       "lanes": 2
      },
      "rc": 0,
-     "s": 0.12
+     "s": 0.06
     },
     "overview": {
      "key": {
@@ -2764,7 +2793,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.12
+     "s": 0.06
     },
     "power": {
      "key": {
@@ -2772,7 +2801,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.14
+     "s": 0.05
     },
     "thermal": {
      "key": {
@@ -2782,10 +2811,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 2.84
+     "s": 1.28
     }
    },
-   "total_s": 3.7
+   "kicad": "9",
+   "total_s": 1.6
   },
   "econopet": {
    "commands": {
@@ -2798,7 +2828,7 @@
       }
      },
      "rc": 0,
-     "s": 0.64
+     "s": 0.32
     },
     "gaps": {
      "key": {
@@ -2819,7 +2849,7 @@
       }
      },
      "rc": 0,
-     "s": 0.68
+     "s": 0.33
     },
     "interfaces": {
      "key": {
@@ -2827,7 +2857,7 @@
       "lanes": 1
      },
      "rc": 0,
-     "s": 0.77
+     "s": 0.32
     },
     "overview": {
      "key": {
@@ -2844,7 +2874,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.8
+     "s": 0.33
     },
     "power": {
      "key": {
@@ -2852,7 +2882,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.72
+     "s": 0.32
     },
     "thermal": {
      "key": {
@@ -2862,10 +2892,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 1.88
+     "s": 0.76
     }
    },
-   "total_s": 5.5
+   "kicad": "8",
+   "total_s": 2.4
   },
   "ecp5-bga381-ft2232hq-fifo": {
    "commands": {
@@ -2878,7 +2909,7 @@
       }
      },
      "rc": 0,
-     "s": 0.12
+     "s": 0.05
     },
     "gaps": {
      "key": {
@@ -2897,7 +2928,7 @@
       }
      },
      "rc": 0,
-     "s": 0.14
+     "s": 0.05
     },
     "interfaces": {
      "key": {
@@ -2905,7 +2936,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.14
+     "s": 0.05
     },
     "overview": {
      "key": {
@@ -2916,7 +2947,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.12
+     "s": 0.05
     },
     "power": {
      "key": {
@@ -2924,7 +2955,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.12
+     "s": 0.05
     },
     "thermal": {
      "key": {
@@ -2934,10 +2965,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 1.86
+     "s": 1.05
     }
    },
-   "total_s": 2.5
+   "kicad": "8",
+   "total_s": 1.3
   },
   "elecdev": {
    "commands": {
@@ -2950,7 +2982,7 @@
       }
      },
      "rc": 0,
-     "s": 0.08
+     "s": 0.04
     },
     "gaps": {
      "key": {
@@ -2970,7 +3002,7 @@
       }
      },
      "rc": 0,
-     "s": 0.08
+     "s": 0.04
     },
     "interfaces": {
      "key": {
@@ -2978,7 +3010,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.08
+     "s": 0.04
     },
     "overview": {
      "key": {
@@ -2989,7 +3021,7 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 0.09
+     "s": 0.04
     },
     "power": {
      "key": {
@@ -2997,7 +3029,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.09
+     "s": 0.04
     },
     "thermal": {
      "key": {
@@ -3007,10 +3039,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 1.49
+     "s": 0.52
     }
    },
-   "total_s": 1.9
+   "kicad": "8",
+   "total_s": 0.7
   },
   "electrique": {
    "commands": {
@@ -3023,7 +3056,7 @@
       }
      },
      "rc": 0,
-     "s": 0.72
+     "s": 0.35
     },
     "gaps": {
      "key": {
@@ -3041,7 +3074,7 @@
       }
      },
      "rc": 0,
-     "s": 0.71
+     "s": 0.34
     },
     "interfaces": {
      "key": {
@@ -3049,7 +3082,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.68
+     "s": 0.33
     },
     "overview": {
      "key": {
@@ -3060,7 +3093,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.71
+     "s": 0.34
     },
     "power": {
      "key": {
@@ -3068,7 +3101,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.74
+     "s": 0.32
     },
     "thermal": {
      "key": {
@@ -3078,10 +3111,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 2.64
+     "s": 1.14
     }
    },
-   "total_s": 6.2
+   "kicad": "6",
+   "total_s": 2.8
   },
   "endgame-trackball-hardware": {
    "commands": {
@@ -3094,7 +3128,7 @@
       }
      },
      "rc": 0,
-     "s": 0.23
+     "s": 0.09
     },
     "gaps": {
      "key": {
@@ -3113,7 +3147,7 @@
       }
      },
      "rc": 0,
-     "s": 0.22
+     "s": 0.1
     },
     "interfaces": {
      "key": {
@@ -3121,7 +3155,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.13
+     "s": 0.09
     },
     "overview": {
      "key": {
@@ -3132,7 +3166,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.16
+     "s": 0.1
     },
     "power": {
      "key": {
@@ -3140,7 +3174,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.21
+     "s": 0.09
     },
     "thermal": {
      "key": {
@@ -3150,10 +3184,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 1.75
+     "s": 0.68
     }
    },
-   "total_s": 2.7
+   "kicad": "9",
+   "total_s": 1.2
   },
   "esp": {
    "commands": {
@@ -3166,7 +3201,7 @@
       }
      },
      "rc": 0,
-     "s": 0.32
+     "s": 0.15
     },
     "gaps": {
      "key": {
@@ -3186,7 +3221,7 @@
       }
      },
      "rc": 0,
-     "s": 0.16
+     "s": 0.08
     },
     "interfaces": {
      "key": {
@@ -3194,7 +3229,7 @@
       "lanes": 1
      },
      "rc": 0,
-     "s": 0.15
+     "s": 0.07
     },
     "overview": {
      "key": {
@@ -3211,7 +3246,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.15
+     "s": 0.07
     },
     "power": {
      "key": {
@@ -3219,7 +3254,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.13
+     "s": 0.07
     },
     "thermal": {
      "key": {
@@ -3229,10 +3264,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 1.36
+     "s": 0.67
     }
    },
-   "total_s": 2.3
+   "kicad": "9",
+   "total_s": 1.1
   },
   "esp-home-sensor": {
    "commands": {
@@ -3245,7 +3281,7 @@
       }
      },
      "rc": 0,
-     "s": 0.11
+     "s": 0.06
     },
     "gaps": {
      "key": {
@@ -3265,7 +3301,7 @@
       }
      },
      "rc": 0,
-     "s": 0.04
+     "s": 0.02
     },
     "interfaces": {
      "key": {
@@ -3273,7 +3309,7 @@
       "lanes": 1
      },
      "rc": 0,
-     "s": 0.03
+     "s": 0.02
     },
     "overview": {
      "key": {
@@ -3290,7 +3326,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.04
+     "s": 0.02
     },
     "power": {
      "key": {
@@ -3298,7 +3334,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.03
+     "s": 0.02
     },
     "thermal": {
      "key": {
@@ -3308,10 +3344,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 1.39
+     "s": 0.66
     }
    },
-   "total_s": 1.6
+   "kicad": "10",
+   "total_s": 0.8
   },
   "esp32-reactjs-devkit": {
    "commands": {
@@ -3324,7 +3361,7 @@
       }
      },
      "rc": 0,
-     "s": 0.09
+     "s": 0.03
     },
     "gaps": {
      "key": {
@@ -3343,7 +3380,7 @@
       }
      },
      "rc": 0,
-     "s": 0.1
+     "s": 0.03
     },
     "interfaces": {
      "key": {
@@ -3351,7 +3388,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.08
+     "s": 0.03
     },
     "overview": {
      "key": {
@@ -3362,7 +3399,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.09
+     "s": 0.05
     },
     "power": {
      "key": {
@@ -3370,7 +3407,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.09
+     "s": 0.04
     },
     "thermal": {
      "key": {
@@ -3380,10 +3417,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 0.5
+     "s": 0.16
     }
    },
-   "total_s": 0.9
+   "kicad": "8",
+   "total_s": 0.3
   },
   "etherkraken": {
    "commands": {
@@ -3415,7 +3453,7 @@
       }
      },
      "rc": 0,
-     "s": 0.08
+     "s": 0.06
     },
     "interfaces": {
      "key": {
@@ -3423,7 +3461,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.2
+     "s": 0.06
     },
     "overview": {
      "key": {
@@ -3434,7 +3472,7 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 0.14
+     "s": 0.06
     },
     "power": {
      "key": {
@@ -3442,7 +3480,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.08
+     "s": 0.06
     },
     "thermal": {
      "key": {
@@ -3452,10 +3490,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 2.66
+     "s": 0.75
     }
    },
-   "total_s": 3.2
+   "kicad": "10",
+   "total_s": 1.1
   },
   "ethersweep": {
    "commands": {
@@ -3468,7 +3507,7 @@
       }
      },
      "rc": 0,
-     "s": 0.1
+     "s": 0.05
     },
     "gaps": {
      "key": {
@@ -3486,7 +3525,7 @@
       }
      },
      "rc": 0,
-     "s": 0.1
+     "s": 0.05
     },
     "interfaces": {
      "key": {
@@ -3494,7 +3533,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.1
+     "s": 0.06
     },
     "overview": {
      "key": {
@@ -3505,7 +3544,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.11
+     "s": 0.06
     },
     "power": {
      "key": {
@@ -3513,7 +3552,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.1
+     "s": 0.05
     },
     "thermal": {
      "key": {
@@ -3523,10 +3562,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 0.7
+     "s": 0.33
     }
    },
-   "total_s": 1.2
+   "kicad": "7",
+   "total_s": 0.6
   },
   "eurorack": {
    "commands": {
@@ -3539,7 +3579,7 @@
       }
      },
      "rc": 0,
-     "s": 0.06
+     "s": 0.03
     },
     "gaps": {
      "key": {
@@ -3558,7 +3598,7 @@
       }
      },
      "rc": 0,
-     "s": 0.07
+     "s": 0.03
     },
     "interfaces": {
      "key": {
@@ -3566,7 +3606,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.07
+     "s": 0.03
     },
     "overview": {
      "key": {
@@ -3577,7 +3617,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.06
+     "s": 0.04
     },
     "power": {
      "key": {
@@ -3585,7 +3625,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.06
+     "s": 0.03
     },
     "thermal": {
      "key": {
@@ -3595,10 +3635,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 1.73
+     "s": 0.72
     }
    },
-   "total_s": 2.0
+   "kicad": "9",
+   "total_s": 0.9
   },
   "eurorack-modules": {
    "commands": {
@@ -3611,7 +3652,7 @@
       }
      },
      "rc": 0,
-     "s": 0.24
+     "s": 0.13
     },
     "gaps": {
      "key": {
@@ -3629,7 +3670,7 @@
       }
      },
      "rc": 0,
-     "s": 0.28
+     "s": 0.13
     },
     "interfaces": {
      "key": {
@@ -3637,7 +3678,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.26
+     "s": 0.12
     },
     "overview": {
      "key": {
@@ -3648,7 +3689,7 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 0.25
+     "s": 0.19
     },
     "power": {
      "key": {
@@ -3656,7 +3697,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.26
+     "s": 0.12
     },
     "thermal": {
      "key": {
@@ -3666,10 +3707,10 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 1.43
+     "s": 0.64
     }
    },
-   "total_s": 2.7
+   "total_s": 1.3
   },
   "explorer": {
    "commands": {
@@ -3682,7 +3723,7 @@
       }
      },
      "rc": 0,
-     "s": 0.28
+     "s": 0.14
     },
     "gaps": {
      "key": {
@@ -3701,7 +3742,7 @@
       }
      },
      "rc": 0,
-     "s": 0.27
+     "s": 0.14
     },
     "interfaces": {
      "key": {
@@ -3709,7 +3750,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.28
+     "s": 0.13
     },
     "overview": {
      "key": {
@@ -3720,7 +3761,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.28
+     "s": 0.13
     },
     "power": {
      "key": {
@@ -3728,7 +3769,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.28
+     "s": 0.13
     },
     "thermal": {
      "key": {
@@ -3738,10 +3779,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 1.23
+     "s": 0.54
     }
    },
-   "total_s": 2.6
+   "kicad": "9",
+   "total_s": 1.2
   },
   "fhnw-pro4e-fs19t8-3dprinterboard-stm32": {
    "commands": {
@@ -3797,7 +3839,7 @@
       }
      },
      "rc": 0,
-     "s": 0.11
+     "s": 0.05
     },
     "gaps": {
      "key": {
@@ -3817,7 +3859,7 @@
       }
      },
      "rc": 0,
-     "s": 0.12
+     "s": 0.05
     },
     "interfaces": {
      "key": {
@@ -3825,7 +3867,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.12
+     "s": 0.05
     },
     "overview": {
      "key": {
@@ -3836,7 +3878,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.1
+     "s": 0.05
     },
     "power": {
      "key": {
@@ -3844,7 +3886,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.1
+     "s": 0.05
     },
     "thermal": {
      "key": {
@@ -3854,10 +3896,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 1.57
+     "s": 0.69
     }
    },
-   "total_s": 2.1
+   "kicad": "7",
+   "total_s": 0.9
   },
   "foundscape": {
    "commands": {
@@ -3870,7 +3913,7 @@
       }
      },
      "rc": 0,
-     "s": 0.28
+     "s": 0.12
     },
     "gaps": {
      "key": {
@@ -3891,7 +3934,7 @@
       }
      },
      "rc": 0,
-     "s": 0.19
+     "s": 0.09
     },
     "interfaces": {
      "key": {
@@ -3899,7 +3942,7 @@
       "lanes": 1
      },
      "rc": 0,
-     "s": 0.18
+     "s": 0.08
     },
     "overview": {
      "key": {
@@ -3916,7 +3959,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.18
+     "s": 0.08
     },
     "power": {
      "key": {
@@ -3924,7 +3967,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.17
+     "s": 0.08
     },
     "thermal": {
      "key": {
@@ -3934,10 +3977,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 1.94
+     "s": 0.78
     }
    },
-   "total_s": 2.9
+   "kicad": "9",
+   "total_s": 1.2
   },
   "fpga-board": {
    "commands": {
@@ -3950,7 +3994,7 @@
       }
      },
      "rc": 0,
-     "s": 1.1
+     "s": 0.51
     },
     "gaps": {
      "key": {
@@ -3971,7 +4015,7 @@
       }
      },
      "rc": 0,
-     "s": 1.19
+     "s": 0.53
     },
     "interfaces": {
      "key": {
@@ -3979,7 +4023,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 1.17
+     "s": 0.52
     },
     "overview": {
      "key": {
@@ -3990,7 +4034,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 1.14
+     "s": 0.52
     },
     "power": {
      "key": {
@@ -3998,7 +4042,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 1.12
+     "s": 0.53
     },
     "thermal": {
      "key": {
@@ -4008,10 +4052,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 5.05
+     "s": 2.3
     }
    },
-   "total_s": 10.8
+   "kicad": "8",
+   "total_s": 4.9
   },
   "frontendmodule": {
    "commands": {
@@ -4024,7 +4069,7 @@
       }
      },
      "rc": 0,
-     "s": 0.09
+     "s": 0.04
     },
     "gaps": {
      "key": {
@@ -4041,7 +4086,7 @@
       }
      },
      "rc": 0,
-     "s": 0.09
+     "s": 0.04
     },
     "interfaces": {
      "key": {
@@ -4049,7 +4094,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.09
+     "s": 0.04
     },
     "overview": {
      "key": {
@@ -4060,7 +4105,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.09
+     "s": 0.04
     },
     "power": {
      "key": {
@@ -4068,7 +4113,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.09
+     "s": 0.04
     },
     "thermal": {
      "key": {
@@ -4078,10 +4123,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 1.79
+     "s": 0.79
     }
    },
-   "total_s": 2.2
+   "kicad": "7",
+   "total_s": 1.0
   },
   "fs-2-schematics": {
    "commands": {
@@ -4094,7 +4140,7 @@
       }
      },
      "rc": 0,
-     "s": 0.07
+     "s": 0.05
     },
     "gaps": {
      "key": {
@@ -4112,7 +4158,7 @@
       }
      },
      "rc": 0,
-     "s": 0.11
+     "s": 0.05
     },
     "interfaces": {
      "key": {
@@ -4120,7 +4166,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.07
+     "s": 0.05
     },
     "overview": {
      "key": {
@@ -4131,7 +4177,7 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 0.1
+     "s": 0.05
     },
     "power": {
      "key": {
@@ -4139,7 +4185,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.11
+     "s": 0.05
     },
     "thermal": {
      "key": {
@@ -4149,10 +4195,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 1.31
+     "s": 0.54
     }
    },
-   "total_s": 1.8
+   "kicad": "8",
+   "total_s": 0.8
   },
   "fs-4-schematics": {
    "commands": {
@@ -4165,7 +4212,7 @@
       }
      },
      "rc": 0,
-     "s": 0.11
+     "s": 0.07
     },
     "gaps": {
      "key": {
@@ -4184,7 +4231,7 @@
       }
      },
      "rc": 0,
-     "s": 0.11
+     "s": 0.07
     },
     "interfaces": {
      "key": {
@@ -4192,7 +4239,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.11
+     "s": 0.07
     },
     "overview": {
      "key": {
@@ -4203,7 +4250,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.11
+     "s": 0.07
     },
     "power": {
      "key": {
@@ -4211,7 +4258,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.1
+     "s": 0.07
     },
     "thermal": {
      "key": {
@@ -4221,10 +4268,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 1.5
+     "s": 0.66
     }
    },
-   "total_s": 2.0
+   "kicad": "9",
+   "total_s": 1.0
   },
   "fusion-pack": {
    "commands": {
@@ -4244,7 +4292,7 @@
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "overview": {
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
@@ -4262,7 +4310,7 @@
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     }
    },
    "kicad": "5",
@@ -4280,7 +4328,7 @@
       }
      },
      "rc": 0,
-     "s": 1.59
+     "s": 0.56
     },
     "gaps": {
      "key": {
@@ -4300,7 +4348,7 @@
       }
      },
      "rc": 0,
-     "s": 0.62
+     "s": 0.32
     },
     "interfaces": {
      "key": {
@@ -4308,7 +4356,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.62
+     "s": 0.31
     },
     "overview": {
      "key": {
@@ -4330,7 +4378,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.71
+     "s": 0.33
     },
     "power": {
      "key": {
@@ -4338,7 +4386,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.72
+     "s": 0.31
     },
     "thermal": {
      "key": {
@@ -4348,10 +4396,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 2.27
+     "s": 0.95
     }
    },
-   "total_s": 6.5
+   "kicad": "7",
+   "total_s": 2.8
   },
   "gnss-7-seg-clock": {
    "commands": {
@@ -4364,7 +4413,7 @@
       }
      },
      "rc": 0,
-     "s": 0.1
+     "s": 0.05
     },
     "gaps": {
      "key": {
@@ -4383,7 +4432,7 @@
       }
      },
      "rc": 0,
-     "s": 0.13
+     "s": 0.05
     },
     "interfaces": {
      "key": {
@@ -4391,7 +4440,7 @@
       "lanes": 1
      },
      "rc": 0,
-     "s": 0.1
+     "s": 0.05
     },
     "overview": {
      "key": {
@@ -4408,7 +4457,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.12
+     "s": 0.05
     },
     "power": {
      "key": {
@@ -4416,7 +4465,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.1
+     "s": 0.05
     },
     "thermal": {
      "key": {
@@ -4426,10 +4475,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 1.5
+     "s": 0.7
     }
    },
-   "total_s": 2.0
+   "kicad": "10",
+   "total_s": 0.9
   },
   "grippyboi": {
    "commands": {
@@ -4442,7 +4492,7 @@
       }
      },
      "rc": 0,
-     "s": 0.18
+     "s": 0.07
     },
     "gaps": {
      "key": {
@@ -4463,7 +4513,7 @@
       }
      },
      "rc": 0,
-     "s": 0.19
+     "s": 0.07
     },
     "interfaces": {
      "key": {
@@ -4471,7 +4521,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.14
+     "s": 0.07
     },
     "overview": {
      "key": {
@@ -4482,7 +4532,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.16
+     "s": 0.07
     },
     "power": {
      "key": {
@@ -4490,7 +4540,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.18
+     "s": 0.07
     },
     "thermal": {
      "key": {
@@ -4500,10 +4550,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 2.16
+     "s": 0.93
     }
    },
-   "total_s": 3.0
+   "kicad": "8",
+   "total_s": 1.3
   },
   "growomatic": {
    "commands": {
@@ -4516,7 +4567,7 @@
       }
      },
      "rc": 0,
-     "s": 1.23
+     "s": 0.55
     },
     "gaps": {
      "key": {
@@ -4531,7 +4582,7 @@
       }
      },
      "rc": 0,
-     "s": 1.36
+     "s": 0.56
     },
     "interfaces": {
      "key": {
@@ -4539,7 +4590,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 1.34
+     "s": 0.55
     },
     "overview": {
      "key": {
@@ -4550,7 +4601,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 1.23
+     "s": 0.55
     },
     "power": {
      "key": {
@@ -4558,7 +4609,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 1.28
+     "s": 0.56
     },
     "thermal": {
      "key": {
@@ -4568,10 +4619,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 3.77
+     "s": 1.88
     }
    },
-   "total_s": 10.2
+   "kicad": "6",
+   "total_s": 4.7
   },
   "h-alo-kicad-libs": {
    "commands": {
@@ -4584,7 +4636,7 @@
       }
      },
      "rc": 0,
-     "s": 0.16
+     "s": 0.07
     },
     "gaps": {
      "key": {
@@ -4603,7 +4655,7 @@
       }
      },
      "rc": 0,
-     "s": 0.17
+     "s": 0.08
     },
     "interfaces": {
      "key": {
@@ -4611,7 +4663,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.17
+     "s": 0.07
     },
     "overview": {
      "key": {
@@ -4622,7 +4674,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.16
+     "s": 0.08
     },
     "power": {
      "key": {
@@ -4630,7 +4682,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.15
+     "s": 0.07
     },
     "thermal": {
      "key": {
@@ -4640,10 +4692,10 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 1.95
+     "s": 0.85
     }
    },
-   "total_s": 2.8
+   "total_s": 1.2
   },
   "h730duino": {
    "commands": {
@@ -4699,7 +4751,7 @@
       }
      },
      "rc": 0,
-     "s": 0.28
+     "s": 0.12
     },
     "gaps": {
      "key": {
@@ -4717,7 +4769,7 @@
       }
      },
      "rc": 0,
-     "s": 0.28
+     "s": 0.12
     },
     "interfaces": {
      "key": {
@@ -4725,7 +4777,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.34
+     "s": 0.12
     },
     "overview": {
      "key": {
@@ -4736,7 +4788,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.27
+     "s": 0.12
     },
     "power": {
      "key": {
@@ -4744,7 +4796,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.27
+     "s": 0.11
     },
     "thermal": {
      "key": {
@@ -4754,10 +4806,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 2.24
+     "s": 0.91
     }
    },
-   "total_s": 3.7
+   "kicad": "6",
+   "total_s": 1.5
   },
   "hadesfcs": {
    "commands": {
@@ -4771,7 +4824,7 @@
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "interfaces": {
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
@@ -4813,7 +4866,7 @@
       }
      },
      "rc": 0,
-     "s": 0.05
+     "s": 0.02
     },
     "gaps": {
      "key": {
@@ -4830,7 +4883,7 @@
       }
      },
      "rc": 0,
-     "s": 0.06
+     "s": 0.02
     },
     "interfaces": {
      "key": {
@@ -4838,7 +4891,7 @@
       "lanes": 3
      },
      "rc": 0,
-     "s": 0.08
+     "s": 0.03
     },
     "overview": {
      "key": {
@@ -4855,7 +4908,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.08
+     "s": 0.03
     },
     "power": {
      "key": {
@@ -4863,7 +4916,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.05
+     "s": 0.02
     },
     "thermal": {
      "key": {
@@ -4873,10 +4926,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 2.14
+     "s": 0.96
     }
    },
-   "total_s": 2.5
+   "kicad": "10",
+   "total_s": 1.1
   },
   "haptix": {
    "commands": {
@@ -4889,7 +4943,7 @@
       }
      },
      "rc": 0,
-     "s": 0.02
+     "s": 0.01
     },
     "gaps": {
      "key": {
@@ -4907,7 +4961,7 @@
       }
      },
      "rc": 0,
-     "s": 0.02
+     "s": 0.01
     },
     "interfaces": {
      "key": {
@@ -4915,7 +4969,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.02
+     "s": 0.01
     },
     "overview": {
      "key": {
@@ -4926,7 +4980,7 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 0.02
+     "s": 0.01
     },
     "power": {
      "key": {
@@ -4934,7 +4988,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.02
+     "s": 0.01
     },
     "thermal": {
      "key": {
@@ -4944,10 +4998,11 @@
       "warnings": 2
      },
      "rc": 0,
-     "s": 0.96
+     "s": 0.42
     }
    },
-   "total_s": 1.1
+   "kicad": "8",
+   "total_s": 0.5
   },
   "hardware": {
    "commands": {
@@ -4960,7 +5015,7 @@
       }
      },
      "rc": 0,
-     "s": 0.13
+     "s": 0.06
     },
     "gaps": {
      "key": {
@@ -4979,7 +5034,7 @@
       }
      },
      "rc": 0,
-     "s": 0.16
+     "s": 0.06
     },
     "interfaces": {
      "key": {
@@ -4987,7 +5042,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.13
+     "s": 0.06
     },
     "overview": {
      "key": {
@@ -4998,7 +5053,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.13
+     "s": 0.06
     },
     "power": {
      "key": {
@@ -5006,7 +5061,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.13
+     "s": 0.06
     },
     "thermal": {
      "key": {
@@ -5016,10 +5071,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 1.83
+     "s": 0.79
     }
    },
-   "total_s": 2.5
+   "kicad": "7",
+   "total_s": 1.1
   },
   "helios": {
    "commands": {
@@ -5033,7 +5089,7 @@
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "interfaces": {
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
@@ -5045,19 +5101,19 @@
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "power": {
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "thermal": {
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     }
    },
    "kicad": "5",
@@ -5069,13 +5125,13 @@
     "check": {
      "key": {
       "rows": {
-       "green": 0,
+       "green": 1,
        "red": 0,
-       "yellow": 4
+       "yellow": 3
       }
      },
      "rc": 0,
-     "s": 0.73
+     "s": 0.21
     },
     "gaps": {
      "key": {
@@ -5095,7 +5151,7 @@
       }
      },
      "rc": 0,
-     "s": 0.36
+     "s": 0.13
     },
     "interfaces": {
      "key": {
@@ -5103,7 +5159,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.25
+     "s": 0.13
     },
     "overview": {
      "key": {
@@ -5120,7 +5176,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.26
+     "s": 0.13
     },
     "power": {
      "key": {
@@ -5128,7 +5184,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.24
+     "s": 0.13
     },
     "thermal": {
      "key": {
@@ -5138,10 +5194,11 @@
       "warnings": 2
      },
      "rc": 0,
-     "s": 2.08
+     "s": 0.93
     }
    },
-   "total_s": 3.9
+   "kicad": "9",
+   "total_s": 1.7
   },
   "icepool-board": {
    "commands": {
@@ -5167,13 +5224,13 @@
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "power": {
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "thermal": {
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
@@ -5216,13 +5273,13 @@
      "error": "This board file is from KiCad 5 or older (version 20170922). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "thermal": {
      "error": "This board file is from KiCad 5 or older (version 20170922). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     }
    },
    "kicad": "5",
@@ -5240,7 +5297,7 @@
       }
      },
      "rc": 0,
-     "s": 0.21
+     "s": 0.11
     },
     "gaps": {
      "key": {
@@ -5261,7 +5318,7 @@
       }
      },
      "rc": 0,
-     "s": 0.22
+     "s": 0.12
     },
     "interfaces": {
      "key": {
@@ -5269,7 +5326,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.23
+     "s": 0.11
     },
     "overview": {
      "key": {
@@ -5280,7 +5337,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.21
+     "s": 0.11
     },
     "power": {
      "key": {
@@ -5288,7 +5345,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.23
+     "s": 0.1
     },
     "thermal": {
      "key": {
@@ -5298,10 +5355,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 2.05
+     "s": 0.97
     }
    },
-   "total_s": 3.1
+   "kicad": "8",
+   "total_s": 1.5
   },
   "iss-pcb": {
    "commands": {
@@ -5327,7 +5385,7 @@
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "power": {
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
@@ -5357,7 +5415,7 @@
       }
      },
      "rc": 0,
-     "s": 0.16
+     "s": 0.07
     },
     "gaps": {
      "key": {
@@ -5376,7 +5434,7 @@
       }
      },
      "rc": 0,
-     "s": 0.2
+     "s": 0.08
     },
     "interfaces": {
      "key": {
@@ -5384,7 +5442,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.16
+     "s": 0.07
     },
     "overview": {
      "key": {
@@ -5395,7 +5453,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.19
+     "s": 0.08
     },
     "power": {
      "key": {
@@ -5403,7 +5461,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.17
+     "s": 0.08
     },
     "thermal": {
      "key": {
@@ -5413,10 +5471,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 1.81
+     "s": 0.82
     }
    },
-   "total_s": 2.7
+   "kicad": "6",
+   "total_s": 1.2
   },
   "kasm-actuator-pcb-rev2": {
    "commands": {
@@ -5429,7 +5488,7 @@
       }
      },
      "rc": 0,
-     "s": 0.22
+     "s": 0.11
     },
     "gaps": {
      "key": {
@@ -5449,7 +5508,7 @@
       }
      },
      "rc": 0,
-     "s": 0.22
+     "s": 0.11
     },
     "interfaces": {
      "key": {
@@ -5457,7 +5516,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.23
+     "s": 0.1
     },
     "overview": {
      "key": {
@@ -5468,7 +5527,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.25
+     "s": 0.12
     },
     "power": {
      "key": {
@@ -5476,7 +5535,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.22
+     "s": 0.1
     },
     "thermal": {
      "key": {
@@ -5486,10 +5545,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 2.4
+     "s": 1.05
     }
    },
-   "total_s": 3.5
+   "kicad": "8",
+   "total_s": 1.6
   },
   "kbb-keyboard": {
    "commands": {
@@ -5502,7 +5562,7 @@
       }
      },
      "rc": 0,
-     "s": 0.24
+     "s": 0.11
     },
     "gaps": {
      "key": {
@@ -5522,7 +5582,7 @@
       }
      },
      "rc": 0,
-     "s": 0.27
+     "s": 0.11
     },
     "interfaces": {
      "key": {
@@ -5530,7 +5590,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.25
+     "s": 0.11
     },
     "overview": {
      "key": {
@@ -5541,7 +5601,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.26
+     "s": 0.12
     },
     "power": {
      "key": {
@@ -5549,7 +5609,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.3
+     "s": 0.11
     },
     "thermal": {
      "key": {
@@ -5559,10 +5619,11 @@
       "warnings": 2
      },
      "rc": 0,
-     "s": 1.27
+     "s": 0.54
     }
    },
-   "total_s": 2.6
+   "kicad": "7",
+   "total_s": 1.1
   },
   "keyboards": {
    "commands": {
@@ -5575,7 +5636,7 @@
       }
      },
      "rc": 0,
-     "s": 0.23
+     "s": 0.08
     },
     "gaps": {
      "key": {
@@ -5595,7 +5656,7 @@
       }
      },
      "rc": 0,
-     "s": 0.13
+     "s": 0.05
     },
     "interfaces": {
      "key": {
@@ -5603,7 +5664,7 @@
       "lanes": 1
      },
      "rc": 0,
-     "s": 0.11
+     "s": 0.04
     },
     "overview": {
      "key": {
@@ -5620,7 +5681,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.1
+     "s": 0.05
     },
     "power": {
      "key": {
@@ -5628,7 +5689,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.09
+     "s": 0.04
     },
     "thermal": {
      "key": {
@@ -5638,10 +5699,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 1.34
+     "s": 0.59
     }
    },
-   "total_s": 2.0
+   "kicad": "9",
+   "total_s": 0.8
   },
   "kicad-arduino-boards": {
    "commands": {
@@ -5654,7 +5716,7 @@
       }
      },
      "rc": 0,
-     "s": 0.16
+     "s": 0.08
     },
     "gaps": {
      "key": {
@@ -5674,7 +5736,7 @@
       }
      },
      "rc": 0,
-     "s": 0.18
+     "s": 0.08
     },
     "interfaces": {
      "key": {
@@ -5682,7 +5744,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.16
+     "s": 0.08
     },
     "overview": {
      "key": {
@@ -5693,7 +5755,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.16
+     "s": 0.08
     },
     "power": {
      "key": {
@@ -5701,7 +5763,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.16
+     "s": 0.08
     },
     "thermal": {
      "key": {
@@ -5711,10 +5773,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 1.85
+     "s": 0.96
     }
    },
-   "total_s": 2.7
+   "kicad": "8",
+   "total_s": 1.4
   },
   "kicad-boards": {
    "commands": {
@@ -5770,7 +5833,7 @@
       }
      },
      "rc": 0,
-     "s": 0.21
+     "s": 0.07
     },
     "gaps": {
      "key": {
@@ -5790,7 +5853,7 @@
       }
      },
      "rc": 0,
-     "s": 0.22
+     "s": 0.08
     },
     "interfaces": {
      "key": {
@@ -5798,7 +5861,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.21
+     "s": 0.07
     },
     "overview": {
      "key": {
@@ -5809,7 +5872,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.21
+     "s": 0.07
     },
     "power": {
      "key": {
@@ -5817,7 +5880,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.2
+     "s": 0.07
     },
     "thermal": {
      "key": {
@@ -5827,10 +5890,11 @@
       "warnings": 2
      },
      "rc": 0,
-     "s": 2.54
+     "s": 0.75
     }
    },
-   "total_s": 3.6
+   "kicad": "9",
+   "total_s": 1.1
   },
   "kicad-designs": {
    "commands": {
@@ -5843,7 +5907,7 @@
       }
      },
      "rc": 0,
-     "s": 0.07
+     "s": 0.03
     },
     "gaps": {
      "key": {
@@ -5862,7 +5926,7 @@
       }
      },
      "rc": 0,
-     "s": 0.07
+     "s": 0.03
     },
     "interfaces": {
      "key": {
@@ -5870,7 +5934,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.07
+     "s": 0.03
     },
     "overview": {
      "key": {
@@ -5881,7 +5945,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.09
+     "s": 0.04
     },
     "power": {
      "key": {
@@ -5889,7 +5953,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.07
+     "s": 0.03
     },
     "thermal": {
      "key": {
@@ -5899,10 +5963,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 1.25
+     "s": 0.52
     }
    },
-   "total_s": 1.6
+   "kicad": "6",
+   "total_s": 0.7
   },
   "kicad-projects": {
    "commands": {
@@ -5969,10 +6034,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 0.52
+     "s": 0.22
     }
    },
-   "total_s": 0.6
+   "kicad": "8",
+   "total_s": 0.3
   },
   "kicad-rata": {
    "commands": {
@@ -6028,7 +6094,7 @@
       }
      },
      "rc": 0,
-     "s": 0.56
+     "s": 0.38
     },
     "gaps": {
      "key": {
@@ -6047,7 +6113,7 @@
       }
      },
      "rc": 0,
-     "s": 0.6
+     "s": 0.38
     },
     "interfaces": {
      "key": {
@@ -6055,7 +6121,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.47
+     "s": 0.36
     },
     "overview": {
      "key": {
@@ -6066,7 +6132,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.62
+     "s": 0.37
     },
     "power": {
      "key": {
@@ -6074,7 +6140,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.56
+     "s": 0.37
     },
     "thermal": {
      "key": {
@@ -6084,10 +6150,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 1.62
+     "s": 1.08
     }
    },
-   "total_s": 4.4
+   "kicad": "6",
+   "total_s": 2.9
   },
   "kicadboards": {
    "commands": {
@@ -6100,7 +6167,7 @@
       }
      },
      "rc": 0,
-     "s": 0.11
+     "s": 0.04
     },
     "gaps": {
      "key": {
@@ -6121,7 +6188,7 @@
       }
      },
      "rc": 0,
-     "s": 0.11
+     "s": 0.05
     },
     "interfaces": {
      "key": {
@@ -6129,7 +6196,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.09
+     "s": 0.04
     },
     "overview": {
      "key": {
@@ -6140,7 +6207,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.09
+     "s": 0.04
     },
     "power": {
      "key": {
@@ -6148,7 +6215,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.1
+     "s": 0.04
     },
     "thermal": {
      "key": {
@@ -6158,10 +6225,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 1.04
+     "s": 0.45
     }
    },
-   "total_s": 1.5
+   "kicad": "8",
+   "total_s": 0.7
   },
   "kiexport": {
    "commands": {
@@ -6174,7 +6242,7 @@
       }
      },
      "rc": 0,
-     "s": 0.09
+     "s": 0.04
     },
     "gaps": {
      "key": {
@@ -6194,7 +6262,7 @@
       }
      },
      "rc": 0,
-     "s": 0.1
+     "s": 0.04
     },
     "interfaces": {
      "key": {
@@ -6202,7 +6270,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.09
+     "s": 0.04
     },
     "overview": {
      "key": {
@@ -6213,7 +6281,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.1
+     "s": 0.04
     },
     "power": {
      "key": {
@@ -6221,7 +6289,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.09
+     "s": 0.04
     },
     "thermal": {
      "key": {
@@ -6231,10 +6299,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 0.3
+     "s": 0.13
     }
    },
-   "total_s": 0.8
+   "kicad": "9",
+   "total_s": 0.3
   },
   "klippertoolboard": {
    "commands": {
@@ -6247,7 +6316,7 @@
       }
      },
      "rc": 0,
-     "s": 0.05
+     "s": 0.04
     },
     "gaps": {
      "key": {
@@ -6266,7 +6335,7 @@
       }
      },
      "rc": 0,
-     "s": 0.05
+     "s": 0.04
     },
     "interfaces": {
      "key": {
@@ -6274,7 +6343,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.08
+     "s": 0.04
     },
     "overview": {
      "key": {
@@ -6285,7 +6354,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.08
+     "s": 0.04
     },
     "power": {
      "key": {
@@ -6293,7 +6362,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.05
+     "s": 0.04
     },
     "thermal": {
      "key": {
@@ -6303,10 +6372,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 0.76
+     "s": 0.5
     }
    },
-   "total_s": 1.1
+   "kicad": "6",
+   "total_s": 0.7
   },
   "kxkm-esp32-audio-battery-hardware": {
    "commands": {
@@ -6319,7 +6389,7 @@
       }
      },
      "rc": 0,
-     "s": 0.91
+     "s": 0.42
     },
     "gaps": {
      "key": {
@@ -6336,7 +6406,7 @@
       }
      },
      "rc": 0,
-     "s": 0.87
+     "s": 0.55
     },
     "interfaces": {
      "key": {
@@ -6344,7 +6414,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.84
+     "s": 0.43
     },
     "overview": {
      "key": {
@@ -6355,7 +6425,7 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 0.81
+     "s": 0.47
     },
     "power": {
      "key": {
@@ -6363,7 +6433,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.89
+     "s": 0.44
     },
     "thermal": {
      "key": {
@@ -6373,10 +6443,11 @@
       "warnings": 2
      },
      "rc": 0,
-     "s": 2.13
+     "s": 0.96
     }
    },
-   "total_s": 6.5
+   "kicad": "6",
+   "total_s": 3.3
   },
   "laemp-spoet": {
    "commands": {
@@ -6389,7 +6460,7 @@
       }
      },
      "rc": 0,
-     "s": 0.05
+     "s": 0.02
     },
     "gaps": {
      "key": {
@@ -6408,7 +6479,7 @@
       }
      },
      "rc": 0,
-     "s": 0.07
+     "s": 0.03
     },
     "interfaces": {
      "key": {
@@ -6416,7 +6487,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.05
+     "s": 0.02
     },
     "overview": {
      "key": {
@@ -6427,7 +6498,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.05
+     "s": 0.03
     },
     "power": {
      "key": {
@@ -6435,7 +6506,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.05
+     "s": 0.02
     },
     "thermal": {
      "key": {
@@ -6445,10 +6516,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 0.78
+     "s": 0.37
     }
    },
-   "total_s": 1.1
+   "kicad": "7",
+   "total_s": 0.5
   },
   "laser-projector": {
    "commands": {
@@ -6461,7 +6533,7 @@
       }
      },
      "rc": 0,
-     "s": 0.2
+     "s": 0.09
     },
     "gaps": {
      "key": {
@@ -6479,7 +6551,7 @@
       }
      },
      "rc": 0,
-     "s": 0.15
+     "s": 0.09
     },
     "interfaces": {
      "key": {
@@ -6487,7 +6559,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.18
+     "s": 0.08
     },
     "overview": {
      "key": {
@@ -6498,7 +6570,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.18
+     "s": 0.09
     },
     "power": {
      "key": {
@@ -6506,7 +6578,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.22
+     "s": 0.08
     },
     "thermal": {
      "key": {
@@ -6516,10 +6588,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 1.95
+     "s": 0.89
     }
    },
-   "total_s": 2.9
+   "kicad": "6",
+   "total_s": 1.3
   },
   "lazersharkcm5carrier": {
    "commands": {
@@ -6532,7 +6605,7 @@
       }
      },
      "rc": 0,
-     "s": 0.16
+     "s": 0.07
     },
     "gaps": {
      "key": {
@@ -6551,7 +6624,7 @@
       }
      },
      "rc": 0,
-     "s": 0.14
+     "s": 0.06
     },
     "interfaces": {
      "key": {
@@ -6559,7 +6632,7 @@
       "lanes": 22
      },
      "rc": 0,
-     "s": 0.13
+     "s": 0.06
     },
     "overview": {
      "key": {
@@ -6581,7 +6654,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.14
+     "s": 0.06
     },
     "power": {
      "key": {
@@ -6589,7 +6662,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.13
+     "s": 0.06
     },
     "thermal": {
      "key": {
@@ -6599,10 +6672,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 3.14
+     "s": 1.32
     }
    },
-   "total_s": 3.8
+   "kicad": "9",
+   "total_s": 1.6
   },
   "logic-analyzer-pcb": {
    "commands": {
@@ -6628,7 +6702,7 @@
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "power": {
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
@@ -6658,7 +6732,7 @@
       }
      },
      "rc": 0,
-     "s": 0.11
+     "s": 0.05
     },
     "gaps": {
      "key": {
@@ -6677,7 +6751,7 @@
       }
      },
      "rc": 0,
-     "s": 0.13
+     "s": 0.05
     },
     "interfaces": {
      "key": {
@@ -6685,7 +6759,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.11
+     "s": 0.05
     },
     "overview": {
      "key": {
@@ -6696,7 +6770,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.11
+     "s": 0.05
     },
     "power": {
      "key": {
@@ -6704,7 +6778,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.11
+     "s": 0.05
     },
     "thermal": {
      "key": {
@@ -6714,10 +6788,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 2.42
+     "s": 1.07
     }
    },
-   "total_s": 3.0
+   "kicad": "8",
+   "total_s": 1.3
   },
   "luna65": {
    "commands": {
@@ -6730,7 +6805,7 @@
       }
      },
      "rc": 0,
-     "s": 1.26
+     "s": 0.59
     },
     "gaps": {
      "key": {
@@ -6749,7 +6824,7 @@
       }
      },
      "rc": 0,
-     "s": 1.19
+     "s": 0.61
     },
     "interfaces": {
      "key": {
@@ -6757,7 +6832,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 1.16
+     "s": 0.59
     },
     "overview": {
      "key": {
@@ -6768,7 +6843,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 1.2
+     "s": 0.57
     },
     "power": {
      "key": {
@@ -6776,7 +6851,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 1.11
+     "s": 0.57
     },
     "thermal": {
      "key": {
@@ -6786,10 +6861,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 2.18
+     "s": 1.01
     }
    },
-   "total_s": 8.1
+   "kicad": "6",
+   "total_s": 3.9
   },
   "maiana-blue": {
    "commands": {
@@ -6802,7 +6878,7 @@
       }
      },
      "rc": 0,
-     "s": 0.06
+     "s": 0.03
     },
     "gaps": {
      "key": {
@@ -6821,7 +6897,7 @@
       }
      },
      "rc": 0,
-     "s": 0.06
+     "s": 0.03
     },
     "interfaces": {
      "key": {
@@ -6829,7 +6905,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.05
+     "s": 0.03
     },
     "overview": {
      "key": {
@@ -6840,7 +6916,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.06
+     "s": 0.03
     },
     "power": {
      "key": {
@@ -6848,7 +6924,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.05
+     "s": 0.03
     },
     "thermal": {
      "key": {
@@ -6858,10 +6934,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 1.32
+     "s": 0.57
     }
    },
-   "total_s": 1.6
+   "kicad": "8",
+   "total_s": 0.7
   },
   "mainboard-hardware": {
    "commands": {
@@ -6874,7 +6951,7 @@
       }
      },
      "rc": 0,
-     "s": 1.03
+     "s": 0.48
     },
     "gaps": {
      "key": {
@@ -6891,7 +6968,7 @@
       }
      },
      "rc": 0,
-     "s": 0.55
+     "s": 0.23
     },
     "interfaces": {
      "key": {
@@ -6899,7 +6976,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.56
+     "s": 0.23
     },
     "overview": {
      "key": {
@@ -6916,7 +6993,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.53
+     "s": 0.23
     },
     "power": {
      "key": {
@@ -6924,7 +7001,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.5
+     "s": 0.26
     },
     "thermal": {
      "key": {
@@ -6934,10 +7011,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 4.01
+     "s": 1.7
     }
    },
-   "total_s": 7.2
+   "kicad": "7",
+   "total_s": 3.1
   },
   "masters-thesis-lora-gateway-compute-module-cubesat-payload-pcb": {
    "commands": {
@@ -6950,7 +7028,7 @@
       }
      },
      "rc": 0,
-     "s": 0.95
+     "s": 0.34
     },
     "gaps": {
      "key": {
@@ -6971,7 +7049,7 @@
       }
      },
      "rc": 0,
-     "s": 0.42
+     "s": 0.18
     },
     "interfaces": {
      "key": {
@@ -6979,7 +7057,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.38
+     "s": 0.19
     },
     "overview": {
      "key": {
@@ -7001,7 +7079,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.43
+     "s": 0.18
     },
     "power": {
      "key": {
@@ -7009,7 +7087,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.41
+     "s": 0.17
     },
     "thermal": {
      "key": {
@@ -7019,10 +7097,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 2.5
+     "s": 0.95
     }
    },
-   "total_s": 5.1
+   "kicad": "9",
+   "total_s": 2.0
   },
   "mchf-kicad": {
    "commands": {
@@ -7035,7 +7114,7 @@
       }
      },
      "rc": 0,
-     "s": 0.33
+     "s": 0.1
     },
     "gaps": {
      "key": {
@@ -7053,7 +7132,7 @@
       }
      },
      "rc": 0,
-     "s": 0.24
+     "s": 0.11
     },
     "interfaces": {
      "key": {
@@ -7061,7 +7140,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.24
+     "s": 0.11
     },
     "overview": {
      "key": {
@@ -7072,7 +7151,7 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 0.23
+     "s": 0.11
     },
     "power": {
      "key": {
@@ -7080,7 +7159,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.23
+     "s": 0.11
     },
     "thermal": {
      "key": {
@@ -7090,10 +7169,11 @@
       "warnings": 2
      },
      "rc": 0,
-     "s": 1.43
+     "s": 0.56
     }
    },
-   "total_s": 2.7
+   "kicad": "8",
+   "total_s": 1.1
   },
   "misc": {
    "commands": {
@@ -7106,7 +7186,7 @@
       }
      },
      "rc": 0,
-     "s": 0.05
+     "s": 0.02
     },
     "gaps": {
      "key": {
@@ -7121,7 +7201,7 @@
       }
      },
      "rc": 0,
-     "s": 0.05
+     "s": 0.02
     },
     "interfaces": {
      "key": {
@@ -7129,7 +7209,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.05
+     "s": 0.02
     },
     "overview": {
      "key": {
@@ -7140,7 +7220,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.05
+     "s": 0.02
     },
     "power": {
      "key": {
@@ -7148,7 +7228,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.05
+     "s": 0.02
     },
     "thermal": {
      "key": {
@@ -7158,10 +7238,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 3.03
+     "s": 1.33
     }
    },
-   "total_s": 3.3
+   "kicad": "8",
+   "total_s": 1.4
   },
   "modularpsu": {
    "commands": {
@@ -7174,7 +7255,7 @@
       }
      },
      "rc": 0,
-     "s": 0.27
+     "s": 0.13
     },
     "gaps": {
      "key": {
@@ -7194,7 +7275,7 @@
       }
      },
      "rc": 0,
-     "s": 0.28
+     "s": 0.14
     },
     "interfaces": {
      "key": {
@@ -7202,7 +7283,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.28
+     "s": 0.13
     },
     "overview": {
      "key": {
@@ -7213,7 +7294,7 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 0.28
+     "s": 0.14
     },
     "power": {
      "key": {
@@ -7221,7 +7302,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.3
+     "s": 0.13
     },
     "thermal": {
      "key": {
@@ -7231,10 +7312,11 @@
       "warnings": 2
      },
      "rc": 0,
-     "s": 1.25
+     "s": 0.57
     }
    },
-   "total_s": 2.7
+   "kicad": "9",
+   "total_s": 1.2
   },
   "mokyalora": {
    "commands": {
@@ -7247,7 +7329,7 @@
       }
      },
      "rc": 0,
-     "s": 0.4
+     "s": 0.17
     },
     "gaps": {
      "key": {
@@ -7266,7 +7348,7 @@
       }
      },
      "rc": 0,
-     "s": 0.28
+     "s": 0.14
     },
     "interfaces": {
      "key": {
@@ -7274,7 +7356,7 @@
       "lanes": 13
      },
      "rc": 0,
-     "s": 0.25
+     "s": 0.13
     },
     "overview": {
      "key": {
@@ -7296,7 +7378,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.33
+     "s": 0.13
     },
     "power": {
      "key": {
@@ -7304,7 +7386,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.25
+     "s": 0.18
     },
     "thermal": {
      "key": {
@@ -7314,10 +7396,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 2.64
+     "s": 1.22
     }
    },
-   "total_s": 4.2
+   "kicad": "9",
+   "total_s": 2.0
   },
   "mts-module": {
    "commands": {
@@ -7330,7 +7413,7 @@
       }
      },
      "rc": 0,
-     "s": 0.1
+     "s": 0.04
     },
     "gaps": {
      "key": {
@@ -7349,7 +7432,7 @@
       }
      },
      "rc": 0,
-     "s": 0.1
+     "s": 0.04
     },
     "interfaces": {
      "key": {
@@ -7357,7 +7440,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.11
+     "s": 0.04
     },
     "overview": {
      "key": {
@@ -7368,7 +7451,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.09
+     "s": 0.04
     },
     "power": {
      "key": {
@@ -7376,7 +7459,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.09
+     "s": 0.04
     },
     "thermal": {
      "key": {
@@ -7386,10 +7469,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 1.6
+     "s": 0.69
     }
    },
-   "total_s": 2.1
+   "kicad": "7",
+   "total_s": 0.9
   },
   "mts-module-80mhz-200mhz": {
    "commands": {
@@ -7402,7 +7486,7 @@
       }
      },
      "rc": 0,
-     "s": 0.12
+     "s": 0.04
     },
     "gaps": {
      "key": {
@@ -7421,7 +7505,7 @@
       }
      },
      "rc": 0,
-     "s": 0.15
+     "s": 0.05
     },
     "interfaces": {
      "key": {
@@ -7429,7 +7513,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.1
+     "s": 0.04
     },
     "overview": {
      "key": {
@@ -7440,7 +7524,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.1
+     "s": 0.05
     },
     "power": {
      "key": {
@@ -7448,7 +7532,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.11
+     "s": 0.04
     },
     "thermal": {
      "key": {
@@ -7458,10 +7542,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 1.65
+     "s": 0.7
     }
    },
-   "total_s": 2.2
+   "kicad": "7",
+   "total_s": 0.9
   },
   "mykicad": {
    "commands": {
@@ -7474,7 +7559,7 @@
       }
      },
      "rc": 0,
-     "s": 0.23
+     "s": 0.11
     },
     "gaps": {
      "key": {
@@ -7493,7 +7578,7 @@
       }
      },
      "rc": 0,
-     "s": 0.24
+     "s": 0.11
     },
     "interfaces": {
      "key": {
@@ -7501,7 +7586,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.28
+     "s": 0.11
     },
     "overview": {
      "key": {
@@ -7512,7 +7597,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.26
+     "s": 0.11
     },
     "power": {
      "key": {
@@ -7520,7 +7605,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.24
+     "s": 0.11
     },
     "thermal": {
      "key": {
@@ -7530,10 +7615,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 1.46
+     "s": 0.64
     }
    },
-   "total_s": 2.7
+   "kicad": "8",
+   "total_s": 1.2
   },
   "nanovoltmeter": {
    "commands": {
@@ -7546,7 +7632,7 @@
       }
      },
      "rc": 0,
-     "s": 0.31
+     "s": 0.14
     },
     "gaps": {
      "key": {
@@ -7566,7 +7652,7 @@
       }
      },
      "rc": 0,
-     "s": 0.35
+     "s": 0.15
     },
     "interfaces": {
      "key": {
@@ -7574,7 +7660,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.35
+     "s": 0.14
     },
     "overview": {
      "key": {
@@ -7585,7 +7671,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.35
+     "s": 0.15
     },
     "power": {
      "key": {
@@ -7593,7 +7679,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.31
+     "s": 0.15
     },
     "thermal": {
      "key": {
@@ -7603,10 +7689,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 2.15
+     "s": 0.99
     }
    },
-   "total_s": 3.8
+   "kicad": "7",
+   "total_s": 1.7
   },
   "neo6502pc": {
    "commands": {
@@ -7619,7 +7706,7 @@
       }
      },
      "rc": 0,
-     "s": 2.15
+     "s": 0.58
     },
     "gaps": {
      "key": {
@@ -7638,7 +7725,7 @@
       }
      },
      "rc": 0,
-     "s": 0.26
+     "s": 0.1
     },
     "interfaces": {
      "key": {
@@ -7646,7 +7733,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.14
+     "s": 0.09
     },
     "overview": {
      "key": {
@@ -7668,7 +7755,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.2
+     "s": 0.1
     },
     "power": {
      "key": {
@@ -7676,7 +7763,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.2
+     "s": 0.09
     },
     "thermal": {
      "key": {
@@ -7686,10 +7773,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 2.11
+     "s": 0.91
     }
    },
-   "total_s": 5.1
+   "kicad": "7",
+   "total_s": 1.9
   },
   "neotron-pico": {
    "commands": {
@@ -7702,7 +7790,7 @@
       }
      },
      "rc": 0,
-     "s": 0.22
+     "s": 0.09
     },
     "gaps": {
      "key": {
@@ -7720,7 +7808,7 @@
       }
      },
      "rc": 0,
-     "s": 0.2
+     "s": 0.09
     },
     "interfaces": {
      "key": {
@@ -7728,7 +7816,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.2
+     "s": 0.09
     },
     "overview": {
      "key": {
@@ -7739,7 +7827,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.18
+     "s": 0.1
     },
     "power": {
      "key": {
@@ -7747,7 +7835,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.22
+     "s": 0.09
     },
     "thermal": {
      "key": {
@@ -7757,10 +7845,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 2.06
+     "s": 0.86
     }
    },
-   "total_s": 3.1
+   "kicad": "7",
+   "total_s": 1.3
   },
   "nest-mini-drop-in-pcb": {
    "commands": {
@@ -7773,7 +7862,7 @@
       }
      },
      "rc": 0,
-     "s": 0.16
+     "s": 0.06
     },
     "gaps": {
      "key": {
@@ -7792,7 +7881,7 @@
       }
      },
      "rc": 0,
-     "s": 0.18
+     "s": 0.07
     },
     "interfaces": {
      "key": {
@@ -7800,7 +7889,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.16
+     "s": 0.06
     },
     "overview": {
      "key": {
@@ -7811,7 +7900,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.16
+     "s": 0.07
     },
     "power": {
      "key": {
@@ -7819,7 +7908,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.17
+     "s": 0.07
     },
     "thermal": {
      "key": {
@@ -7829,10 +7918,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 2.42
+     "s": 0.87
     }
    },
-   "total_s": 3.2
+   "kicad": "9",
+   "total_s": 1.2
   },
   "nou3-hardware": {
    "commands": {
@@ -7845,7 +7935,7 @@
       }
      },
      "rc": 0,
-     "s": 0.97
+     "s": 0.43
     },
     "gaps": {
      "key": {
@@ -7865,7 +7955,7 @@
       }
      },
      "rc": 0,
-     "s": 1.06
+     "s": 0.51
     },
     "interfaces": {
      "key": {
@@ -7873,7 +7963,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 1.0
+     "s": 0.43
     },
     "overview": {
      "key": {
@@ -7884,7 +7974,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 1.04
+     "s": 0.44
     },
     "power": {
      "key": {
@@ -7892,7 +7982,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.96
+     "s": 0.43
     },
     "thermal": {
      "key": {
@@ -7902,10 +7992,10 @@
       "warnings": 2
      },
      "rc": 0,
-     "s": 2.81
+     "s": 1.18
     }
    },
-   "total_s": 7.8
+   "total_s": 3.4
   },
   "nrf52-board": {
    "commands": {
@@ -7961,7 +8051,7 @@
       }
      },
      "rc": 0,
-     "s": 0.44
+     "s": 0.22
     },
     "gaps": {
      "key": {
@@ -7980,7 +8070,7 @@
       }
      },
      "rc": 0,
-     "s": 0.47
+     "s": 0.23
     },
     "interfaces": {
      "key": {
@@ -7988,7 +8078,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.46
+     "s": 0.22
     },
     "overview": {
      "key": {
@@ -7999,7 +8089,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.45
+     "s": 0.22
     },
     "power": {
      "key": {
@@ -8007,7 +8097,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.43
+     "s": 0.21
     },
     "thermal": {
      "key": {
@@ -8017,10 +8107,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 2.07
+     "s": 0.93
     }
    },
-   "total_s": 4.3
+   "kicad": "6",
+   "total_s": 2.0
   },
   "nvme-carrier-for-lattepanda-mu": {
    "commands": {
@@ -8028,12 +8119,12 @@
      "key": {
       "rows": {
        "green": 0,
-       "red": 0,
-       "yellow": 54
+       "red": 3,
+       "yellow": 51
       }
      },
      "rc": 0,
-     "s": 2.81
+     "s": 1.13
     },
     "gaps": {
      "key": {
@@ -8051,7 +8142,7 @@
       }
      },
      "rc": 0,
-     "s": 0.46
+     "s": 0.24
     },
     "interfaces": {
      "key": {
@@ -8059,7 +8150,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.4
+     "s": 0.19
     },
     "overview": {
      "key": {
@@ -8076,7 +8167,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.46
+     "s": 0.2
     },
     "power": {
      "key": {
@@ -8084,7 +8175,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.44
+     "s": 0.19
     },
     "thermal": {
      "key": {
@@ -8094,10 +8185,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 1.54
+     "s": 0.7
     }
    },
-   "total_s": 6.1
+   "kicad": "8",
+   "total_s": 2.6
   },
   "onboard": {
    "commands": {
@@ -8110,7 +8202,7 @@
       }
      },
      "rc": 0,
-     "s": 0.13
+     "s": 0.07
     },
     "gaps": {
      "key": {
@@ -8129,7 +8221,7 @@
       }
      },
      "rc": 0,
-     "s": 0.14
+     "s": 0.07
     },
     "interfaces": {
      "key": {
@@ -8137,7 +8229,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.17
+     "s": 0.07
     },
     "overview": {
      "key": {
@@ -8148,7 +8240,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.14
+     "s": 0.07
     },
     "power": {
      "key": {
@@ -8156,7 +8248,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.13
+     "s": 0.08
     },
     "thermal": {
      "key": {
@@ -8166,10 +8258,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 0.58
+     "s": 0.29
     }
    },
-   "total_s": 1.3
+   "kicad": "8",
+   "total_s": 0.7
   },
   "open-source-plc": {
    "commands": {
@@ -8182,7 +8275,7 @@
       }
      },
      "rc": 0,
-     "s": 0.68
+     "s": 0.3
     },
     "gaps": {
      "key": {
@@ -8201,7 +8294,7 @@
       }
      },
      "rc": 0,
-     "s": 0.67
+     "s": 0.32
     },
     "interfaces": {
      "key": {
@@ -8209,7 +8302,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.69
+     "s": 0.3
     },
     "overview": {
      "key": {
@@ -8220,7 +8313,7 @@
       "warnings": 2
      },
      "rc": 0,
-     "s": 0.67
+     "s": 0.31
     },
     "power": {
      "key": {
@@ -8228,7 +8321,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.64
+     "s": 0.32
     },
     "thermal": {
      "key": {
@@ -8238,10 +8331,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 2.03
+     "s": 0.96
     }
    },
-   "total_s": 5.4
+   "kicad": "8",
+   "total_s": 2.5
   },
   "openefi-pcb": {
    "commands": {
@@ -8254,7 +8348,7 @@
       }
      },
      "rc": 0,
-     "s": 0.71
+     "s": 0.29
     },
     "gaps": {
      "key": {
@@ -8274,7 +8368,7 @@
       }
      },
      "rc": 0,
-     "s": 0.64
+     "s": 0.29
     },
     "interfaces": {
      "key": {
@@ -8282,7 +8376,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.59
+     "s": 0.29
     },
     "overview": {
      "key": {
@@ -8293,7 +8387,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.6
+     "s": 0.29
     },
     "power": {
      "key": {
@@ -8301,7 +8395,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.59
+     "s": 0.28
     },
     "thermal": {
      "key": {
@@ -8311,10 +8405,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 1.95
+     "s": 0.89
     }
    },
-   "total_s": 5.1
+   "kicad": "8",
+   "total_s": 2.3
   },
   "openhardware": {
    "commands": {
@@ -8322,7 +8417,7 @@
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "gaps": {
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
@@ -8340,13 +8435,13 @@
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "power": {
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "thermal": {
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
@@ -8408,7 +8503,7 @@
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "gaps": {
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
@@ -8420,7 +8515,7 @@
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "overview": {
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
@@ -8432,7 +8527,7 @@
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "thermal": {
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
@@ -8456,7 +8551,7 @@
       }
      },
      "rc": 0,
-     "s": 0.12
+     "s": 0.05
     },
     "gaps": {
      "key": {
@@ -8477,7 +8572,7 @@
       }
      },
      "rc": 0,
-     "s": 0.13
+     "s": 0.05
     },
     "interfaces": {
      "key": {
@@ -8485,7 +8580,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.13
+     "s": 0.05
     },
     "overview": {
      "key": {
@@ -8496,7 +8591,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.11
+     "s": 0.05
     },
     "power": {
      "key": {
@@ -8504,7 +8599,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.12
+     "s": 0.05
     },
     "thermal": {
      "key": {
@@ -8514,10 +8609,10 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 3.74
+     "s": 1.53
     }
    },
-   "total_s": 4.4
+   "total_s": 1.8
   },
   "ottercam-s3": {
    "commands": {
@@ -8530,7 +8625,7 @@
       }
      },
      "rc": 0,
-     "s": 0.17
+     "s": 0.07
     },
     "gaps": {
      "key": {
@@ -8551,7 +8646,7 @@
       }
      },
      "rc": 0,
-     "s": 0.16
+     "s": 0.08
     },
     "interfaces": {
      "key": {
@@ -8559,7 +8654,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.16
+     "s": 0.07
     },
     "overview": {
      "key": {
@@ -8570,7 +8665,7 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 0.15
+     "s": 0.07
     },
     "power": {
      "key": {
@@ -8578,7 +8673,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.17
+     "s": 0.07
     },
     "thermal": {
      "key": {
@@ -8588,10 +8683,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 1.89
+     "s": 0.88
     }
    },
-   "total_s": 2.7
+   "kicad": "6",
+   "total_s": 1.2
   },
   "otto-hardware": {
    "commands": {
@@ -8604,7 +8700,7 @@
       }
      },
      "rc": 0,
-     "s": 0.27
+     "s": 0.19
     },
     "gaps": {
      "key": {
@@ -8623,7 +8719,7 @@
       }
      },
      "rc": 0,
-     "s": 0.34
+     "s": 0.2
     },
     "interfaces": {
      "key": {
@@ -8631,7 +8727,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.58
+     "s": 0.38
     },
     "overview": {
      "key": {
@@ -8642,7 +8738,7 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 0.26
+     "s": 0.2
     },
     "power": {
      "key": {
@@ -8650,7 +8746,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.28
+     "s": 0.2
     },
     "thermal": {
      "key": {
@@ -8660,10 +8756,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 1.65
+     "s": 1.04
     }
    },
-   "total_s": 3.4,
+   "kicad": "6",
+   "total_s": 2.2,
    "variant_stop": true
   },
   "ovobot": {
@@ -8677,7 +8774,7 @@
       }
      },
      "rc": 0,
-     "s": 0.26
+     "s": 0.12
     },
     "gaps": {
      "key": {
@@ -8696,7 +8793,7 @@
       }
      },
      "rc": 0,
-     "s": 0.26
+     "s": 0.12
     },
     "interfaces": {
      "key": {
@@ -8704,7 +8801,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.25
+     "s": 0.12
     },
     "overview": {
      "key": {
@@ -8715,7 +8812,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.26
+     "s": 0.12
     },
     "power": {
      "key": {
@@ -8723,7 +8820,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.25
+     "s": 0.11
     },
     "thermal": {
      "key": {
@@ -8733,10 +8830,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 1.23
+     "s": 0.56
     }
    },
-   "total_s": 2.5
+   "kicad": "8",
+   "total_s": 1.2
   },
   "owr-502": {
    "commands": {
@@ -8749,7 +8847,7 @@
       }
      },
      "rc": 0,
-     "s": 0.44
+     "s": 0.2
     },
     "gaps": {
      "key": {
@@ -8768,7 +8866,7 @@
       }
      },
      "rc": 0,
-     "s": 0.45
+     "s": 0.2
     },
     "interfaces": {
      "key": {
@@ -8776,7 +8874,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.42
+     "s": 0.19
     },
     "overview": {
      "key": {
@@ -8787,7 +8885,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.48
+     "s": 0.2
     },
     "power": {
      "key": {
@@ -8795,7 +8893,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.39
+     "s": 0.19
     },
     "thermal": {
      "key": {
@@ -8805,10 +8903,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 3.16
+     "s": 1.3
     }
    },
-   "total_s": 5.3
+   "kicad": "9",
+   "total_s": 2.3
   },
   "panels-g4-single-pcb": {
    "commands": {
@@ -8821,7 +8920,7 @@
       }
      },
      "rc": 0,
-     "s": 0.39
+     "s": 0.17
     },
     "gaps": {
      "key": {
@@ -8840,7 +8939,7 @@
       }
      },
      "rc": 0,
-     "s": 0.32
+     "s": 0.17
     },
     "interfaces": {
      "key": {
@@ -8848,7 +8947,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.39
+     "s": 0.16
     },
     "overview": {
      "key": {
@@ -8859,7 +8958,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.38
+     "s": 0.16
     },
     "power": {
      "key": {
@@ -8867,7 +8966,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.38
+     "s": 0.16
     },
     "thermal": {
      "key": {
@@ -8877,10 +8976,10 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 3.71
+     "s": 1.56
     }
    },
-   "total_s": 5.6
+   "total_s": 2.4
   },
   "pcb": {
    "commands": {
@@ -8888,19 +8987,19 @@
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "gaps": {
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "interfaces": {
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "overview": {
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
@@ -8912,18 +9011,18 @@
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "thermal": {
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     }
    },
    "kicad": "5",
    "refused": "pre-kicad6",
-   "total_s": 0.1
+   "total_s": 0.0
   },
   "pcb-dataset-lite": {
    "commands": {
@@ -8931,19 +9030,19 @@
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "gaps": {
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "interfaces": {
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "overview": {
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
@@ -8955,18 +9054,18 @@
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "thermal": {
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     }
    },
    "kicad": "5",
    "refused": "pre-kicad6",
-   "total_s": 0.1
+   "total_s": 0.0
   },
   "pcb-design": {
    "commands": {
@@ -9022,7 +9121,7 @@
       }
      },
      "rc": 0,
-     "s": 0.14
+     "s": 0.05
     },
     "gaps": {
      "key": {
@@ -9041,7 +9140,7 @@
       }
      },
      "rc": 0,
-     "s": 0.15
+     "s": 0.05
     },
     "interfaces": {
      "key": {
@@ -9049,7 +9148,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.1
+     "s": 0.05
     },
     "overview": {
      "key": {
@@ -9060,7 +9159,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.1
+     "s": 0.05
     },
     "power": {
      "key": {
@@ -9068,7 +9167,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.14
+     "s": 0.05
     },
     "thermal": {
      "key": {
@@ -9078,10 +9177,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 1.9
+     "s": 0.8
     }
    },
-   "total_s": 2.5
+   "kicad": "6",
+   "total_s": 1.1
   },
   "pcdock": {
    "commands": {
@@ -9094,7 +9194,7 @@
       }
      },
      "rc": 0,
-     "s": 0.39
+     "s": 0.15
     },
     "gaps": {
      "key": {
@@ -9113,7 +9213,7 @@
       }
      },
      "rc": 0,
-     "s": 0.35
+     "s": 0.16
     },
     "interfaces": {
      "key": {
@@ -9121,7 +9221,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.33
+     "s": 0.15
     },
     "overview": {
      "key": {
@@ -9132,7 +9232,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.35
+     "s": 0.15
     },
     "power": {
      "key": {
@@ -9140,7 +9240,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.33
+     "s": 0.15
     },
     "thermal": {
      "key": {
@@ -9150,10 +9250,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 3.31
+     "s": 1.4
     }
    },
-   "total_s": 5.1
+   "kicad": "8",
+   "total_s": 2.2
   },
   "pico-ice": {
    "commands": {
@@ -9166,7 +9267,7 @@
       }
      },
      "rc": 0,
-     "s": 0.07
+     "s": 0.05
     },
     "gaps": {
      "key": {
@@ -9185,7 +9286,7 @@
       }
      },
      "rc": 0,
-     "s": 0.07
+     "s": 0.06
     },
     "interfaces": {
      "key": {
@@ -9193,7 +9294,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.15
+     "s": 0.05
     },
     "overview": {
      "key": {
@@ -9204,7 +9305,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.16
+     "s": 0.07
     },
     "power": {
      "key": {
@@ -9212,7 +9313,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.07
+     "s": 0.05
     },
     "thermal": {
      "key": {
@@ -9222,10 +9323,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 0.81
+     "s": 0.41
     }
    },
-   "total_s": 1.3
+   "kicad": "6",
+   "total_s": 0.7
   },
   "pid-controller": {
    "commands": {
@@ -9251,13 +9353,13 @@
      "error": "This board file is from KiCad 5 or older (version 3). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "power": {
      "error": "This board file is from KiCad 5 or older (version 3). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "thermal": {
      "error": "This board file is from KiCad 5 or older (version 3). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
@@ -9281,7 +9383,7 @@
       }
      },
      "rc": 0,
-     "s": 0.03
+     "s": 0.01
     },
     "gaps": {
      "key": {
@@ -9299,7 +9401,7 @@
       }
      },
      "rc": 0,
-     "s": 0.03
+     "s": 0.01
     },
     "interfaces": {
      "key": {
@@ -9307,7 +9409,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.03
+     "s": 0.01
     },
     "overview": {
      "key": {
@@ -9318,7 +9420,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.03
+     "s": 0.02
     },
     "power": {
      "key": {
@@ -9326,7 +9428,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.03
+     "s": 0.01
     },
     "thermal": {
      "key": {
@@ -9336,10 +9438,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 1.36
+     "s": 0.59
     }
    },
-   "total_s": 1.5
+   "kicad": "10",
+   "total_s": 0.7
   },
   "pocket-reform": {
    "commands": {
@@ -9352,7 +9455,7 @@
       }
      },
      "rc": 0,
-     "s": 0.48
+     "s": 0.23
     },
     "gaps": {
      "key": {
@@ -9373,7 +9476,7 @@
       }
      },
      "rc": 0,
-     "s": 0.5
+     "s": 0.23
     },
     "interfaces": {
      "key": {
@@ -9381,7 +9484,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.48
+     "s": 0.21
     },
     "overview": {
      "key": {
@@ -9392,7 +9495,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.56
+     "s": 0.24
     },
     "power": {
      "key": {
@@ -9400,7 +9503,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.45
+     "s": 0.27
     },
     "thermal": {
      "key": {
@@ -9410,10 +9513,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 2.83
+     "s": 1.23
     }
    },
-   "total_s": 5.3
+   "kicad": "7",
+   "total_s": 2.4
   },
   "polykybd": {
    "commands": {
@@ -9426,7 +9530,7 @@
       }
      },
      "rc": 0,
-     "s": 1.35
+     "s": 0.55
     },
     "gaps": {
      "key": {
@@ -9445,7 +9549,7 @@
       }
      },
      "rc": 0,
-     "s": 1.37
+     "s": 0.56
     },
     "interfaces": {
      "key": {
@@ -9453,7 +9557,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 1.28
+     "s": 0.55
     },
     "overview": {
      "key": {
@@ -9464,7 +9568,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 1.45
+     "s": 0.56
     },
     "power": {
      "key": {
@@ -9472,7 +9576,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 1.28
+     "s": 0.54
     },
     "thermal": {
      "key": {
@@ -9482,10 +9586,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 2.91
+     "s": 1.25
     }
    },
-   "total_s": 9.6
+   "kicad": "8",
+   "total_s": 4.0
   },
   "polysynth": {
    "commands": {
@@ -9498,7 +9603,7 @@
       }
      },
      "rc": 0,
-     "s": 0.63
+     "s": 0.33
     },
     "gaps": {
      "key": {
@@ -9518,7 +9623,7 @@
       }
      },
      "rc": 0,
-     "s": 0.64
+     "s": 0.34
     },
     "interfaces": {
      "key": {
@@ -9526,7 +9631,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.54
+     "s": 0.31
     },
     "overview": {
      "key": {
@@ -9537,7 +9642,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.65
+     "s": 0.31
     },
     "power": {
      "key": {
@@ -9545,7 +9650,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.65
+     "s": 0.34
     },
     "thermal": {
      "key": {
@@ -9555,10 +9660,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 2.19
+     "s": 0.98
     }
    },
-   "total_s": 5.3
+   "kicad": "8",
+   "total_s": 2.6
   },
   "power-hw": {
    "commands": {
@@ -9571,7 +9677,7 @@
       }
      },
      "rc": 0,
-     "s": 0.49
+     "s": 0.19
     },
     "gaps": {
      "key": {
@@ -9589,7 +9695,7 @@
       }
      },
      "rc": 0,
-     "s": 0.53
+     "s": 0.2
     },
     "interfaces": {
      "key": {
@@ -9597,7 +9703,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.46
+     "s": 0.2
     },
     "overview": {
      "key": {
@@ -9608,7 +9714,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.5
+     "s": 0.2
     },
     "power": {
      "key": {
@@ -9616,7 +9722,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.47
+     "s": 0.19
     },
     "thermal": {
      "key": {
@@ -9626,10 +9732,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 2.65
+     "s": 1.03
     }
    },
-   "total_s": 5.1
+   "kicad": "7",
+   "total_s": 2.0
   },
   "practise": {
    "commands": {
@@ -9643,7 +9750,7 @@
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "interfaces": {
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
@@ -9667,7 +9774,7 @@
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     }
    },
    "kicad": "5",
@@ -9680,7 +9787,7 @@
      "error": "This board file is from KiCad 5 or older (version 20210623). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "gaps": {
      "error": "This board file is from KiCad 5 or older (version 20210623). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
@@ -9698,19 +9805,19 @@
      "error": "This board file is from KiCad 5 or older (version 20210623). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "power": {
      "error": "This board file is from KiCad 5 or older (version 20210623). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "thermal": {
      "error": "This board file is from KiCad 5 or older (version 20210623). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     }
    },
    "kicad": "5.99",
@@ -9771,7 +9878,7 @@
       }
      },
      "rc": 0,
-     "s": 1.18
+     "s": 0.53
     },
     "gaps": {
      "key": {
@@ -9789,7 +9896,7 @@
       }
      },
      "rc": 0,
-     "s": 1.18
+     "s": 0.54
     },
     "interfaces": {
      "key": {
@@ -9797,7 +9904,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 1.27
+     "s": 0.53
     },
     "overview": {
      "key": {
@@ -9808,7 +9915,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 1.15
+     "s": 0.53
     },
     "power": {
      "key": {
@@ -9816,7 +9923,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 1.23
+     "s": 0.52
     },
     "thermal": {
      "key": {
@@ -9826,10 +9933,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 2.61
+     "s": 1.15
     }
    },
-   "total_s": 8.6
+   "kicad": "7",
+   "total_s": 3.8
   },
   "qmtech-minimig": {
    "commands": {
@@ -9885,7 +9993,7 @@
       }
      },
      "rc": 0,
-     "s": 0.24
+     "s": 0.11
     },
     "gaps": {
      "key": {
@@ -9906,7 +10014,7 @@
       }
      },
      "rc": 0,
-     "s": 0.16
+     "s": 0.12
     },
     "interfaces": {
      "key": {
@@ -9914,7 +10022,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.23
+     "s": 0.12
     },
     "overview": {
      "key": {
@@ -9925,7 +10033,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.25
+     "s": 0.12
     },
     "power": {
      "key": {
@@ -9933,7 +10041,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.14
+     "s": 0.1
     },
     "thermal": {
      "key": {
@@ -9943,10 +10051,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 2.81
+     "s": 1.19
     }
    },
-   "total_s": 3.8
+   "kicad": "9",
+   "total_s": 1.8
   },
   "redip-64": {
    "commands": {
@@ -9959,7 +10068,7 @@
       }
      },
      "rc": 0,
-     "s": 0.18
+     "s": 0.08
     },
     "gaps": {
      "key": {
@@ -9977,7 +10086,7 @@
       }
      },
      "rc": 0,
-     "s": 0.21
+     "s": 0.08
     },
     "interfaces": {
      "key": {
@@ -9985,7 +10094,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.18
+     "s": 0.07
     },
     "overview": {
      "key": {
@@ -9996,7 +10105,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.18
+     "s": 0.08
     },
     "power": {
      "key": {
@@ -10004,7 +10113,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.17
+     "s": 0.08
     },
     "thermal": {
      "key": {
@@ -10014,10 +10123,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 1.86
+     "s": 0.78
     }
    },
-   "total_s": 2.8
+   "kicad": "7",
+   "total_s": 1.2
   },
   "reflow": {
    "commands": {
@@ -10030,7 +10140,7 @@
       }
      },
      "rc": 0,
-     "s": 0.28
+     "s": 0.12
     },
     "gaps": {
      "key": {
@@ -10050,7 +10160,7 @@
       }
      },
      "rc": 0,
-     "s": 0.2
+     "s": 0.12
     },
     "interfaces": {
      "key": {
@@ -10058,7 +10168,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.24
+     "s": 0.12
     },
     "overview": {
      "key": {
@@ -10069,7 +10179,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.25
+     "s": 0.12
     },
     "power": {
      "key": {
@@ -10077,7 +10187,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.24
+     "s": 0.12
     },
     "thermal": {
      "key": {
@@ -10087,10 +10197,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 2.29
+     "s": 1.05
     }
    },
-   "total_s": 3.5
+   "kicad": "9",
+   "total_s": 1.6
   },
   "rembrake": {
    "commands": {
@@ -10103,7 +10214,7 @@
       }
      },
      "rc": 0,
-     "s": 0.04
+     "s": 0.03
     },
     "gaps": {
      "key": {
@@ -10122,7 +10233,7 @@
       }
      },
      "rc": 0,
-     "s": 0.04
+     "s": 0.03
     },
     "interfaces": {
      "key": {
@@ -10130,7 +10241,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.07
+     "s": 0.03
     },
     "overview": {
      "key": {
@@ -10141,7 +10252,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.09
+     "s": 0.03
     },
     "power": {
      "key": {
@@ -10149,7 +10260,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.04
+     "s": 0.03
     },
     "thermal": {
      "key": {
@@ -10159,10 +10270,11 @@
       "warnings": 2
      },
      "rc": 0,
-     "s": 1.09
+     "s": 0.49
     }
    },
-   "total_s": 1.4
+   "kicad": "9",
+   "total_s": 0.6
   },
   "ricardo-kermit": {
    "commands": {
@@ -10175,7 +10287,7 @@
       }
      },
      "rc": 0,
-     "s": 0.13
+     "s": 0.06
     },
     "gaps": {
      "key": {
@@ -10194,7 +10306,7 @@
       }
      },
      "rc": 0,
-     "s": 0.14
+     "s": 0.06
     },
     "interfaces": {
      "key": {
@@ -10202,7 +10314,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.14
+     "s": 0.07
     },
     "overview": {
      "key": {
@@ -10213,7 +10325,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.13
+     "s": 0.07
     },
     "power": {
      "key": {
@@ -10221,7 +10333,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.21
+     "s": 0.06
     },
     "thermal": {
      "key": {
@@ -10231,10 +10343,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 1.7
+     "s": 0.79
     }
    },
-   "total_s": 2.5
+   "kicad": "8",
+   "total_s": 1.1
   },
   "ricardo-picklerick": {
    "commands": {
@@ -10247,7 +10360,7 @@
       }
      },
      "rc": 0,
-     "s": 0.13
+     "s": 0.06
     },
     "gaps": {
      "key": {
@@ -10266,7 +10379,7 @@
       }
      },
      "rc": 0,
-     "s": 0.14
+     "s": 0.06
     },
     "interfaces": {
      "key": {
@@ -10274,7 +10387,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.13
+     "s": 0.06
     },
     "overview": {
      "key": {
@@ -10285,7 +10398,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.13
+     "s": 0.07
     },
     "power": {
      "key": {
@@ -10293,7 +10406,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.13
+     "s": 0.06
     },
     "thermal": {
      "key": {
@@ -10303,10 +10416,11 @@
       "warnings": 2
      },
      "rc": 0,
-     "s": 2.34
+     "s": 1.05
     }
    },
-   "total_s": 3.0
+   "kicad": "8",
+   "total_s": 1.4
   },
   "robot-pcb": {
    "commands": {
@@ -10319,7 +10433,7 @@
       }
      },
      "rc": 0,
-     "s": 0.25
+     "s": 0.12
     },
     "gaps": {
      "key": {
@@ -10340,7 +10454,7 @@
       }
      },
      "rc": 0,
-     "s": 0.25
+     "s": 0.13
     },
     "interfaces": {
      "key": {
@@ -10348,7 +10462,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.24
+     "s": 0.12
     },
     "overview": {
      "key": {
@@ -10359,7 +10473,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.26
+     "s": 0.12
     },
     "power": {
      "key": {
@@ -10367,7 +10481,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.29
+     "s": 0.12
     },
     "thermal": {
      "key": {
@@ -10377,10 +10491,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 3.26
+     "s": 1.06
     }
    },
-   "total_s": 4.5
+   "kicad": "10",
+   "total_s": 1.7
   },
   "rock-controller": {
    "commands": {
@@ -10393,7 +10508,7 @@
       }
      },
      "rc": 0,
-     "s": 0.04
+     "s": 0.02
     },
     "gaps": {
      "key": {
@@ -10413,7 +10528,7 @@
       }
      },
      "rc": 0,
-     "s": 0.05
+     "s": 0.02
     },
     "interfaces": {
      "key": {
@@ -10421,7 +10536,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.04
+     "s": 0.02
     },
     "overview": {
      "key": {
@@ -10432,7 +10547,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.05
+     "s": 0.02
     },
     "power": {
      "key": {
@@ -10440,7 +10555,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.04
+     "s": 0.02
     },
     "thermal": {
      "key": {
@@ -10450,10 +10565,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 2.75
+     "s": 1.35
     }
    },
-   "total_s": 3.0
+   "kicad": "8",
+   "total_s": 1.5
   },
   "rp2040-mouse-kicad": {
    "commands": {
@@ -10466,7 +10582,7 @@
       }
      },
      "rc": 0,
-     "s": 0.41
+     "s": 0.18
     },
     "gaps": {
      "key": {
@@ -10485,7 +10601,7 @@
       }
      },
      "rc": 0,
-     "s": 0.41
+     "s": 0.19
     },
     "interfaces": {
      "key": {
@@ -10493,7 +10609,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.46
+     "s": 0.18
     },
     "overview": {
      "key": {
@@ -10504,7 +10620,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.46
+     "s": 0.24
     },
     "power": {
      "key": {
@@ -10512,7 +10628,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.37
+     "s": 0.18
     },
     "thermal": {
      "key": {
@@ -10522,10 +10638,11 @@
       "warnings": 3
      },
      "rc": 0,
-     "s": 2.33
+     "s": 1.05
     }
    },
-   "total_s": 4.4
+   "kicad": "7",
+   "total_s": 2.0
   },
   "rsc-lv3-dash": {
    "commands": {
@@ -10538,7 +10655,7 @@
       }
      },
      "rc": 0,
-     "s": 0.06
+     "s": 0.05
     },
     "gaps": {
      "key": {
@@ -10558,7 +10675,7 @@
       }
      },
      "rc": 0,
-     "s": 0.12
+     "s": 0.08
     },
     "interfaces": {
      "key": {
@@ -10577,7 +10694,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.17
+     "s": 0.07
     },
     "power": {
      "key": {
@@ -10585,7 +10702,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.11
+     "s": 0.06
     },
     "thermal": {
      "key": {
@@ -10595,10 +10712,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 1.08
+     "s": 0.51
     }
    },
-   "total_s": 1.6
+   "kicad": "10",
+   "total_s": 0.8
   },
   "rtd2662board": {
    "commands": {
@@ -10611,7 +10729,7 @@
       }
      },
      "rc": 0,
-     "s": 0.23
+     "s": 0.11
     },
     "gaps": {
      "key": {
@@ -10631,7 +10749,7 @@
       }
      },
      "rc": 0,
-     "s": 0.23
+     "s": 0.11
     },
     "interfaces": {
      "key": {
@@ -10639,7 +10757,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.26
+     "s": 0.1
     },
     "overview": {
      "key": {
@@ -10650,7 +10768,7 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 0.23
+     "s": 0.11
     },
     "power": {
      "key": {
@@ -10658,7 +10776,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.22
+     "s": 0.11
     },
     "thermal": {
      "key": {
@@ -10668,10 +10786,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 1.21
+     "s": 0.59
     }
    },
-   "total_s": 2.4
+   "kicad": "9",
+   "total_s": 1.1
   },
   "rust-hardware": {
    "commands": {
@@ -10684,7 +10803,7 @@
       }
      },
      "rc": 0,
-     "s": 0.31
+     "s": 0.12
     },
     "gaps": {
      "key": {
@@ -10705,7 +10824,7 @@
       }
      },
      "rc": 0,
-     "s": 0.28
+     "s": 0.12
     },
     "interfaces": {
      "key": {
@@ -10713,7 +10832,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.26
+     "s": 0.12
     },
     "overview": {
      "key": {
@@ -10724,7 +10843,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.29
+     "s": 0.11
     },
     "power": {
      "key": {
@@ -10732,7 +10851,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.28
+     "s": 0.11
     },
     "thermal": {
      "key": {
@@ -10742,10 +10861,10 @@
       "warnings": 2
      },
      "rc": 0,
-     "s": 2.15
+     "s": 0.94
     }
    },
-   "total_s": 3.6
+   "total_s": 1.5
   },
   "rx671-mcr": {
    "commands": {
@@ -10758,7 +10877,7 @@
       }
      },
      "rc": 0,
-     "s": 0.2
+     "s": 0.07
     },
     "gaps": {
      "key": {
@@ -10779,7 +10898,7 @@
       }
      },
      "rc": 0,
-     "s": 0.25
+     "s": 0.08
     },
     "interfaces": {
      "key": {
@@ -10787,7 +10906,7 @@
       "lanes": 1
      },
      "rc": 0,
-     "s": 0.18
+     "s": 0.08
     },
     "overview": {
      "key": {
@@ -10804,7 +10923,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.18
+     "s": 0.08
     },
     "power": {
      "key": {
@@ -10812,7 +10931,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.21
+     "s": 0.07
     },
     "thermal": {
      "key": {
@@ -10822,10 +10941,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 2.43
+     "s": 1.12
     }
    },
-   "total_s": 3.5
+   "kicad": "8",
+   "total_s": 1.5
   },
   "sbc-allwinner-a13": {
    "commands": {
@@ -10838,7 +10958,7 @@
       }
      },
      "rc": 0,
-     "s": 0.43
+     "s": 0.16
     },
     "gaps": {
      "key": {
@@ -10859,7 +10979,7 @@
       }
      },
      "rc": 0,
-     "s": 0.19
+     "s": 0.07
     },
     "interfaces": {
      "key": {
@@ -10867,7 +10987,7 @@
       "lanes": 4
      },
      "rc": 0,
-     "s": 0.13
+     "s": 0.06
     },
     "overview": {
      "key": {
@@ -10884,7 +11004,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.14
+     "s": 0.07
     },
     "power": {
      "key": {
@@ -10892,7 +11012,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.17
+     "s": 0.07
     },
     "thermal": {
      "key": {
@@ -10902,10 +11022,11 @@
       "warnings": 2
      },
      "rc": 0,
-     "s": 1.54
+     "s": 0.64
     }
    },
-   "total_s": 2.6
+   "kicad": "9",
+   "total_s": 1.1
   },
   "scopefun-hardware": {
    "commands": {
@@ -10961,7 +11082,7 @@
       }
      },
      "rc": 0,
-     "s": 0.61
+     "s": 0.28
     },
     "gaps": {
      "key": {
@@ -10983,7 +11104,7 @@
       }
      },
      "rc": 0,
-     "s": 0.63
+     "s": 0.29
     },
     "interfaces": {
      "key": {
@@ -10991,7 +11112,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 1.08
+     "s": 0.57
     },
     "overview": {
      "key": {
@@ -11002,7 +11123,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.58
+     "s": 0.29
     },
     "power": {
      "key": {
@@ -11010,7 +11131,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.61
+     "s": 0.28
     },
     "thermal": {
      "key": {
@@ -11020,10 +11141,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 2.23
+     "s": 0.98
     }
    },
-   "total_s": 5.7,
+   "kicad": "7",
+   "total_s": 2.7,
    "variant_stop": true
   },
   "sdr-hackrf": {
@@ -11037,7 +11159,7 @@
       }
      },
      "rc": 0,
-     "s": 0.25
+     "s": 0.12
     },
     "gaps": {
      "key": {
@@ -11055,7 +11177,7 @@
       }
      },
      "rc": 0,
-     "s": 0.3
+     "s": 0.12
     },
     "interfaces": {
      "key": {
@@ -11063,7 +11185,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.26
+     "s": 0.12
     },
     "overview": {
      "key": {
@@ -11074,7 +11196,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.3
+     "s": 0.12
     },
     "power": {
      "key": {
@@ -11082,7 +11204,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.26
+     "s": 0.12
     },
     "thermal": {
      "key": {
@@ -11092,10 +11214,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 2.11
+     "s": 0.9
     }
    },
-   "total_s": 3.5
+   "kicad": "6",
+   "total_s": 1.5
   },
   "simplecarrier": {
    "commands": {
@@ -11108,7 +11231,7 @@
       }
      },
      "rc": 0,
-     "s": 0.2
+     "s": 0.12
     },
     "gaps": {
      "key": {
@@ -11128,7 +11251,7 @@
       }
      },
      "rc": 0,
-     "s": 0.26
+     "s": 0.13
     },
     "interfaces": {
      "key": {
@@ -11136,7 +11259,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.24
+     "s": 0.12
     },
     "overview": {
      "key": {
@@ -11147,7 +11270,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.29
+     "s": 0.13
     },
     "power": {
      "key": {
@@ -11155,7 +11278,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.26
+     "s": 0.12
     },
     "thermal": {
      "key": {
@@ -11165,10 +11288,11 @@
       "warnings": 2
      },
      "rc": 0,
-     "s": 2.76
+     "s": 1.21
     }
    },
-   "total_s": 4.0
+   "kicad": "8",
+   "total_s": 1.8
   },
   "small-kicad-projects": {
    "commands": {
@@ -11181,7 +11305,7 @@
       }
      },
      "rc": 0,
-     "s": 0.02
+     "s": 0.01
     },
     "gaps": {
      "key": {
@@ -11196,7 +11320,7 @@
       }
      },
      "rc": 0,
-     "s": 0.03
+     "s": 0.01
     },
     "interfaces": {
      "key": {
@@ -11204,7 +11328,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.02
+     "s": 0.01
     },
     "overview": {
      "key": {
@@ -11215,7 +11339,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.04
+     "s": 0.02
     },
     "power": {
      "key": {
@@ -11223,7 +11347,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.03
+     "s": 0.01
     },
     "thermal": {
      "key": {
@@ -11233,10 +11357,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 0.42
+     "s": 0.16
     }
    },
-   "total_s": 0.6
+   "kicad": "10",
+   "total_s": 0.2
   },
   "smarterwatch": {
    "commands": {
@@ -11249,7 +11374,7 @@
       }
      },
      "rc": 0,
-     "s": 0.24
+     "s": 0.1
     },
     "gaps": {
      "key": {
@@ -11270,7 +11395,7 @@
       }
      },
      "rc": 0,
-     "s": 0.28
+     "s": 0.1
     },
     "interfaces": {
      "key": {
@@ -11278,7 +11403,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.3
+     "s": 0.09
     },
     "overview": {
      "key": {
@@ -11289,7 +11414,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.26
+     "s": 0.09
     },
     "power": {
      "key": {
@@ -11297,7 +11422,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.25
+     "s": 0.09
     },
     "thermal": {
      "key": {
@@ -11307,10 +11432,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 1.74
+     "s": 0.55
     }
    },
-   "total_s": 3.1
+   "kicad": "10",
+   "total_s": 1.0
   },
   "sol": {
    "commands": {
@@ -11366,7 +11492,7 @@
       }
      },
      "rc": 0,
-     "s": 0.07
+     "s": 0.03
     },
     "gaps": {
      "key": {
@@ -11387,7 +11513,7 @@
       }
      },
      "rc": 0,
-     "s": 0.08
+     "s": 0.04
     },
     "interfaces": {
      "key": {
@@ -11395,7 +11521,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.06
+     "s": 0.03
     },
     "overview": {
      "key": {
@@ -11406,7 +11532,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.08
+     "s": 0.04
     },
     "power": {
      "key": {
@@ -11414,7 +11540,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.08
+     "s": 0.03
     },
     "thermal": {
      "key": {
@@ -11424,10 +11550,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 1.19
+     "s": 0.52
     }
    },
-   "total_s": 1.6
+   "kicad": "10",
+   "total_s": 0.7
   },
   "sparkfun-bluesmirf-v2": {
    "commands": {
@@ -11440,7 +11567,7 @@
       }
      },
      "rc": 0,
-     "s": 0.4
+     "s": 0.16
     },
     "gaps": {
      "key": {
@@ -11458,7 +11585,7 @@
       }
      },
      "rc": 0,
-     "s": 0.34
+     "s": 0.16
     },
     "interfaces": {
      "key": {
@@ -11466,7 +11593,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.43
+     "s": 0.16
     },
     "overview": {
      "key": {
@@ -11477,7 +11604,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.37
+     "s": 0.17
     },
     "power": {
      "key": {
@@ -11485,7 +11612,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.32
+     "s": 0.16
     },
     "thermal": {
      "key": {
@@ -11495,10 +11622,10 @@
       "warnings": 2
      },
      "rc": 0,
-     "s": 1.26
+     "s": 0.58
     }
    },
-   "total_s": 3.1
+   "total_s": 1.4
   },
   "sparkfun-spectral-sensor-breakout-as7343-qwiic": {
    "commands": {
@@ -11511,7 +11638,7 @@
       }
      },
      "rc": 0,
-     "s": 0.47
+     "s": 0.22
     },
     "gaps": {
      "key": {
@@ -11529,7 +11656,7 @@
       }
      },
      "rc": 0,
-     "s": 0.47
+     "s": 0.22
     },
     "interfaces": {
      "key": {
@@ -11537,7 +11664,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.52
+     "s": 0.23
     },
     "overview": {
      "key": {
@@ -11548,7 +11675,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.5
+     "s": 0.22
     },
     "power": {
      "key": {
@@ -11556,7 +11683,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.47
+     "s": 0.22
     },
     "thermal": {
      "key": {
@@ -11566,10 +11693,11 @@
       "warnings": 2
      },
      "rc": 0,
-     "s": 1.55
+     "s": 0.61
     }
    },
-   "total_s": 4.0
+   "kicad": "9",
+   "total_s": 1.7
   },
   "spartanmini": {
    "commands": {
@@ -11577,7 +11705,7 @@
      "error": "This board file is from KiCad 5 or older (version 20160815). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "gaps": {
      "error": "This board file is from KiCad 5 or older (version 20160815). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
@@ -11595,7 +11723,7 @@
      "error": "This board file is from KiCad 5 or older (version 20160815). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "power": {
      "error": "This board file is from KiCad 5 or older (version 20160815). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
@@ -11625,7 +11753,7 @@
       }
      },
      "rc": 0,
-     "s": 0.15
+     "s": 0.08
     },
     "gaps": {
      "key": {
@@ -11645,7 +11773,7 @@
       }
      },
      "rc": 0,
-     "s": 0.24
+     "s": 0.09
     },
     "interfaces": {
      "key": {
@@ -11653,7 +11781,7 @@
       "lanes": 3
      },
      "rc": 0,
-     "s": 0.21
+     "s": 0.08
     },
     "overview": {
      "key": {
@@ -11675,7 +11803,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.2
+     "s": 0.09
     },
     "power": {
      "key": {
@@ -11683,7 +11811,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.22
+     "s": 0.08
     },
     "thermal": {
      "key": {
@@ -11693,10 +11821,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 2.38
+     "s": 1.04
     }
    },
-   "total_s": 3.4
+   "kicad": "9",
+   "total_s": 1.5
   },
   "starshipraider": {
    "commands": {
@@ -11704,37 +11833,37 @@
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.02
+     "s": 0.01
     },
     "gaps": {
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.02
+     "s": 0.01
     },
     "interfaces": {
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.02
+     "s": 0.01
     },
     "overview": {
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.04
+     "s": 0.01
     },
     "power": {
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.03
+     "s": 0.01
     },
     "thermal": {
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.02
+     "s": 0.01
     }
    },
    "kicad": "5",
@@ -11753,7 +11882,7 @@
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "interfaces": {
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
@@ -11777,7 +11906,7 @@
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     }
    },
    "kicad": "5",
@@ -11808,7 +11937,7 @@
      "error": "This board file is from KiCad 5 or older (version 4). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "power": {
      "error": "This board file is from KiCad 5 or older (version 4). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
@@ -11820,7 +11949,7 @@
      "error": "This board file is from KiCad 5 or older (version 4). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     }
    },
    "kicad": "legacy",
@@ -11838,7 +11967,7 @@
       }
      },
      "rc": 0,
-     "s": 0.46
+     "s": 0.24
     },
     "gaps": {
      "key": {
@@ -11858,7 +11987,7 @@
       }
      },
      "rc": 0,
-     "s": 0.47
+     "s": 0.24
     },
     "interfaces": {
      "key": {
@@ -11866,7 +11995,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.49
+     "s": 0.24
     },
     "overview": {
      "key": {
@@ -11877,7 +12006,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.45
+     "s": 0.24
     },
     "power": {
      "key": {
@@ -11885,7 +12014,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.5
+     "s": 0.24
     },
     "thermal": {
      "key": {
@@ -11895,10 +12024,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 2.96
+     "s": 1.2
     }
    },
-   "total_s": 5.3
+   "kicad": "6",
+   "total_s": 2.4
   },
   "stmbl": {
    "commands": {
@@ -11906,7 +12036,7 @@
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "gaps": {
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
@@ -11924,13 +12054,13 @@
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "power": {
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "thermal": {
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
@@ -12010,7 +12140,7 @@
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "power": {
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
@@ -12022,7 +12152,7 @@
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     }
    },
    "kicad": "5",
@@ -12040,7 +12170,7 @@
       }
      },
      "rc": 0,
-     "s": 4.71
+     "s": 1.23
     },
     "gaps": {
      "key": {
@@ -12059,7 +12189,7 @@
       }
      },
      "rc": 0,
-     "s": 0.6
+     "s": 0.27
     },
     "interfaces": {
      "key": {
@@ -12067,7 +12197,7 @@
       "lanes": 41
      },
      "rc": 0,
-     "s": 0.59
+     "s": 0.26
     },
     "overview": {
      "key": {
@@ -12089,7 +12219,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.56
+     "s": 0.26
     },
     "power": {
      "key": {
@@ -12097,7 +12227,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.54
+     "s": 0.25
     },
     "thermal": {
      "key": {
@@ -12107,10 +12237,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 2.97
+     "s": 1.32
     }
    },
-   "total_s": 10.0
+   "kicad": "8",
+   "total_s": 3.6
   },
   "three-phase-80kwt": {
    "commands": {
@@ -12123,7 +12254,7 @@
       }
      },
      "rc": 0,
-     "s": 0.37
+     "s": 0.15
     },
     "gaps": {
      "key": {
@@ -12141,7 +12272,7 @@
       }
      },
      "rc": 0,
-     "s": 0.4
+     "s": 0.16
     },
     "interfaces": {
      "key": {
@@ -12149,7 +12280,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.35
+     "s": 0.15
     },
     "overview": {
      "key": {
@@ -12160,7 +12291,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.36
+     "s": 0.16
     },
     "power": {
      "key": {
@@ -12168,7 +12299,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.36
+     "s": 0.15
     },
     "thermal": {
      "key": {
@@ -12178,10 +12309,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 2.6
+     "s": 1.17
     }
    },
-   "total_s": 4.4
+   "kicad": "7",
+   "total_s": 1.9
   },
   "toolchangerdevelopment": {
    "commands": {
@@ -12201,13 +12333,13 @@
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "overview": {
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "power": {
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
@@ -12237,7 +12369,7 @@
       }
      },
      "rc": 0,
-     "s": 0.12
+     "s": 0.06
     },
     "gaps": {
      "key": {
@@ -12256,7 +12388,7 @@
       }
      },
      "rc": 0,
-     "s": 0.12
+     "s": 0.06
     },
     "interfaces": {
      "key": {
@@ -12264,7 +12396,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.11
+     "s": 0.06
     },
     "overview": {
      "key": {
@@ -12275,7 +12407,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.15
+     "s": 0.06
     },
     "power": {
      "key": {
@@ -12283,7 +12415,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.11
+     "s": 0.05
     },
     "thermal": {
      "key": {
@@ -12293,10 +12425,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 1.45
+     "s": 0.64
     }
    },
-   "total_s": 2.1
+   "kicad": "9",
+   "total_s": 0.9
   },
   "uberamp1": {
    "commands": {
@@ -12309,7 +12442,7 @@
       }
      },
      "rc": 0,
-     "s": 0.33
+     "s": 0.13
     },
     "gaps": {
      "key": {
@@ -12328,7 +12461,7 @@
       }
      },
      "rc": 0,
-     "s": 0.4
+     "s": 0.14
     },
     "interfaces": {
      "key": {
@@ -12336,7 +12469,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.33
+     "s": 0.13
     },
     "overview": {
      "key": {
@@ -12347,7 +12480,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.33
+     "s": 0.13
     },
     "power": {
      "key": {
@@ -12355,7 +12488,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.32
+     "s": 0.13
     },
     "thermal": {
      "key": {
@@ -12365,10 +12498,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 1.11
+     "s": 0.49
     }
    },
-   "total_s": 2.8
+   "kicad": "8",
+   "total_s": 1.1
   },
   "uefi-v6-x": {
    "commands": {
@@ -12381,7 +12515,7 @@
       }
      },
      "rc": 0,
-     "s": 0.39
+     "s": 0.19
     },
     "gaps": {
      "key": {
@@ -12401,7 +12535,7 @@
       }
      },
      "rc": 0,
-     "s": 0.4
+     "s": 0.19
     },
     "interfaces": {
      "key": {
@@ -12409,7 +12543,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.34
+     "s": 0.18
     },
     "overview": {
      "key": {
@@ -12420,7 +12554,7 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 0.36
+     "s": 0.2
     },
     "power": {
      "key": {
@@ -12428,7 +12562,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.37
+     "s": 0.18
     },
     "thermal": {
      "key": {
@@ -12438,10 +12572,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 2.16
+     "s": 0.95
     }
    },
-   "total_s": 4.0
+   "kicad": "8",
+   "total_s": 1.9
   },
   "unifying-pcb": {
    "commands": {
@@ -12454,7 +12589,7 @@
       }
      },
      "rc": 0,
-     "s": 0.44
+     "s": 0.21
     },
     "gaps": {
      "key": {
@@ -12475,7 +12610,7 @@
       }
      },
      "rc": 0,
-     "s": 0.46
+     "s": 0.23
     },
     "interfaces": {
      "key": {
@@ -12483,7 +12618,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.44
+     "s": 0.22
     },
     "overview": {
      "key": {
@@ -12494,7 +12629,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.5
+     "s": 0.22
     },
     "power": {
      "key": {
@@ -12502,7 +12637,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.45
+     "s": 0.21
     },
     "thermal": {
      "key": {
@@ -12512,10 +12647,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 1.97
+     "s": 0.87
     }
    },
-   "total_s": 4.3
+   "kicad": "7",
+   "total_s": 2.0
   },
   "uniqhw": {
    "commands": {
@@ -12528,7 +12664,7 @@
       }
      },
      "rc": 0,
-     "s": 0.36
+     "s": 0.16
     },
     "gaps": {
      "key": {
@@ -12546,7 +12682,7 @@
       }
      },
      "rc": 0,
-     "s": 0.42
+     "s": 0.17
     },
     "interfaces": {
      "key": {
@@ -12554,7 +12690,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.39
+     "s": 0.16
     },
     "overview": {
      "key": {
@@ -12565,7 +12701,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.36
+     "s": 0.17
     },
     "power": {
      "key": {
@@ -12573,7 +12709,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.4
+     "s": 0.16
     },
     "thermal": {
      "key": {
@@ -12583,10 +12719,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 2.97
+     "s": 1.19
     }
    },
-   "total_s": 4.9
+   "kicad": "9",
+   "total_s": 2.0
   },
   "urti-mainboard": {
    "commands": {
@@ -12599,7 +12736,7 @@
       }
      },
      "rc": 0,
-     "s": 0.41
+     "s": 0.19
     },
     "gaps": {
      "key": {
@@ -12620,7 +12757,7 @@
       }
      },
      "rc": 0,
-     "s": 0.3
+     "s": 0.14
     },
     "interfaces": {
      "key": {
@@ -12628,7 +12765,7 @@
       "lanes": 11
      },
      "rc": 0,
-     "s": 0.32
+     "s": 0.13
     },
     "overview": {
      "key": {
@@ -12660,7 +12797,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.28
+     "s": 0.13
     },
     "power": {
      "key": {
@@ -12668,7 +12805,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.26
+     "s": 0.13
     },
     "thermal": {
      "key": {
@@ -12678,10 +12815,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 2.16
+     "s": 0.98
     }
    },
-   "total_s": 3.7
+   "kicad": "7",
+   "total_s": 1.7
   },
   "usb-c-pd-reflow-plate": {
    "commands": {
@@ -12694,7 +12832,7 @@
       }
      },
      "rc": 0,
-     "s": 0.12
+     "s": 0.03
     },
     "gaps": {
      "key": {
@@ -12713,7 +12851,7 @@
       }
      },
      "rc": 0,
-     "s": 0.1
+     "s": 0.04
     },
     "interfaces": {
      "key": {
@@ -12721,7 +12859,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.12
+     "s": 0.04
     },
     "overview": {
      "key": {
@@ -12738,7 +12876,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.1
+     "s": 0.04
     },
     "power": {
      "key": {
@@ -12746,7 +12884,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.1
+     "s": 0.03
     },
     "thermal": {
      "key": {
@@ -12756,10 +12894,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 3.3
+     "s": 1.04
     }
    },
-   "total_s": 3.8
+   "kicad": "10",
+   "total_s": 1.2
   },
   "usic": {
    "commands": {
@@ -12772,7 +12911,7 @@
       }
      },
      "rc": 0,
-     "s": 0.11
+     "s": 0.05
     },
     "gaps": {
      "key": {
@@ -12792,7 +12931,7 @@
       }
      },
      "rc": 0,
-     "s": 0.11
+     "s": 0.05
     },
     "interfaces": {
      "key": {
@@ -12800,7 +12939,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.14
+     "s": 0.05
     },
     "overview": {
      "key": {
@@ -12811,7 +12950,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.11
+     "s": 0.05
     },
     "power": {
      "key": {
@@ -12819,7 +12958,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.11
+     "s": 0.05
     },
     "thermal": {
      "key": {
@@ -12829,10 +12968,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 2.01
+     "s": 0.96
     }
    },
-   "total_s": 2.6
+   "kicad": "7",
+   "total_s": 1.2
   },
   "versasens": {
    "commands": {
@@ -12845,7 +12985,7 @@
       }
      },
      "rc": 0,
-     "s": 0.48
+     "s": 0.23
     },
     "gaps": {
      "key": {
@@ -12865,7 +13005,7 @@
       }
      },
      "rc": 0,
-     "s": 0.36
+     "s": 0.16
     },
     "interfaces": {
      "key": {
@@ -12873,7 +13013,7 @@
       "lanes": 1
      },
      "rc": 0,
-     "s": 0.25
+     "s": 0.15
     },
     "overview": {
      "key": {
@@ -12890,7 +13030,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.31
+     "s": 0.15
     },
     "power": {
      "key": {
@@ -12898,7 +13038,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.24
+     "s": 0.15
     },
     "thermal": {
      "key": {
@@ -12908,10 +13048,11 @@
       "warnings": 2
      },
      "rc": 0,
-     "s": 1.7
+     "s": 0.73
     }
    },
-   "total_s": 3.3
+   "kicad": "7",
+   "total_s": 1.6
   },
   "vna": {
    "commands": {
@@ -12919,19 +13060,19 @@
      "error": "This board file is from KiCad 5 or older (version 20201220). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "gaps": {
      "error": "This board file is from KiCad 5 or older (version 20201220). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "interfaces": {
      "error": "This board file is from KiCad 5 or older (version 20201220). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "overview": {
      "error": "This board file is from KiCad 5 or older (version 20201220). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
@@ -12943,18 +13084,18 @@
      "error": "This board file is from KiCad 5 or older (version 20201220). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "thermal": {
      "error": "This board file is from KiCad 5 or older (version 20201220). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     }
    },
    "kicad": "5.99",
    "refused": "pre-kicad6",
-   "total_s": 0.1
+   "total_s": 0.0
   },
   "vna-design": {
    "commands": {
@@ -12967,7 +13108,7 @@
       }
      },
      "rc": 0,
-     "s": 0.23
+     "s": 0.11
     },
     "gaps": {
      "key": {
@@ -12988,7 +13129,7 @@
       }
      },
      "rc": 0,
-     "s": 0.24
+     "s": 0.12
     },
     "interfaces": {
      "key": {
@@ -12996,7 +13137,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.24
+     "s": 0.11
     },
     "overview": {
      "key": {
@@ -13007,7 +13148,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.25
+     "s": 0.11
     },
     "power": {
      "key": {
@@ -13015,7 +13156,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.24
+     "s": 0.13
     },
     "thermal": {
      "key": {
@@ -13025,10 +13166,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 2.57
+     "s": 1.07
     }
    },
-   "total_s": 3.8
+   "kicad": "9",
+   "total_s": 1.7
   },
   "voron-hardware": {
    "commands": {
@@ -13048,13 +13190,13 @@
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "overview": {
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
      "rc": 1,
      "refused": "pre-kicad6",
-     "s": 0.01
+     "s": 0.0
     },
     "power": {
      "error": "This board file is from KiCad 5 or older (version 20171130). kisi supports KiCad 6 and newer: open it in KiCad 6 or newer and save it.",
@@ -13084,7 +13226,7 @@
       }
      },
      "rc": 0,
-     "s": 0.42
+     "s": 0.16
     },
     "gaps": {
      "key": {
@@ -13105,7 +13247,7 @@
       }
      },
      "rc": 0,
-     "s": 0.24
+     "s": 0.11
     },
     "interfaces": {
      "key": {
@@ -13113,7 +13255,7 @@
       "lanes": 18
      },
      "rc": 0,
-     "s": 0.2
+     "s": 0.11
     },
     "overview": {
      "key": {
@@ -13140,7 +13282,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.18
+     "s": 0.11
     },
     "power": {
      "key": {
@@ -13148,7 +13290,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.26
+     "s": 0.12
     },
     "thermal": {
      "key": {
@@ -13158,10 +13300,11 @@
       "warnings": 1
      },
      "rc": 0,
-     "s": 1.96
+     "s": 0.86
     }
    },
-   "total_s": 3.3
+   "kicad": "9",
+   "total_s": 1.5
   },
   "zebra-x": {
    "commands": {
@@ -13174,7 +13317,7 @@
       }
      },
      "rc": 0,
-     "s": 0.11
+     "s": 0.05
     },
     "gaps": {
      "key": {
@@ -13193,7 +13336,7 @@
       }
      },
      "rc": 0,
-     "s": 0.14
+     "s": 0.06
     },
     "interfaces": {
      "key": {
@@ -13201,7 +13344,7 @@
       "lanes": 0
      },
      "rc": 0,
-     "s": 0.11
+     "s": 0.06
     },
     "overview": {
      "key": {
@@ -13212,7 +13355,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.12
+     "s": 0.05
     },
     "power": {
      "key": {
@@ -13220,7 +13363,7 @@
       "warnings": 0
      },
      "rc": 0,
-     "s": 0.13
+     "s": 0.05
     },
     "thermal": {
      "key": {
@@ -13230,12 +13373,13 @@
       "warnings": 2
      },
      "rc": 0,
-     "s": 4.56
+     "s": 1.86
     }
    },
-   "total_s": 5.2
+   "kicad": "9",
+   "total_s": 2.1
   }
  },
- "kisi": "0.3.1",
+ "kisi": "0.3.6",
  "set": "robustness"
 }
